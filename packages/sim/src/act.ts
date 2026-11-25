@@ -1,12 +1,16 @@
-import { NEUTRAL_MODES, setMode, startMove } from './fighter';
+import { isNormal, type Slot } from '@arena/spec';
+import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
 import { available, consume } from './input';
 import { RULES } from './rules';
 import type { Fighter, Mode, Side, World } from './types';
 
 export function act(w: World, i: Side): void {
   const f = w.fighters[i];
+  if (f.mode === 'attack') { if (f.contact && !f.air) tryCancel(w, i); return; }
   if (f.mode === 'air') { tryAirAttack(f, w.af); return; }
   if (!NEUTRAL_MODES.includes(f.mode)) return;
+  if (trySuper(w, i)) return;
+  if (trySpecial(w, i)) return;
   if (startGroundAttack(f, w.af)) return;
   moveByStick(f);
 }
@@ -47,4 +51,36 @@ export function moveByStick(f: Fighter): void {
   }
   const next: Mode = s.dir <= 3 ? 'crouch' : s.dir === 6 ? 'walk_f' : s.dir === 4 ? 'walk_b' : 'stand';
   if (next !== f.mode) setMode(f, next);
+}
+
+function tryCancel(w: World, i: Side): void {
+  const f = w.fighters[i];
+  const m = moveOf(f)!;
+  if (m.cancel?.includes('super') && trySuper(w, i)) return;
+  if (m.cancel?.includes('special') && isNormal(f.move!)) trySpecial(w, i);
+}
+
+export function trySuper(w: World, i: Side): boolean {
+  const f = w.fighters[i];
+  const s = f.inp;
+  if (!f.def.moves.super || f.meter < RULES.meter.max) return false;
+  if (!available(s, 'SP', w.af) || !available(s, 'H', w.af) || Math.abs(s.press.SP - s.press.H) > RULES.simul) return false;
+  consume(s, 'SP');
+  consume(s, 'H');
+  f.meter -= RULES.meter.max;
+  startMove(f, 'super');
+  return true;
+}
+
+export function trySpecial(w: World, i: Side): boolean {
+  const f = w.fighters[i];
+  const s = f.inp;
+  if (!available(s, 'SP', w.af)) return false;
+  const slot: Slot = s.dir === 6 ? '6SP' : s.dir <= 3 ? '2SP' : '5SP';
+  const m = f.def.moves[slot];
+  if (!m) return false;
+  if (m.block === 'projectile' && w.projectiles.some(p => p.owner === i)) return false;
+  consume(s, 'SP');
+  startMove(f, slot);
+  return true;
 }
