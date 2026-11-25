@@ -62,7 +62,14 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
     if (b.startup < L.projectile.minStartup) add(q('startup'), b.startup, `≥ ${L.projectile.minStartup}（飞行道具）`);
     if (b.recovery < L.projectile.minRecovery) add(q('recovery'), b.recovery, `≥ ${L.projectile.minRecovery}（飞行道具）`);
     if (!b.spawn) add(q('spawn'), undefined, '飞行道具招式需要 spawn 标记', '在 Blender 动作中添加 spawn 时间轴标记');
-    else if (b.spawn.frame > total) add(q('spawn.frame'), b.spawn.frame, `1..${total}`);
+    else {
+      const a0 = b.startup + 1;
+      const a1 = b.startup + b.active;
+      if (b.spawn.frame < a0 || b.spawn.frame > a1) add(q('spawn.frame'), b.spawn.frame, `${a0}..${a1}（必须落在生效段内）`);
+      const projReach = b.spawn.x + m.projectile.radius;
+      if (b.lEff < projReach) add(q('lEff'), b.lEff, `≥ ${projReach}（生成点 x + 弹体半径）`, 'lEff 必须由烘焙器根据生成点计算');
+      if (projReach > L.maxLEff) add(q('spawn.x'), b.spawn.x, `生成点 x + 弹体半径 ≤ ${L.maxLEff}`);
+    }
   }
   if (m.block === 'anti_air' && m.invuln && b.recovery < L.invulnRecovery) add(q('recovery'), b.recovery, `≥ ${L.invulnRecovery}（带无敌的对空技）`);
   if (m.block === 'rush') {

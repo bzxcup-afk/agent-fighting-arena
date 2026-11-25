@@ -40,12 +40,23 @@ export function land(f: Fighter): void {
   else setMode(f, 'landing', RULES.landing);
 }
 
-export function separate(w: World): void {
+/**
+ * 推挤解算。order 是本帧位移前 b 相对 a 的方向（+1 = b 在右）：
+ * 高度相交时按位移前的左右顺序解算，防止双方同帧对冲时一帧内穿身换边；
+ * 高度差 ≥ pushMaxDy 时不推挤，空中越过头顶换边仍然允许。
+ */
+export function separate(w: World, order?: number): void {
   const [a, b] = w.fighters;
   const min = 2 * RULES.pushHalf;
-  const overlapping = () => Math.abs(a.y - b.y) < RULES.pushMaxDy && Math.abs(b.x - a.x) < min;
-  const dirAB = () => (b.x !== a.x ? Math.sign(b.x - a.x) : a.facing);
-  if (overlapping()) {
+  const heightOverlap = () => Math.abs(a.y - b.y) < RULES.pushMaxDy;
+  const overlapping = () => heightOverlap() && Math.abs(b.x - a.x) < min;
+  const dirAB = () => (order ? order : b.x !== a.x ? Math.sign(b.x - a.x) : a.facing);
+  const crossed = !!order && heightOverlap() && b.x !== a.x && Math.sign(b.x - a.x) !== order;
+  if (crossed) {
+    const mid = idiv(a.x + b.x, 2);
+    a.x = mid - order! * RULES.pushHalf;
+    b.x = mid + order! * RULES.pushHalf;
+  } else if (overlapping()) {
     const dir = dirAB();
     const ov = min - Math.abs(b.x - a.x);
     const half = idiv(ov, 2);

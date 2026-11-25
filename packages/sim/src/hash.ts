@@ -1,5 +1,8 @@
 import { ALL_SLOTS } from '@arena/spec';
+import type { Button } from './input';
 import { MODES, PHASES, type World } from './types';
+
+const BUTTON_ORDER: readonly Button[] = ['L', 'H', 'SP', 'G'];
 
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */
 export function hashWorld(w: World): string {
@@ -8,9 +11,14 @@ export function hashWorld(w: World): string {
     ints.push(
       f.x, f.y, f.vx, f.vy, f.facing, f.air ? 1 : 0, f.airAtk ? 1 : 0, f.hp, f.meter, MODES.indexOf(f.mode), f.t, f.dur,
       f.crouching ? 1 : 0, f.move ? ALL_SLOTS.indexOf(f.move) : -1, f.mf, f.contact ? 1 : 0, f.airDir, f.combo, f.comboStart, f.juggle,
+      f.kd === 'hard' ? 1 : 0,
     );
+    // 输入缓冲决定后续帧的出招，必须纳入哈希，否则分歧要到下个检查点才会暴露
+    const s = f.inp;
+    ints.push(s.prevButtons, s.prevRel, s.dir, s.dash, s.lastTap6, s.lastTap4);
+    for (const k of BUTTON_ORDER) ints.push(s.press[k], s.used[k]);
   }
-  for (const p of w.projectiles) ints.push(p.owner, p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
+  for (const p of w.projectiles) ints.push(p.owner, ALL_SLOTS.indexOf(p.slot), p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
   let h = 0x811c9dc5;
   for (const v of ints) {
     let x = v | 0;

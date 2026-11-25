@@ -29,3 +29,16 @@ describe('终审修复：校验器不能被伪造的帧表绕过', () => {
     expect(validateFighter(moves, frames).errors).toContainEqual(err('moves.json#moves.2SP.cancel'));
   });
 });
+
+describe('第二轮评审：飞行道具生成点', () => {
+  it('spawn 帧早于生效段时报错', () => {
+    const { moves, frames } = makeTestPack();
+    frames.moves['5SP']!.spawn!.frame = 1;
+    expect(validateFighter(moves, frames).errors).toContainEqual(err('frames.json#moves.5SP.spawn.frame'));
+  });
+  it('生成点超出申报射程时报错', () => {
+    const { moves, frames } = makeTestPack();
+    frames.moves['5SP']!.spawn!.x = 3000;
+    expect(validateFighter(moves, frames).errors).toContainEqual(err('frames.json#moves.5SP.lEff'));
+  });
+});
