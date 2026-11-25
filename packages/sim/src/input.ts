@@ -6,6 +6,7 @@ const BUTTONS = Object.keys(BTN) as Button[];
 
 /** dir 用小键盘记法 1–9，屏幕绝对方向（6 = 屏幕右）；buttons 为 BTN 位掩码 */
 export interface FrameInput { dir: number; buttons: number }
+export const NEUTRAL: FrameInput = { dir: 5, buttons: 0 };
 
 /** 转成相对朝向的方向：6 = 向前，4 = 向后 */
 export const relDir = (dir: number, facing: 1 | -1): number =>
