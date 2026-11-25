@@ -1,0 +1,148 @@
+import { isNormal, type Guard, type Slot } from '@arena/spec';
+import { gain, moveOf, setMode } from './fighter';
+import { circleTouchesFighter, toWorld } from './geometry';
+import { clamp, idiv } from './math';
+import { wallLimit } from './motion';
+import { RULES } from './rules';
+import type { Fighter, Mode, Projectile, Side, World } from './types';
+
+export type HitCheck =
+  | { kind: 'strike'; attacker: Side; slot: Slot; projectile?: Projectile }
+  | { kind: 'grab'; attacker: Side };
+type Strike = Extract<HitCheck, { kind: 'strike' }>;
+export type Stance = 'stand' | 'crouch' | null;
+
+/** 本帧的防御姿态：只看本帧的方向输入（按住后 = 立防，按住后下 = 蹲防）；防御硬直中保持原来的姿态 */
+export function blockStance(f: Fighter): Stance {
+  if (f.y > 0 || f.air) return null;
+  const d = f.inp.dir;
+  if (f.mode === 'blockstun') return d === 1 ? 'crouch' : d === 4 ? 'stand' : f.crouching ? 'crouch' : 'stand';
+  if (f.mode !== 'stand' && f.mode !== 'crouch' && f.mode !== 'walk_f' && f.mode !== 'walk_b') return null;
+  return d === 1 ? 'crouch' : d === 4 ? 'stand' : null;
+}
+
+export const guardAllows = (guard: Guard, stance: Stance): boolean =>
+  stance !== null && (guard === 'mid' || (guard === 'high' && stance === 'stand') || (guard === 'low' && stance === 'crouch'));
+
+export function invulnerableTo(o: Fighter, attackerAirborne: boolean, projectile: boolean): boolean {
+  if (o.mode === 'knockdown' || o.mode === 'thrown') return true;
+  const m = o.mode === 'attack' ? moveOf(o) : null;
+  if (!m?.invuln || o.mf > m.invuln.frames) return false;
+  return m.invuln.kind === 'all' || (attackerAirborne && !projectile);
+}
+
+/** 连段超过 90 帧后，每多 30 帧受击硬直减 2，下限 6 */
+export function decayedHitstun(stun: number, n: number, len: number): number {
+  if (n <= 1 || len <= RULES.decay.after) return stun;
+  return Math.max(RULES.decay.floor, stun - RULES.decay.amount * idiv(len - RULES.decay.after, RULES.decay.every));
+}
+
+export function collectHits(w: World): HitCheck[] {
+  const out: HitCheck[] = [];
+  for (const i of [0, 1] as const) {
+    const f = w.fighters[i];
+    const o = w.fighters[1 - i]!;
+    if (f.mode !== 'attack' || f.contact) continue;
+    const m = moveOf(f)!;
+    const k = f.mf - m.startup - 1;
+    if (k < 0 || k >= m.active) continue;
+    const circles = m.hit[k]!.map(c => toWorld(f, c));
+    if (circles.length && !invulnerableTo(o, f.y > 0, false) && circles.some(c => circleTouchesFighter(c, o))) {
+      out.push({ kind: 'strike', attacker: i, slot: f.move! });
+    }
+  }
+  for (const p of w.projectiles) {
+    const o = w.fighters[1 - p.owner]!;
+    if (p.cooldown === 0 && p.hits > 0 && !invulnerableTo(o, false, true) && circleTouchesFighter({ x: p.x, y: p.y, r: p.r }, o)) {
+      out.push({ kind: 'strike', attacker: p.owner, slot: p.slot, projectile: p });
+    }
+  }
+  return out;
+}
+
+interface Snap { mode: Mode; y: number; air: boolean; crouch: boolean; stance: Stance; inStartup: boolean }
+function snap(f: Fighter): Snap {
+  const m = moveOf(f);
+  return {
+    mode: f.mode, y: f.y, air: f.air,
+    crouch: f.mode === 'crouch' || f.crouching,
+    stance: blockStance(f),
+    inStartup: (f.mode === 'attack' && !!m && f.mf <= m.startup) || (f.mode === 'throw' && f.mf <= RULES.throw.startup),
+  };
+}
+
+/** 同一帧的所有命中基于同一份快照同时结算 */
+export function resolveHits(w: World, hits: HitCheck[]): void {
+  if (hits.length === 0) return;
+  const snaps = [snap(w.fighters[0]), snap(w.fighters[1])];
+  let stop = 0;
+  for (const h of hits) if (h.kind === 'strike') stop = Math.max(stop, applyStrike(w, h, snaps[1 - h.attacker]!));
+  w.hitstop = Math.max(w.hitstop, stop);
+}
+
+function markContact(A: Fighter, p: Projectile | undefined): void {
+  if (p) { p.hits--; p.cooldown = RULES.projectileRehit; } else A.contact = true;
+}
+
+/** 防守方被推 dx；若被墙挡住，近身攻击时把剩余距离反推给攻方 */
+function push(A: Fighter, D: Fighter, dx: number, melee: boolean): void {
+  const want = D.x + dx;
+  D.x = clamp(want, -wallLimit, wallLimit);
+  const over = want - D.x;
+  if (melee && over !== 0) A.x = clamp(A.x - over, -wallLimit, wallLimit);
+}
+
+function launch(D: Fighter, already: boolean, dirX: 1 | -1): void {
+  setMode(D, 'launched');
+  D.air = true;
+  D.vy = already ? RULES.juggleVy : RULES.launchVy;
+  D.vx = dirX * RULES.launchVx;
+}
+
+function applyStrike(w: World, h: Strike, sd: Snap): number {
+  const A = w.fighters[h.attacker];
+  const D = w.fighters[1 - h.attacker]!;
+  const m = A.def.moves[h.slot]!;
+  const p = h.projectile;
+  const dirX: 1 | -1 = p ? (p.vx < 0 ? -1 : 1) : A.facing;
+
+  if (guardAllows(m.guard, sd.stance)) {
+    markContact(A, p);
+    const chip = isNormal(h.slot) ? 0 : idiv(m.damage * RULES.chipPct, 100);
+    D.hp -= chip;
+    setMode(D, 'blockstun', m.blockstun);
+    D.crouching = sd.stance === 'crouch';
+    push(A, D, dirX * m.pushback, !p);
+    gain(A, idiv(m.damage, 2));
+    gain(D, idiv(m.damage, 4));
+    w.events.push({ type: 'block', attacker: h.attacker, slot: h.slot, chip });
+    return RULES.hitstop.block;
+  }
+
+  if (sd.mode === 'launched' && D.juggle + m.juggle > RULES.juggleMax) return 0;
+  markContact(A, p);
+  const n = sd.mode === 'hitstun' || sd.mode === 'launched' ? D.combo + 1 : 1;
+  if (n === 1) D.comboStart = w.af;
+  D.combo = n;
+  const counter = sd.inStartup;
+  let dmg = idiv(m.damage * Math.max(RULES.scaling.minPct, 100 - RULES.scaling.stepPct * (n - 1)), 100);
+  if (counter) dmg = idiv(dmg * RULES.counter.damagePct, 100);
+  D.hp -= dmg;
+  const stun = decayedHitstun(m.hitstun + (counter ? RULES.counter.hitstun : 0), n, w.af - D.comboStart);
+
+  if (sd.y > 0 || sd.air || sd.mode === 'launched' || m.knockdown === 'launch') {
+    D.juggle += m.juggle;
+    launch(D, sd.mode === 'launched', dirX);
+  } else if (m.knockdown === 'soft' || m.knockdown === 'hard') {
+    setMode(D, 'knockdown', RULES.knockdown[m.knockdown]);
+    D.kd = m.knockdown;
+  } else {
+    setMode(D, 'hitstun', stun);
+    D.crouching = sd.crouch;
+    push(A, D, dirX * m.pushback, !p);
+  }
+  gain(A, dmg);
+  gain(D, idiv(dmg, 2));
+  w.events.push({ type: 'hit', attacker: h.attacker, slot: h.slot, damage: dmg, counter, combo: n });
+  return RULES.hitstop.hit;
+}
