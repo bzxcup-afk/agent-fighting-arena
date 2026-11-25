@@ -1,0 +1,31 @@
+import type { CompiledMove, Slot } from '@arena/spec';
+import { RULES } from './rules';
+import type { Fighter, Mode } from './types';
+
+export const NEUTRAL_MODES: readonly Mode[] = ['stand', 'crouch', 'walk_f', 'walk_b'];
+export const FACE_MODES: readonly Mode[] = [...NEUTRAL_MODES, 'landing'];
+
+export const moveOf = (f: Fighter): CompiledMove | null => (f.move ? f.def.moves[f.move] ?? null : null);
+export const totalFrames = (m: CompiledMove): number => m.startup + m.active + m.recovery;
+
+export function setMode(f: Fighter, mode: Mode, dur = 0): void {
+  f.mode = mode;
+  f.t = 0;
+  f.dur = dur;
+  f.move = null;
+  f.mf = 0;
+  f.contact = false;
+  f.crouching = false;
+}
+
+/** 回到中立状态：按住下方向就蹲下，否则站立 */
+export const toNeutral = (f: Fighter): void => setMode(f, f.inp.dir <= 3 ? 'crouch' : 'stand');
+
+export function startMove(f: Fighter, slot: Slot): void {
+  setMode(f, 'attack');
+  f.move = slot;
+  f.mf = 1;
+  f.crouching = slot === '2L';
+}
+
+export const gain = (f: Fighter, v: number): void => { f.meter = Math.min(RULES.meter.max, f.meter + v); };

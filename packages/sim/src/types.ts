@@ -1,0 +1,74 @@
+import type { CompiledFighter, Slot } from '@arena/spec';
+import type { InputState } from './input';
+
+export const MODES = [
+  'stand', 'crouch', 'walk_f', 'walk_b', 'prejump', 'air', 'landing', 'dash_f', 'dash_b',
+  'attack', 'throw', 'thrown', 'tech', 'recover', 'hitstun', 'blockstun', 'launched', 'knockdown', 'ko', 'win',
+] as const;
+export type Mode = (typeof MODES)[number];
+export const PHASES = ['fight', 'roundEnd', 'matchEnd'] as const;
+export type Phase = (typeof PHASES)[number];
+export type Side = 0 | 1;
+
+export interface Fighter {
+  def: CompiledFighter;
+  x: number; y: number; vx: number; vy: number;
+  facing: 1 | -1;
+  /** 是否处于跳跃或浮空的重力物理中 */
+  air: boolean;
+  /** 本次跳跃是否已经出过空中攻击 */
+  airAtk: boolean;
+  hp: number;
+  meter: number;
+  mode: Mode;
+  /** 进入当前状态后经过的帧数（进入当帧为 0） */
+  t: number;
+  /** 计时类状态的持续帧数 */
+  dur: number;
+  crouching: boolean;
+  move: Slot | null;
+  /** 招式帧号（从 1 开始）；投技状态下复用为投技帧号 */
+  mf: number;
+  /** 本次出招是否已经接触过对手（命中或被防） */
+  contact: boolean;
+  airDir: -1 | 0 | 1;
+  /** 作为防守方时的连段计数、连段开始的有效帧号、已用浮空点数 */
+  combo: number;
+  comboStart: number;
+  juggle: number;
+  kd: 'soft' | 'hard';
+  inp: InputState;
+}
+
+export interface Projectile {
+  owner: Side; slot: Slot;
+  x: number; y: number; vx: number; r: number;
+  life: number; hits: number; cooldown: number;
+}
+
+export type SimEvent =
+  | { type: 'hit'; attacker: Side; slot: Slot | 'throw'; damage: number; counter: boolean; combo: number }
+  | { type: 'block'; attacker: Side; slot: Slot; chip: number }
+  | { type: 'throw_tech' }
+  | { type: 'round_end'; winner: Side | null; reason: 'ko' | 'time' }
+  | { type: 'match_end'; winner: Side | null };
+
+export interface World {
+  /** 真实帧计数（含打击停顿） */
+  frame: number;
+  /** 有效帧计数（不含打击停顿） */
+  af: number;
+  hitstop: number;
+  startX: number;
+  fighters: [Fighter, Fighter];
+  projectiles: Projectile[];
+  round: number;
+  timer: number;
+  wins: [number, number];
+  draws: number;
+  phase: Phase;
+  pauseLeft: number;
+  result: null | { winner: Side | null };
+  /** 本帧产生的事件，每帧开头清空 */
+  events: SimEvent[];
+}
