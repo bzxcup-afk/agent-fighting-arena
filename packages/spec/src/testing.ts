@@ -87,7 +87,7 @@ export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = 
   const frames: FramesFile = { specVersion: '0.3', glbHash: 'test', moves: {} };
   for (const [s, v] of Object.entries(src) as [Slot, MoveSrc | null][]) {
     if (!v) continue;
-    moves.moves[s] = v.def;
+    moves.moves[s] = structuredClone(v.def);
     frames.moves[s] = bakeFor(s, v.def, v.geo);
   }
   return { moves, frames };

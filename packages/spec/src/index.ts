@@ -4,3 +4,5 @@ export * from './types';
 export * from './schema';
 export * from './balance';
 export * from './compile';
+export * from './combo';
+export * from './validate';

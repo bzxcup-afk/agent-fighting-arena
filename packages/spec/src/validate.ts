@@ -1,0 +1,112 @@
+import { BALANCE_VERSION, LIMITS, minFrames, moveCost, slotClass, type Limits } from './balance';
+import { findInfiniteCombo } from './combo';
+import { compileMoves } from './compile';
+import { framesFileSchema, movesFileSchema } from './schema';
+import { ALL_SLOTS, NORMAL_SLOTS, type Slot } from './slots';
+import type { BakedMove, CompiledFighter, FramesFile, MoveDef, MovesFile } from './types';
+
+export interface ValidationError { path: string; actual: unknown; allowed: string; hint?: string }
+export interface ValidationReport {
+  ok: boolean;
+  errors: ValidationError[];
+  costs: Partial<Record<Slot, number>>;
+  total: number;
+  budget: number;
+  minFrames: Partial<Record<Slot, { startup: number; recovery: number }>>;
+  balanceVersion: string;
+}
+
+const getAt = (o: unknown, path: (string | number)[]): unknown =>
+  path.reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string | number, unknown>)[k] : undefined), o);
+
+function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: ValidationError[]) {
+  const p = (f: string) => `moves.json#moves.${s}.${f}`;
+  const q = (f: string) => `frames.json#moves.${s}.${f}`;
+  const add = (path: string, actual: unknown, allowed: string, hint?: string) => errors.push(hint ? { path, actual, allowed, hint } : { path, actual, allowed });
+  const cls = slotClass(s);
+  const total = b.startup + b.active + b.recovery;
+
+  if (cls === 'normal' && m.block !== 'strike') add(p('block'), m.block, '普通技只能使用 strike 积木');
+  if (s === 'j.H' && m.guard !== 'high') add(p('guard'), m.guard, 'high（空中攻击一律为上段）');
+  if (m.damage > L.maxDamage[cls]) add(p('damage'), m.damage, `≤ ${L.maxDamage[cls]}`);
+  if (m.cancel?.includes('special') && cls !== 'normal') add(p('cancel'), m.cancel, '只有普通技可以取消成必杀');
+  if (m.cancel?.includes('super') && cls === 'super') add(p('cancel'), m.cancel, '超必杀不能再取消');
+  if (m.invuln) {
+    if (m.block !== 'anti_air' && cls !== 'super') add(p('invuln'), m.invuln, '只有 anti_air 积木或超必杀可以带无敌');
+    else {
+      const max = cls === 'super' ? b.startup : b.startup + 2;
+      if (m.invuln.frames > max) add(p('invuln.frames'), m.invuln.frames, `≤ ${max}`);
+    }
+  }
+  if (m.block !== 'projectile' && m.attackParts.length === 0) add(p('attackParts'), m.attackParts, '至少 1 个攻击部位');
+
+  if (b.active > L.maxActive) add(q('active'), b.active, `≤ ${L.maxActive}`);
+  if (b.hit.length !== b.active) add(q('hit'), b.hit.length, `长度 = active（${b.active}）`);
+  if (b.hurtExt.length !== total) add(q('hurtExt'), b.hurtExt.length, `长度 = 总帧数（${total}）`);
+  if (b.lEff > L.maxLEff) add(q('lEff'), b.lEff, `≤ ${L.maxLEff}`, '缩短武器或攻击部位');
+
+  const mf = minFrames(s, m, b.lEff);
+  if (b.startup < mf.startup) add(q('startup'), b.startup, `≥ ${mf.startup}`, `按伤害 ${m.damage} 和 L_eff ${(b.lEff / 1000).toFixed(2)} m 计算；可以延长动作前摇，也可以缩短攻击部位或降低伤害`);
+  if (b.recovery < mf.recovery) add(q('recovery'), b.recovery, `≥ ${mf.recovery}`, '延长动作的收招段');
+
+  if (m.block === 'projectile') {
+    if (b.startup < L.projectile.minStartup) add(q('startup'), b.startup, `≥ ${L.projectile.minStartup}（飞行道具）`);
+    if (b.recovery < L.projectile.minRecovery) add(q('recovery'), b.recovery, `≥ ${L.projectile.minRecovery}（飞行道具）`);
+    if (!b.spawn) add(q('spawn'), undefined, '飞行道具招式需要 spawn 标记', '在 Blender 动作中添加 spawn 时间轴标记');
+    else if (b.spawn.frame > total) add(q('spawn.frame'), b.spawn.frame, `1..${total}`);
+  }
+  if (m.block === 'anti_air' && m.invuln && b.recovery < L.invulnRecovery) add(q('recovery'), b.recovery, `≥ ${L.invulnRecovery}（带无敌的对空技）`);
+  if (m.block === 'rush') {
+    const r = m.rush;
+    if (r.fromFrame > r.toFrame || r.toFrame > b.startup + b.active) add(p('rush'), r, `1 ≤ fromFrame ≤ toFrame ≤ ${b.startup + b.active}`);
+  }
+  if (b.startup >= L.windupFrames && b.windup.angleDeg < L.windupAngle && b.windup.travel < L.windupTravel) {
+    add(q('windup'), b.windup, `前摇 ≥ ${L.windupFrames} 帧时需要蓄力：转角 ≥ ${L.windupAngle}° 或末端位移 ≥ ${L.windupTravel} u`);
+  }
+}
+
+export function validateFighter(movesRaw: unknown, framesRaw: unknown, limits: Limits = LIMITS): ValidationReport {
+  const errors: ValidationError[] = [];
+  const costs: Partial<Record<Slot, number>> = {};
+  const mins: Partial<Record<Slot, { startup: number; recovery: number }>> = {};
+  let total = 0;
+  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, budget: limits.budget, minFrames: mins, balanceVersion: BALANCE_VERSION });
+
+  const mp = movesFileSchema.safeParse(movesRaw);
+  const fp = framesFileSchema.safeParse(framesRaw);
+  if (!mp.success) for (const i of mp.error.issues) errors.push({ path: `moves.json#${i.path.join('.')}`, actual: getAt(movesRaw, i.path), allowed: i.message });
+  if (!fp.success) for (const i of fp.error.issues) errors.push({ path: `frames.json#${i.path.join('.')}`, actual: getAt(framesRaw, i.path), allowed: i.message });
+  if (!mp.success || !fp.success) return report();
+
+  const moves = mp.data.moves as Partial<Record<Slot, MoveDef>>;
+  const frames = fp.data.moves as Partial<Record<Slot, BakedMove>>;
+  for (const s of NORMAL_SLOTS) if (!moves[s]) errors.push({ path: `moves.json#moves.${s}`, actual: undefined, allowed: '必填的普通技槽位' });
+
+  for (const s of ALL_SLOTS) {
+    const m = moves[s];
+    const b = frames[s];
+    if (!m && !b) continue;
+    if (m && !b) { errors.push({ path: `frames.json#moves.${s}`, actual: undefined, allowed: '每个招式都需要烘焙数据', hint: `在 Blender 中创建动作 move_${s}` }); continue; }
+    if (!m && b) { errors.push({ path: `moves.json#moves.${s}`, actual: undefined, allowed: '这份烘焙数据没有对应的招式定义' }); continue; }
+    checkMove(s, m!, b!, limits, errors);
+    mins[s] = minFrames(s, m!, b!.lEff);
+    costs[s] = moveCost(s, m!, b!);
+    total += costs[s]!;
+  }
+  if (total > limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${limits.budget}`, hint: '降低伤害或臂展，或者留空某个必杀槽位' });
+  if (errors.length === 0) {
+    const cyc = findInfiniteCombo(compileMoves(moves, frames));
+    if (cyc) errors.push({ path: 'combo', actual: cyc.join(' → '), allowed: '不允许存在无限连' });
+  }
+  return report();
+}
+
+export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown): CompiledFighter {
+  const r = validateFighter(movesRaw, framesRaw);
+  if (!r.ok) {
+    throw new Error(`角色 ${id} 校验失败：\n` + r.errors.map(e => `${e.path}: ${JSON.stringify(e.actual)}（允许：${e.allowed}）`).join('\n'));
+  }
+  const mv = movesRaw as MovesFile;
+  const fr = framesRaw as FramesFile;
+  return { id, moves: compileMoves(mv.moves, fr.moves) };
+}
