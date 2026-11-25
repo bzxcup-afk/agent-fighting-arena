@@ -1,0 +1,58 @@
+import type { Slot } from './slots';
+
+export type Guard = 'high' | 'mid' | 'low';
+export type Knockdown = 'none' | 'soft' | 'hard' | 'launch';
+export type CancelTarget = 'special' | 'super';
+
+/** 攻击部位：从骨骼 from 到骨骼/挂点 to 的线段，带判定半径（u） */
+export interface AttackPart { from: string; to: string; radius: number }
+/** 无敌：kind=air 只对空中攻击无敌，kind=all 全身无敌；frames 从招式第 1 帧开始计 */
+export interface Invuln { kind: 'air' | 'all'; frames: number }
+
+export interface StrikeData {
+  attackParts: AttackPart[];
+  damage: number;
+  hitstun: number;
+  blockstun: number;
+  guard: Guard;
+  knockdown: Knockdown;
+  pushback: number;
+  juggle: number;
+  cancel?: CancelTarget[];
+  invuln?: Invuln;
+}
+export interface ProjectileParams { speed: number; radius: number; lifetime: number; hits: number }
+export interface RushParams { distance: number; fromFrame: number; toFrame: number }
+export interface AntiAirParams { rise: number }
+
+export type MoveDef =
+  | ({ block: 'strike' } & StrikeData)
+  | ({ block: 'projectile'; projectile: ProjectileParams } & StrikeData)
+  | ({ block: 'rush'; rush: RushParams } & StrikeData)
+  | ({ block: 'anti_air'; antiAir: AntiAirParams } & StrikeData);
+export type BlockType = MoveDef['block'];
+
+export interface MovesFile { specVersion: '0.3'; moves: Partial<Record<Slot, MoveDef>> }
+
+/** 整数圆，坐标以角色原点为基准、面朝右 */
+export interface Circle { x: number; y: number; r: number }
+
+/** 烘焙产物：招式第 f 帧（从 1 开始）。前摇 = 1..startup，生效 = startup+1..startup+active，其余为收招 */
+export interface BakedMove {
+  startup: number;
+  active: number;
+  recovery: number;
+  /** 长度 = active；hit[k] 是第 startup+1+k 帧的攻击圆 */
+  hit: Circle[][];
+  /** 长度 = 总帧数；hurtExt[f-1] 是第 f 帧的受击延伸圆 */
+  hurtExt: Circle[][];
+  /** 胸口中心到攻击圆最远边缘的水平距离（u） */
+  lEff: number;
+  windup: { angleDeg: number; travel: number };
+  /** 飞行道具：在第 frame 帧于 (x, y) 生成 */
+  spawn?: { frame: number; x: number; y: number };
+}
+export interface FramesFile { specVersion: '0.3'; glbHash: string; moves: Partial<Record<Slot, BakedMove>> }
+
+export type CompiledMove = MoveDef & BakedMove & { slot: Slot };
+export interface CompiledFighter { id: string; moves: Partial<Record<Slot, CompiledMove>> }
