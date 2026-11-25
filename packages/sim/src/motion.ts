@@ -1,4 +1,4 @@
-import { FACE_MODES, setMode } from './fighter';
+import { FACE_MODES, moveOf, setMode } from './fighter';
 import { clamp, idiv, share } from './math';
 import { RULES } from './rules';
 import type { Fighter, Side, World } from './types';
@@ -12,6 +12,19 @@ export function physics(w: World, i: Side): void {
     case 'walk_b': f.x -= f.facing * RULES.walkB; break;
     case 'dash_f': f.x += f.facing * share(RULES.dashF.distance, RULES.dashF.frames, f.t + 1); break;
     case 'dash_b': f.x -= f.facing * share(RULES.dashB.distance, RULES.dashB.frames, f.t + 1); break;
+    case 'attack': {
+      const m = moveOf(f)!;
+      if (m.block === 'rush' && f.mf >= m.rush.fromFrame && f.mf <= m.rush.toFrame) {
+        f.x += f.facing * share(m.rush.distance, m.rush.toFrame - m.rush.fromFrame + 1, f.mf - m.rush.fromFrame + 1);
+      }
+      if (m.block === 'anti_air') {
+        const a0 = m.startup + 1;
+        const a1 = m.startup + m.active;
+        if (f.mf >= a0 && f.mf <= a1) f.y += share(m.antiAir.rise, m.active, f.mf - a0 + 1);
+        else if (f.mf > a1 && m.recovery > 0) f.y -= share(m.antiAir.rise, m.recovery, f.mf - a1);
+      }
+      break;
+    }
   }
   if (f.air) {
     f.x += f.vx;
