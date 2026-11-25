@@ -1,0 +1,99 @@
+import { LIMITS, minFrames } from './balance';
+import { compileMoves } from './compile';
+import type { Slot } from './slots';
+import type { BakedMove, Circle, CompiledFighter, FramesFile, MoveDef, MovesFile } from './types';
+
+/** 合成几何：攻击圆贴在 reach 处（圆的最远边缘 = reach），高度 y，半径 r */
+export interface Geo {
+  reach: number;
+  y: number;
+  r: number;
+  active: number;
+  extraStartup?: number;
+  extraRecovery?: number;
+  spawn?: { x: number; y: number };
+}
+export interface MoveSrc { def: MoveDef; geo: Geo }
+
+/** 不经过 Blender，直接生成满足最小帧数规则的烘焙帧表 */
+export function bakeFor(slot: Slot, m: MoveDef, g: Geo): BakedMove {
+  const lEff = m.block === 'projectile' && g.spawn ? g.spawn.x + m.projectile.radius : g.reach;
+  const mf = minFrames(slot, m, lEff);
+  let startup = mf.startup + (g.extraStartup ?? 0);
+  let recovery = mf.recovery + (g.extraRecovery ?? 0);
+  if (m.block === 'projectile') {
+    startup = Math.max(startup, LIMITS.projectile.minStartup);
+    recovery = Math.max(recovery, LIMITS.projectile.minRecovery);
+  }
+  if (m.block === 'anti_air' && m.invuln) recovery = Math.max(recovery, LIMITS.invulnRecovery);
+  const total = startup + g.active + recovery;
+  const proj = m.block === 'projectile';
+  const c: Circle = { x: g.reach - g.r, y: g.y, r: g.r };
+  const ext: Circle = { x: c.x, y: c.y, r: Math.floor((c.r * 6) / 5) };
+  const baked: BakedMove = {
+    startup,
+    active: g.active,
+    recovery,
+    hit: Array.from({ length: g.active }, () => (proj ? [] : [c])),
+    hurtExt: Array.from({ length: total }, (_, i) => (!proj && i + 1 >= startup - 3 ? [ext] : [])),
+    lEff,
+    windup: { angleDeg: 90, travel: 500 },
+  };
+  if (proj) baked.spawn = { frame: startup + 1, x: g.spawn!.x, y: g.spawn!.y };
+  return baked;
+}
+
+const part = (from: string, to: string, radius: number) => [{ from, to, radius }];
+
+/** 标准测试角色：均衡型，8 个槽位全部填满，预算约 940 */
+export const DUMMY_MOVES: Record<Slot, MoveSrc> = {
+  '5L': {
+    def: { block: 'strike', attackParts: part('foreArm_R', 'hand_R', 100), damage: 40, hitstun: 16, blockstun: 12, guard: 'mid', knockdown: 'none', pushback: 300, juggle: 1, cancel: ['special'] },
+    geo: { reach: 700, y: 1300, r: 100, active: 3 },
+  },
+  '5H': {
+    def: { block: 'strike', attackParts: part('foreArm_R', 'hand_R', 120), damage: 100, hitstun: 22, blockstun: 16, guard: 'mid', knockdown: 'none', pushback: 450, juggle: 1, cancel: ['special'] },
+    geo: { reach: 1000, y: 1250, r: 120, active: 4 },
+  },
+  '2L': {
+    def: { block: 'strike', attackParts: part('shin_R', 'foot_R', 100), damage: 30, hitstun: 15, blockstun: 11, guard: 'low', knockdown: 'none', pushback: 300, juggle: 1 },
+    geo: { reach: 750, y: 150, r: 100, active: 3 },
+  },
+  'j.H': {
+    def: { block: 'strike', attackParts: part('thigh_R', 'foot_R', 130), damage: 80, hitstun: 18, blockstun: 14, guard: 'high', knockdown: 'none', pushback: 300, juggle: 1 },
+    geo: { reach: 800, y: 300, r: 130, active: 6 },
+  },
+  '5SP': {
+    def: { block: 'projectile', attackParts: [], damage: 60, hitstun: 18, blockstun: 14, guard: 'mid', knockdown: 'none', pushback: 400, juggle: 1, projectile: { speed: 60, radius: 150, lifetime: 90, hits: 1 } },
+    geo: { reach: 0, y: 0, r: 0, active: 2, spawn: { x: 600, y: 1200 } },
+  },
+  '6SP': {
+    def: { block: 'rush', attackParts: part('upperArm_R', 'hand_R', 130), damage: 90, hitstun: 20, blockstun: 14, guard: 'mid', knockdown: 'soft', pushback: 500, juggle: 1, rush: { distance: 1500, fromFrame: 4, toFrame: 16 } },
+    geo: { reach: 800, y: 1200, r: 130, active: 4 },
+  },
+  '2SP': {
+    def: { block: 'anti_air', attackParts: part('foreArm_R', 'hand_R', 150), damage: 110, hitstun: 20, blockstun: 12, guard: 'mid', knockdown: 'hard', pushback: 300, juggle: 2, invuln: { kind: 'air', frames: 8 }, antiAir: { rise: 800 } },
+    geo: { reach: 600, y: 1700, r: 150, active: 6 },
+  },
+  super: {
+    def: { block: 'rush', attackParts: part('upperArm_R', 'hand_R', 160), damage: 250, hitstun: 30, blockstun: 20, guard: 'mid', knockdown: 'hard', pushback: 600, juggle: 2, invuln: { kind: 'all', frames: 10 }, rush: { distance: 2000, fromFrame: 6, toFrame: 24 } },
+    geo: { reach: 1000, y: 1200, r: 160, active: 5 },
+  },
+};
+
+export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = {}): { moves: MovesFile; frames: FramesFile } {
+  const src: Partial<Record<Slot, MoveSrc | null>> = { ...DUMMY_MOVES, ...overrides };
+  const moves: MovesFile = { specVersion: '0.3', moves: {} };
+  const frames: FramesFile = { specVersion: '0.3', glbHash: 'test', moves: {} };
+  for (const [s, v] of Object.entries(src) as [Slot, MoveSrc | null][]) {
+    if (!v) continue;
+    moves.moves[s] = v.def;
+    frames.moves[s] = bakeFor(s, v.def, v.geo);
+  }
+  return { moves, frames };
+}
+
+export function makeTestFighter(id = 'dummy', overrides: Partial<Record<Slot, MoveSrc | null>> = {}): CompiledFighter {
+  const { moves, frames } = makeTestPack(overrides);
+  return { id, moves: compileMoves(moves.moves, frames.moves) };
+}
