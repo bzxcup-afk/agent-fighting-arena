@@ -2,6 +2,7 @@ import { act } from './act';
 import { collectHits, resolveHits } from './combat';
 import { feedInput, type FrameInput } from './input';
 import { faceEachOther, physics, separate } from './motion';
+import { advanceProjectiles, pruneProjectiles } from './projectile';
 import { tickFighter } from './tick';
 import type { World } from './types';
 
@@ -17,6 +18,8 @@ export function step(w: World, inputs: readonly [FrameInput, FrameInput]): void 
   act(w, 0); act(w, 1);
   physics(w, 0); physics(w, 1);
   separate(w);
+  advanceProjectiles(w);
   resolveHits(w, collectHits(w));
+  pruneProjectiles(w);
   faceEachOther(w);
 }
