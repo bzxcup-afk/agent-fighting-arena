@@ -4,6 +4,7 @@ import { circleTouchesFighter, toWorld } from './geometry';
 import { clamp, idiv } from './math';
 import { wallLimit } from './motion';
 import { RULES } from './rules';
+import { canBeThrown, grab, techThrow } from './throw';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
 
 export type HitCheck =
@@ -42,6 +43,10 @@ export function collectHits(w: World): HitCheck[] {
   for (const i of [0, 1] as const) {
     const f = w.fighters[i];
     const o = w.fighters[1 - i]!;
+    if (f.mode === 'throw' && !f.contact && f.mf > RULES.throw.startup && f.mf <= RULES.throw.startup + RULES.throw.active
+      && canBeThrown(o) && Math.abs(o.x - f.x) <= RULES.throw.range) {
+      out.push({ kind: 'grab', attacker: i });
+    }
     if (f.mode !== 'attack' || f.contact) continue;
     const m = moveOf(f)!;
     const k = f.mf - m.startup - 1;
@@ -78,6 +83,10 @@ export function resolveHits(w: World, hits: HitCheck[]): void {
   let stop = 0;
   for (const h of hits) if (h.kind === 'strike') stop = Math.max(stop, applyStrike(w, h, snaps[1 - h.attacker]!));
   w.hitstop = Math.max(w.hitstop, stop);
+  // 投技放在打击之后结算：投技方如果在本帧被打中或被防住，就不再处于 throw 状态，投技自然作废
+  const grabs = hits.filter(h => h.kind === 'grab' && w.fighters[h.attacker].mode === 'throw' && canBeThrown(w.fighters[1 - h.attacker]!));
+  if (grabs.length === 2) techThrow(w);
+  else if (grabs.length === 1) grab(w, grabs[0]!.attacker);
 }
 
 function markContact(A: Fighter, p: Projectile | undefined): void {

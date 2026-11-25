@@ -2,6 +2,7 @@ import { isNormal, type Slot } from '@arena/spec';
 import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
 import { available, consume } from './input';
 import { RULES } from './rules';
+import { startThrow } from './throw';
 import type { Fighter, Mode, Side, World } from './types';
 
 export function act(w: World, i: Side): void {
@@ -10,6 +11,7 @@ export function act(w: World, i: Side): void {
   if (f.mode === 'air') { tryAirAttack(f, w.af); return; }
   if (!NEUTRAL_MODES.includes(f.mode)) return;
   if (trySuper(w, i)) return;
+  if (available(f.inp, 'G', w.af)) { consume(f.inp, 'G'); startThrow(f); return; }
   if (trySpecial(w, i)) return;
   if (startGroundAttack(f, w.af)) return;
   moveByStick(f);

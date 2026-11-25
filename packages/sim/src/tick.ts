@@ -1,5 +1,6 @@
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
 import { RULES } from './rules';
+import { tickThrown } from './throw';
 import type { Side, World } from './types';
 
 export function tickFighter(w: World, i: Side): void {
@@ -12,6 +13,13 @@ export function tickFighter(w: World, i: Side): void {
         if (f.air) setMode(f, 'air');
         else toNeutral(f);
       }
+      break;
+    case 'throw':
+      f.mf++;
+      if (!f.contact && f.mf > RULES.throw.startup + RULES.throw.active) setMode(f, 'recover', RULES.throw.whiff);
+      break;
+    case 'thrown':
+      tickThrown(w, i);
       break;
     case 'prejump':
       if (f.t >= RULES.prejump) {

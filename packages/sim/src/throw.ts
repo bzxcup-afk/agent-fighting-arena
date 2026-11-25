@@ -1,0 +1,51 @@
+import { gain, moveOf, setMode } from './fighter';
+import { available, consume } from './input';
+import { clamp, idiv } from './math';
+import { wallLimit } from './motion';
+import { RULES } from './rules';
+import type { Fighter, Mode, Side, World } from './types';
+
+const UNTHROWABLE: readonly Mode[] = ['hitstun', 'blockstun', 'launched', 'knockdown', 'thrown', 'tech', 'ko', 'win'];
+
+export function startThrow(f: Fighter): void {
+  setMode(f, 'throw');
+  f.mf = 1;
+}
+
+export function canBeThrown(o: Fighter): boolean {
+  if (o.y > 0 || o.air || UNTHROWABLE.includes(o.mode)) return false;
+  const m = o.mode === 'attack' ? moveOf(o) : null;
+  return !(m?.invuln?.kind === 'all' && o.mf <= m.invuln.frames);
+}
+
+export function grab(w: World, i: Side): void {
+  w.fighters[i].contact = true;
+  setMode(w.fighters[1 - i]!, 'thrown', RULES.throw.tech);
+}
+
+export function techThrow(w: World): void {
+  const [a, b] = w.fighters;
+  const dir = b.x !== a.x ? Math.sign(b.x - a.x) : a.facing;
+  const half = idiv(RULES.throw.techPush, 2);
+  a.x = clamp(a.x - dir * half, -wallLimit, wallLimit);
+  b.x = clamp(b.x + dir * half, -wallLimit, wallLimit);
+  setMode(a, 'tech', RULES.throw.techRecovery);
+  setMode(b, 'tech', RULES.throw.techRecovery);
+  w.events.push({ type: 'throw_tech' });
+}
+
+/** 被投方每帧调用：窗口内按 G 就拆投，窗口结束时投技成立 */
+export function tickThrown(w: World, i: Side): void {
+  const D = w.fighters[i];
+  const A = w.fighters[1 - i]!;
+  if (available(D.inp, 'G', w.af)) { consume(D.inp, 'G'); techThrow(w); return; }
+  if (D.t < D.dur) return;
+  const dmg = RULES.throw.damage;
+  D.hp -= dmg;
+  setMode(D, 'knockdown', RULES.knockdown.hard);
+  D.kd = 'hard';
+  setMode(A, 'recover', RULES.throw.recovery);
+  gain(A, dmg);
+  gain(D, idiv(dmg, 2));
+  w.events.push({ type: 'hit', attacker: (1 - i) as Side, slot: 'throw', damage: dmg, counter: false, combo: 1 });
+}
