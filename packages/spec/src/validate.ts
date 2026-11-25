@@ -44,6 +44,15 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   if (b.hit.length !== b.active) add(q('hit'), b.hit.length, `长度 = active（${b.active}）`);
   if (b.hurtExt.length !== total) add(q('hurtExt'), b.hurtExt.length, `长度 = 总帧数（${total}）`);
   if (b.lEff > L.maxLEff) add(q('lEff'), b.lEff, `≤ ${L.maxLEff}`, '缩短武器或攻击部位');
+  const reach = Math.max(0, ...b.hit.flat().map(c => c.x + c.r));
+  if (b.lEff < reach) add(q('lEff'), b.lEff, `≥ ${reach}（攻击圆的实际最远距离）`, 'lEff 必须由烘焙器根据攻击圆计算');
+  if (m.block !== 'projectile') {
+    const covered = b.hit.every((cs, k) => cs.every(c =>
+      (b.hurtExt[b.startup + k] ?? []).some(e => e.x === c.x && e.y === c.y && e.r >= Math.floor((c.r * 6) / 5))));
+    const window = b.hurtExt.slice(Math.max(0, b.startup - 4)).every(cs => cs.length > 0);
+    if (!covered || !window) add(q('hurtExt'), '缺失或不足', '前摇最后 4 帧到收招结束都要有受击延伸；生效帧的延伸圆须覆盖攻击圆的 1.2 倍');
+  }
+  if (m.block === 'anti_air' && m.cancel?.length) add(p('cancel'), m.cancel, '对空技不能取消');
 
   const mf = minFrames(s, m, b.lEff);
   if (b.startup < mf.startup) add(q('startup'), b.startup, `≥ ${mf.startup}`, `按伤害 ${m.damage} 和 L_eff ${(b.lEff / 1000).toFixed(2)} m 计算；可以延长动作前摇，也可以缩短攻击部位或降低伤害`);
@@ -59,6 +68,9 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   if (m.block === 'rush') {
     const r = m.rush;
     if (r.fromFrame > r.toFrame || r.toFrame > b.startup + b.active) add(p('rush'), r, `1 ≤ fromFrame ≤ toFrame ≤ ${b.startup + b.active}`);
+    else if (Math.ceil(r.distance / (r.toFrame - r.fromFrame + 1)) > L.maxRushPerFrame) {
+      add(p('rush'), r, `每帧位移 ≤ ${L.maxRushPerFrame} u`, '拉长 fromFrame..toFrame 区间，防止一帧内穿过对手');
+    }
   }
   if (b.startup >= L.windupFrames && b.windup.angleDeg < L.windupAngle && b.windup.travel < L.windupTravel) {
     add(q('windup'), b.windup, `前摇 ≥ ${L.windupFrames} 帧时需要蓄力：转角 ≥ ${L.windupAngle}° 或末端位移 ≥ ${L.windupTravel} u`);

@@ -1,6 +1,6 @@
 import type { CompiledFighter } from '@arena/spec';
 import { hashWorld } from './hash';
-import type { FrameInput } from './input';
+import { sanitizeInput, type FrameInput } from './input';
 import { step } from './step';
 import type { World } from './types';
 import { createWorld, type WorldOptions } from './world';
@@ -31,7 +31,8 @@ export function runMatch(
   const replay: Replay = { version: 1, rules: RULES_VERSION, p1: p1.id, p2: p2.id, startX: w.startX, inputs: [], checkpoints: [] };
   const max = opts.maxFrames ?? 25000;
   while (w.phase !== 'matchEnd' && w.frame < max) {
-    const inp = source(w);
+    const raw = source(w);
+    const inp = [sanitizeInput(raw[0]), sanitizeInput(raw[1])] as const;
     replay.inputs.push([packInput(inp[0]), packInput(inp[1])]);
     step(w, inp);
     if (w.frame % CHECKPOINT_EVERY === 0) replay.checkpoints.push(hashWorld(w));

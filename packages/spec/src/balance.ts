@@ -15,6 +15,8 @@ export const LIMITS = {
   windupTravel: 300,
   projectile: { minStartup: 10, minRecovery: 20 },
   invulnRecovery: 24,
+  /** 突进每帧最大位移，小于推挤框宽度 500，保证不会一帧穿过对手 */
+  maxRushPerFrame: 400,
 };
 export type Limits = typeof LIMITS;
 

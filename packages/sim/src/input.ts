@@ -8,6 +8,12 @@ const BUTTONS = Object.keys(BTN) as Button[];
 export interface FrameInput { dir: number; buttons: number }
 export const NEUTRAL: FrameInput = { dir: 5, buttons: 0 };
 
+/** 把外部输入（可能来自 AI 脚本）规整成合法值：方向必须是 1–9 的整数，否则视为中立；按键只保留低 4 位 */
+export const sanitizeInput = (i: FrameInput): FrameInput => ({
+  dir: Number.isInteger(i.dir) && i.dir >= 1 && i.dir <= 9 ? i.dir : 5,
+  buttons: Number.isInteger(i.buttons) ? i.buttons & 15 : 0,
+});
+
 /** 转成相对朝向的方向：6 = 向前，4 = 向后 */
 export const relDir = (dir: number, facing: 1 | -1): number =>
   facing === 1 ? dir : dir + (dir % 3 === 1 ? 2 : dir % 3 === 0 ? -2 : 0);

@@ -55,9 +55,10 @@ export function separate(w: World): void {
   a.x = clamp(a.x, -wallLimit, wallLimit);
   b.x = clamp(b.x, -wallLimit, wallLimit);
   if (overlapping()) {
-    const dir = dirAB();
-    if (Math.abs(a.x) === wallLimit) b.x = a.x + dir * min;
-    else a.x = b.x - dir * min;
+    // 有一方贴墙时，另一方一律放到场内一侧，避免被推出墙外
+    if (Math.abs(a.x) === wallLimit) b.x = a.x - Math.sign(a.x) * min;
+    else if (Math.abs(b.x) === wallLimit) a.x = b.x - Math.sign(b.x) * min;
+    else a.x = b.x - dirAB() * min;
   }
 }
 

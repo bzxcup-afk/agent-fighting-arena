@@ -11,6 +11,7 @@ export function tickFighter(w: World, i: Side): void {
       f.mf++;
       if (f.mf > totalFrames(moveOf(f)!)) {
         if (f.air) setMode(f, 'air');
+        else if (f.y > 0) { setMode(f, 'air'); f.air = true; f.airAtk = true; f.vy = 0; f.vx = 0; }
         else toNeutral(f);
       }
       break;

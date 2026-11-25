@@ -58,6 +58,7 @@ export function moveByStick(f: Fighter): void {
 function tryCancel(w: World, i: Side): void {
   const f = w.fighters[i];
   const m = moveOf(f)!;
+  if (f.y > 0) return; // 对空技上升途中不能取消，否则会悬停在空中
   if (m.cancel?.includes('super') && trySuper(w, i)) return;
   if (m.cancel?.includes('special') && isNormal(f.move!)) trySpecial(w, i);
 }

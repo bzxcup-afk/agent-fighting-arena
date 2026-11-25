@@ -1,4 +1,4 @@
-import { gain, moveOf, setMode } from './fighter';
+import { gain, moveOf, setMode, toNeutral } from './fighter';
 import { available, consume } from './input';
 import { clamp, idiv } from './math';
 import { wallLimit } from './motion';
@@ -38,6 +38,7 @@ export function techThrow(w: World): void {
 export function tickThrown(w: World, i: Side): void {
   const D = w.fighters[i];
   const A = w.fighters[1 - i]!;
+  if (A.mode !== 'throw') { toNeutral(D); return; } // 投方在窗口内被打断：放开被投方
   if (available(D.inp, 'G', w.af)) { consume(D.inp, 'G'); techThrow(w); return; }
   if (D.t < D.dur) return;
   const dmg = RULES.throw.damage;
