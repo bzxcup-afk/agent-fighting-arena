@@ -19,3 +19,6 @@ export function writePack(
 }
 
 export const PASSIVE = `export function decide(){ return { dir: 5 }; }`;
+
+/** 测试夹具一律按 bal-0 校验（切换生效版本后仍然成立） */
+export const TEST_BALANCE = 'bal-0';

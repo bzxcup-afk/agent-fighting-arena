@@ -6,8 +6,8 @@ import { runBrainMatch, type MatchReason } from './match';
 import { loadPack, resolveBrain, type FighterPack } from './pack';
 
 export interface BatchEntrant { key: string; dir: string; brain?: string }
-export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number }
-export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number }
+export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string }
+export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number; balance?: string }
 export interface MatchSummary {
   index: number; p1: string; p2: string;
   winner: 0 | 1 | null; reason: MatchReason | 'error'; wins: [number, number]; frames: number;
@@ -21,7 +21,7 @@ export function planBatch(plan: BatchPlan): MatchJob[] {
     if (a === b) continue;
     for (const startX of plan.startXs) for (let r = 0; r < plan.repeats; r++) {
       const index = jobs.length;
-      jobs.push({ index, p1: a, p2: b, seed: mixSeed(plan.seed, index), startX, delay: plan.delay ?? REACTION_DELAY });
+      jobs.push({ index, p1: a, p2: b, seed: mixSeed(plan.seed, index), startX, delay: plan.delay ?? REACTION_DELAY, balance: plan.balance });
     }
   }
   return jobs;
@@ -31,10 +31,11 @@ export async function runJob(job: MatchJob, opts: { outDir?: string; cache?: Map
   const base = { index: job.index, p1: job.p1.key, p2: job.p2.key };
   try {
     const pack = (dir: string) => {
-      const hit = opts.cache?.get(dir);
+      const k = `${job.balance ?? ''}|${dir}`;
+      const hit = opts.cache?.get(k);
       if (hit) return hit;
-      const p = loadPack(dir);
-      opts.cache?.set(dir, p);
+      const p = loadPack(dir, { balance: job.balance });
+      opts.cache?.set(k, p);
       return p;
     };
     const a = pack(job.p1.dir);

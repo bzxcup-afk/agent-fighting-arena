@@ -5,12 +5,12 @@ import { afterAll, describe, it, expect } from 'vitest';
 import { playReplay } from '@arena/sim';
 import { loadPack, resolveBrain } from '../src/pack';
 import { runBrainMatch, type MatchSpec } from '../src/match';
-import { PASSIVE, writePack } from './fixtures';
+import { PASSIVE, TEST_BALANCE, writePack } from './fixtures';
 
 const root = mkdtempSync(join(tmpdir(), 'arena-match-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
-const gen = loadPack(writePack(root, 'gen'));
-const passive = loadPack(writePack(root, 'passive', { brain: PASSIVE }));
+const gen = loadPack(writePack(root, 'gen'), { balance: TEST_BALANCE });
+const passive = loadPack(writePack(root, 'passive', { brain: PASSIVE }), { balance: TEST_BALANCE });
 const spec = (o: Partial<MatchSpec> = {}): MatchSpec => ({ p1: { pack: gen }, p2: { pack: passive }, seed: 11, ...o });
 
 describe('runBrainMatch', () => {

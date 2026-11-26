@@ -1,4 +1,5 @@
-import { LIMITS, minFrames } from './balance';
+// 测试夹具固定用 BAL_0：sim 金样快照依赖这些帧表，切换生效平衡版本时不能跟着变
+import { BAL_0, minFrames, type BalanceParams } from './balance';
 import { compileMoves } from './compile';
 import type { Slot } from './slots';
 import { NON_STRIKING, type BakedMove, type Circle, type CompiledFighter, type FramesFile, type MoveDef, type MovesFile, type StrikeData } from './types';
@@ -16,26 +17,26 @@ export interface Geo {
 export interface MoveSrc { def: MoveDef; geo: Geo }
 
 /** 不经过 Blender，直接生成满足最小帧数规则的烘焙帧表 */
-export function bakeFor(slot: Slot, m: MoveDef, g: Geo): BakedMove {
+export function bakeFor(slot: Slot, m: MoveDef, g: Geo, bal: BalanceParams = BAL_0): BakedMove {
   const proj = m.block === 'projectile';
   const util = NON_STRIKING.includes(m.block);
   const lEff = proj && g.spawn ? g.spawn.x + m.projectile.radius
     : m.block === 'command_grab' ? m.grab.range
       : util ? 0 : g.reach;
-  const mf = minFrames(slot, m, lEff);
+  const mf = minFrames(slot, m, lEff, bal);
   let startup = mf.startup + (g.extraStartup ?? 0);
   let recovery = mf.recovery + (g.extraRecovery ?? 0);
   if (proj) {
-    startup = Math.max(startup, LIMITS.projectile.minStartup);
-    recovery = Math.max(recovery, LIMITS.projectile.minRecovery);
+    startup = Math.max(startup, bal.limits.projectile.minStartup);
+    recovery = Math.max(recovery, bal.limits.projectile.minRecovery);
   }
-  if (m.block === 'anti_air' && m.invuln) recovery = Math.max(recovery, LIMITS.invulnRecovery);
-  if (m.block === 'counter') recovery = Math.max(recovery, LIMITS.counter.minRecovery);
+  if (m.block === 'anti_air' && m.invuln) recovery = Math.max(recovery, bal.limits.invulnRecovery);
+  if (m.block === 'counter') recovery = Math.max(recovery, bal.limits.counter.minRecovery);
   if (m.block === 'command_grab') {
-    startup = Math.max(startup, LIMITS.commandGrab.minStartup);
-    recovery = Math.max(recovery, LIMITS.commandGrab.minRecovery);
+    startup = Math.max(startup, bal.limits.commandGrab.minStartup);
+    recovery = Math.max(recovery, bal.limits.commandGrab.minRecovery);
   }
-  if (m.block === 'teleport') recovery = Math.max(recovery, LIMITS.teleport.minRecovery);
+  if (m.block === 'teleport') recovery = Math.max(recovery, bal.limits.teleport.minRecovery);
   const total = startup + g.active + recovery;
   const noCircles = proj || util;
   const c: Circle = { x: g.reach - g.r, y: g.y, r: g.r };
@@ -108,19 +109,19 @@ export const EXTRA_MOVES = {
   buff: { def: { block: 'buff', ...UTIL, damage: 0, buff: { kind: 'damage', pct: 120, duration: 120 } }, geo: NO_GEO },
 } satisfies Record<string, MoveSrc>;
 
-export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = {}): { moves: MovesFile; frames: FramesFile } {
+export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = {}, bal: BalanceParams = BAL_0): { moves: MovesFile; frames: FramesFile } {
   const src: Partial<Record<Slot, MoveSrc | null>> = { ...DUMMY_MOVES, ...overrides };
   const moves: MovesFile = { specVersion: '0.3', moves: {} };
   const frames: FramesFile = { specVersion: '0.3', glbHash: 'test', moves: {} };
   for (const [s, v] of Object.entries(src) as [Slot, MoveSrc | null][]) {
     if (!v) continue;
     moves.moves[s] = structuredClone(v.def);
-    frames.moves[s] = bakeFor(s, v.def, v.geo);
+    frames.moves[s] = bakeFor(s, v.def, v.geo, bal);
   }
   return { moves, frames };
 }
 
-export function makeTestFighter(id = 'dummy', overrides: Partial<Record<Slot, MoveSrc | null>> = {}): CompiledFighter {
-  const { moves, frames } = makeTestPack(overrides);
+export function makeTestFighter(id = 'dummy', overrides: Partial<Record<Slot, MoveSrc | null>> = {}, bal: BalanceParams = BAL_0): CompiledFighter {
+  const { moves, frames } = makeTestPack(overrides, bal);
   return { id, moves: compileMoves(moves.moves, frames.moves) };
 }

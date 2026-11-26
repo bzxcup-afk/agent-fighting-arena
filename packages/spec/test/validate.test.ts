@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateFighter, compileFighter } from '../src/validate';
 import { makeTestPack } from '../src/testing';
-import { LIMITS } from '../src/balance';
+import { BAL_0 } from '../src/balance';
 
 const err = (path: string) => expect.objectContaining({ path });
 
@@ -38,7 +38,7 @@ describe('validateFighter', () => {
   });
   it('超出预算时报错', () => {
     const { moves, frames } = makeTestPack();
-    expect(validateFighter(moves, frames, { ...LIMITS, budget: 500 }).errors).toContainEqual(err('budget'));
+    expect(validateFighter(moves, frames, { ...BAL_0, limits: { ...BAL_0.limits, budget: 500 } }).errors).toContainEqual(err('budget'));
   });
   it('前摇 ≥ 18 帧却没有蓄力动作时报错', () => {
     const { moves, frames } = makeTestPack();

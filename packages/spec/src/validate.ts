@@ -1,4 +1,4 @@
-import { BALANCE_VERSION, LIMITS, minFrames, moveCost, slotClass, type Limits } from './balance';
+import { ACTIVE_BALANCE, minFrames, moveCost, slotClass, type BalanceParams, type Limits } from './balance';
 import { findInfiniteCombo } from './combo';
 import { compileMoves } from './compile';
 import { framesFileSchema, movesFileSchema } from './schema';
@@ -19,7 +19,8 @@ export interface ValidationReport {
 const getAt = (o: unknown, path: (string | number)[]): unknown =>
   path.reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string | number, unknown>)[k] : undefined), o);
 
-function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: ValidationError[]) {
+function checkMove(s: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams, errors: ValidationError[]) {
+  const L: Limits = bal.limits;
   const p = (f: string) => `moves.json#moves.${s}.${f}`;
   const q = (f: string) => `frames.json#moves.${s}.${f}`;
   const add = (path: string, actual: unknown, allowed: string, hint?: string) => errors.push(hint ? { path, actual, allowed, hint } : { path, actual, allowed });
@@ -59,7 +60,7 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   }
   if (m.block === 'anti_air' && m.cancel?.length) add(p('cancel'), m.cancel, '对空技不能取消');
 
-  const mf = minFrames(s, m, b.lEff);
+  const mf = minFrames(s, m, b.lEff, bal);
   if (b.startup < mf.startup) add(q('startup'), b.startup, `≥ ${mf.startup}`, `按伤害 ${m.damage} 和 L_eff ${(b.lEff / 1000).toFixed(2)} m 计算；可以延长动作前摇，也可以缩短攻击部位或降低伤害`);
   if (b.recovery < mf.recovery) add(q('recovery'), b.recovery, `≥ ${mf.recovery}`, '延长动作的收招段');
 
@@ -106,12 +107,12 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   }
 }
 
-export function validateFighter(movesRaw: unknown, framesRaw: unknown, limits: Limits = LIMITS): ValidationReport {
+export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: BalanceParams = ACTIVE_BALANCE): ValidationReport {
   const errors: ValidationError[] = [];
   const costs: Partial<Record<Slot, number>> = {};
   const mins: Partial<Record<Slot, { startup: number; recovery: number }>> = {};
   let total = 0;
-  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, budget: limits.budget, minFrames: mins, balanceVersion: BALANCE_VERSION });
+  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, budget: bal.limits.budget, minFrames: mins, balanceVersion: bal.version });
 
   const mp = movesFileSchema.safeParse(movesRaw);
   const fp = framesFileSchema.safeParse(framesRaw);
@@ -129,12 +130,12 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, limits: L
     if (!m && !b) continue;
     if (m && !b) { errors.push({ path: `frames.json#moves.${s}`, actual: undefined, allowed: '每个招式都需要烘焙数据', hint: `在 Blender 中创建动作 move_${s}` }); continue; }
     if (!m && b) { errors.push({ path: `moves.json#moves.${s}`, actual: undefined, allowed: '这份烘焙数据没有对应的招式定义' }); continue; }
-    checkMove(s, m!, b!, limits, errors);
-    mins[s] = minFrames(s, m!, b!.lEff);
-    costs[s] = moveCost(s, m!, b!);
+    checkMove(s, m!, b!, bal, errors);
+    mins[s] = minFrames(s, m!, b!.lEff, bal);
+    costs[s] = moveCost(s, m!, b!, bal);
     total += costs[s]!;
   }
-  if (total > limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${limits.budget}`, hint: '降低伤害或臂展，或者留空某个必杀槽位' });
+  if (total > bal.limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${bal.limits.budget}`, hint: '降低伤害或臂展，或者留空某个必杀槽位' });
   if (errors.length === 0) {
     const cyc = findInfiniteCombo(compileMoves(moves, frames));
     if (cyc) errors.push({ path: 'combo', actual: cyc.join(' → '), allowed: '不允许存在无限连' });
@@ -142,8 +143,8 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, limits: L
   return report();
 }
 
-export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown): CompiledFighter {
-  const r = validateFighter(movesRaw, framesRaw);
+export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown, bal: BalanceParams = ACTIVE_BALANCE): CompiledFighter {
+  const r = validateFighter(movesRaw, framesRaw, bal);
   if (!r.ok) {
     throw new Error(`角色 ${id} 校验失败：\n` + r.errors.map(e => `${e.path}: ${JSON.stringify(e.actual)}（允许：${e.allowed}）`).join('\n'));
   }

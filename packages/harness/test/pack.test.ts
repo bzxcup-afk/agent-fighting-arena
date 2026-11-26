@@ -4,14 +4,14 @@ import { join } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
 import { GENERIC_STYLES } from '@arena/ai-runtime';
 import { loadPack, resolveBrain } from '../src/pack';
-import { PASSIVE, writePack } from './fixtures';
+import { PASSIVE, TEST_BALANCE, writePack } from './fixtures';
 
 const root = mkdtempSync(join(tmpdir(), 'arena-pack-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('loadPack', () => {
   it('没有 brain.js 时用通用 AI 均衡风格', () => {
-    const p = loadPack(writePack(root, 'plain'));
+    const p = loadPack(writePack(root, 'plain'), { balance: TEST_BALANCE });
     expect(p.id).toBe('plain');
     expect(p.brain.name).toBe('generic:balanced');
     expect(p.brain.strategy).toEqual(GENERIC_STYLES.balanced);
@@ -22,27 +22,27 @@ describe('loadPack', () => {
     const p = loadPack(writePack(root, 'own', {
       brain: PASSIVE,
       manifest: { specVersion: '0.3', name: '自带', strategy: { k: { value: 0.3, min: 0, max: 1, description: '' } } },
-    }));
+    }), { balance: TEST_BALANCE });
     expect(p.brain.name).toBe('brain.js');
     expect(p.brain.source).toBe(PASSIVE);
     expect(p.brain.strategy).toEqual({ k: 0.3 });
     expect(p.brain.hash).toMatch(/^[0-9a-f]{64}$/);
   });
   it('缺少构建产物时提示先构建', () => {
-    expect(() => loadPack(writePack(root, 'nobuild', { noFrames: true }))).toThrow(/pnpm fg build/);
+    expect(() => loadPack(writePack(root, 'nobuild', { noFrames: true }), { balance: TEST_BALANCE })).toThrow(/pnpm fg build/);
   });
   it('manifest 不合法时报出路径', () => {
-    expect(() => loadPack(writePack(root, 'badman', { manifest: { specVersion: '0.3', name: '' } }))).toThrow(/manifest\.json#name/);
+    expect(() => loadPack(writePack(root, 'badman', { manifest: { specVersion: '0.3', name: '' } }), { balance: TEST_BALANCE })).toThrow(/manifest\.json#name/);
   });
   it('帧表被改坏时校验失败', () => {
     const dir = writePack(root, 'tampered');
     writeFileSync(join(dir, 'out', 'frames.json'), '{"specVersion":"0.3","glbHash":"x","moves":{}}');
-    expect(() => loadPack(dir)).toThrow(/校验失败/);
+    expect(() => loadPack(dir, { balance: TEST_BALANCE })).toThrow(/校验失败/);
   });
 });
 
 describe('resolveBrain', () => {
-  const p = () => loadPack(writePack(root, `r${Math.random().toString(36).slice(2)}`, { brain: PASSIVE }));
+  const p = () => loadPack(writePack(root, `r${Math.random().toString(36).slice(2)}`, { brain: PASSIVE }), { balance: TEST_BALANCE });
   it('generic:<风格>', () => {
     const b = resolveBrain(p(), 'generic:zoner');
     expect(b.name).toBe('generic:zoner');

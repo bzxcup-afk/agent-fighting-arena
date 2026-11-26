@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { chooseBrain } from '@arena/ai-runtime';
 import { readGenericBrain } from '@arena/ai-runtime/node';
-import { compileFighter, strategyDefaults, validateManifest, type CompiledFighter, type Manifest } from '@arena/spec';
+import { compileFighter, balanceById, strategyDefaults, validateManifest, type CompiledFighter, type Manifest } from '@arena/spec';
 
 export interface BrainRef { name: string; source: string; hash: string; strategy: Record<string, number> }
 export interface FighterPack { id: string; dir: string; fighter: CompiledFighter; manifest: Manifest | null; packHash: string; brain: BrainRef }
@@ -15,14 +15,14 @@ export function genericBrain(style = 'balanced'): BrainRef {
   return { ...c, hash: sha(c.source) };
 }
 
-export function loadPack(dirIn: string): FighterPack {
+export function loadPack(dirIn: string, opts: { balance?: string } = {}): FighterPack {
   const dir = resolve(dirIn);
   const id = basename(dir);
   const framesPath = join(dir, 'out', 'frames.json');
   if (!existsSync(framesPath)) throw new Error(`角色 ${id} 没有构建产物：先运行 pnpm fg build ${dirIn}`);
   const movesText = readFileSync(join(dir, 'moves.json'), 'utf8');
   const framesText = readFileSync(framesPath, 'utf8');
-  const fighter = compileFighter(id, JSON.parse(movesText), JSON.parse(framesText));
+  const fighter = compileFighter(id, JSON.parse(movesText), JSON.parse(framesText), opts.balance ? balanceById(opts.balance) : undefined);
 
   let manifest: Manifest | null = null;
   const mPath = join(dir, 'manifest.json');
