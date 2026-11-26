@@ -81,13 +81,15 @@ import { BrainSandbox } from '../src/sandbox';
 import { gameInfo } from '../src/movelist';
 import { EXTRA_MOVES } from '@arena/spec/testing';
 
+/** 构造一帧观测（AI 单元测试共用） */
+const base = (o: Record<string, unknown> = {}) => ({
+  frame: 0, round: 1, timeLeft: 3000, delay: 10, distance: 2500, wallFront: 3000, wallBack: 3000, projectiles: [],
+  self: { x: -1250, y: 0, vx: 0, vy: 0, facing: 1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
+  opponent: { x: 1250, y: 0, vx: 0, vy: 0, facing: -1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
+  ...o,
+});
+
 describe('通用 AI：接近与指令投节奏', () => {
-  const base = (o: Record<string, unknown> = {}) => ({
-    frame: 0, round: 1, timeLeft: 3000, delay: 10, distance: 2500, wallFront: 3000, wallBack: 3000, projectiles: [],
-    self: { x: -1250, y: 0, vx: 0, vy: 0, facing: 1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
-    opponent: { x: 1250, y: 0, vx: 0, vy: 0, facing: -1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
-    ...o,
-  });
   async function sb(self = A, style: keyof typeof GENERIC_STYLES = 'pressure') {
     const s = await BrainSandbox.create(GENERIC, { seed: 3 });
     expect(s.init(gameInfo(self, B, 0, 10), GENERIC_STYLES[style])).toEqual({ ok: true });
@@ -123,6 +125,48 @@ describe('通用 AI：接近与指令投节奏', () => {
     }
     expect(frames.length).toBeGreaterThan(0);
     for (let i = 1; i < frames.length; i++) expect(frames[i]! - frames[i - 1]!).toBeGreaterThanOrEqual(90);
+    s.dispose();
+  });
+});
+
+describe('陪练 AI 的针对性调整', () => {
+  const LONG = makeTestFighter('long', {
+    '5L': { def: { block: 'strike', attackParts: [{ from: 'foreArm_R', to: 'hand_R', radius: 100 }], damage: 40, hitstun: 16, blockstun: 12, guard: 'mid', knockdown: 'none', pushback: 300, juggle: 1 }, geo: { reach: 1500, y: 1250, r: 100, active: 3 } },
+  });
+  async function vs(opp: typeof A, style: keyof typeof GENERIC_STYLES = 'counter') {
+    const s = await BrainSandbox.create(GENERIC, { seed: 9 });
+    expect(s.init(gameInfo(A, opp, 0, 10), GENERIC_STYLES[style])).toEqual({ ok: true });
+    return s;
+  }
+  const run = (s: Awaited<ReturnType<typeof vs>>, n: number, o: (k: number) => Record<string, unknown>) =>
+    Array.from({ length: n }, (_, k) => s.decide(base({ frame: k, ...o(k) })).out);
+
+  it('射程被压制时主动贴近（counter 风格原本在 1300 u 停住）', async () => {
+    const s = await vs(LONG);
+    const outs = run(s, 60, () => ({ distance: 1300 }));
+    expect(outs.filter(o => o.dir === 6).length).toBeGreaterThan(30);
+    s.dispose();
+  });
+  it('对手有当身时更常投', async () => {
+    const withCtr = await vs(makeTestFighter('c', { '5SP': EXTRA_MOVES.counter }), 'pressure');
+    const plain = await vs(makeTestFighter('p', { '5SP': null }), 'pressure');
+    const g = (s: typeof withCtr) => run(s, 2000, () => ({ distance: 600 })).filter(o => o.buttons === 8).length; // 每帧投的概率 0.035 → 0.05，样本要够大
+    expect(g(withCtr)).toBeGreaterThan(g(plain));
+    withCtr.dispose(); plain.dispose();
+  });
+  it('对手有全身无敌技时，对手倒地期间只防不攻', async () => {
+    const s = await vs(B, 'pressure'); // 测试角色的超必杀带全身无敌
+    const down = { mode: 'knockdown', move: null, phase: null, phaseFrame: 5, air: false };
+    const outs = run(s, 30, () => ({ distance: 800, opponent: { ...(base().opponent as object), ...down } }));
+    expect(outs.every(o => o.dir === 4 && o.buttons === 0)).toBe(true);
+    s.dispose();
+  });
+  it('在够不着的距离连续挨打后进入贴近模式', async () => {
+    const s = await vs(B);
+    const hp = (k: number) => (k < 5 ? 1000 : k < 10 ? 900 : 800);
+    run(s, 15, k => ({ distance: 1800, self: { ...(base().self as object), hp: hp(k) } }));
+    const outs = run(s, 60, k => ({ frame: 20 + k, distance: 1300, self: { ...(base().self as object), hp: 800 } }));
+    expect(outs.filter(o => o.dir === 6).length).toBeGreaterThan(30);
     s.dispose();
   });
 });
