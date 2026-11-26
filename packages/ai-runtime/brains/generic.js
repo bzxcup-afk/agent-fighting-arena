@@ -46,7 +46,8 @@ export function decide(obs, mem, st, rng) {
 
   // 当身：看到威胁时，有一部分概率用当身代替防御
   const ctr = all().find(m => m.block === 'counter' && m.slot !== 'super');
-  if (ctr && threat && rng.chance(st.block * 0.4)) return use(mem, ctr);
+  // 当身接不住飞行道具：对手在放飞行道具时只防御
+  if (ctr && threat && opMove.block !== 'projectile' && rng.chance(st.block * 0.4)) return use(mem, ctr);
 
   // 防御
   if ((threat || shot) && rng.chance(st.block)) return out(mem, guardDir, []);

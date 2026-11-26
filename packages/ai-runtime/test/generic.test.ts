@@ -57,3 +57,22 @@ describe('通用陪练 AI', () => {
     expect(b.world.wins).toEqual(a.world.wins);
   }, 60_000);
 });
+
+describe('通用 AI：当身的使用时机', () => {
+  it('对手在近处放飞行道具时不用当身（当身接不住飞行道具），改为防御', async () => {
+    const { createWorld } = await import('@arena/sim');
+    const { EXTRA_MOVES } = await import('@arena/spec/testing');
+    const { ObsHistory } = await import('../src/observe');
+    const me = makeTestFighter('ctr', { '5SP': EXTRA_MOVES.counter });
+    const p = await BrainPlayer.create(GENERIC, { side: 0, seed: 1 });
+    live.push(p);
+    expect(p.init(me, B, 0, { ...GENERIC_STYLES.counter, block: 1 })).toEqual({ ok: true });
+    const w = createWorld(me, B, { startX: 500 });
+    Object.assign(w.fighters[1], { mode: 'attack', move: '5SP', mf: 2 }); // 对手飞行道具前摇，距离 1000
+    const h = new ObsHistory(0);
+    const outs = [];
+    for (let k = 0; k < 40; k++) { h.push(w); outs.push(p.input(w, h)); }
+    expect(outs.some(o => o.buttons !== 0)).toBe(false);
+    expect(outs.every(o => o.dir === 4)).toBe(true);
+  });
+});
