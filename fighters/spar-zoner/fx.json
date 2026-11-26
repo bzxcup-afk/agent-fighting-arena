@@ -1,0 +1,8 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5SP": { "emitters": [{ "bone": "hand_R_tip", "on": "active", "colors": ["#fff2b0", "#ffb030", "#803000"], "count": 60, "lifetime": 26, "speed": 700, "size": 60, "shape": "sphere" }] },
+    "6SP": { "emitters": [{ "bone": "pelvis", "on": "startup", "colors": ["#c0a0ff", "#6040c0", "#200040"], "count": 80, "lifetime": 20, "speed": 900, "size": 120, "shape": "sphere" }] },
+    "super": { "emitters": [{ "bone": "hand_R_tip", "on": "active", "colors": ["#ffffff", "#ffd060", "#ff6000"], "count": 180, "lifetime": 36, "speed": 1600, "size": 110, "shape": "sphere" }] }
+  }
+}

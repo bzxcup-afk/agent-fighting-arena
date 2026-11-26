@@ -1,0 +1,8 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5SP": { "emitters": [{ "bone": "chest", "on": "active", "colors": ["#ffaa33", "#ff4400", "#441100"], "count": 120, "lifetime": 40, "speed": 1200, "size": 90, "shape": "sphere" }] },
+    "2SP": { "emitters": [{ "bone": "chest", "on": "hit", "colors": ["#ffffff", "#ff3333"], "count": 80, "lifetime": 20, "speed": 2000, "size": 80, "shape": "sphere" }] },
+    "6SP": { "trail": { "bone": "head_tip", "color": "#ff8822", "width": 120, "length": 14 } }
+  }
+}
