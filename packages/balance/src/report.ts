@@ -2,6 +2,7 @@ import type { BalanceParams } from '@arena/spec';
 import type { CalibrationResult } from './calibrate';
 import type { DelayRow } from './delay';
 import type { ProbeReport } from './probe';
+import type { ReactionRow } from './reaction';
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
@@ -46,5 +47,12 @@ export function calibrationMarkdown(r: CalibrationResult, base: BalanceParams): 
   for (const h of r.history) lines.push(`| ${h.iteration} | ${pct(h.maxWinRate)} | ${h.dominant.length} | ${h.applied.join('、') || '—'} | ${h.blocked.join('、') || '—'} |`);
   const d = diff(base, r.params).filter(l => !l.includes('`version`'));
   lines.push('', '系数变化：', '', d.length ? ['| 系数 | 原值 | 新值 |', '|---|---|---|', ...d].join('\n') : '（无变化）');
+  return lines.join('\n');
+}
+
+export function reactionMarkdown(rows: ReactionRow[]): string {
+  const lines = ['### 反应延迟研究（对空、确反）', '', '| D | 对空：跳入次数 | 跳入被打下 | 成功率 | 确反：挥空 | 被确反 | 成功率 | 出错 |', '|---|---|---|---|---|---|---|---|'];
+  for (const r of rows) lines.push(`| ${r.delay} | ${r.antiAir.attempts} | ${r.antiAir.success} | ${pct(r.antiAir.rate)} | ${r.punish.attempts} | ${r.punish.success} | ${pct(r.punish.rate)} | ${r.errors} |`);
+  lines.push('', '说明：防守方为测试角色 + 通用 AI 的 counter 风格（对空概率 1）；D 越大，防守方看到对手动作越晚。D 的取值由用户根据这张表决定。');
   return lines.join('\n');
 }
