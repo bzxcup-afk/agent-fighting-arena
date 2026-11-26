@@ -77,6 +77,7 @@ export const bakedMoveSchema = z.object({
   active: int.min(1),
   recovery: nonneg,
   hit: z.array(z.array(circle)),
+  parts: z.array(z.array(nonneg)).optional(),
   hurtExt: z.array(z.array(circle)),
   lEff: nonneg,
   windup: z.object({ angleDeg: z.number().nonnegative(), travel: nonneg }).strict(),

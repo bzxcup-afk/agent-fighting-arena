@@ -45,6 +45,7 @@ export function bakeFor(slot: Slot, m: MoveDef, g: Geo): BakedMove {
     active: g.active,
     recovery,
     hit: Array.from({ length: g.active }, () => (noCircles ? [] : [c])),
+    parts: Array.from({ length: g.active }, () => (noCircles ? [] : [0])),
     hurtExt: Array.from({ length: total }, (_, i) => (!noCircles && i + 1 >= startup - 3 ? [ext] : [])),
     lEff,
     windup: util ? { angleDeg: 0, travel: 0 } : { angleDeg: 90, travel: 500 },

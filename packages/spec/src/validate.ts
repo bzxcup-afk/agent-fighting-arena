@@ -43,6 +43,10 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
 
   if (b.active > L.maxActive) add(q('active'), b.active, `≤ ${L.maxActive}`);
   if (b.hit.length !== b.active) add(q('hit'), b.hit.length, `长度 = active（${b.active}）`);
+  if (b.parts && (b.parts.length !== b.hit.length
+    || b.parts.some((ps, k) => ps.length !== b.hit[k]!.length || ps.some(i => i >= m.attackParts.length)))) {
+    add(q('parts'), '与 hit 不一致', 'parts 必须与 hit 同形，且每个值都是 attackParts 的下标');
+  }
   if (b.hurtExt.length !== total) add(q('hurtExt'), b.hurtExt.length, `长度 = 总帧数（${total}）`);
   if (b.lEff > L.maxLEff) add(q('lEff'), b.lEff, `≤ ${L.maxLEff}`, '缩短武器或攻击部位');
   const reach = Math.max(0, ...b.hit.flat().map(c => Math.abs(c.x) + c.r)); // 向前、向后的攻击距离都算

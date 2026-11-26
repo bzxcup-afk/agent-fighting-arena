@@ -73,6 +73,8 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
 
   const noCircles = proj || util;
   const hit = Array.from({ length: active }, (_, k) => (noCircles ? [] : circles(startup + 1 + k, false)));
+  const parts = Array.from({ length: active }, (_, k) => (noCircles ? [] :
+    def.attackParts.flatMap((p, idx) => segmentCircles(poses[startup + k]!, p, p.radius).map(() => idx))));
   const hurtExt = Array.from({ length: total }, (_, i) => (!noCircles && i + 1 >= startup - 3 ? circles(i + 1, true) : []));
 
   // 蓄力：在整个前摇窗口里，取攻击线段方向相对第 1 帧的最大摆角（自转看不出来，不算），
@@ -119,7 +121,7 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
   } else {
     lEff = Math.max(0, ...hit.flat().map(c => Math.abs(c.x) + c.r)); // 向前、向后都算
   }
-  const baked: BakedMove = { startup, active, recovery, hit, hurtExt, lEff, windup };
+  const baked: BakedMove = { startup, active, recovery, hit, parts, hurtExt, lEff, windup };
   if (spawn) baked.spawn = spawn;
   return baked;
 }

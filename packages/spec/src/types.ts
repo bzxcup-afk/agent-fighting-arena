@@ -56,6 +56,8 @@ export interface BakedMove {
   recovery: number;
   /** 长度 = active；hit[k] 是第 startup+1+k 帧的攻击圆 */
   hit: Circle[][];
+  /** 与 hit 同形：每个攻击圆来自 attackParts 的第几个部位（旧帧表可能没有） */
+  parts?: number[][];
   /** 长度 = 总帧数；hurtExt[f-1] 是第 f 帧的受击延伸圆 */
   hurtExt: Circle[][];
   /** 胸口中心到攻击圆最远边缘的水平距离（u） */
