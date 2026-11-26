@@ -57,6 +57,18 @@ describe('FixedStep', () => {
     expect(c.advance(2000)).toEqual({ steps: 5, alpha: 0 });
     expect(c.advance(1).steps).toBe(0);
   });
+  it('60 Hz 显示的帧间隔有零点几毫秒抖动时，每帧仍然正好推进 1 步', () => {
+    const c = new FixedStep();
+    const jitter = [16.5, 16.8, 16.6, 16.75, 16.4, 16.9, 16.55, 16.7];
+    for (let i = 0; i < 240; i++) expect(c.advance(jitter[i % jitter.length]!).steps, `第 ${i} 帧`).toBe(1);
+  });
+  it('120 Hz 显示仍按真实时间推进（每两帧 1 步）', () => {
+    const c = new FixedStep();
+    let steps = 0;
+    for (let i = 0; i < 120; i++) steps += c.advance(1000 / 120).steps;
+    expect(steps).toBeGreaterThanOrEqual(59);
+    expect(steps).toBeLessThanOrEqual(60);
+  });
   it('负的时间差当作 0', () => {
     expect(new FixedStep().advance(-50)).toEqual({ steps: 0, alpha: 0 });
   });

@@ -1,20 +1,15 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildFighter } from '@arena/bake';
+import { needsBuild } from './freshness';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const FIGHTERS = join(ROOT, 'fighters');
 const PUB = resolve(import.meta.dirname, '../public/fighters');
 const rebuild = process.argv.includes('--rebuild');
 
-const mtime = (p: string) => (existsSync(p) ? statSync(p).mtimeMs : 0);
-/** 源文件（build.py、moves.json）比上次产物新，或产物不全时需要重建 */
-function stale(dir: string): boolean {
-  const out = join(dir, 'out');
-  const built = mtime(join(out, 'frames.json'));
-  if (!built || !existsSync(join(out, 'fighter.glb'))) return true;
-  return Math.max(mtime(join(dir, 'build.py')), mtime(join(dir, 'moves.json'))) > built;
-}
+/** 这些目录里的改动（骨架、kit、烘焙器、协议）都会影响产物 */
+const TOOLCHAIN = ['packages/blender-kit', 'packages/bake/src', 'packages/spec/src'].map(p => join(ROOT, p));
 
 const ids = readdirSync(FIGHTERS, { withFileTypes: true })
   .filter(d => d.isDirectory() && existsSync(join(FIGHTERS, d.name, 'build.py')))
@@ -26,7 +21,7 @@ mkdirSync(PUB, { recursive: true });
 const ok: string[] = [];
 for (const id of ids) {
   const dir = join(FIGHTERS, id);
-  if (rebuild || stale(dir)) {
+  if (rebuild || needsBuild(dir, TOOLCHAIN)) {
     console.log(`构建 ${id} …`);
     const r = await buildFighter(dir);
     if (!r.ok) {

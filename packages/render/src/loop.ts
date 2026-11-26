@@ -1,12 +1,19 @@
 import type { World } from '@arena/sim';
 
+export const VSYNC_SNAP_MS = 1;
+
 /** 定步长时钟：把显示帧的时间差换算成要推进的模拟帧数 */
 export class FixedStep {
   private acc = 0;
   constructor(readonly stepMs = 1000 / 60, readonly maxSteps = 5) {}
 
   advance(dtMs: number): { steps: number; alpha: number } {
-    this.acc += Math.max(0, dtMs);
+    let dt = Math.max(0, dtMs);
+    // 帧间隔离步长的整数倍不到 1 ms 时按整数倍算（对齐垂直同步）。
+    // 否则 60 Hz 显示的零点几毫秒抖动会在步长边界两侧来回跳，出现"0 步、2 步"交替，动作一顿一跳
+    const k = Math.round(dt / this.stepMs);
+    if (k >= 1 && Math.abs(dt - k * this.stepMs) < VSYNC_SNAP_MS) dt = k * this.stepMs;
+    this.acc += dt;
     let steps = Math.floor(this.acc / this.stepMs + 1e-9);
     if (steps > this.maxSteps) {
       steps = this.maxSteps;

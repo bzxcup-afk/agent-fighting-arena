@@ -1,6 +1,7 @@
 import { GlowLayer, Vector3, type AssetContainer, type FreeCamera, type Scene } from '@babylonjs/core';
 import type { SimEvent, World } from '@arena/sim';
 import { CAMERA, frameCamera, shakeOffset } from './camera';
+import type { ShapeOffsets } from './debug';
 import { DebugView } from './debug-view';
 import { ProjectileView, Sparks } from './effects';
 import { FighterView } from './fighter-view';
@@ -23,6 +24,9 @@ export class ArenaRenderer {
   readonly projectiles: ProjectileView;
   readonly debugView: DebugView;
   debug = false;
+  /** 最近一次 render 放出的火花（显示坐标，u），测试和调试用 */
+  lastSparks: { kind: 'hit' | 'block'; x: number; y: number }[] = [];
+  private pending: { kind: 'hit' | 'block'; x: number; y: number; defender: 0 | 1 }[] = [];
   private readonly sparks: Sparks | null;
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
 
@@ -38,16 +42,25 @@ export class ArenaRenderer {
     if (effects) new GlowLayer('glow', scene).intensity = 0.8;
   }
 
+  /** 每次 step 后调用：记下本帧的火花，等 render 知道显示位置后再放 */
   onStep(w: World): void {
     for (const e of w.events) {
       const s = sparkAt(w, e);
-      if (s) this.sparks?.burst(s.kind, s.x, s.y);
+      if (s && (e.type === 'hit' || e.type === 'block')) this.pending.push({ ...s, defender: (1 - e.attacker) as 0 | 1 });
     }
   }
 
   render(w: World, prev: PosSnap | null, alpha: number): void {
     const pos = [interpPos(prev, w, 0, alpha), interpPos(prev, w, 1, alpha)] as const;
     this.views.forEach((v, i) => v.update(w.fighters[i]!, pos[i]![0], pos[i]![1]));
+    // 网格画在插值后的位置；判定框和火花用同样的偏移，保证和网格对齐
+    const off: ShapeOffsets = [
+      [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],
+      [pos[1][0] - w.fighters[1].x, pos[1][1] - w.fighters[1].y],
+    ];
+    this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.defender][0], y: p.y + off[p.defender][1] }));
+    this.pending = [];
+    for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y);
     this.projectiles.update(w);
 
     const want = frameCamera(pos[0][0], pos[1][0], this.aspect());
@@ -55,7 +68,7 @@ export class ArenaRenderer {
     this.cam.dist += (want.dist - this.cam.dist) * CAM_FOLLOW;
     this.applyCamera(shakeOffset(w.hitstop, w.frame));
 
-    this.debugView.update(this.debug ? w : null);
+    this.debugView.update(this.debug ? w : null, off);
   }
 
   /** 重开或首次渲染时，镜头直接跳到取景位置 */

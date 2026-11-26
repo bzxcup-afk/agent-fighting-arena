@@ -1,6 +1,6 @@
 import { Color4, MeshBuilder, Vector3, type LinesMesh, type Material, type Scene } from '@babylonjs/core';
 import type { World } from '@arena/sim';
-import { debugShapes, type DebugShape } from './debug';
+import { debugShapes, shiftShapes, type DebugShape, type ShapeOffsets } from './debug';
 
 const COLORS: Record<DebugShape['kind'], Color4> = {
   hurt: new Color4(0.2, 1, 0.3, 1),
@@ -14,16 +14,20 @@ const SEG = 24;
 
 export class DebugView {
   mesh: LinesMesh | null = null;
+  /** 上一次画出的图形（已按显示位置平移） */
+  shapes: DebugShape[] = [];
   private mat: Material | null = null;
   constructor(private readonly scene: Scene) {}
 
-  update(w: World | null): void {
+  update(w: World | null, offsets: ShapeOffsets = [[0, 0], [0, 0]]): void {
     this.mesh?.dispose(false, false, true);
     this.mesh = null;
+    this.shapes = [];
     if (!w) return;
+    this.shapes = shiftShapes(debugShapes(w), offsets);
     const lines: Vector3[][] = [];
     const colors: Color4[][] = [];
-    for (const s of debugShapes(w)) {
+    for (const s of this.shapes) {
       let pts: Vector3[];
       if ('box' in s) {
         const { x0, x1, y0, y1 } = s.box;

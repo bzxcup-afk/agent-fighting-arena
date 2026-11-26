@@ -5,6 +5,7 @@ import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { ArenaRenderer, sparkAt } from '../src/arena-renderer';
 import { loadFighterAsset } from '../src/fighter-view';
+import { snapPositions } from '../src/loop';
 
 let engine: NullEngine | null = null;
 afterEach(() => { engine?.dispose(); engine = null; });
@@ -68,6 +69,29 @@ describe('ArenaRenderer', () => {
     r.debug = false;
     r.render(w, null, 0);
     expect(r.debugView.mesh).toBeNull();
+  });
+
+  it('插值时调试框跟着角色网格走，不领先一帧', async () => {
+    const { r, w } = await setup();
+    const prev = snapPositions(w);
+    w.fighters[0].x += 400; // 突进一帧的最大位移
+    r.debug = true;
+    r.render(w, prev, 0.25);
+    const hurt = r.debugView.shapes.find(s => s.kind === 'hurt' && s.side === 0)!;
+    if (!('box' in hurt)) throw new Error('受击框应该是矩形');
+    expect((hurt.box.x0 + hurt.box.x1) / 2).toBeCloseTo(r.views[0].root.position.x * 1000, 3);
+    const proj = r.debugView.shapes.filter(s => s.kind === 'proj');
+    expect(proj).toHaveLength(0);
+  });
+
+  it('火花放在防守方网格的显示位置上', async () => {
+    const { r, w } = await setup();
+    const prev = snapPositions(w);
+    w.fighters[1].x -= 400;
+    w.events = [{ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: false, combo: 1 }];
+    r.onStep(w);
+    r.render(w, prev, 0.5);
+    expect(r.lastSparks).toEqual([{ kind: 'hit', x: 1300, y: 1100 }]);
   });
 
   it('打击停顿期间镜头横向抖动', async () => {

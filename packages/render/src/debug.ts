@@ -25,6 +25,21 @@ export function debugShapes(w: World): DebugShape[] {
   return out;
 }
 
+/** 每名玩家显示位置相对模拟位置的偏移（u），用于让判定框贴着插值后的网格画 */
+export type ShapeOffsets = readonly [readonly [number, number], readonly [number, number]];
+
+/** 把挂在角色身上的图形平移到角色的显示位置；飞行道具不跟角色走，不平移 */
+export function shiftShapes(shapes: DebugShape[], off: ShapeOffsets): DebugShape[] {
+  return shapes.map(s => {
+    if (s.kind === 'proj') return s;
+    const [dx, dy] = off[s.side];
+    if (!dx && !dy) return s;
+    return 'box' in s
+      ? { ...s, box: { x0: s.box.x0 + dx, x1: s.box.x1 + dx, y0: s.box.y0 + dy, y1: s.box.y1 + dy } }
+      : { ...s, circle: { x: s.circle.x + dx, y: s.circle.y + dy, r: s.circle.r } };
+  });
+}
+
 export function debugRows(w: World): string[] {
   return [
     `帧 ${w.frame}  有效帧 ${w.af}  停顿 ${w.hitstop}  阶段 ${w.phase}`,
