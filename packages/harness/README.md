@@ -28,3 +28,23 @@
 - 用时与吞吐量：251.6 秒（4.0 场/秒，4 workers）
 - 出错与 AI 统计：出错场次 0；AI 超时 0、异常 0、非法输出 0
 - 回放抽查：`pnpm fight verify runs/p1a-1k/matches/517.json` 通过（184 个检查点，10982 帧）
+
+## 标准陪练（P1b）
+
+`fighters/spar-pressure`（铁犀，压制型）、`fighters/spar-zoner`（灯笼术士，控距型）、`fighters/spar-counter`（竹影，防反型）。
+它们没有 `brain.js`，由通用 AI 驱动，风格写在各自 `manifest.json` 的策略旋钮里（AI 名显示为 `generic:manifest`）。
+
+## P1b 批量验收记录
+
+- 日期：2026-11-26
+- 命令：`pnpm fight batch fighters/paper-crane fighters/brass-ram fighters/spar-pressure fighters/spar-zoner fighters/spar-counter --repeats 6 --startX 1500,2500 --workers 4 --seed 1 --out runs/p1b`
+- 场数：240 场（5 个角色 × 4 个对手 × 2 种起始距离 × 6 次重复）
+- 用时与吞吐量：85.9 秒（2.8 场/秒，4 workers）
+- 出错与 AI 统计：出错场次 0；AI 超时 0、异常 0、非法输出 0
+- 排名（胜率 = `(胜 + 平/2) / 场次`）：
+  1. `spar-zoner`：81.3%（胜 78 平 0 负 18）
+  2. `spar-counter`：60.9%（胜 58 平 1 负 37）
+  3. `spar-pressure`：42.2%（胜 40 平 1 负 55）
+  4. `paper-crane`：41.7%（胜 40 平 0 负 56）
+  5. `brass-ram`：24.0%（胜 23 平 0 负 73）
+- 回放抽查：`pnpm fight verify runs/p1b/matches/120.json` 通过（245 个检查点，14682 帧）

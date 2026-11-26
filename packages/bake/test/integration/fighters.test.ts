@@ -14,7 +14,7 @@ const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'arena-fighters-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-export const FIGHTERS = ['paper-crane', 'brass-ram'];
+export const FIGHTERS = ['paper-crane', 'brass-ram', 'spar-pressure', 'spar-zoner', 'spar-counter'];
 
 /** 两份帧表的最大数值差（忽略 glbHash） */
 function maxDiff(a: unknown, b: unknown): number {
