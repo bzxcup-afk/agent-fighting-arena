@@ -34,6 +34,13 @@ describe('moves.json Schema', () => {
     const r = movesFileSchema.safeParse({ specVersion: '0.3', moves: { '5SP': { ...strike, block: 'projectile' } } });
     expect(r.success).toBe(false);
   });
+  it('飞行道具可以指定生成挂点 from', () => {
+    const r = movesFileSchema.safeParse({ specVersion: '0.3', moves: { '5SP': {
+      ...strike, block: 'projectile', attackParts: [],
+      projectile: { speed: 60, radius: 150, lifetime: 90, hits: 1, from: 'weapon_R_tip' },
+    } } });
+    expect(r.success).toBe(true);
+  });
   it('拒绝未知槽位', () => {
     const r = movesFileSchema.safeParse({ specVersion: '0.3', moves: { '5M': strike } });
     expect(r.success).toBe(false);

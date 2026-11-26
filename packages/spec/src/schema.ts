@@ -23,7 +23,10 @@ export const moveDefSchema = z.discriminatedUnion('block', [
   z.object({ block: z.literal('strike'), ...strike }).strict(),
   z.object({
     block: z.literal('projectile'), ...strike,
-    projectile: z.object({ speed: int.min(20).max(150), radius: int.min(50).max(400), lifetime: int.min(1).max(120), hits: int.min(1).max(5) }).strict(),
+    projectile: z.object({
+      speed: int.min(20).max(150), radius: int.min(50).max(400), lifetime: int.min(1).max(120), hits: int.min(1).max(5),
+      from: z.string().min(1).optional(),
+    }).strict(),
   }).strict(),
   z.object({
     block: z.literal('rush'), ...strike,

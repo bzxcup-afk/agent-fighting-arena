@@ -21,7 +21,7 @@ export interface StrikeData {
   cancel?: CancelTarget[];
   invuln?: Invuln;
 }
-export interface ProjectileParams { speed: number; radius: number; lifetime: number; hits: number }
+export interface ProjectileParams { speed: number; radius: number; lifetime: number; hits: number; from?: string }
 export interface RushParams { distance: number; fromFrame: number; toFrame: number }
 export interface AntiAirParams { rise: number }
 
