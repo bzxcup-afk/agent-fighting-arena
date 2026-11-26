@@ -5,3 +5,4 @@ export * from './probe';
 export * from './delay';
 export * from './knobs';
 export * from './calibrate';
+export * from './report';

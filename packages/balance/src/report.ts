@@ -1,0 +1,48 @@
+import type { BalanceParams } from '@arena/spec';
+import type { CalibrationResult } from './calibrate';
+import type { DelayRow } from './delay';
+import type { ProbeReport } from './probe';
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+export function probeMarkdown(r: ProbeReport): string {
+  const lines = [
+    `### 探测结果（${r.balance}，阈值 ${pct(r.threshold)}）`,
+    '',
+    `候选 ${r.candidates.length} 个，对局 ${r.matches} 场，出错 ${r.errors} 场；最高胜率 ${pct(r.maxWinRate)}；支配性组合 ${r.dominant.length} 个。`,
+    '',
+    '| 候选 | 组 | 成本 | 对陪练 | 最强风格 | 场次 | 胜率 |',
+    '|---|---|---|---|---|---|---|',
+  ];
+  const cost = new Map(r.candidates.map(c => [c.id, c.cost]));
+  for (const b of [...r.best].sort((x, y) => y.winRate - x.winRate).slice(0, 30)) {
+    lines.push(`| ${b.candidate} | ${b.group} | ${cost.get(b.candidate)} | ${b.sparring} | ${b.style} | ${b.games} | ${b.winRate > r.threshold ? '**' : ''}${pct(b.winRate)}${b.winRate > r.threshold ? '**' : ''} |`);
+  }
+  return lines.join('\n');
+}
+
+export function delayMarkdown(rows: DelayRow[], chosen: number): string {
+  const lines = ['### 反应延迟 D', '', '| D | 最大偏离 | 场次 | 出错 |', '|---|---|---|---|'];
+  for (const r of rows) lines.push(`| ${r.delay}${r.delay === chosen ? '（选定）' : ''} | ${pct(r.maxDev)} | ${r.matches} | ${r.errors} |`);
+  lines.push('', `选定 D = ${chosen}（规则：最大偏离最小；差距 < 2% 时优先 10）。`, '');
+  const best = rows.find(r => r.delay === chosen)!;
+  lines.push(`D = ${chosen} 时的对阵（左侧角色的得分率）：`, '', '| 对阵 | 场次 | 得分率 |', '|---|---|---|');
+  for (const p of best.matrix) lines.push(`| ${p.a} vs ${p.b} | ${p.games} | ${pct(p.scoreA / p.games)} |`);
+  return lines.join('\n');
+}
+
+function diff(a: unknown, b: unknown, path = ''): string[] {
+  if (typeof a === 'number' && typeof b === 'number') return a === b ? [] : [`| \`${path}\` | ${a} | ${b} |`];
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    return Object.keys(a).flatMap(k => diff((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], path ? `${path}.${k}` : k));
+  }
+  return [];
+}
+
+export function calibrationMarkdown(r: CalibrationResult, base: BalanceParams): string {
+  const lines = [`### 校准（${base.version} → ${r.params.version}）`, '', `结果：${r.passed ? '通过' : '未通过'}（${r.reason}）`, '', '| 轮次 | 最高胜率 | 支配组合 | 应用 | 受阻 |', '|---|---|---|---|---|'];
+  for (const h of r.history) lines.push(`| ${h.iteration} | ${pct(h.maxWinRate)} | ${h.dominant.length} | ${h.applied.join('、') || '—'} | ${h.blocked.join('、') || '—'} |`);
+  const d = diff(base, r.params).filter(l => !l.includes('`version`'));
+  lines.push('', '系数变化：', '', d.length ? ['| 系数 | 原值 | 新值 |', '|---|---|---|', ...d].join('\n') : '（无变化）');
+  return lines.join('\n');
+}
