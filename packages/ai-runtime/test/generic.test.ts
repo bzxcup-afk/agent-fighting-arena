@@ -76,3 +76,53 @@ describe('通用 AI：当身的使用时机', () => {
     expect(outs.every(o => o.dir === 4)).toBe(true);
   });
 });
+
+import { BrainSandbox } from '../src/sandbox';
+import { gameInfo } from '../src/movelist';
+import { EXTRA_MOVES } from '@arena/spec/testing';
+
+describe('通用 AI：接近与指令投节奏', () => {
+  const base = (o: Record<string, unknown> = {}) => ({
+    frame: 0, round: 1, timeLeft: 3000, delay: 10, distance: 2500, wallFront: 3000, wallBack: 3000, projectiles: [],
+    self: { x: -1250, y: 0, vx: 0, vy: 0, facing: 1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
+    opponent: { x: 1250, y: 0, vx: 0, vy: 0, facing: -1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
+    ...o,
+  });
+  async function sb(self = A, style: keyof typeof GENERIC_STYLES = 'pressure') {
+    const s = await BrainSandbox.create(GENERIC, { seed: 3 });
+    expect(s.init(gameInfo(self, B, 0, 10), GENERIC_STYLES[style])).toEqual({ ok: true });
+    return s;
+  }
+
+  it('远处迎面的飞行道具不让 AI 停下防御', async () => {
+    const s = await sb();
+    const proj = [{ mine: false, x: 300, y: 1200, vx: -55, r: 140 }]; // 距自己 1550 u，约 28 帧后才到
+    const dirs = Array.from({ length: 40 }, (_, k) => s.decide(base({ frame: k, projectiles: proj })).out.dir);
+    expect(dirs.filter(d => d === 4)).toEqual([]);
+    s.dispose();
+  });
+  it('快撞上的飞行道具仍会防御', async () => {
+    const s = await sb();
+    const proj = [{ mine: false, x: -950, y: 1200, vx: -55, r: 140 }]; // 距自己 300 u
+    const dirs = Array.from({ length: 40 }, (_, k) => s.decide(base({ frame: k, projectiles: proj })).out.dir);
+    expect(dirs.filter(d => d === 4).length).toBeGreaterThan(0);
+    s.dispose();
+  });
+  it('远距离会用"5 6 5 6"冲刺接近', async () => {
+    const s = await sb();
+    const dirs = Array.from({ length: 300 }, (_, k) => s.decide(base({ frame: k, distance: 3500 })).out.dir).join('');
+    expect(dirs).toContain('5656');
+    s.dispose();
+  });
+  it('指令投两次尝试之间至少隔 90 帧', async () => {
+    const s = await sb(makeTestFighter('g', { '2SP': EXTRA_MOVES.cgrab }));
+    const frames: number[] = [];
+    for (let k = 0; k < 300; k++) {
+      const o = s.decide(base({ frame: k, distance: 600 }));
+      if (o.out.dir === 2 && o.out.buttons === 4) frames.push(k);
+    }
+    expect(frames.length).toBeGreaterThan(0);
+    for (let i = 1; i < frames.length; i++) expect(frames[i]! - frames[i - 1]!).toBeGreaterThanOrEqual(90);
+    s.dispose();
+  });
+});

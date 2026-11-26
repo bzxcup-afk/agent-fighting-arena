@@ -34,11 +34,18 @@ export function decide(obs, mem, st, rng) {
 
   const opMove = op.move && op.move !== 'throw' ? I.opponent.moves[op.move] : null;
   const threat = op.mode === 'attack' && op.phase !== 'recovery' && opMove && dist <= opMove.reach + opMove.travel + 400;
-  const shot = obs.projectiles.some(p => !p.mine && (me.x - p.x) * p.vx > 0 && Math.abs(me.x - p.x) < 1800);
+  // 只有约 8 帧内会撞上的飞行道具才算威胁；远处的飞行道具不停下，趁间隙走近
+  const shot = obs.projectiles.some(p => !p.mine && (me.x - p.x) * p.vx > 0 && Math.abs(me.x - p.x) - 300 <= Math.abs(p.vx) * 8);
   const guardDir = opMove && opMove.guard === 'low' ? 1 : 4;
 
   // 不能行动时（硬直、出招中、倒地……）：有威胁就按住防御方向，否则中立
-  if (!NEUTRAL.includes(me.mode)) return out(mem, threat || shot ? guardDir : 5, []);
+  if (!NEUTRAL.includes(me.mode)) { mem.dash = 0; return out(mem, threat || shot ? guardDir : 5, []); }
+  // 冲刺输入进行中：按 5 6 5 6 连续给出
+  if (mem.dash) {
+    const d = [5, 6, 5, 6][mem.dash - 1];
+    mem.dash = mem.dash >= 4 ? 0 : mem.dash + 1;
+    return out(mem, d, []);
+  }
 
   // 对空
   const aa = moves['2SP'];
@@ -63,9 +70,12 @@ export function decide(obs, mem, st, rng) {
   // 投
   if (dist < I.rules.throw.range - 150 && rng.chance(st.throwRate * 0.1)) return out(mem, 5, ['G']);
 
-  // 指令投：贴身时按投技频率使用（超必杀版需要满能量）
+  // 指令投：贴身时使用，两次尝试至少隔 90 帧（超必杀版需要满能量）
   const cg = all().find(m => m.block === 'command_grab' && (m.slot !== 'super' || me.meter >= m.meterCost));
-  if (cg && dist <= cg.grabRange - 50 && rng.chance(st.throwRate * 0.5)) return use(mem, cg);
+  if (cg && dist <= cg.grabRange - 50 && obs.frame - (mem.lastGrab ?? -999) >= 90 && rng.chance(st.throwRate * 0.5)) {
+    mem.lastGrab = obs.frame;
+    return use(mem, cg);
+  }
 
   // 远程牵制：场上没有自己的飞行道具时才放
   const proj = all().find(m => m.block === 'projectile' && m.slot !== 'super');
@@ -87,6 +97,9 @@ export function decide(obs, mem, st, rng) {
   // 地面牵制：射程够得着的普通技
   const pokes = all().filter(m => (m.slot === '5L' || m.slot === '5H' || m.slot === '2L') && m.reach >= dist - 50);
   if (pokes.length && rng.chance(st.aggression * 0.15)) return use(mem, pokes[rng.int(pokes.length)]);
+
+  // 冲刺接近：距离远、没有迎面飞行道具时
+  if (dist > st.range + 900 && !shot && rng.chance(st.aggression * 0.04)) { mem.dash = 2; return out(mem, 5, []); }
 
   // 跳入
   if (dist > 1600 && dist < 2600 && rng.chance(st.jump)) return out(mem, 9, []);
