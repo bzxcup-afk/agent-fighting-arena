@@ -21,6 +21,31 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@24.19.2)(tsx@4.23.15)
 
+  apps/arena:
+    dependencies:
+      '@arena/render':
+        specifier: workspace:*
+        version: link:../../packages/render
+      '@arena/sim':
+        specifier: workspace:*
+        version: link:../../packages/sim
+      '@arena/spec':
+        specifier: workspace:*
+        version: link:../../packages/spec
+      '@babylonjs/core':
+        specifier: ~8.56.2
+        version: 8.56.2
+      '@babylonjs/loaders':
+        specifier: ~8.56.2
+        version: 8.56.2(@babylonjs/core@8.56.2)(babylonjs-gltf2interface@8.56.2)
+    devDependencies:
+      '@arena/bake':
+        specifier: workspace:*
+        version: link:../../packages/bake
+      vite:
+        specifier: ^7.0.0
+        version: 7.3.8(@types/node@24.19.2)(tsx@4.23.15)
+
   packages/bake:
     dependencies:
       '@arena/blender-kit':

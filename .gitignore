@@ -5,3 +5,4 @@ coverage/
 .superpowers/
 fighters/*/out/
 __pycache__/
+apps/arena/public/fighters/

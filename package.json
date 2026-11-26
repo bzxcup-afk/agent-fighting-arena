@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:blender": "vitest run -c vitest.blender.config.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "fg": "tsx packages/bake/src/cli.ts"
+    "fg": "tsx packages/bake/src/cli.ts",
+    "arena:prepare": "pnpm --filter @arena/app prepare-fighters",
+    "arena": "pnpm --filter @arena/app dev"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

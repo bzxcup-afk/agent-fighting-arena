@@ -1,0 +1,23 @@
+import type { HudModel } from '@arena/render';
+
+const $ = <T extends HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T;
+
+export class HudDom {
+  private readonly sides: HTMLElement[];
+  constructor(private readonly root: HTMLElement, private readonly banner: HTMLElement) {
+    this.sides = [$(root, '.p1'), $(root, '.p2')];
+  }
+
+  update(m: HudModel): void {
+    this.sides.forEach((s, i) => {
+      $(s, '.name').textContent = m.names[i]!;
+      $(s, '.hp i').style.width = `${m.hp[i]! * 100}%`;
+      $(s, '.meter i').style.width = `${m.meter[i]! * 100}%`;
+      $(s, '.wins').textContent = '●'.repeat(m.wins[i]!);
+      $(s, '.combo').textContent = m.combo[i]! >= 2 ? `${m.combo[i]} 连击` : '';
+    });
+    $(this.root, '.timer').textContent = String(m.timer);
+    $(this.root, '.round').textContent = `第 ${m.round} 局`;
+    this.banner.textContent = m.banner ?? '';
+  }
+}

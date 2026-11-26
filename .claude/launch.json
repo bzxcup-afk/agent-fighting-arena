@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "arena", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@arena/app", "dev"], "port": 5190 }
+  ]
+}

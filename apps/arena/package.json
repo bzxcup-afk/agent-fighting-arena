@@ -1,0 +1,22 @@
+{
+  "name": "@arena/app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-fighters": "tsx scripts/prepare.ts",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@arena/render": "workspace:*",
+    "@arena/sim": "workspace:*",
+    "@arena/spec": "workspace:*",
+    "@babylonjs/core": "~8.56.2",
+    "@babylonjs/loaders": "~8.56.2"
+  },
+  "devDependencies": {
+    "@arena/bake": "workspace:*",
+    "vite": "^7.0.0"
+  }
+}
