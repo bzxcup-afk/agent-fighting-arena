@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { GENERIC_STYLES, isGenericStyle } from '@arena/ai-runtime';
+import { chooseBrain } from '@arena/ai-runtime';
 import { readGenericBrain } from '@arena/ai-runtime/node';
 import { compileFighter, strategyDefaults, validateManifest, type CompiledFighter, type Manifest } from '@arena/spec';
 
@@ -11,9 +11,8 @@ export interface FighterPack { id: string; dir: string; fighter: CompiledFighter
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export function genericBrain(style = 'balanced'): BrainRef {
-  if (!isGenericStyle(style)) throw new Error(`未知的通用 AI 风格 "${style}"，可选：${Object.keys(GENERIC_STYLES).join('、')}`);
-  const source = readGenericBrain();
-  return { name: `generic:${style}`, source, hash: sha(source), strategy: { ...GENERIC_STYLES[style] } };
+  const c = chooseBrain(`generic:${style}`, { source: null, strategy: {} }, readGenericBrain());
+  return { ...c, hash: sha(c.source) };
 }
 
 export function loadPack(dirIn: string): FighterPack {
@@ -34,24 +33,20 @@ export function loadPack(dirIn: string): FighterPack {
   }
 
   const bPath = join(dir, 'brain.js');
-  let brain: BrainRef;
-  if (existsSync(bPath)) {
-    const source = readFileSync(bPath, 'utf8');
-    brain = { name: 'brain.js', source, hash: sha(source), strategy: strategyDefaults(manifest) };
-  } else {
-    // 没有自带 AI：用通用 AI；清单里写了策略旋钮（例如陪练角色）就叠加上去
-    const g = genericBrain('balanced');
-    const custom = strategyDefaults(manifest);
-    brain = Object.keys(custom).length ? { ...g, name: 'generic:manifest', strategy: { ...g.strategy, ...custom } } : g;
-  }
+  const own = { source: existsSync(bPath) ? readFileSync(bPath, 'utf8') : null, strategy: strategyDefaults(manifest) };
+  const c = chooseBrain(undefined, own, readGenericBrain());
+  const brain: BrainRef = { ...c, hash: sha(c.source) };
 
   return { id, dir, fighter, manifest, packHash: sha(movesText + '\n' + framesText), brain };
 }
 
-/** undefined → 角色自带；'generic' / 'generic:<风格>' → 通用 AI；其他 → brain.js 文件路径 */
+/** undefined / 'self' → 角色自带；'generic' / 'generic:<风格>' → 通用 AI；其他 → brain.js 文件路径 */
 export function resolveBrain(pack: FighterPack, spec?: string): BrainRef {
-  if (spec === undefined) return pack.brain;
-  if (spec === 'generic' || spec.startsWith('generic:')) return genericBrain(spec.split(':')[1] ?? 'balanced');
+  if (spec === undefined || spec === 'self') return pack.brain;
+  if (spec === 'generic' || spec.startsWith('generic:')) {
+    const c = chooseBrain(spec, { source: null, strategy: {} }, readGenericBrain());
+    return { ...c, hash: sha(c.source) };
+  }
   const source = readFileSync(spec, 'utf8');
   return { name: basename(spec), source, hash: sha(source), strategy: strategyDefaults(pack.manifest) };
 }
