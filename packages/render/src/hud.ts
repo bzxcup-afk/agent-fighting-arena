@@ -28,6 +28,14 @@ export class HudTracker {
     }
   }
 
+  clone(): HudTracker {
+    const c = new HudTracker();
+    c.lastEnd = this.lastEnd;
+    c.combo[0] = { ...this.combo[0] };
+    c.combo[1] = { ...this.combo[1] };
+    return c;
+  }
+
   model(w: World, names: [string, string]): HudModel {
     const [a, b] = w.fighters;
     const ratio = (v: number, max: number) => Math.max(0, Math.min(1, v / max));

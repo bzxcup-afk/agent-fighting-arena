@@ -12,3 +12,4 @@ export * from './debug-view';
 export * from './arena-renderer';
 export * from './driver';
 export * from './record';
+export * from './replay';
