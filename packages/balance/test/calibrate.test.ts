@@ -7,7 +7,7 @@ import type { PairResult, ProbeReport } from '../src/probe';
 const dom = (group: PairResult['group'], winRate: number): PairResult =>
   ({ candidate: `c-${group}`, group, sparring: 'spar-x', style: 'zoner', games: 24, score: winRate * 24, winRate });
 const report = (dominant: PairResult[]): ProbeReport =>
-  ({ balance: 'x', threshold: 0.8, candidates: [], best: dominant, dominant, maxWinRate: Math.max(0, ...dominant.map(d => d.winRate)), matches: 0, errors: 0, mode: 'single', averages: [], maxAverage: 0 });
+  ({ balance: 'x', threshold: 0.8, candidates: [], best: dominant, dominant, maxWinRate: Math.max(0, ...dominant.map(d => d.winRate)), matches: 0, errors: 0, mode: 'single', averages: [], maxAverage: 0, outlierThreshold: 0.85, outliers: [], maxMean: 0 });
 
 describe('scaleGroup', () => {
   it('只改该组系数，×1.15 取整且至少 +1；不改原对象', () => {

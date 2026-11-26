@@ -12,6 +12,15 @@ export function probeMarkdown(r: ProbeReport): string {
     '',
     `候选 ${r.candidates.length} 个，对局 ${r.matches} 场，出错 ${r.errors} 场；最高胜率 ${pct(r.maxWinRate)}；最高平均胜率 ${pct(r.maxAverage)}；支配性组合 ${r.dominant.length} 个。`,
     '',
+    `离群判据：同一份 AI 对全部陪练的平均胜率 > ${pct(r.outlierThreshold)}（发布门槛）；离群候选 ${r.outliers.length} 个；最高平均 ${pct(r.maxMean)}。`,
+    '',
+    ...(r.outliers.length
+      ? ['| 候选 | 组 | 成本 | 风格 | 平均胜率 | 各陪练 |', '|---|---|---|---|---|---|',
+         ...r.outliers.map(x => `| ${x.candidate} | ${x.group} | ${x.cost} | ${x.style} | **${pct(x.mean)}** | ${x.rates.map(q => `${q.sparring} ${pct(q.winRate)}`).join('，')} |`)]
+      : ['离群候选：无']),
+    '',
+    `单个陪练上的高胜率（> ${pct(r.threshold)}，仅作参考，不是发布门槛）：`,
+    '',
     '| 候选 | 组 | 成本 | 对陪练 | 最强风格 | 场次 | 胜率 |',
     '|---|---|---|---|---|---|---|',
   ];

@@ -6,12 +6,18 @@ import { attribute, evaluate, fighterOf, fitBudget, randomGenome, type Genome, t
 
 export interface Candidate { id: string; group: KnobGroup; genome: Genome; cost: number; level?: number }
 export interface PairResult { candidate: string; group: KnobGroup; sparring: string; style: string; games: number; score: number; winRate: number }
+/** 一个候选（只交一份 AI）对全部陪练的胜率汇总；mean 为各陪练胜率的等权平均 */
+export interface Outlier { candidate: string; group: KnobGroup; style: string; cost: number; mean: number; rates: { sparring: string; winRate: number; games: number }[] }
 export interface ProbeReport {
   balance: string; threshold: number; candidates: Candidate[]; best: PairResult[]; dominant: PairResult[];
   maxWinRate: number; matches: number; errors: number;
   mode: 'single' | 'per-pair';
   averages: { candidate: string; style: string; games: number; average: number }[];
   maxAverage: number;
+  /** 离群阈值：同一份 AI 对全部陪练的平均胜率超过它即为离群（发布门槛） */
+  outlierThreshold: number;
+  outliers: Outlier[];
+  maxMean: number;
 }
 
 export function candidates(bal: BalanceParams, o: { randomCount: number; seed: number; archetypes?: string[] }): Candidate[] {
@@ -41,11 +47,33 @@ export function scoreFor(results: MatchSummary[], key: string, opponent: string)
   return { games, score };
 }
 
+/** 每个候选对全部陪练的等权平均胜率，按平均降序（场次为 0 的陪练按 0 计入） */
+export function candidateMeans(best: PairResult[], cands: Candidate[], mode: 'single' | 'per-pair'): Outlier[] {
+  const out: Outlier[] = [];
+  for (const c of cands) {
+    const rs = best.filter(b => b.candidate === c.id);
+    if (!rs.length) continue;
+    out.push({
+      candidate: c.id, group: c.group, cost: c.cost,
+      style: mode === 'single' ? rs[0]!.style : '逐对',
+      mean: rs.reduce((a, r) => a + r.winRate, 0) / rs.length,
+      rates: rs.map(r => ({ sparring: r.sparring, winRate: r.winRate, games: r.games })),
+    });
+  }
+  return out.sort((x, y) => y.mean - x.mean);
+}
+
+/** 离群候选：平均胜率严格大于阈值 */
+export function outliersOf(best: PairResult[], cands: Candidate[], threshold: number, mode: 'single' | 'per-pair'): Outlier[] {
+  return candidateMeans(best, cands, mode).filter(m => m.mean > threshold);
+}
+
 export async function probe(o: {
   bal: BalanceParams; sparring: BatchEntrant[]; styles: string[]; startXs: number[];
   screenRepeats: number; confirmRepeats: number; threshold: number; confirmAbove: number;
   randomCount: number; seed: number; workers: number; archetypes?: string[]; outDir?: string;
   mode?: 'single' | 'per-pair';
+  outlierThreshold?: number;
 }): Promise<ProbeReport> {
   const cands = candidates(o.bal, { randomCount: o.randomCount, seed: o.seed, archetypes: o.archetypes });
   const entrant = (c: Candidate, style: string): BatchEntrant =>
@@ -107,7 +135,10 @@ export async function probe(o: {
     const games = rs.reduce((a, r) => a + r.games, 0);
     return { candidate: c.id, style: rs[0]!.style, games, average: games ? rs.reduce((a, r) => a + r.score, 0) / games : 0 };
   });
+  const outlierThreshold = o.outlierThreshold ?? 0.85;
+  const means = candidateMeans(best, cands, mode);
   return {
+    outlierThreshold, outliers: means.filter(m => m.mean > outlierThreshold), maxMean: means[0]?.mean ?? 0,
     mode, averages, maxAverage: Math.max(0, ...averages.map(a => a.average)),
     balance: o.bal.version, threshold: o.threshold, candidates: cands, best, dominant,
     maxWinRate: Math.max(0, ...best.map(b => b.winRate)), matches: all.length, errors: all.filter(r => r.error).length,
