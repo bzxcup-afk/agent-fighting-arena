@@ -2,3 +2,4 @@
 from .state import STATE
 from .skeleton import SKELETON, BONE_NAMES, reset, new_fighter, armature, set_weapon_tip
 from .parts import SHAPES, material, add_part, make_part
+from .pose import local_rotation, apply_pose, make_action
