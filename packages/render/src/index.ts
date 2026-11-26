@@ -10,3 +10,5 @@ export * from './stage';
 export * from './effects';
 export * from './debug-view';
 export * from './arena-renderer';
+export * from './driver';
+export * from './record';

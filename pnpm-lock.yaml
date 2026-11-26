@@ -93,6 +93,9 @@ importers:
 
   packages/render:
     dependencies:
+      '@arena/ai-runtime':
+        specifier: workspace:*
+        version: link:../ai-runtime
       '@arena/sim':
         specifier: workspace:*
         version: link:../sim
@@ -109,6 +112,9 @@ importers:
       '@arena/bake':
         specifier: workspace:*
         version: link:../bake
+      '@arena/harness':
+        specifier: workspace:*
+        version: link:../harness
 
   packages/sim:
     dependencies:
