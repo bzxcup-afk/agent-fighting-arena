@@ -1,0 +1,52 @@
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+import arena_kit as kit
+
+
+class ExportTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        kit.new_fighter()
+        self.out = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.out, ignore_errors=True)
+
+    def test_empty_fighter_gets_all_defaults_and_default_body(self):
+        meta = kit.export(self.out)
+        self.assertEqual(sorted(meta['defaults']), sorted(kit.COMMON))
+        self.assertTrue(meta['defaultBody'])
+        self.assertEqual(meta['parts'], 0)
+        self.assertGreater(os.path.getsize(os.path.join(self.out, 'fighter.glb')), 1000)
+        with open(os.path.join(self.out, 'anim.json'), encoding='utf-8') as fh:
+            saved = json.load(fh)
+        self.assertEqual(saved['fps'], 60)
+        self.assertEqual(saved['skeleton'], 'arena-humanoid-1')
+        self.assertEqual(saved['actions']['idle']['start'], 1)
+
+    def test_author_actions_and_parts_are_kept(self):
+        kit.add_part('chest', 'box', (0.3, 0.2, 0.3))
+        kit.make_action('idle', 20, [(1, kit.STANCE), (20, kit.STANCE)])
+        kit.make_action('move_5L', 30, [(1, {}), (12, {'upperArm_R': {'pitch': 90}}), (30, {})], active=(12, 14))
+        meta = kit.export(self.out)
+        self.assertNotIn('idle', meta['defaults'])
+        self.assertEqual(len(meta['defaults']), 14)
+        self.assertFalse(meta['defaultBody'])
+        self.assertEqual(meta['parts'], 1)
+        self.assertEqual(meta['actions']['move_5L'], {'start': 1, 'end': 30, 'markers': {'active_end': 14, 'active_start': 12}})
+
+    def test_pose_with_replaces_only_named_bones(self):
+        p = kit.pose_with(kit.STANCE, upperArm_R={'pitch': 90})
+        self.assertEqual(p['upperArm_R'], {'pitch': 90})
+        self.assertEqual(p['foreArm_R'], kit.STANCE['foreArm_R'])
+        self.assertIsNot(p['foreArm_R'], kit.STANCE['foreArm_R'])
+
+    def test_every_default_action_is_well_formed(self):
+        self.assertEqual(sorted(kit.DEFAULT_ACTIONS), sorted(kit.COMMON))
+        for name, (length, keys) in kit.DEFAULT_ACTIONS.items():
+            self.assertEqual(keys[0][0], 1, name)
+            self.assertTrue(all(1 <= f <= length for f, _ in keys), name)
