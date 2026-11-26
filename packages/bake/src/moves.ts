@@ -1,0 +1,100 @@
+import { ALL_SLOTS, type AttackPart, type BakedMove, type Circle, type FramesFile, type MoveDef, type MovesFile, type Slot, type ValidationError } from '@arena/spec';
+import { moveAction, type AnimMeta } from './anim';
+import { frameTime, sampleWorld, type Rig, type WorldPose } from './gltf';
+import { qangleDeg, type V3 } from './math';
+
+export const DEFAULT_PROJECTILE_FROM = 'hand_R_tip';
+
+/** glTF（米，Y 向上）→ 模拟坐标（整数 u） */
+const toSim = (p: V3) => ({ x: Math.round(p[0] * 1000), y: Math.round(p[1] * 1000) });
+
+function segmentCircles(pose: WorldPose, part: AttackPart, r: number): Circle[] {
+  const a = toSim(pose.pos.get(part.from)!);
+  const b = toSim(pose.pos.get(part.to)!);
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / part.radius));
+  return Array.from({ length: n + 1 }, (_, k) => ({
+    x: Math.round(a.x + ((b.x - a.x) * k) / n),
+    y: Math.round(a.y + ((b.y - a.y) * k) / n),
+    r,
+  }));
+}
+
+export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, errors: ValidationError[]): BakedMove | null {
+  const name = moveAction(slot);
+  const path = `anim.json#actions.${name}`;
+  const act = meta.actions[name];
+  const anim = rig.anims.get(name);
+  if (!act || !anim) {
+    errors.push({ path, actual: undefined, allowed: `缺少动作 ${name}`, hint: `在 build.py 中调用 kit.make_action('${name}', …, active=(开始, 结束))` });
+    return null;
+  }
+  const s = act.markers['active_start'];
+  const e = act.markers['active_end'];
+  if (s === undefined || e === undefined || !(act.start < s && s <= e && e <= act.end)) {
+    errors.push({ path: `${path}.markers`, actual: act.markers, allowed: `需要 active_start 与 active_end，且 ${act.start} < active_start ≤ active_end ≤ ${act.end}` });
+    return null;
+  }
+  const proj = def.block === 'projectile';
+  const projFrom = def.block === 'projectile' ? def.projectile.from ?? DEFAULT_PROJECTILE_FROM : null;
+  const needed = [...def.attackParts.flatMap(p => [p.from, p.to]), ...(projFrom ? [projFrom] : [])];
+  const missing = [...new Set(needed.filter(n => !rig.nodes.has(n)))];
+  if (missing.length) {
+    errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: missing, allowed: '攻击部位与生成挂点必须是标准骨骼或挂点的名字' });
+    return null;
+  }
+  if (!proj && def.attackParts.length === 0) {
+    errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: [], allowed: '至少 1 个攻击部位' });
+    return null;
+  }
+
+  const startup = s - act.start;
+  const active = e - s + 1;
+  const recovery = act.end - e;
+  const total = act.end - act.start + 1;
+  const poses = Array.from({ length: total }, (_, k) => sampleWorld(rig, anim, frameTime(k + 1, meta.fps)));
+  const circles = (f: number, grow: boolean) =>
+    def.attackParts.flatMap(p => segmentCircles(poses[f - 1]!, p, grow ? Math.floor((p.radius * 6) / 5) : p.radius));
+
+  const hit = Array.from({ length: active }, (_, k) => (proj ? [] : circles(startup + 1 + k, false)));
+  const hurtExt = Array.from({ length: total }, (_, i) => (!proj && i + 1 >= startup - 3 ? circles(i + 1, true) : []));
+
+  const fromNode = projFrom ?? def.attackParts[0]!.from;
+  const toNode = projFrom ?? def.attackParts[0]!.to;
+  const p1 = toSim(poses[0]!.pos.get(toNode)!);
+  const pS = toSim(poses[startup - 1]!.pos.get(toNode)!);
+  const windup = {
+    angleDeg: Math.round(qangleDeg(poses[0]!.rot.get(fromNode)!, poses[startup - 1]!.rot.get(fromNode)!) * 10) / 10,
+    travel: Math.round(Math.hypot(pS.x - p1.x, pS.y - p1.y)),
+  };
+
+  let lEff: number;
+  let spawn: BakedMove['spawn'];
+  if (def.block === 'projectile') {
+    const sf = act.markers['spawn'];
+    if (sf === undefined || sf < act.start || sf > act.end) {
+      errors.push({ path: `${path}.markers.spawn`, actual: sf, allowed: `飞行道具招式需要 spawn 标记（${act.start}..${act.end}）` });
+      return null;
+    }
+    const f = sf - act.start + 1;
+    const sp = toSim(poses[f - 1]!.pos.get(projFrom!)!);
+    spawn = { frame: f, x: sp.x, y: sp.y };
+    lEff = Math.max(0, sp.x + def.projectile.radius);
+  } else {
+    lEff = Math.max(0, ...hit.flat().map(c => c.x + c.r));
+  }
+  const baked: BakedMove = { startup, active, recovery, hit, hurtExt, lEff, windup };
+  if (spawn) baked.spawn = spawn;
+  return baked;
+}
+
+export function bakeFrames(moves: MovesFile, rig: Rig, meta: AnimMeta, glbHash: string): { frames: FramesFile; errors: ValidationError[] } {
+  const errors: ValidationError[] = [];
+  const frames: FramesFile = { specVersion: '0.3', glbHash, moves: {} };
+  for (const slot of ALL_SLOTS) {
+    const def = moves.moves[slot];
+    if (!def) continue;
+    const b = bakeMove(slot, def, rig, meta, errors);
+    if (b) frames.moves[slot] = b;
+  }
+  return { frames, errors };
+}
