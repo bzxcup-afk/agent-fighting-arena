@@ -46,10 +46,15 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
   }
   const proj = def.block === 'projectile';
   const projFrom = def.block === 'projectile' ? def.projectile.from ?? DEFAULT_PROJECTILE_FROM : null;
-  const needed = [...def.attackParts.flatMap(p => [p.from, p.to]), ...(projFrom ? [projFrom] : [])];
-  const missing = [...new Set(needed.filter(n => !BONES.has(n) || !rig.nodes.has(n)))];
+  const usable = (n: string) => BONES.has(n) && rig.nodes.has(n);
+  if (projFrom && !usable(projFrom)) {
+    errors.push({ path: `moves.json#moves.${slot}.projectile.from`, actual: projFrom, allowed: '生成挂点必须是标准骨骼或挂点的名字' });
+    return null;
+  }
+  const needed = def.attackParts.flatMap(p => [p.from, p.to]);
+  const missing = [...new Set(needed.filter(n => !usable(n)))];
   if (missing.length) {
-    errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: missing, allowed: '攻击部位与生成挂点必须是标准骨骼或挂点的名字' });
+    errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: missing, allowed: '攻击部位必须是标准骨骼或挂点的名字' });
     return null;
   }
   if (!proj && def.attackParts.length === 0) {
@@ -68,19 +73,27 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
   const hit = Array.from({ length: active }, (_, k) => (proj ? [] : circles(startup + 1 + k, false)));
   const hurtExt = Array.from({ length: total }, (_, i) => (!proj && i + 1 >= startup - 3 ? circles(i + 1, true) : []));
 
-  // 蓄力：只计攻击线段方向的摆动（自转看不出来，不算），以及末端在侧视平面上的位移
+  // 蓄力：在整个前摇窗口里，取攻击线段方向相对第 1 帧的最大摆角（自转看不出来，不算），
+  // 以及末端在侧视平面上的最大位移——"先拉弓、再回到起势"这类动作也能被量到
   const toNode = projFrom ?? def.attackParts[0]!.to;
-  const fromNode = projFrom ? SKELETON.bones.find(b => b.name === projFrom)!.parent! : def.attackParts[0]!.from;
-  const dir = (pose: WorldPose): V3 => {
+  // 飞行道具用"生成点的父骨骼 → 生成点"这一段量摆角；生成点是根骨（pelvis）时没有这一段，摆角记 0，只看位移
+  const fromNode = projFrom ? SKELETON.bones.find(b => b.name === projFrom)!.parent : def.attackParts[0]!.from;
+  const dir = (pose: WorldPose): V3 | null => {
+    if (!fromNode) return null;
     const a = pose.pos.get(fromNode)!, b = pose.pos.get(toNode)!;
     return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   };
+  const d1 = dir(poses[0]!);
   const p1 = toSim(poses[0]!.pos.get(toNode)!);
-  const pS = toSim(poses[startup - 1]!.pos.get(toNode)!);
-  const windup = {
-    angleDeg: Math.round(angleBetween(dir(poses[0]!), dir(poses[startup - 1]!)) * 10) / 10,
-    travel: Math.round(Math.hypot(pS.x - p1.x, pS.y - p1.y)),
-  };
+  let maxAngle = 0;
+  let maxTravel = 0;
+  for (let f = 2; f <= startup; f++) {
+    const df = dir(poses[f - 1]!);
+    if (d1 && df) maxAngle = Math.max(maxAngle, angleBetween(d1, df));
+    const pf = toSim(poses[f - 1]!.pos.get(toNode)!);
+    maxTravel = Math.max(maxTravel, Math.hypot(pf.x - p1.x, pf.y - p1.y));
+  }
+  const windup = { angleDeg: Math.round(maxAngle * 10) / 10, travel: Math.round(maxTravel) };
 
   let lEff: number;
   let spawn: BakedMove['spawn'];

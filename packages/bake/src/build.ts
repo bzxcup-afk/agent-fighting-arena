@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { movesFileSchema, validateFighter, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
 import { animMetaSchema } from './anim';
-import { findBlender, KIT_DIR, runBlender } from './blender';
+import { findBlender, formatExit, KIT_DIR, runBlender } from './blender';
 import { readRig } from './gltf';
 import { bakeFrames } from './moves';
 import { checkVisual } from './visual';
 
 export const RUN_BUILD = join(KIT_DIR, 'run_build.py');
+/** 每次构建前只清理这些产物，输出目录里的其他文件不动 */
+export const ARTIFACTS = ['fighter.glb', 'anim.json', 'frames.json', 'report.json'] as const;
 
 export interface BuildReport {
   ok: boolean;
@@ -32,6 +34,12 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
   };
   const fail = (errors: ValidationError[]) => finish({ ok: false, errors, validation: null, defaults: [], defaultBody: false, outDir });
 
+  // 输出目录不能是角色目录本身或它的上级目录，否则清理产物时可能波及源码
+  const rel = relative(outDir, fighterDir);
+  if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) {
+    return { ok: false, errors: [{ path: 'outDir', actual: outDir, allowed: '输出目录不能是角色目录本身或它的上级目录' }], validation: null, defaults: [], defaultBody: false, outDir };
+  }
+
   if (!existsSync(join(fighterDir, 'build.py'))) return fail([{ path: 'build.py', actual: undefined, allowed: '角色目录必须包含 build.py' }]);
   if (!existsSync(join(fighterDir, 'moves.json'))) return fail([{ path: 'moves.json', actual: undefined, allowed: '角色目录必须包含 moves.json' }]);
   // 先读 moves.json：坏 JSON 或 Schema 错误不必启动 Blender
@@ -49,11 +57,18 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
 
   const blender = opts.blender ?? findBlender();
   if (!blender) throw new Error('找不到 Blender 4.5：请设置环境变量 ARENA_BLENDER 指向 blender.exe');
-  rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
+  for (const f of ARTIFACTS) rmSync(join(outDir, f), { force: true });
   const run = runBlender(blender, ['--python', RUN_BUILD, '--', fighterDir, outDir]);
   if (run.status !== 0 || !run.stdout.includes('ARENA_BUILD_OK')) {
-    return fail([{ path: 'build.py', actual: tail(run.stderr + run.stdout, 2000), allowed: 'build.py 必须能在干净的 Blender 4.5 中无错误执行' }]);
+    const diag = [`退出码 ${formatExit(run.status)}`, run.error && `启动错误 ${run.error}`, run.signal && `信号 ${run.signal}`]
+      .filter(Boolean).join('；');
+    const started = !run.error && run.stdout.includes('Blender ');
+    return fail([started
+      ? { path: 'build.py', actual: `${diag}
+${tail(run.stderr + run.stdout, 2000)}`, allowed: 'build.py 必须能在干净的 Blender 4.5 中无错误执行' }
+      : { path: 'blender', actual: `${diag}
+${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常启动（检查 ARENA_BLENDER 路径与执行权限）' }]);
   }
 
   // Blender 之后的任何读取或解析失败，都作为报告里的错误返回，不让进程崩溃

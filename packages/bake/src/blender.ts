@@ -16,9 +16,17 @@ export function findBlender(): string | null {
   return BLENDER_CANDIDATES.find(p => existsSync(p)) ?? null;
 }
 
-export function runBlender(bin: string, args: string[], timeoutMs = 600_000): { status: number; stdout: string; stderr: string } {
+export interface BlenderRun { status: number; stdout: string; stderr: string; error?: string; signal?: string }
+
+export function runBlender(bin: string, args: string[], timeoutMs = 600_000): BlenderRun {
   const r = spawnSync(bin, ['-b', '--factory-startup', '--python-exit-code', '1', ...args], {
     encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024,
   });
-  return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  const out: BlenderRun = { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  if (r.error) out.error = r.error.message;
+  if (r.signal) out.signal = r.signal;
+  return out;
 }
+
+/** 退出码的可读形式：Windows 的 NTSTATUS（如 0xC0000022）用十六进制显示 */
+export const formatExit = (status: number): string => (status > 255 || status < -1 ? `0x${(status >>> 0).toString(16).toUpperCase()}` : String(status));

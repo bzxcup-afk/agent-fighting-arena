@@ -9,6 +9,13 @@ from .skeleton import SKELETON, armature
 from .state import STATE
 
 
+def author_meshes():
+    """实际会导出、挂在骨架上的作者网格（不论用 kit.add_part 还是直接用 bpy 创建），不含默认人偶。"""
+    arm = armature()
+    return [o for o in bpy.data.objects
+            if o.type == 'MESH' and o.parent == arm and not o.name.startswith('default_')]
+
+
 def finalize():
     """补齐通用动作；作者没有任何部件时套默认人偶。返回用了默认版本的动作名。"""
     used = []
@@ -17,7 +24,7 @@ def finalize():
             length, keys = DEFAULT_ACTIONS[name]
             make_action(name, length, keys)
             used.append(name)
-    if STATE['parts'] == 0 and not STATE['default_body']:
+    if not author_meshes() and not STATE['default_body']:
         use_default_body()
     return used
 
@@ -51,7 +58,7 @@ def export(out_dir):
         'blender': bpy.app.version_string,
         'defaultBody': STATE['default_body'],
         'defaults': used,
-        'parts': STATE['parts'],
+        'parts': len(author_meshes()),
         'actions': actions,
     }
     with open(os.path.join(out_dir, 'anim.json'), 'w', encoding='utf-8') as fh:

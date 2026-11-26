@@ -64,3 +64,29 @@ class FpsLockTest(unittest.TestCase):
             self.assertEqual(bpy.context.scene.render.fps, 60)
         finally:
             shutil.rmtree(out, ignore_errors=True)
+
+
+class PureBpyBodyTest(unittest.TestCase):
+    def test_mesh_made_with_bpy_counts_as_custom_body(self):
+        import bpy
+        import bmesh
+        kit.reset()
+        arm = kit.new_fighter()
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=0.3)
+        me = bpy.data.meshes.new('my_torso')
+        bm.to_mesh(me)
+        bm.free()
+        obj = bpy.data.objects.new('my_torso', me)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.parent = arm
+        obj.parent_type = 'BONE'
+        obj.parent_bone = 'chest'
+        out = tempfile.mkdtemp()
+        try:
+            meta = kit.export(out)
+            self.assertFalse(meta['defaultBody'])
+            self.assertEqual(meta['parts'], 1)
+            self.assertIsNone(bpy.data.objects.get('default_chest'))
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
