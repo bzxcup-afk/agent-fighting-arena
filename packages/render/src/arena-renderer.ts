@@ -1,18 +1,21 @@
 import { GlowLayer, Vector3, type AssetContainer, type FreeCamera, type Scene } from '@babylonjs/core';
-import type { SimEvent, World } from '@arena/sim';
+import { moveOf, type Side, type SimEvent, type World } from '@arena/sim';
+import type { FxFile } from '@arena/spec';
 import { CAMERA, frameCamera, shakeOffset } from './camera';
 import type { ShapeOffsets } from './debug';
 import { DebugView } from './debug-view';
-import { ProjectileView, Sparks } from './effects';
+import { ProjectileView, Sparks, type SparkKind } from './effects';
 import { FighterView } from './fighter-view';
+import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { createStage } from './stage';
 
 const SPARK_Y = 1100;
 const CAM_FOLLOW = 0.15;
 
-/** 火花放在防守方身上 */
-export function sparkAt(w: World, e: SimEvent): { kind: 'hit' | 'block'; x: number; y: number } | null {
+/** 火花放在防守方身上（当身成立放在当身方身上） */
+export function sparkAt(w: World, e: SimEvent): { kind: SparkKind; x: number; y: number } | null {
+  if (e.type === 'counter_catch') { const f = w.fighters[e.side]; return { kind: 'catch', x: f.x, y: f.y + SPARK_Y }; }
   if (e.type !== 'hit' && e.type !== 'block') return null;
   const d = w.fighters[1 - e.attacker]!;
   return { kind: e.type, x: d.x, y: d.y + SPARK_Y };
@@ -25,12 +28,19 @@ export class ArenaRenderer {
   readonly debugView: DebugView;
   debug = false;
   /** 最近一次 render 放出的火花（显示坐标，u），测试和调试用 */
-  lastSparks: { kind: 'hit' | 'block'; x: number; y: number }[] = [];
-  private pending: { kind: 'hit' | 'block'; x: number; y: number; defender: 0 | 1 }[] = [];
+  lastSparks: { kind: SparkKind; x: number; y: number }[] = [];
+  private pending: { kind: SparkKind; x: number; y: number; owner: Side }[] = [];
   private readonly sparks: Sparks | null;
+  private readonly onDanger?: (side: Side) => void;
+  private readonly fxView: FxView | null;
+  private readonly status: StatusFx | null;
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
 
-  constructor(readonly scene: Scene, assets: [AssetContainer, AssetContainer], opts: { effects?: boolean } = {}) {
+  constructor(
+    readonly scene: Scene,
+    assets: [AssetContainer, AssetContainer],
+    opts: { effects?: boolean; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void } = {},
+  ) {
     const effects = opts.effects ?? true;
     const { camera, shadow } = createStage(scene, { shadows: effects });
     this.camera = camera;
@@ -40,14 +50,25 @@ export class ArenaRenderer {
     this.debugView = new DebugView(scene);
     this.sparks = effects ? new Sparks(scene) : null;
     if (effects) new GlowLayer('glow', scene).intensity = 0.8;
+    this.onDanger = opts.onDanger;
+    this.fxView = opts.fx ? new FxView(scene, this.views, opts.fx) : null;
+    this.status = effects ? new StatusFx(scene, this.views) : null;
   }
 
   /** 每次 step 后调用：记下本帧的火花，等 render 知道显示位置后再放 */
   onStep(w: World): void {
     for (const e of w.events) {
       const s = sparkAt(w, e);
-      if (s && (e.type === 'hit' || e.type === 'block')) this.pending.push({ ...s, defender: (1 - e.attacker) as 0 | 1 });
+      if (s) this.pending.push({ ...s, owner: e.type === 'counter_catch' ? e.side : (1 - (e as { attacker: Side }).attacker) as Side });
+      if (e.type === 'danger') this.onDanger?.(e.side);
     }
+    // 瞬移：第一个生效帧在新位置放残影
+    for (const side of [0, 1] as const) {
+      const f = w.fighters[side];
+      const m = f.mode === 'attack' ? moveOf(f) : null;
+      if (m?.block === 'teleport' && f.mf === m.startup + 1 && w.hitstop === 0) this.pending.push({ kind: 'teleport', x: f.x, y: f.y + SPARK_Y, owner: side });
+    }
+    this.fxView?.onStep(w);
   }
 
   render(w: World, prev: PosSnap | null, alpha: number): void {
@@ -58,7 +79,7 @@ export class ArenaRenderer {
       [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],
       [pos[1][0] - w.fighters[1].x, pos[1][1] - w.fighters[1].y],
     ];
-    this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.defender][0], y: p.y + off[p.defender][1] }));
+    this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.owner][0], y: p.y + off[p.owner][1] }));
     this.pending = [];
     for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y);
     this.projectiles.update(w);
@@ -68,6 +89,8 @@ export class ArenaRenderer {
     this.cam.dist += (want.dist - this.cam.dist) * CAM_FOLLOW;
     this.applyCamera(shakeOffset(w.hitstop, w.frame));
 
+    this.fxView?.update(w);
+    this.status?.update(w);
     this.debugView.update(this.debug ? w : null, off);
   }
 

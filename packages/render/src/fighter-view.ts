@@ -76,6 +76,9 @@ export class FighterView {
     this.place(x, y, f.facing);
   }
 
+  /** 按骨骼名（不带前缀）取节点 */
+  node(name: string): TransformNode | undefined { return this.nodes.get(name); }
+
   /** 骨骼的世界坐标（米）。从根往下逐级强制重算，保证读到本帧的值 */
   worldPos(name: string): Vector3 {
     const n = this.nodes.get(name);

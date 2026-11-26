@@ -14,3 +14,5 @@ export * from './driver';
 export * from './record';
 export * from './replay';
 export * from './explain';
+export * from './fx';
+export * from './fx-view';

@@ -5,8 +5,9 @@ import {
 import type { World as SimWorld } from '@arena/sim';
 
 const SIDE_COLOR = [new Color3(1, 0.55, 0.15), new Color3(0.2, 0.75, 1)] as const;
+export type SparkKind = 'hit' | 'block' | 'catch' | 'teleport';
 
-function dotTexture(scene: Scene): DynamicTexture {
+export function dotTexture(scene: Scene): DynamicTexture {
   const t = new DynamicTexture('sparkTex', 64, scene, false);
   const ctx = t.getContext();
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -22,12 +23,12 @@ function dotTexture(scene: Scene): DynamicTexture {
 
 /** 命中 / 防御火花。没有 document（Node 测试）时不创建粒子 */
 export class Sparks {
-  private readonly systems = new Map<'hit' | 'block', ParticleSystem>();
+  private readonly systems = new Map<SparkKind, ParticleSystem>();
 
   constructor(scene: Scene) {
     if (typeof document === 'undefined') return;
     const tex = dotTexture(scene);
-    const make = (kind: 'hit' | 'block', c1: Color4, c2: Color4) => {
+    const make = (kind: SparkKind, c1: Color4, c2: Color4) => {
       const ps = new ParticleSystem(`spark_${kind}`, 200, scene);
       ps.particleTexture = tex;
       ps.emitter = Vector3.Zero();
@@ -44,14 +45,16 @@ export class Sparks {
     };
     make('hit', new Color4(1, 0.9, 0.5, 1), new Color4(1, 0.4, 0.1, 1));
     make('block', new Color4(0.6, 0.85, 1, 1), new Color4(0.3, 0.5, 1, 1));
+    make('catch', new Color4(1, 1, 0.85, 1), new Color4(1, 0.8, 0.3, 1));
+    make('teleport', new Color4(0.75, 0.5, 1, 1), new Color4(0.35, 0.2, 0.8, 1));
   }
 
   /** 位置为模拟单位 */
-  burst(kind: 'hit' | 'block', x: number, y: number): void {
+  burst(kind: SparkKind, x: number, y: number): void {
     const ps = this.systems.get(kind);
     if (!ps) return;
     (ps.emitter as Vector3).set(x / 1000, y / 1000, 0.3);
-    ps.manualEmitCount = kind === 'hit' ? 40 : 20;
+    ps.manualEmitCount = kind === 'hit' ? 40 : kind === 'teleport' ? 60 : kind === 'catch' ? 50 : 20;
   }
 
   dispose(): void { for (const ps of this.systems.values()) ps.dispose(); }
