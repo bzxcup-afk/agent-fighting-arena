@@ -19,6 +19,18 @@ const strike = {
   invuln: z.object({ kind: z.enum(['air', 'all']), frames: int.min(1) }).strict().optional(),
 };
 
+/** 非打击积木：打击字段固定，可以省略，写了别的值就拒绝 */
+const fixed = {
+  attackParts: z.array(attackPart).max(0).default([]),
+  hitstun: z.literal(1).default(1),
+  blockstun: z.literal(1).default(1),
+  guard: z.literal('mid').default('mid'),
+  knockdown: z.literal('none').default('none'),
+  pushback: z.literal(0).default(0),
+  juggle: z.literal(0).default(0),
+  invuln: strike.invuln,
+};
+
 export const moveDefSchema = z.discriminatedUnion('block', [
   z.object({ block: z.literal('strike'), ...strike }).strict(),
   z.object({
@@ -35,6 +47,22 @@ export const moveDefSchema = z.discriminatedUnion('block', [
   z.object({
     block: z.literal('anti_air'), ...strike,
     antiAir: z.object({ rise: int.min(0).max(2000) }).strict(),
+  }).strict(),
+  z.object({
+    block: z.literal('counter'), ...strike,
+    counter: z.object({ from: int.min(1), to: int.min(1) }).strict(),
+  }).strict(),
+  z.object({
+    block: z.literal('command_grab'), ...fixed, damage: int.min(1),
+    grab: z.object({ range: int.min(500).max(1200) }).strict(),
+  }).strict(),
+  z.object({
+    block: z.literal('teleport'), ...fixed, damage: z.literal(0).default(0),
+    teleport: z.object({ anchor: z.enum(['self', 'opponent']), offset: int.min(-3000).max(3000) }).strict(),
+  }).strict(),
+  z.object({
+    block: z.literal('buff'), ...fixed, damage: z.literal(0).default(0),
+    buff: z.object({ kind: z.enum(['damage', 'defense']), pct: int.min(101).max(120), duration: int.min(1).max(300) }).strict(),
   }).strict(),
 ]);
 

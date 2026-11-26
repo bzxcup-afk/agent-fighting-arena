@@ -24,13 +24,25 @@ export interface StrikeData {
 export interface ProjectileParams { speed: number; radius: number; lifetime: number; hits: number; from?: string }
 export interface RushParams { distance: number; fromFrame: number; toFrame: number }
 export interface AntiAirParams { rise: number }
+export interface CounterParams { from: number; to: number }
+export interface GrabParams { range: number }
+export interface TeleportParams { anchor: 'self' | 'opponent'; offset: number }
+export type BuffKind = 'damage' | 'defense';
+export interface BuffParams { kind: BuffKind; pct: number; duration: number }
 
 export type MoveDef =
   | ({ block: 'strike' } & StrikeData)
   | ({ block: 'projectile'; projectile: ProjectileParams } & StrikeData)
   | ({ block: 'rush'; rush: RushParams } & StrikeData)
-  | ({ block: 'anti_air'; antiAir: AntiAirParams } & StrikeData);
+  | ({ block: 'anti_air'; antiAir: AntiAirParams } & StrikeData)
+  | ({ block: 'counter'; counter: CounterParams } & StrikeData)
+  | ({ block: 'command_grab'; grab: GrabParams } & StrikeData)
+  | ({ block: 'teleport'; teleport: TeleportParams } & StrikeData)
+  | ({ block: 'buff'; buff: BuffParams } & StrikeData);
 export type BlockType = MoveDef['block'];
+
+/** 没有攻击圆的积木：烘焙不出攻击圆和受击延伸，校验不要求攻击部位 */
+export const NON_STRIKING: readonly BlockType[] = ['command_grab', 'teleport', 'buff'];
 
 export interface MovesFile { specVersion: '0.3'; moves: Partial<Record<Slot, MoveDef>> }
 
