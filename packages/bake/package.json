@@ -1,0 +1,14 @@
+{
+  "name": "@arena/bake",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/build.ts" },
+  "dependencies": {
+    "@arena/spec": "workspace:*",
+    "@arena/blender-kit": "workspace:*",
+    "@gltf-transform/core": "^4.5.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": { "@arena/sim": "workspace:*" }
+}

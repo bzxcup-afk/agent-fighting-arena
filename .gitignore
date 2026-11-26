@@ -3,3 +3,5 @@ dist/
 coverage/
 *.log
 .superpowers/
+fighters/*/out/
+__pycache__/

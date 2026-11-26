@@ -3,12 +3,18 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.1.1",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "test:blender": "vitest run -c vitest.blender.config.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "fg": "tsx packages/bake/src/cli.ts"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vitest": "^3.2.0"
   }
