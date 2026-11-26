@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import { createWorld, RULES, type Fighter, type Mode } from '@arena/sim';
+import { makeTestFighter } from '@arena/spec/testing';
+import { pickAnim, type ClipLengths } from '../src/anim-map';
+
+const LENS: ClipLengths = {
+  idle: 40, walk_f: 30, walk_b: 30, crouch: 6, jump: 50, dash_f: 12, dash_b: 12, block_stand: 4, block_crouch: 4,
+  hitstun: 10, knockdown: 30, wakeup: 20, throw: 30, thrown: 30, win: 60, move_5L: 22, 'move_j.H': 30,
+};
+
+function fighter(patch: Partial<Fighter>): Fighter {
+  const f = createWorld(makeTestFighter('a'), makeTestFighter('b')).fighters[0];
+  return Object.assign(f, patch);
+}
+const pick = (patch: Partial<Fighter>, lens = LENS) => pickAnim(fighter(patch), lens);
+
+describe('pickAnim', () => {
+  it('招式按 mf − 1 定位到 move_<槽位>', () => {
+    expect(pick({ mode: 'attack', move: '5L', mf: 1 })).toEqual({ group: 'move_5L', frame: 0 });
+    expect(pick({ mode: 'attack', move: '5L', mf: 9 })).toEqual({ group: 'move_5L', frame: 8 });
+    expect(pick({ mode: 'attack', move: 'j.H', mf: 3 })).toEqual({ group: 'move_j.H', frame: 2 });
+  });
+  it('招式帧超过动作长度时停在最后一帧', () => {
+    expect(pick({ mode: 'attack', move: '5L', mf: 99 })).toEqual({ group: 'move_5L', frame: 21 });
+  });
+  it('站立与走路循环播放', () => {
+    expect(pick({ mode: 'stand', t: 45 })).toEqual({ group: 'idle', frame: 5 });
+    expect(pick({ mode: 'walk_f', t: 31 })).toEqual({ group: 'walk_f', frame: 1 });
+    expect(pick({ mode: 'walk_b', t: 3 })).toEqual({ group: 'walk_b', frame: 3 });
+  });
+  it('下蹲播完过渡后保持', () => {
+    expect(pick({ mode: 'crouch', t: 2 })).toEqual({ group: 'crouch', frame: 2 });
+    expect(pick({ mode: 'crouch', t: 200 })).toEqual({ group: 'crouch', frame: 5 });
+  });
+  it('起跳和空中共用 jump，空中接着起跳的帧号往后走', () => {
+    expect(pick({ mode: 'prejump', t: 2 })).toEqual({ group: 'jump', frame: 2 });
+    expect(pick({ mode: 'air', t: 0 })).toEqual({ group: 'jump', frame: RULES.prejump });
+    expect(pick({ mode: 'air', t: 10 })).toEqual({ group: 'jump', frame: RULES.prejump + 10 });
+  });
+  it('冲刺和受击硬直按持续时间缩放', () => {
+    expect(pick({ mode: 'dash_f', t: 9, dur: 18 })).toEqual({ group: 'dash_f', frame: 6 });
+    expect(pick({ mode: 'hitstun', t: 0, dur: 20 })).toEqual({ group: 'hitstun', frame: 0 });
+    expect(pick({ mode: 'hitstun', t: 19, dur: 20 })).toEqual({ group: 'hitstun', frame: 9 });
+  });
+  it('防御硬直区分站防和蹲防', () => {
+    expect(pick({ mode: 'blockstun', t: 1, crouching: false }).group).toBe('block_stand');
+    expect(pick({ mode: 'blockstun', t: 1, crouching: true }).group).toBe('block_crouch');
+  });
+  it('倒地的最后一段播起身', () => {
+    expect(pick({ mode: 'knockdown', t: 5, dur: 40 })).toEqual({ group: 'knockdown', frame: 5 });
+    expect(pick({ mode: 'knockdown', t: 20, dur: 40 })).toEqual({ group: 'wakeup', frame: 0 });
+    expect(pick({ mode: 'knockdown', t: 39, dur: 40 })).toEqual({ group: 'wakeup', frame: 19 });
+  });
+  it('投技、被投、投后收招', () => {
+    expect(pick({ mode: 'throw', mf: 4 })).toEqual({ group: 'throw', frame: 3 });
+    expect(pick({ mode: 'recover', t: 0 })).toEqual({ group: 'throw', frame: RULES.throw.startup + RULES.throw.active });
+    expect(pick({ mode: 'thrown', t: 3 })).toEqual({ group: 'thrown', frame: 3 });
+  });
+  it('每一种模式都能选到存在的动作', () => {
+    const modes: Mode[] = ['stand', 'crouch', 'walk_f', 'walk_b', 'prejump', 'air', 'landing', 'dash_f', 'dash_b',
+      'attack', 'throw', 'thrown', 'tech', 'recover', 'hitstun', 'blockstun', 'launched', 'knockdown', 'ko', 'win'];
+    for (const mode of modes) {
+      const p = pick({ mode, move: mode === 'attack' ? '5L' : null, mf: 1, t: 3, dur: 10 });
+      expect(LENS[p.group], mode).toBeDefined();
+      expect(p.frame, mode).toBeGreaterThanOrEqual(0);
+      expect(p.frame, mode).toBeLessThan(LENS[p.group]!);
+    }
+  });
+  it('缺失的动作退回 idle 第 0 帧', () => {
+    expect(pick({ mode: 'attack', move: 'super', mf: 3 })).toEqual({ group: 'idle', frame: 0 });
+    expect(pick({ mode: 'win', t: 3 }, { idle: 40 })).toEqual({ group: 'idle', frame: 0 });
+  });
+});
