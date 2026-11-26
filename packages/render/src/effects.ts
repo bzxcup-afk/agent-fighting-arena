@@ -1,0 +1,88 @@
+import {
+  Color3, Color4, DynamicTexture, MeshBuilder, ParticleSystem, StandardMaterial, Vector3,
+  type Mesh, type Scene,
+} from '@babylonjs/core';
+import type { World as SimWorld } from '@arena/sim';
+
+const SIDE_COLOR = [new Color3(1, 0.55, 0.15), new Color3(0.2, 0.75, 1)] as const;
+
+function dotTexture(scene: Scene): DynamicTexture {
+  const t = new DynamicTexture('sparkTex', 64, scene, false);
+  const ctx = t.getContext();
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.6)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  t.hasAlpha = true;
+  t.update();
+  return t;
+}
+
+/** 命中 / 防御火花。没有 document（Node 测试）时不创建粒子 */
+export class Sparks {
+  private readonly systems = new Map<'hit' | 'block', ParticleSystem>();
+
+  constructor(scene: Scene) {
+    if (typeof document === 'undefined') return;
+    const tex = dotTexture(scene);
+    const make = (kind: 'hit' | 'block', c1: Color4, c2: Color4) => {
+      const ps = new ParticleSystem(`spark_${kind}`, 200, scene);
+      ps.particleTexture = tex;
+      ps.emitter = Vector3.Zero();
+      ps.color1 = c1; ps.color2 = c2; ps.colorDead = new Color4(0, 0, 0, 0);
+      ps.minSize = 0.04; ps.maxSize = 0.14;
+      ps.minLifeTime = 0.12; ps.maxLifeTime = 0.3;
+      ps.minEmitPower = 2; ps.maxEmitPower = 5;
+      ps.direction1 = new Vector3(-1, -1, -1); ps.direction2 = new Vector3(1, 1, 1);
+      ps.blendMode = ParticleSystem.BLENDMODE_ADD;
+      ps.emitRate = 0;
+      ps.manualEmitCount = 0;
+      ps.start();
+      this.systems.set(kind, ps);
+    };
+    make('hit', new Color4(1, 0.9, 0.5, 1), new Color4(1, 0.4, 0.1, 1));
+    make('block', new Color4(0.6, 0.85, 1, 1), new Color4(0.3, 0.5, 1, 1));
+  }
+
+  /** 位置为模拟单位 */
+  burst(kind: 'hit' | 'block', x: number, y: number): void {
+    const ps = this.systems.get(kind);
+    if (!ps) return;
+    (ps.emitter as Vector3).set(x / 1000, y / 1000, 0.3);
+    ps.manualEmitCount = kind === 'hit' ? 40 : 20;
+  }
+
+  dispose(): void { for (const ps of this.systems.values()) ps.dispose(); }
+}
+
+/** 飞行道具：按需扩容的发光球池 */
+export class ProjectileView {
+  readonly meshes: Mesh[] = [];
+  private readonly mats: StandardMaterial[];
+
+  constructor(private readonly scene: Scene) {
+    this.mats = SIDE_COLOR.map((c, i) => {
+      const m = new StandardMaterial(`projMat${i}`, scene);
+      m.emissiveColor = c;
+      m.diffuseColor = c;
+      m.disableLighting = true;
+      return m;
+    });
+  }
+
+  update(w: SimWorld): void {
+    while (this.meshes.length < w.projectiles.length) {
+      this.meshes.push(MeshBuilder.CreateSphere(`proj${this.meshes.length}`, { diameter: 1, segments: 12 }, this.scene));
+    }
+    this.meshes.forEach((m, i) => {
+      const p = w.projectiles[i];
+      m.setEnabled(!!p);
+      if (!p) return;
+      m.position.set(p.x / 1000, p.y / 1000, 0);
+      m.scaling.setAll((p.r * 2) / 1000);
+      m.material = this.mats[p.owner]!;
+    });
+  }
+}

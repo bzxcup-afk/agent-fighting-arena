@@ -1,0 +1,44 @@
+import {
+  Color3, Color4, DirectionalLight, FreeCamera, HemisphericLight, MeshBuilder, ShadowGenerator, StandardMaterial, Vector3,
+  type Scene,
+} from '@babylonjs/core';
+import { RULES } from '@arena/sim';
+import { CAMERA } from './camera';
+
+export function createStage(scene: Scene, opts: { shadows: boolean }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
+  scene.clearColor = new Color4(0.06, 0.07, 0.1, 1);
+  const half = RULES.stageHalf / 1000;
+
+  const camera = new FreeCamera('cam', new Vector3(0, CAMERA.height, CAMERA.minDist), scene);
+  camera.fov = CAMERA.fov;
+  camera.minZ = 0.1;
+  camera.setTarget(new Vector3(0, CAMERA.lookY, 0));
+  scene.activeCamera = camera;
+
+  const hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0.3), scene);
+  hemi.intensity = 0.55;
+  hemi.groundColor = new Color3(0.15, 0.15, 0.2);
+  const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, -0.6), scene);
+  sun.position = new Vector3(4, 10, 8);
+  sun.intensity = 0.9;
+
+  const floorMat = new StandardMaterial('floorMat', scene);
+  floorMat.diffuseColor = new Color3(0.22, 0.23, 0.27);
+  floorMat.specularColor = new Color3(0.05, 0.05, 0.05);
+  const floor = MeshBuilder.CreateGround('floor', { width: half * 2 + 6, height: 6 }, scene);
+  floor.material = floorMat;
+  floor.receiveShadows = true;
+
+  const wallMat = new StandardMaterial('wallMat', scene);
+  wallMat.diffuseColor = new Color3(0.35, 0.3, 0.25);
+  wallMat.alpha = 0.6;
+  for (const s of [-1, 1]) {
+    const wall = MeshBuilder.CreateBox(`wall${s}`, { width: 0.1, height: 3, depth: 2 }, scene);
+    wall.position.set(s * (half + 0.05), 1.5, 0);
+    wall.material = wallMat;
+  }
+
+  const shadow = opts.shadows ? new ShadowGenerator(1024, sun) : null;
+  if (shadow) shadow.useBlurExponentialShadowMap = true;
+  return { camera, shadow };
+}

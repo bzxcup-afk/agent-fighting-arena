@@ -6,3 +6,7 @@ export * from './loop';
 export * from './hud';
 export * from './match';
 export * from './debug';
+export * from './stage';
+export * from './effects';
+export * from './debug-view';
+export * from './arena-renderer';
