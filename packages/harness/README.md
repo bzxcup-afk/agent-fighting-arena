@@ -48,3 +48,8 @@
   4. `paper-crane`：41.7%（胜 40 平 0 负 56）
   5. `brass-ram`：24.0%（胜 23 平 0 负 73）
 - 回放抽查：`pnpm fight verify runs/p1b/matches/120.json` 通过（245 个检查点，14682 帧）
+
+## 平衡（P1d）
+
+- 当前生效平衡版本：`bal-1`（`packages/spec/src/balances/bal-1.json`），报告见 `docs/balance/bal-1-report.md`。
+- 复现探测：`pnpm balance probe --bal bal-1`；定 D：`pnpm balance delay`；校准：`pnpm balance calibrate`。

@@ -187,6 +187,20 @@ D = 8 时的对阵（左侧角色的得分率）：
 | rand-6 | invuln | 995 | spar-zoner | balanced | 24 | **95.8%** |
 | rand-11 | rush | 772 | spar-pressure | counter | 24 | **95.8%** |
 
+### 千局回归（`bal-1` + `D = 8`）
+
+命令：`pnpm fight batch fighters/paper-crane fighters/brass-ram fighters/spar-pressure fighters/spar-zoner fighters/spar-counter --repeats 25 --startX 1500,2500 --workers 10 --seed 1 --out runs/p1d-1k`（共 1000 场，用时 225.6 秒，4.4 场/秒；出错 0；AI 超时 0、异常 0、非法输出 0；汇总见 `runs/p1d-1k/summary.json`）。
+
+| 角色 | 胜率 | 胜 | 平 | 负 |
+|---|---:|---:|---:|---:|
+| `spar-zoner` | 67.5% | 270 | 0 | 130 |
+| `spar-counter` | 56.9% | 221 | 13 | 166 |
+| `brass-ram` | 45.5% | 177 | 10 | 213 |
+| `paper-crane` | 43.1% | 170 | 5 | 225 |
+| `spar-pressure` | 37.0% | 146 | 4 | 250 |
+
+抽查回放：`pnpm fight verify runs/p1d-1k/matches/500.json` → `✓ 回放一致（123 个检查点，7346 帧）`。
+
 ## 6. 结论与遗留问题
 
 ### 结论
