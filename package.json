@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "fg": "tsx packages/bake/src/cli.ts",
     "arena:prepare": "pnpm --filter @arena/app prepare-fighters",
-    "arena": "pnpm --filter @arena/app dev"
+    "arena": "pnpm --filter @arena/app dev",
+    "fight": "tsx packages/harness/src/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

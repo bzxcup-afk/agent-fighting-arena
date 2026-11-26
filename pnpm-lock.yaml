@@ -79,6 +79,18 @@ importers:
 
   packages/blender-kit: {}
 
+  packages/harness:
+    dependencies:
+      '@arena/ai-runtime':
+        specifier: workspace:*
+        version: link:../ai-runtime
+      '@arena/sim':
+        specifier: workspace:*
+        version: link:../sim
+      '@arena/spec':
+        specifier: workspace:*
+        version: link:../spec
+
   packages/render:
     dependencies:
       '@arena/sim':

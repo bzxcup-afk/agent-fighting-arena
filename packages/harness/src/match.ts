@@ -1,0 +1,71 @@
+import { BrainPlayer, brainInputs, REACTION_DELAY, type BrainStats, type Budget } from '@arena/ai-runtime';
+import { RULES, RULES_VERSION, runMatch, type Replay, type Side } from '@arena/sim';
+import { BALANCE_VERSION } from '@arena/spec';
+import type { BrainRef, FighterPack } from './pack';
+import type { RoundTelemetry } from './telemetry';
+
+export interface Entrant { pack: FighterPack; brain?: BrainRef }
+export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number }
+export interface SideMeta { id: string; packHash: string; brain: string; brainHash: string; strategy: Record<string, number> }
+export type MatchReason = 'match' | 'forfeit' | 'frame_limit';
+export interface MatchRecord {
+  version: 1;
+  rules: string;
+  balance: string;
+  seed: number;
+  delay: number;
+  startX: number;
+  p1: SideMeta;
+  p2: SideMeta;
+  result: { winner: Side | null; reason: MatchReason; wins: [number, number]; draws: number; frames: number; initErrors: [string | null, string | null] };
+  stats: [BrainStats, BrainStats];
+  telemetry: RoundTelemetry[];
+  replay: Replay | null;
+}
+
+const meta = (e: Entrant): SideMeta => {
+  const b = e.brain ?? e.pack.brain;
+  return { id: e.pack.id, packHash: e.pack.packHash, brain: b.name, brainHash: b.hash, strategy: b.strategy };
+};
+
+export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {
+  const delay = spec.delay ?? REACTION_DELAY;
+  const startX = spec.startX ?? RULES.startX;
+  const entrants = [spec.p1, spec.p2] as const;
+  const players = await Promise.all(entrants.map((e, side) =>
+    BrainPlayer.create((e.brain ?? e.pack.brain).source, { side: side as Side, seed: spec.seed, budget: spec.budget })));
+  try {
+    const initErrors = players.map((p, i) => {
+      const self = entrants[i]!.pack.fighter;
+      const opp = entrants[1 - i]!.pack.fighter;
+      const r = p.init(self, opp, delay, (entrants[i]!.brain ?? entrants[i]!.pack.brain).strategy);
+      return r.ok ? null : r.error;
+    }) as [string | null, string | null];
+
+    const base = { version: 1 as const, rules: RULES_VERSION, balance: BALANCE_VERSION, seed: spec.seed, delay, startX, p1: meta(spec.p1), p2: meta(spec.p2) };
+    if (initErrors[0] || initErrors[1]) {
+      const winner: Side | null = initErrors[0] && initErrors[1] ? null : initErrors[0] ? 1 : 0;
+      return {
+        ...base,
+        result: { winner, reason: 'forfeit', wins: [0, 0], draws: 0, frames: 0, initErrors },
+        stats: [players[0]!.stats, players[1]!.stats], telemetry: [], replay: null,
+      };
+    }
+
+    const { source } = brainInputs([players[0]!, players[1]!], delay);
+    const { world, replay } = runMatch(spec.p1.pack.fighter, spec.p2.pack.fighter, source, { startX, maxFrames: spec.maxFrames });
+    const done = world.phase === 'matchEnd';
+    const winner: Side | null = done
+      ? world.result?.winner ?? null
+      : world.wins[0] === world.wins[1] ? null : world.wins[0] > world.wins[1] ? 0 : 1;
+    return {
+      ...base,
+      result: { winner, reason: done ? 'match' : 'frame_limit', wins: [world.wins[0], world.wins[1]], draws: world.draws, frames: world.frame, initErrors },
+      stats: [{ ...players[0]!.stats }, { ...players[1]!.stats }],
+      telemetry: [],
+      replay,
+    };
+  } finally {
+    for (const p of players) p.dispose();
+  }
+}

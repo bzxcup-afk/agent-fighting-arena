@@ -1,0 +1,12 @@
+{
+  "name": "@arena/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@arena/ai-runtime": "workspace:*",
+    "@arena/sim": "workspace:*",
+    "@arena/spec": "workspace:*"
+  }
+}
