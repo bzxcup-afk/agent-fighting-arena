@@ -1,0 +1,16 @@
+{
+  "name": "@arena/ai-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts",
+    "./brains/*": "./brains/*"
+  },
+  "dependencies": {
+    "@arena/sim": "workspace:*",
+    "@arena/spec": "workspace:*",
+    "quickjs-emscripten": "~0.32.0"
+  }
+}
