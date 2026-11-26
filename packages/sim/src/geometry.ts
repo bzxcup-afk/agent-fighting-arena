@@ -37,8 +37,11 @@ export function hurtExt(f: Fighter): C[] {
   return (m.hurtExt[f.mf - 1] ?? []).map(c => toWorld(f, c));
 }
 
-export function circleTouchesFighter(c: C, o: Fighter): boolean {
+/** 圆碰到对手的哪里：受击框优先，其次受击延伸；都没碰到返回 null */
+export function touchVia(c: C, o: Fighter): 'box' | 'ext' | null {
   const b = hurtBox(o);
-  if (b && circleBox(c, b)) return true;
-  return hurtExt(o).some(e => circleCircle(c, e));
+  if (b && circleBox(c, b)) return 'box';
+  return hurtExt(o).some(e => circleCircle(c, e)) ? 'ext' : null;
 }
+
+export const circleTouchesFighter = (c: C, o: Fighter): boolean => touchVia(c, o) !== null;

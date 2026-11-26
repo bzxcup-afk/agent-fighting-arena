@@ -52,9 +52,12 @@ export interface Projectile {
   life: number; hits: number; cooldown: number;
 }
 
+/** 命中细节：回放解说用，不进哈希 */
+export interface HitDetail { mf: number; circle: number; via: 'box' | 'ext'; projectile: boolean }
+
 export type SimEvent =
-  | { type: 'hit'; attacker: Side; slot: Slot | 'throw'; damage: number; counter: boolean; combo: number }
-  | { type: 'block'; attacker: Side; slot: Slot; chip: number }
+  | { type: 'hit'; attacker: Side; slot: Slot | 'throw'; damage: number; counter: boolean; combo: number; detail?: HitDetail }
+  | { type: 'block'; attacker: Side; slot: Slot; chip: number; detail?: HitDetail }
   | { type: 'throw_tech' }
   | { type: 'round_end'; winner: Side | null; reason: 'ko' | 'time' }
   | { type: 'match_end'; winner: Side | null }

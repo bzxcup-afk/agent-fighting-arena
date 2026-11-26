@@ -40,3 +40,13 @@ export function createWorld(p1: CompiledFighter, p2: CompiledFighter, opts: Worl
   startRound(w, 1);
   return w;
 }
+
+/** 深拷贝世界（回放快照用）；角色定义只读，共享引用 */
+export function cloneWorld(w: World): World {
+  const defs = [w.fighters[0].def, w.fighters[1].def] as const;
+  const bare = { ...w, fighters: w.fighters.map(f => ({ ...f, def: null })) };
+  const c = structuredClone(bare) as unknown as World;
+  c.fighters[0].def = defs[0];
+  c.fighters[1].def = defs[1];
+  return c;
+}

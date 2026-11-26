@@ -1,9 +1,9 @@
 export { RULES } from './rules';
 export { BTN, NEUTRAL, relDir, sanitizeInput, type Button, type FrameInput } from './input';
-export { MODES, PHASES, type Fighter, type Mode, type Phase, type Projectile, type Side, type SimEvent, type World } from './types';
-export { buffed, moveOf, totalFrames } from './fighter';
-export { createWorld, startRound, type WorldOptions } from './world';
-export { hurtBox, hurtExt, toWorld, type Box, type C } from './geometry';
+export { MODES, PHASES, type Fighter, type HitDetail, type Mode, type Phase, type Projectile, type Side, type SimEvent, type World } from './types';
+export { buffed, moveOf, startMove, totalFrames } from './fighter';
+export { cloneWorld, createWorld, startRound, type WorldOptions } from './world';
+export { hurtBox, hurtExt, touchVia, toWorld, type Box, type C } from './geometry';
 export { step } from './step';
 export { hashWorld } from './hash';
 export { RULES_VERSION, CHECKPOINT_EVERY, packInput, unpackInput, runMatch, playReplay, type Replay, type InputSource } from './replay';

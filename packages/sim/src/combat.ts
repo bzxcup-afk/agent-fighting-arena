@@ -1,6 +1,6 @@
 import { isNormal, type Guard, type Slot } from '@arena/spec';
 import { buffed, gain, moveOf, setMode } from './fighter';
-import { circleTouchesFighter, toWorld } from './geometry';
+import { touchVia, toWorld } from './geometry';
 import { clamp, idiv } from './math';
 import { wallLimit } from './motion';
 import { RULES } from './rules';
@@ -8,7 +8,7 @@ import { canBeThrown, commandGrab, grab, techThrow } from './throw';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
 
 export type HitCheck =
-  | { kind: 'strike'; attacker: Side; slot: Slot; projectile?: Projectile }
+  | { kind: 'strike'; attacker: Side; slot: Slot; projectile?: Projectile; circle: number; via: 'box' | 'ext' }
   | { kind: 'grab'; attacker: Side }
   | { kind: 'catch'; attacker: Side }
   | { kind: 'cgrab'; attacker: Side; slot: Slot };
@@ -69,15 +69,18 @@ export function collectHits(w: World): HitCheck[] {
     const k = f.mf - m.startup - 1;
     if (k < 0 || k >= m.active) continue;
     const circles = m.hit[k]!.map(c => toWorld(f, c));
-    if (circles.length && !invulnerableTo(o, f.y > 0, false) && circles.some(c => circleTouchesFighter(c, o))) {
-      out.push(catching(o) ? { kind: 'catch', attacker: i } : { kind: 'strike', attacker: i, slot: f.move! });
+    if (circles.length && !invulnerableTo(o, f.y > 0, false)) {
+      let circle = -1;
+      let via: 'box' | 'ext' | null = null;
+      for (let j = 0; j < circles.length && !via; j++) { via = touchVia(circles[j]!, o); if (via) circle = j; }
+      if (via) out.push(catching(o) ? { kind: 'catch', attacker: i } : { kind: 'strike', attacker: i, slot: f.move!, circle, via });
     }
   }
   for (const p of w.projectiles) {
     const o = w.fighters[1 - p.owner]!;
-    if (p.cooldown === 0 && p.hits > 0 && !invulnerableTo(o, false, true) && circleTouchesFighter({ x: p.x, y: p.y, r: p.r }, o)) {
-      out.push({ kind: 'strike', attacker: p.owner, slot: p.slot, projectile: p });
-    }
+    if (p.cooldown !== 0 || p.hits <= 0 || invulnerableTo(o, false, true)) continue;
+    const via = touchVia({ x: p.x, y: p.y, r: p.r }, o);
+    if (via) out.push({ kind: 'strike', attacker: p.owner, slot: p.slot, projectile: p, circle: -1, via });
   }
   return out;
 }
@@ -153,6 +156,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   const m = A.def.moves[h.slot]!;
   const p = h.projectile;
   const dirX: 1 | -1 = p ? (p.vx < 0 ? -1 : 1) : A.facing;
+  const detail = { mf: p ? 0 : A.mf, circle: h.circle, via: h.via, projectile: !!p };
 
   if (guardAllows(m.guard, sd.stance)) {
     markContact(A, p);
@@ -163,7 +167,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
     push(A, D, dirX * m.pushback, !p);
     gain(A, idiv(m.damage, 2));
     gain(D, idiv(m.damage, 4));
-    w.events.push({ type: 'block', attacker: h.attacker, slot: h.slot, chip });
+    w.events.push({ type: 'block', attacker: h.attacker, slot: h.slot, chip, detail });
     return RULES.hitstop.block;
   }
 
@@ -192,6 +196,6 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   }
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
-  w.events.push({ type: 'hit', attacker: h.attacker, slot: h.slot, damage: dmg, counter, combo: n });
+  w.events.push({ type: 'hit', attacker: h.attacker, slot: h.slot, damage: dmg, counter, combo: n, detail });
   return RULES.hitstop.hit;
 }
