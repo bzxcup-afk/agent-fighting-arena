@@ -5,3 +5,4 @@ export * from './camera';
 export * from './loop';
 export * from './hud';
 export * from './match';
+export * from './debug';
