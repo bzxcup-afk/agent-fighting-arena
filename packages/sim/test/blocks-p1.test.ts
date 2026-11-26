@@ -149,3 +149,48 @@ describe('当身 counter', () => {
     until(w, x => x.fighters[0].mode === 'thrown');
   });
 });
+
+describe('指令投 command_grab', () => {
+  const cg = (startX = 350) => duel(startX, withMoves('p1', { '2SP': EXTRA_MOVES.cgrab }));
+  it('起手发出危险信号；生效段内抓到站立的对手：造成伤害、硬倒地、不能拆', () => {
+    const w = cg();
+    run(w, 1, IN(2, 'SP'));
+    expect(w.events).toContainEqual({ type: 'danger', side: 0, slot: '2SP' });
+    until(w, hitEvent); // 指令投不经过防御判定，也没有拆投窗口
+    expect(w.events.find(e => e.type === 'hit')).toMatchObject({ attacker: 0, slot: '2SP', damage: 150 });
+    expect(w.fighters[1].mode).toBe('knockdown');
+    expect(w.fighters[1].kd).toBe('hard');
+    expect(w.events.some(e => e.type === 'throw_tech')).toBe(false);
+  });
+  it('距离不够时落空，没有伤害', () => {
+    const w = cg(1500);
+    const m = w.fighters[0].def.moves['2SP']!;
+    run(w, 1, IN(2, 'SP'));
+    for (let k = 0; k < m.startup + m.active + m.recovery; k++) {
+      run(w, 1);
+      expect(hitEvent(w)).toBe(false);
+    }
+  });
+  it('抓不到空中的对手', () => {
+    const w = cg();
+    const [f, o] = w.fighters;
+    startMove(f, '2SP');
+    f.mf = f.def.moves['2SP']!.startup;
+    Object.assign(o, { mode: 'air', air: true, y: 500, vy: 0 });
+    run(w, 1);
+    expect(hitEvent(w)).toBe(false);
+  });
+  it('前摇中被打中就作废', () => {
+    const w = cg();
+    run(w, 1, IN(2, 'SP'), IN(5, 'L'));
+    until(w, hitEvent);
+    expect(w.events.find(e => e.type === 'hit')).toMatchObject({ attacker: 1 });
+    run(w, 40);
+    expect(w.fighters[1].mode).not.toBe('knockdown');
+  });
+  it('双方同帧都成立投：按拆投处理，双方弹开', () => {
+    const w = duel(350, withMoves('p1', { '2SP': EXTRA_MOVES.cgrab }), withMoves('p2', { '2SP': EXTRA_MOVES.cgrab }));
+    run(w, 1, IN(2, 'SP'), IN(2, 'SP'));
+    until(w, x => x.events.some(e => e.type === 'throw_tech'));
+  });
+});

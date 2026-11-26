@@ -1,3 +1,4 @@
+import type { Slot } from '@arena/spec';
 import { buffed, gain, moveOf, setMode, toNeutral } from './fighter';
 import { available, consume } from './input';
 import { clamp, idiv } from './math';
@@ -49,4 +50,20 @@ export function tickThrown(w: World, i: Side): void {
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
   w.events.push({ type: 'hit', attacker: (1 - i) as Side, slot: 'throw', damage: dmg, counter: false, combo: 1 });
+}
+
+/** 指令投成立：不能防、不能拆，直接造成伤害并让对手硬倒地 */
+export function commandGrab(w: World, i: Side, slot: Slot): void {
+  const A = w.fighters[i];
+  const D = w.fighters[1 - i]!;
+  const m = A.def.moves[slot]!;
+  A.contact = true;
+  const dmg = buffed(m.damage, A, D);
+  D.hp -= dmg;
+  setMode(D, 'knockdown', RULES.knockdown.hard);
+  D.kd = 'hard';
+  gain(A, dmg);
+  gain(D, idiv(dmg, 2));
+  w.hitstop = Math.max(w.hitstop, RULES.hitstop.hit);
+  w.events.push({ type: 'hit', attacker: i, slot, damage: dmg, counter: false, combo: 1 });
 }

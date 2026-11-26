@@ -4,13 +4,14 @@ import { circleTouchesFighter, toWorld } from './geometry';
 import { clamp, idiv } from './math';
 import { wallLimit } from './motion';
 import { RULES } from './rules';
-import { canBeThrown, grab, techThrow } from './throw';
+import { canBeThrown, commandGrab, grab, techThrow } from './throw';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
 
 export type HitCheck =
   | { kind: 'strike'; attacker: Side; slot: Slot; projectile?: Projectile }
   | { kind: 'grab'; attacker: Side }
-  | { kind: 'catch'; attacker: Side };
+  | { kind: 'catch'; attacker: Side }
+  | { kind: 'cgrab'; attacker: Side; slot: Slot };
 type Strike = Extract<HitCheck, { kind: 'strike' }>;
 export type Stance = 'stand' | 'crouch' | null;
 
@@ -57,6 +58,13 @@ export function collectHits(w: World): HitCheck[] {
     }
     if (f.mode !== 'attack' || f.contact) continue;
     const m = moveOf(f)!;
+    if (m.block === 'command_grab') {
+      const k = f.mf - m.startup - 1;
+      if (k >= 0 && k < m.active && canBeThrown(o) && Math.abs(o.x - f.x) <= m.grab.range) {
+        out.push({ kind: 'cgrab', attacker: i, slot: f.move! });
+      }
+      continue;
+    }
     if (m.block === 'counter' && !f.caught) continue; // 当身没成立：反击段不出判定
     const k = f.mf - m.startup - 1;
     if (k < 0 || k >= m.active) continue;
@@ -93,10 +101,18 @@ export function resolveHits(w: World, hits: HitCheck[]): void {
   for (const h of hits) if (h.kind === 'catch') stop = Math.max(stop, applyCatch(w, h.attacker));
   for (const h of hits) if (h.kind === 'strike') stop = Math.max(stop, applyStrike(w, h, snaps[1 - h.attacker]!));
   w.hitstop = Math.max(w.hitstop, stop);
-  // 投技放在打击之后结算：投技方如果在本帧被打中或被防住，就不再处于 throw 状态，投技自然作废
-  const grabs = hits.filter(h => h.kind === 'grab' && w.fighters[h.attacker].mode === 'throw' && canBeThrown(w.fighters[1 - h.attacker]!));
+  // 投技（普通投、指令投）放在打击之后结算：投的一方如果在本帧被打中或被防住，就不再处于投的状态，投自然作废
+  const grabs = hits.filter((h): h is Extract<HitCheck, { kind: 'grab' | 'cgrab' }> => {
+    const A = w.fighters[h.attacker];
+    const ok = h.kind === 'grab' ? A.mode === 'throw' : h.kind === 'cgrab' && A.mode === 'attack' && A.move === h.slot;
+    return ok && canBeThrown(w.fighters[1 - h.attacker]!);
+  });
   if (grabs.length === 2) techThrow(w);
-  else if (grabs.length === 1) grab(w, grabs[0]!.attacker);
+  else if (grabs.length === 1) {
+    const g = grabs[0]!;
+    if (g.kind === 'cgrab') commandGrab(w, g.attacker, g.slot);
+    else grab(w, g.attacker);
+  }
 }
 
 function markContact(A: Fighter, p: Projectile | undefined): void {
