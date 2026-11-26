@@ -52,8 +52,8 @@ function diff(a: unknown, b: unknown, path = ''): string[] {
 }
 
 export function calibrationMarkdown(r: CalibrationResult, base: BalanceParams): string {
-  const lines = [`### 校准（${base.version} → ${r.params.version}）`, '', `结果：${r.passed ? '通过' : '未通过'}（${r.reason}）`, '', '| 轮次 | 最高胜率 | 支配组合 | 应用 | 受阻 |', '|---|---|---|---|---|'];
-  for (const h of r.history) lines.push(`| ${h.iteration} | ${pct(h.maxWinRate)} | ${h.dominant.length} | ${h.applied.join('、') || '—'} | ${h.blocked.join('、') || '—'} |`);
+  const lines = [`### 校准（${base.version} → ${r.params.version}）`, '', `结果：${r.passed ? '通过' : '未通过'}（${r.reason}）`, '', '| 轮次 | 最高胜率 | 支配组合 | 离群候选 | 应用 | 受阻 |', '|---|---|---|---|---|---|'];
+  for (const h of r.history) lines.push(`| ${h.iteration} | ${pct(h.maxWinRate)} | ${h.dominant.length} | ${h.outliers.length} | ${h.applied.join('、') || '—'} | ${h.blocked.join('、') || '—'} |`);
   const d = diff(base, r.params).filter(l => !l.includes('`version`'));
   lines.push('', '系数变化：', '', d.length ? ['| 系数 | 原值 | 新值 |', '|---|---|---|', ...d].join('\n') : '（无变化）');
   return lines.join('\n');

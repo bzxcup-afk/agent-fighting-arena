@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { probeMarkdown } from '../src/report';
+import { BAL_0 } from '@arena/spec';
+import { calibrationMarkdown, probeMarkdown } from '../src/report';
 import type { ProbeReport } from '../src/probe';
 
 const base: ProbeReport = {
@@ -18,5 +19,13 @@ describe('probeMarkdown', () => {
   });
   it('没有离群候选时写"无"', () => {
     expect(probeMarkdown({ ...base, outliers: [] })).toContain('离群候选：无');
+  });
+});
+
+describe('calibrationMarkdown', () => {
+  it('每轮写出离群候选数', () => {
+    const md = calibrationMarkdown({ passed: true, reason: '没有离群候选', params: { ...BAL_0, version: 'bal-1' }, history: [{ iteration: 1, maxWinRate: 1, dominant: [], outliers: [], applied: [], blocked: [] }] }, BAL_0);
+    expect(md).toContain('| 轮次 | 最高胜率 | 支配组合 | 离群候选 | 应用 | 受阻 |');
+    expect(md).toContain('| 1 | 100.0% | 0 | 0 | — | — |');
   });
 });

@@ -17,7 +17,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const { values } = parseArgs({ args: rest, options: {
   bal: { type: 'string' }, from: { type: 'string' }, version: { type: 'string' }, random: { type: 'string' }, seed: { type: 'string' },
   workers: { type: 'string' }, out: { type: 'string' }, delays: { type: 'string' }, repeats: { type: 'string' },
-  'max-iter': { type: 'string' }, write: { type: 'string' }, matches: { type: 'string' }, mode: { type: 'string' },
+  'max-iter': { type: 'string' }, write: { type: 'string' }, matches: { type: 'string' }, mode: { type: 'string' }, criterion: { type: 'string' },
 } });
 const num = (v: string | undefined, d: number) => (v === undefined ? d : Number(v));
 const workers = num(values.workers, 10);
@@ -32,7 +32,7 @@ const save = (dir: string, json: unknown, md: string) => {
 };
 const runProbe = (bal: BalanceParams) => probe({
   bal, sparring, styles: STYLES, startXs: START_XS, screenRepeats: 2, confirmRepeats: 4, threshold: 0.8, confirmAbove: 0.7,
-  randomCount: num(values.random, 24), seed, workers, mode: (values.mode as 'single' | 'per-pair' | undefined) ?? 'single',
+  randomCount: num(values.random, 24), seed, workers, outlierThreshold: 0.85, mode: (values.mode as 'single' | 'per-pair' | undefined) ?? 'single',
 });
 
 async function main(): Promise<number> {
@@ -51,8 +51,8 @@ async function main(): Promise<number> {
   if (cmd === 'calibrate') {
     const base = balanceById(values.from ?? 'bal-0');
     const r = await calibrate({
-      start: base, version: values.version ?? 'bal-1', maxIter: num(values['max-iter'], 6),
-      probe: async b => { const p = await runProbe(b); console.log(`探测 ${b.version}：最高 ${(p.maxWinRate * 100).toFixed(1)}%，支配 ${p.dominant.length}`); return p; },
+      start: base, version: values.version ?? 'bal-1', maxIter: num(values['max-iter'], 3), criterion: (values.criterion as 'outlier' | 'dominant' | undefined) ?? 'outlier',
+      probe: async b => { const p = await runProbe(b); console.log(`探测 ${b.version}：最高 ${(p.maxWinRate * 100).toFixed(1)}%，支配 ${p.dominant.length}，离群 ${p.outliers.length}（最高平均 ${(p.maxMean * 100).toFixed(1)}%）`); return p; },
       invalid: b => protectedFightersValid(b, REAL.map(d => resolve(d))),
     });
     save(values.out ?? 'runs/calibrate', r, calibrationMarkdown(r, base));
