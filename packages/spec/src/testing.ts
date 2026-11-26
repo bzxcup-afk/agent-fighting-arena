@@ -1,7 +1,7 @@
 import { LIMITS, minFrames } from './balance';
 import { compileMoves } from './compile';
 import type { Slot } from './slots';
-import type { BakedMove, Circle, CompiledFighter, FramesFile, MoveDef, MovesFile } from './types';
+import { NON_STRIKING, type BakedMove, type Circle, type CompiledFighter, type FramesFile, type MoveDef, type MovesFile, type StrikeData } from './types';
 
 /** 合成几何：攻击圆贴在 reach 处（圆的最远边缘 = reach），高度 y，半径 r */
 export interface Geo {
@@ -17,27 +17,37 @@ export interface MoveSrc { def: MoveDef; geo: Geo }
 
 /** 不经过 Blender，直接生成满足最小帧数规则的烘焙帧表 */
 export function bakeFor(slot: Slot, m: MoveDef, g: Geo): BakedMove {
-  const lEff = m.block === 'projectile' && g.spawn ? g.spawn.x + m.projectile.radius : g.reach;
+  const proj = m.block === 'projectile';
+  const util = NON_STRIKING.includes(m.block);
+  const lEff = proj && g.spawn ? g.spawn.x + m.projectile.radius
+    : m.block === 'command_grab' ? m.grab.range
+      : util ? 0 : g.reach;
   const mf = minFrames(slot, m, lEff);
   let startup = mf.startup + (g.extraStartup ?? 0);
   let recovery = mf.recovery + (g.extraRecovery ?? 0);
-  if (m.block === 'projectile') {
+  if (proj) {
     startup = Math.max(startup, LIMITS.projectile.minStartup);
     recovery = Math.max(recovery, LIMITS.projectile.minRecovery);
   }
   if (m.block === 'anti_air' && m.invuln) recovery = Math.max(recovery, LIMITS.invulnRecovery);
+  if (m.block === 'counter') recovery = Math.max(recovery, LIMITS.counter.minRecovery);
+  if (m.block === 'command_grab') {
+    startup = Math.max(startup, LIMITS.commandGrab.minStartup);
+    recovery = Math.max(recovery, LIMITS.commandGrab.minRecovery);
+  }
+  if (m.block === 'teleport') recovery = Math.max(recovery, LIMITS.teleport.minRecovery);
   const total = startup + g.active + recovery;
-  const proj = m.block === 'projectile';
+  const noCircles = proj || util;
   const c: Circle = { x: g.reach - g.r, y: g.y, r: g.r };
   const ext: Circle = { x: c.x, y: c.y, r: Math.floor((c.r * 6) / 5) };
   const baked: BakedMove = {
     startup,
     active: g.active,
     recovery,
-    hit: Array.from({ length: g.active }, () => (proj ? [] : [c])),
-    hurtExt: Array.from({ length: total }, (_, i) => (!proj && i + 1 >= startup - 3 ? [ext] : [])),
+    hit: Array.from({ length: g.active }, () => (noCircles ? [] : [c])),
+    hurtExt: Array.from({ length: total }, (_, i) => (!noCircles && i + 1 >= startup - 3 ? [ext] : [])),
     lEff,
-    windup: { angleDeg: 90, travel: 500 },
+    windup: util ? { angleDeg: 0, travel: 0 } : { angleDeg: 90, travel: 500 },
   };
   if (proj) baked.spawn = { frame: startup + 1, x: g.spawn!.x, y: g.spawn!.y };
   return baked;
@@ -80,6 +90,22 @@ export const DUMMY_MOVES: Record<Slot, MoveSrc> = {
     geo: { reach: 1000, y: 1200, r: 160, active: 5 },
   },
 };
+
+/** 非打击积木的固定打击字段（与 Schema 默认值一致） */
+const UTIL: Omit<StrikeData, 'damage'> = { attackParts: [], hitstun: 1, blockstun: 1, guard: 'mid', knockdown: 'none', pushback: 0, juggle: 0 };
+const NO_GEO: Geo = { reach: 0, y: 0, r: 0, active: 1 };
+
+/** P1 积木的测试招式，用法：makeTestFighter('a', { '5SP': EXTRA_MOVES.counter }) */
+export const EXTRA_MOVES = {
+  counter: {
+    def: { block: 'counter', attackParts: part('foreArm_R', 'hand_R', 130), damage: 100, hitstun: 20, blockstun: 14, guard: 'mid', knockdown: 'soft', pushback: 400, juggle: 1, counter: { from: 2, to: 10 } },
+    geo: { reach: 800, y: 1200, r: 130, active: 4 },
+  },
+  cgrab: { def: { block: 'command_grab', ...UTIL, damage: 150, grab: { range: 900 } }, geo: { ...NO_GEO, active: 3 } },
+  teleportBehind: { def: { block: 'teleport', ...UTIL, damage: 0, teleport: { anchor: 'opponent', offset: 900 } }, geo: NO_GEO },
+  teleportBack: { def: { block: 'teleport', ...UTIL, damage: 0, teleport: { anchor: 'self', offset: -1500 } }, geo: NO_GEO },
+  buff: { def: { block: 'buff', ...UTIL, damage: 0, buff: { kind: 'damage', pct: 120, duration: 120 } }, geo: NO_GEO },
+} satisfies Record<string, MoveSrc>;
 
 export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = {}): { moves: MovesFile; frames: FramesFile } {
   const src: Partial<Record<Slot, MoveSrc | null>> = { ...DUMMY_MOVES, ...overrides };

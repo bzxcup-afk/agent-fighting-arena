@@ -3,7 +3,7 @@ import { findInfiniteCombo } from './combo';
 import { compileMoves } from './compile';
 import { framesFileSchema, movesFileSchema } from './schema';
 import { ALL_SLOTS, NORMAL_SLOTS, type Slot } from './slots';
-import type { BakedMove, CompiledFighter, FramesFile, MoveDef, MovesFile } from './types';
+import { NON_STRIKING, type BakedMove, type CompiledFighter, type FramesFile, type MoveDef, type MovesFile } from './types';
 
 export interface ValidationError { path: string; actual: unknown; allowed: string; hint?: string }
 export interface ValidationReport {
@@ -25,6 +25,7 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   const add = (path: string, actual: unknown, allowed: string, hint?: string) => errors.push(hint ? { path, actual, allowed, hint } : { path, actual, allowed });
   const cls = slotClass(s);
   const total = b.startup + b.active + b.recovery;
+  const striking = m.block !== 'projectile' && !NON_STRIKING.includes(m.block);
 
   if (cls === 'normal' && m.block !== 'strike') add(p('block'), m.block, '普通技只能使用 strike 积木');
   if (s === 'j.H' && m.guard !== 'high') add(p('guard'), m.guard, 'high（空中攻击一律为上段）');
@@ -38,7 +39,7 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
       if (m.invuln.frames > max) add(p('invuln.frames'), m.invuln.frames, `≤ ${max}`);
     }
   }
-  if (m.block !== 'projectile' && m.attackParts.length === 0) add(p('attackParts'), m.attackParts, '至少 1 个攻击部位');
+  if (striking && m.attackParts.length === 0) add(p('attackParts'), m.attackParts, '至少 1 个攻击部位');
 
   if (b.active > L.maxActive) add(q('active'), b.active, `≤ ${L.maxActive}`);
   if (b.hit.length !== b.active) add(q('hit'), b.hit.length, `长度 = active（${b.active}）`);
@@ -46,7 +47,7 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   if (b.lEff > L.maxLEff) add(q('lEff'), b.lEff, `≤ ${L.maxLEff}`, '缩短武器或攻击部位');
   const reach = Math.max(0, ...b.hit.flat().map(c => Math.abs(c.x) + c.r)); // 向前、向后的攻击距离都算
   if (b.lEff < reach) add(q('lEff'), b.lEff, `≥ ${reach}（攻击圆的实际最远距离）`, 'lEff 必须由烘焙器根据攻击圆计算');
-  if (m.block !== 'projectile') {
+  if (striking) {
     const covered = b.hit.every((cs, k) => cs.every(c =>
       (b.hurtExt[b.startup + k] ?? []).some(e => e.x === c.x && e.y === c.y && e.r >= Math.floor((c.r * 6) / 5))));
     const window = b.hurtExt.slice(Math.max(0, b.startup - 4)).every(cs => cs.length > 0);
@@ -79,7 +80,24 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
       add(p('rush'), r, `每帧位移 ≤ ${L.maxRushPerFrame} u`, '拉长 fromFrame..toFrame 区间，防止一帧内穿过对手');
     }
   }
-  if (b.startup >= L.windupFrames && b.windup.angleDeg < L.windupAngle && b.windup.travel < L.windupTravel) {
+  if (m.block === 'counter') {
+    const c = m.counter;
+    if (c.from > c.to || c.to > b.startup) add(p('counter'), c, `1 ≤ from ≤ to ≤ 前摇（${b.startup}）`, '当身窗口必须落在前摇内');
+    else if (c.to - c.from + 1 > L.counter.maxWindow) add(p('counter'), c, `窗口 ≤ ${L.counter.maxWindow} 帧`);
+    if (b.recovery < L.counter.minRecovery) add(q('recovery'), b.recovery, `≥ ${L.counter.minRecovery}（当身落空的收招）`);
+  }
+  if (m.block === 'command_grab') {
+    if (b.startup < L.commandGrab.minStartup) add(q('startup'), b.startup, `≥ ${L.commandGrab.minStartup}（指令投）`);
+    if (b.recovery < L.commandGrab.minRecovery) add(q('recovery'), b.recovery, `≥ ${L.commandGrab.minRecovery}（指令投落空的收招）`);
+    if (b.lEff < m.grab.range) add(q('lEff'), b.lEff, `≥ ${m.grab.range}（投技距离）`, 'lEff 必须由烘焙器按投技距离给出');
+  }
+  if (m.block === 'teleport') {
+    const t = m.teleport;
+    const min = t.anchor === 'opponent' ? L.teleport.minOpponentOffset : L.teleport.minSelfOffset;
+    if (Math.abs(t.offset) < min) add(p('teleport.offset'), t.offset, `|offset| ≥ ${min}`);
+    if (b.recovery < L.teleport.minRecovery) add(q('recovery'), b.recovery, `≥ ${L.teleport.minRecovery}（瞬移出现后的硬直）`);
+  }
+  if ((striking || m.block === 'projectile') && b.startup >= L.windupFrames && b.windup.angleDeg < L.windupAngle && b.windup.travel < L.windupTravel) {
     add(q('windup'), b.windup, `前摇 ≥ ${L.windupFrames} 帧时需要蓄力：转角 ≥ ${L.windupAngle}° 或末端位移 ≥ ${L.windupTravel} u`);
   }
 }
@@ -125,7 +143,8 @@ export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown
   if (!r.ok) {
     throw new Error(`角色 ${id} 校验失败：\n` + r.errors.map(e => `${e.path}: ${JSON.stringify(e.actual)}（允许：${e.allowed}）`).join('\n'));
   }
-  const mv = movesRaw as MovesFile;
-  const fr = framesRaw as FramesFile;
+  // 用解析后的数据编译：非打击积木省略的打击字段由 Schema 默认值补齐
+  const mv = movesFileSchema.parse(movesRaw) as MovesFile;
+  const fr = framesFileSchema.parse(framesRaw) as FramesFile;
   return { id, moves: compileMoves(mv.moves, fr.moves) };
 }
