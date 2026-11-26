@@ -42,3 +42,23 @@ describe('probe（小规模）', () => {
     expect(r.dominant.every(d => d.winRate > 0.8)).toBe(true);
   }, 180_000);
 });
+
+describe('probe：单风格口径', () => {
+  it('同一个候选对所有陪练用同一种风格；报告带平均胜率', async () => {
+    const mk = (key: string, style: string) => ({ key, dir: '', brain: `generic:${style}`, inline: { fighter: makeTestFighter(key) } });
+    const r = await probe({
+      bal: BAL_0, sparring: [mk('spar-a', 'counter'), mk('spar-b', 'zoner')], styles: ['pressure', 'zoner'], startXs: [1500],
+      screenRepeats: 1, confirmRepeats: 1, threshold: 0.8, confirmAbove: -1, randomCount: 1, seed: 5, workers: 0, archetypes: ['long-reach'],
+    });
+    expect(r.mode).toBe('single');
+    for (const c of r.candidates) {
+      const styles = new Set(r.best.filter(b => b.candidate === c.id).map(b => b.style));
+      expect(styles.size, c.id).toBe(1);
+      const a = r.averages.find(x => x.candidate === c.id)!;
+      const rows = r.best.filter(b => b.candidate === c.id);
+      expect(a.style).toBe(rows[0]!.style);
+      expect(a.average).toBeCloseTo(rows.reduce((s, b) => s + b.score, 0) / rows.reduce((s, b) => s + b.games, 0), 10);
+    }
+    expect(r.maxAverage).toBe(Math.max(...r.averages.map(a => a.average)));
+  }, 240_000);
+});

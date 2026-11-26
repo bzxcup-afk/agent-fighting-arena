@@ -7,9 +7,9 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 export function probeMarkdown(r: ProbeReport): string {
   const lines = [
-    `### 探测结果（${r.balance}，阈值 ${pct(r.threshold)}）`,
+    `### 探测结果（${r.balance}，${r.mode === 'single' ? '单风格' : '逐对挑风格'}口径，阈值 ${pct(r.threshold)}）`,
     '',
-    `候选 ${r.candidates.length} 个，对局 ${r.matches} 场，出错 ${r.errors} 场；最高胜率 ${pct(r.maxWinRate)}；支配性组合 ${r.dominant.length} 个。`,
+    `候选 ${r.candidates.length} 个，对局 ${r.matches} 场，出错 ${r.errors} 场；最高胜率 ${pct(r.maxWinRate)}；最高平均胜率 ${pct(r.maxAverage)}；支配性组合 ${r.dominant.length} 个。`,
     '',
     '| 候选 | 组 | 成本 | 对陪练 | 最强风格 | 场次 | 胜率 |',
     '|---|---|---|---|---|---|---|',
@@ -18,6 +18,8 @@ export function probeMarkdown(r: ProbeReport): string {
   for (const b of [...r.best].sort((x, y) => y.winRate - x.winRate).slice(0, 30)) {
     lines.push(`| ${b.candidate} | ${b.group} | ${cost.get(b.candidate)} | ${b.sparring} | ${b.style} | ${b.games} | ${b.winRate > r.threshold ? '**' : ''}${pct(b.winRate)}${b.winRate > r.threshold ? '**' : ''} |`);
   }
+  lines.push('', '平均胜率最高的 10 个候选：', '', '| 候选 | 风格 | 场次 | 平均胜率 |', '|---|---|---|---|');
+  for (const a of [...r.averages].sort((x, y) => y.average - x.average).slice(0, 10)) lines.push(`| ${a.candidate} | ${a.style} | ${a.games} | ${pct(a.average)} |`);
   return lines.join('\n');
 }
 
