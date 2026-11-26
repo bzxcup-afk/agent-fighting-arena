@@ -6,3 +6,4 @@ export * from './balance';
 export * from './compile';
 export * from './combo';
 export * from './validate';
+export * from './manifest';
