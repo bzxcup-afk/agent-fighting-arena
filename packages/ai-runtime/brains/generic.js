@@ -44,19 +44,27 @@ export function decide(obs, mem, st, rng) {
   const aa = moves['2SP'];
   if (aa && aa.block === 'anti_air' && op.air && dist < 1500 && rng.chance(st.antiAir)) return use(mem, aa);
 
+  // 当身：看到威胁时，有一部分概率用当身代替防御
+  const ctr = all().find(m => m.block === 'counter' && m.slot !== 'super');
+  if (ctr && threat && rng.chance(st.block * 0.4)) return use(mem, ctr);
+
   // 防御
   if ((threat || shot) && rng.chance(st.block)) return out(mem, guardDir, []);
 
   // 确反：对手在收招里，挑来得及打到的伤害最高的招（扣掉观测延迟）
   if (op.mode === 'attack' && op.phase === 'recovery' && opMove) {
     const left = opMove.recovery - op.phaseFrame - obs.delay;
-    const ok = all().filter(m => m.slot !== 'j.H' && m.block !== 'projectile' && m.startup <= left
+    const ok = all().filter(m => m.slot !== 'j.H' && !['projectile', 'teleport', 'buff', 'counter'].includes(m.block) && m.startup <= left
       && m.reach + m.travel >= dist && (m.slot !== 'super' || me.meter >= m.meterCost));
     if (ok.length) return use(mem, ok.reduce((a, b) => (b.damage > a.damage ? b : a)));
   }
 
   // 投
   if (dist < I.rules.throw.range - 150 && rng.chance(st.throwRate * 0.1)) return out(mem, 5, ['G']);
+
+  // 指令投：贴身时按投技频率使用（超必杀版需要满能量）
+  const cg = all().find(m => m.block === 'command_grab' && (m.slot !== 'super' || me.meter >= m.meterCost));
+  if (cg && dist <= cg.grabRange - 50 && rng.chance(st.throwRate * 0.5)) return use(mem, cg);
 
   // 远程牵制：场上没有自己的飞行道具时才放
   const proj = all().find(m => m.block === 'projectile' && m.slot !== 'super');
@@ -65,6 +73,15 @@ export function decide(obs, mem, st, rng) {
   // 突进
   const rush = all().find(m => m.block === 'rush' && m.slot !== 'super');
   if (rush && dist > 1200 && dist <= rush.travel + rush.reach && rng.chance(st.aggression * 0.03)) return use(mem, rush);
+
+  // 瞬移：绕到对手身后（进攻型），或者向后拉开距离（被逼近时）
+  const tp = all().find(m => m.block === 'teleport' && m.slot !== 'super');
+  if (tp && tp.teleport.anchor === 'opponent' && dist > 1800 && rng.chance(st.aggression * 0.03)) return use(mem, tp);
+  if (tp && tp.teleport.anchor === 'self' && tp.teleport.offset < 0 && dist < 900 && obs.wallBack > -tp.teleport.offset
+    && rng.chance((1 - st.aggression) * 0.03)) return use(mem, tp);
+  // 增益：拉开距离、身上没有增益时使用
+  const bf = all().find(m => m.block === 'buff' && m.slot !== 'super');
+  if (bf && !me.buff && dist > 2000 && rng.chance(0.04)) return use(mem, bf);
 
   // 地面牵制：射程够得着的普通技
   const pokes = all().filter(m => (m.slot === '5L' || m.slot === '5H' || m.slot === '2L') && m.reach >= dist - 50);

@@ -28,7 +28,7 @@ export class TelemetryTracker {
       if (f.mode === 'attack' && f.move && (!p || p.mode !== 'attack' || p.move !== f.move || f.mf < p.mf)) this.slot(side, f.move).uses++;
       if (f.mode === 'throw' && p?.mode !== 'throw') this.slot(side, 'throw').uses++;
       if (p?.mode === 'attack' && p.move && !p.contact && WHIFF_TO.includes(f.mode)
-        && f.def.moves[p.move]?.block !== 'projectile') this.slot(side, p.move).whiff++;
+        && !['projectile', 'teleport', 'buff'].includes(f.def.moves[p.move]?.block ?? '')) this.slot(side, p.move).whiff++;
       if (p?.mode === 'throw' && f.mode === 'recover') this.slot(side, 'throw').whiff++;
     }
     let ended = false;

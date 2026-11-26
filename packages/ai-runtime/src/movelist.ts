@@ -32,6 +32,10 @@ export function moveInfo(m: CompiledMove): MoveInfo {
     travel: m.block === 'rush' ? m.rush.distance : 0,
     rise: m.block === 'anti_air' ? m.antiAir.rise : 0,
     projectile: m.block === 'projectile' ? { speed: m.projectile.speed, radius: m.projectile.radius, lifetime: m.projectile.lifetime } : null,
+    counterWindow: m.block === 'counter' ? [m.counter.from, m.counter.to] : null,
+    grabRange: m.block === 'command_grab' ? m.grab.range : 0,
+    teleport: m.block === 'teleport' ? { ...m.teleport } : null,
+    buff: m.block === 'buff' ? { ...m.buff } : null,
     input: { dir: SLOT_INPUT[m.slot].dir, buttons: [...SLOT_INPUT[m.slot].buttons] },
   };
 }

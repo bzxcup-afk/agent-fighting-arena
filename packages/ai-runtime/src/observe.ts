@@ -21,6 +21,7 @@ export function fighterObs(f: Fighter): FighterObs {
     air: f.air || f.y > 0,
     crouching: f.crouching || f.mode === 'crouch',
     combo: f.combo,
+    buff: f.buff ? { ...f.buff } : null,
   };
 }
 

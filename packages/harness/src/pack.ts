@@ -34,9 +34,16 @@ export function loadPack(dirIn: string): FighterPack {
   }
 
   const bPath = join(dir, 'brain.js');
-  const brain = existsSync(bPath)
-    ? (() => { const source = readFileSync(bPath, 'utf8'); return { name: 'brain.js', source, hash: sha(source), strategy: strategyDefaults(manifest) }; })()
-    : genericBrain('balanced');
+  let brain: BrainRef;
+  if (existsSync(bPath)) {
+    const source = readFileSync(bPath, 'utf8');
+    brain = { name: 'brain.js', source, hash: sha(source), strategy: strategyDefaults(manifest) };
+  } else {
+    // 没有自带 AI：用通用 AI；清单里写了策略旋钮（例如陪练角色）就叠加上去
+    const g = genericBrain('balanced');
+    const custom = strategyDefaults(manifest);
+    brain = Object.keys(custom).length ? { ...g, name: 'generic:manifest', strategy: { ...g.strategy, ...custom } } : g;
+  }
 
   return { id, dir, fighter, manifest, packHash: sha(movesText + '\n' + framesText), brain };
 }

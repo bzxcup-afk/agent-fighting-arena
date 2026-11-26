@@ -47,3 +47,23 @@ describe('gameInfo', () => {
     expect(() => JSON.stringify(g)).not.toThrow();
   });
 });
+
+import { EXTRA_MOVES } from '@arena/spec/testing';
+import { fighterObs } from '../src/observe';
+import { createWorld } from '@arena/sim';
+
+describe('P1 积木的招式表与观测', () => {
+  const G = makeTestFighter('g', { '5SP': EXTRA_MOVES.counter, '6SP': EXTRA_MOVES.teleportBehind, '2SP': EXTRA_MOVES.cgrab, super: EXTRA_MOVES.buff });
+  it('当身窗口、投技距离、瞬移与增益参数', () => {
+    expect(moveInfo(G.moves['5SP']!)).toMatchObject({ block: 'counter', counterWindow: [2, 10], grabRange: 0, teleport: null, buff: null });
+    expect(moveInfo(G.moves['2SP']!)).toMatchObject({ block: 'command_grab', grabRange: 900, reach: 900 });
+    expect(moveInfo(G.moves['6SP']!).teleport).toEqual({ anchor: 'opponent', offset: 900 });
+    expect(moveInfo(G.moves.super!).buff).toEqual({ kind: 'damage', pct: 120, duration: 120 });
+  });
+  it('观测里能看到自己的增益', () => {
+    const w = createWorld(G, G);
+    w.fighters[0].buff = { kind: 'damage', pct: 120, left: 50 };
+    expect(fighterObs(w.fighters[0]).buff).toEqual({ kind: 'damage', pct: 120, left: 50 });
+    expect(fighterObs(w.fighters[1]).buff).toBeNull();
+  });
+});

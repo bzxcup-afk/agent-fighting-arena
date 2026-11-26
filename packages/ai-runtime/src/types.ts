@@ -15,6 +15,7 @@ export interface FighterObs {
   air: boolean;
   crouching: boolean;
   combo: number;
+  buff: { kind: 'damage' | 'defense'; pct: number; left: number } | null;
 }
 
 export interface ProjectileObs { mine: boolean; x: number; y: number; vx: number; r: number }
@@ -58,6 +59,12 @@ export interface MoveInfo {
   /** 对空上升高度（u），非对空为 0 */
   rise: number;
   projectile: { speed: number; radius: number; lifetime: number } | null;
+  /** 当身窗口（招式帧号），非当身为 null */
+  counterWindow: [number, number] | null;
+  /** 指令投距离（u），非指令投为 0 */
+  grabRange: number;
+  teleport: { anchor: 'self' | 'opponent'; offset: number } | null;
+  buff: { kind: 'damage' | 'defense'; pct: number; duration: number } | null;
   /** 出这一招的输入（相对方向） */
   input: { dir: number; buttons: ButtonName[] };
 }
