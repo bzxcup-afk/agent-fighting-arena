@@ -5,6 +5,7 @@ import type { Side, World } from './types';
 export function tickFighter(w: World, i: Side): void {
   const f = w.fighters[i];
   f.t++;
+  if (f.buff && --f.buff.left <= 0) f.buff = null;
   switch (f.mode) {
     case 'attack':
       f.mf++;

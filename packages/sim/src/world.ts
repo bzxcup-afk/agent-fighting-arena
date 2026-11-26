@@ -9,7 +9,7 @@ export interface WorldOptions { startX?: number }
 export const newFighter = (def: CompiledFighter): Fighter => ({
   def, x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
   mode: 'stand', t: 0, dur: 0, crouching: false, move: null, mf: 0, contact: false, airDir: 0,
-  combo: 0, comboStart: 0, juggle: 0, kd: 'soft', inp: newInputState(),
+  combo: 0, comboStart: 0, juggle: 0, kd: 'soft', caught: false, parried: false, buff: null, inp: newInputState(),
 });
 
 function place(f: Fighter, x: number, facing: 1 | -1): void {
@@ -17,6 +17,7 @@ function place(f: Fighter, x: number, facing: 1 | -1): void {
   f.hp = RULES.hp;
   setMode(f, 'stand');
   f.combo = 0; f.comboStart = 0; f.juggle = 0;
+  f.buff = null;
   f.inp = newInputState();
 }
 

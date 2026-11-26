@@ -17,6 +17,10 @@ export function hashWorld(w: World): string {
     const s = f.inp;
     ints.push(s.prevButtons, s.prevRel, s.dir, s.dash, s.lastTap6, s.lastTap4);
     for (const k of BUTTON_ORDER) ints.push(s.press[k], s.used[k]);
+    // P1 新状态只在非默认值时进入哈希，旧对局的哈希保持不变
+    if (f.caught) ints.push(7001);
+    if (f.parried) ints.push(7002);
+    if (f.buff) ints.push(7003, f.buff.kind === 'damage' ? 1 : 2, f.buff.pct, f.buff.left);
   }
   for (const p of w.projectiles) ints.push(p.owner, ALL_SLOTS.indexOf(p.slot), p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
   let h = 0x811c9dc5;

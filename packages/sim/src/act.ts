@@ -67,6 +67,7 @@ export function trySuper(w: World, i: Side): boolean {
   const f = w.fighters[i];
   const s = f.inp;
   if (!f.def.moves.super || f.meter < RULES.meter.max) return false;
+  if (f.def.moves.super.block === 'buff' && f.buff) return false;
   if (!available(s, 'SP', w.af) || !available(s, 'H', w.af) || Math.abs(s.press.SP - s.press.H) > RULES.simul) return false;
   consume(s, 'SP');
   consume(s, 'H');
@@ -83,6 +84,7 @@ export function trySpecial(w: World, i: Side): boolean {
   const m = f.def.moves[slot];
   if (!m) return false;
   if (m.block === 'projectile' && w.projectiles.some(p => p.owner === i)) return false;
+  if (m.block === 'buff' && f.buff) return false;
   consume(s, 'SP');
   startMove(f, slot);
   return true;

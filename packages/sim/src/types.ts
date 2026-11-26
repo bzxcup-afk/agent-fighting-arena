@@ -1,4 +1,4 @@
-import type { CompiledFighter, Slot } from '@arena/spec';
+import type { BuffKind, CompiledFighter, Slot } from '@arena/spec';
 import type { InputState } from './input';
 
 export const MODES = [
@@ -37,6 +37,12 @@ export interface Fighter {
   comboStart: number;
   juggle: number;
   kd: 'soft' | 'hard';
+  /** 当身成立：本招的反击段才会出判定 */
+  caught: boolean;
+  /** 自己这一招被对手当住：不能借此取消 */
+  parried: boolean;
+  /** 增益：同时只能有一个，left 为剩余有效帧 */
+  buff: { kind: BuffKind; pct: number; left: number } | null;
   inp: InputState;
 }
 
@@ -51,7 +57,9 @@ export type SimEvent =
   | { type: 'block'; attacker: Side; slot: Slot; chip: number }
   | { type: 'throw_tech' }
   | { type: 'round_end'; winner: Side | null; reason: 'ko' | 'time' }
-  | { type: 'match_end'; winner: Side | null };
+  | { type: 'match_end'; winner: Side | null }
+  | { type: 'counter_catch'; side: Side; slot: Slot }
+  | { type: 'danger'; side: Side; slot: Slot };
 
 export interface World {
   /** 真实帧计数（含打击停顿） */

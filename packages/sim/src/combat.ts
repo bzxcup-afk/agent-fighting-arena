@@ -1,5 +1,5 @@
 import { isNormal, type Guard, type Slot } from '@arena/spec';
-import { gain, moveOf, setMode } from './fighter';
+import { buffed, gain, moveOf, setMode } from './fighter';
 import { circleTouchesFighter, toWorld } from './geometry';
 import { clamp, idiv } from './math';
 import { wallLimit } from './motion';
@@ -117,7 +117,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
 
   if (guardAllows(m.guard, sd.stance)) {
     markContact(A, p);
-    const chip = isNormal(h.slot) ? 0 : idiv(m.damage * RULES.chipPct, 100);
+    const chip = isNormal(h.slot) ? 0 : buffed(idiv(m.damage * RULES.chipPct, 100), A, D);
     D.hp -= chip;
     setMode(D, 'blockstun', m.blockstun);
     D.crouching = sd.stance === 'crouch';
@@ -136,6 +136,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   const counter = sd.inStartup;
   let dmg = idiv(m.damage * Math.max(RULES.scaling.minPct, 100 - RULES.scaling.stepPct * (n - 1)), 100);
   if (counter) dmg = idiv(dmg * RULES.counter.damagePct, 100);
+  dmg = buffed(dmg, A, D);
   D.hp -= dmg;
   const stun = decayedHitstun(m.hitstun + (counter ? RULES.counter.hitstun : 0), n, w.af - D.comboStart);
 

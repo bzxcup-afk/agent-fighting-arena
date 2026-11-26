@@ -1,4 +1,5 @@
 import type { CompiledMove, Slot } from '@arena/spec';
+import { idiv } from './math';
 import { RULES } from './rules';
 import type { Fighter, Mode } from './types';
 
@@ -16,6 +17,8 @@ export function setMode(f: Fighter, mode: Mode, dur = 0): void {
   f.mf = 0;
   f.contact = false;
   f.crouching = false;
+  f.caught = false;
+  f.parried = false;
 }
 
 /** 回到中立状态：按住下方向就蹲下，否则站立 */
@@ -29,3 +32,11 @@ export function startMove(f: Fighter, slot: Slot): void {
 }
 
 export const gain = (f: Fighter, v: number): void => { f.meter = Math.min(RULES.meter.max, f.meter + v); };
+
+/** 增益修正后的伤害：攻方的攻击增益乘 pct%，守方的防御增益除以 pct% */
+export function buffed(dmg: number, A: Fighter, D: Fighter): number {
+  let d = dmg;
+  if (A.buff?.kind === 'damage') d = idiv(d * A.buff.pct, 100);
+  if (D.buff?.kind === 'defense') d = idiv(d * 100, D.buff.pct);
+  return d;
+}
