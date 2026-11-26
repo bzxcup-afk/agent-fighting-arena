@@ -62,3 +62,14 @@ class PoseTest(unittest.TestCase):
         kit.make_action('dup', 10, [(1, {})])
         with self.assertRaises(ValueError):
             kit.make_action('dup', 10, [(1, {})])
+
+
+class BoneLockTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        self.obj = kit.new_fighter()
+
+    def test_only_pelvis_may_translate(self):
+        kit.apply_pose(self.obj, {'pelvis': {'loc': (0.0, 0.0, -0.2)}})
+        with self.assertRaises(ValueError):
+            kit.apply_pose(self.obj, {'hand_R': {'loc': (0.6, 0.0, 0.0)}})

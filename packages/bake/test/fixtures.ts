@@ -17,6 +17,12 @@ export interface SynthOpts {
   moveBone?: { name: string; by: V3 };
   body?: { alpha?: number; height?: number; width?: number; tris?: number; parent?: string } | null;
   textures?: number;
+  /** 额外节点：parent 为骨骼名、'Armature'，或 null（不放进场景） */
+  extraNodes?: { name: string; parent: string | null; at?: V3 }[];
+  /** 额外网格（盒子），挂在骨骼上 */
+  meshes?: { parent: string; size: V3; alpha: number; tris?: number }[];
+  /** 动画采样帧率（默认 60） */
+  fps?: number;
 }
 
 export const COMMON = ['idle', 'walk_f', 'walk_b', 'crouch', 'jump', 'dash_f', 'dash_b', 'block_stand', 'block_crouch',
@@ -61,10 +67,28 @@ export async function makeRigGlb(o: SynthOpts = {}): Promise<Uint8Array> {
       .setMaterial(mat);
     nodes.get(parent)!.addChild(doc.createNode('body').setMesh(doc.createMesh('body').addPrimitive(prim)));
   }
+  for (const e of o.extraNodes ?? []) {
+    const n = doc.createNode(e.name).setTranslation(e.at ?? [0, 0, 0]);
+    if (e.parent === 'Armature') root.addChild(n);
+    else if (e.parent) nodes.get(e.parent)!.addChild(n);
+  }
+  for (const [k, m] of (o.meshes ?? []).entries()) {
+    const [sx, sy, sz] = m.size;
+    const p = [-sx / 2, -sy / 2, -sz / 2, sx / 2, -sy / 2, -sz / 2, sx / 2, sy / 2, -sz / 2, -sx / 2, sy / 2, -sz / 2,
+      -sx / 2, -sy / 2, sz / 2, sx / 2, -sy / 2, sz / 2, sx / 2, sy / 2, sz / 2, -sx / 2, sy / 2, sz / 2];
+    const box = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2];
+    const idx = Array.from({ length: (m.tris ?? 12) * 3 }, (_, i) => box[i % box.length]!);
+    const mat = doc.createMaterial(`m${k}`).setBaseColorFactor([0.5, 0.5, 0.5, m.alpha]).setAlphaMode(m.alpha < 1 ? 'BLEND' : 'OPAQUE');
+    const prim = doc.createPrimitive()
+      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(p)).setBuffer(buf))
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(idx)).setBuffer(buf))
+      .setMaterial(mat);
+    nodes.get(m.parent)!.addChild(doc.createNode(`mesh${k}`).setMesh(doc.createMesh(`mesh${k}`).addPrimitive(prim)));
+  }
   for (let k = 0; k < (o.textures ?? 0); k++) doc.createTexture(`t${k}`).setMimeType('image/png').setImage(new Uint8Array([0]));
   for (const a of o.actions ?? []) {
     const anim = doc.createAnimation(a.name);
-    const input = doc.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: a.frames }, (_, k) => k / 60)).setBuffer(buf);
+    const input = doc.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: a.frames }, (_, k) => k / (o.fps ?? 60))).setBuffer(buf);
     const frames = Array.from({ length: a.frames }, (_, k) => k + 1);
     const add = (bone: string, path: 'rotation' | 'translation', values: number[], type: 'VEC4' | 'VEC3') => {
       const out = doc.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buf);

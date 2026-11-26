@@ -35,6 +35,8 @@ def apply_pose(obj, pose):
         bad = [k for k in spec if k not in POSE_KEYS]
         if bad:
             raise ValueError('骨骼 %s 的未知参数 %s，可用：%s' % (name, bad, POSE_KEYS))
+        if 'loc' in spec and name != 'pelvis':
+            raise ValueError('骨长锁定：只有 pelvis 可以用 loc，%s 只能转动' % name)
     for pb in obj.pose.bones:
         spec = pose.get(pb.name, {})
         bone = obj.data.bones[pb.name]

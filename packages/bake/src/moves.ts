@@ -1,7 +1,10 @@
 import { ALL_SLOTS, type AttackPart, type BakedMove, type Circle, type FramesFile, type MoveDef, type MovesFile, type Slot, type ValidationError } from '@arena/spec';
 import { moveAction, type AnimMeta } from './anim';
 import { frameTime, sampleWorld, type Rig, type WorldPose } from './gltf';
-import { qangleDeg, type V3 } from './math';
+import type { V3 } from './math';
+import { SKELETON } from './skeleton';
+
+const BONES = new Set(SKELETON.bones.map(b => b.name));
 
 export const DEFAULT_PROJECTILE_FROM = 'hand_R_tip';
 
@@ -17,6 +20,13 @@ function segmentCircles(pose: WorldPose, part: AttackPart, r: number): Circle[] 
     y: Math.round(a.y + ((b.y - a.y) * k) / n),
     r,
   }));
+}
+
+function angleBetween(a: V3, b: V3): number {
+  const la = Math.hypot(...a), lb = Math.hypot(...b);
+  if (la < 1e-9 || lb < 1e-9) return 0;
+  const c = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb)));
+  return (Math.acos(c) * 180) / Math.PI;
 }
 
 export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, errors: ValidationError[]): BakedMove | null {
@@ -37,7 +47,7 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
   const proj = def.block === 'projectile';
   const projFrom = def.block === 'projectile' ? def.projectile.from ?? DEFAULT_PROJECTILE_FROM : null;
   const needed = [...def.attackParts.flatMap(p => [p.from, p.to]), ...(projFrom ? [projFrom] : [])];
-  const missing = [...new Set(needed.filter(n => !rig.nodes.has(n)))];
+  const missing = [...new Set(needed.filter(n => !BONES.has(n) || !rig.nodes.has(n)))];
   if (missing.length) {
     errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: missing, allowed: '攻击部位与生成挂点必须是标准骨骼或挂点的名字' });
     return null;
@@ -58,12 +68,17 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
   const hit = Array.from({ length: active }, (_, k) => (proj ? [] : circles(startup + 1 + k, false)));
   const hurtExt = Array.from({ length: total }, (_, i) => (!proj && i + 1 >= startup - 3 ? circles(i + 1, true) : []));
 
-  const fromNode = projFrom ?? def.attackParts[0]!.from;
+  // 蓄力：只计攻击线段方向的摆动（自转看不出来，不算），以及末端在侧视平面上的位移
   const toNode = projFrom ?? def.attackParts[0]!.to;
+  const fromNode = projFrom ? SKELETON.bones.find(b => b.name === projFrom)!.parent! : def.attackParts[0]!.from;
+  const dir = (pose: WorldPose): V3 => {
+    const a = pose.pos.get(fromNode)!, b = pose.pos.get(toNode)!;
+    return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  };
   const p1 = toSim(poses[0]!.pos.get(toNode)!);
   const pS = toSim(poses[startup - 1]!.pos.get(toNode)!);
   const windup = {
-    angleDeg: Math.round(qangleDeg(poses[0]!.rot.get(fromNode)!, poses[startup - 1]!.rot.get(fromNode)!) * 10) / 10,
+    angleDeg: Math.round(angleBetween(dir(poses[0]!), dir(poses[startup - 1]!)) * 10) / 10,
     travel: Math.round(Math.hypot(pS.x - p1.x, pS.y - p1.y)),
   };
 
@@ -78,9 +93,9 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
     const f = sf - act.start + 1;
     const sp = toSim(poses[f - 1]!.pos.get(projFrom!)!);
     spawn = { frame: f, x: sp.x, y: sp.y };
-    lEff = Math.max(0, sp.x + def.projectile.radius);
+    lEff = Math.abs(sp.x) + def.projectile.radius;
   } else {
-    lEff = Math.max(0, ...hit.flat().map(c => c.x + c.r));
+    lEff = Math.max(0, ...hit.flat().map(c => Math.abs(c.x) + c.r)); // 向前、向后都算
   }
   const baked: BakedMove = { startup, active, recovery, hit, hurtExt, lEff, windup };
   if (spawn) baked.spawn = spawn;

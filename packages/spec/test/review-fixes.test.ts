@@ -42,3 +42,12 @@ describe('第二轮评审：飞行道具生成点', () => {
     expect(validateFighter(moves, frames).errors).toContainEqual(err('frames.json#moves.5SP.lEff'));
   });
 });
+
+describe('P0b 终审：背后的攻击距离', () => {
+  it('攻击圆向后伸出时，按绝对距离核对 lEff', () => {
+    const { moves, frames } = makeTestPack();
+    const b = frames.moves['5L']!;
+    b.hit = b.hit.map(() => [{ x: -2500, y: 1200, r: 100 }]);
+    expect(validateFighter(moves, frames).errors).toContainEqual(err('frames.json#moves.5L.lEff'));
+  });
+});

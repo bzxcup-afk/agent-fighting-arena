@@ -44,7 +44,7 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
   if (b.hit.length !== b.active) add(q('hit'), b.hit.length, `长度 = active（${b.active}）`);
   if (b.hurtExt.length !== total) add(q('hurtExt'), b.hurtExt.length, `长度 = 总帧数（${total}）`);
   if (b.lEff > L.maxLEff) add(q('lEff'), b.lEff, `≤ ${L.maxLEff}`, '缩短武器或攻击部位');
-  const reach = Math.max(0, ...b.hit.flat().map(c => c.x + c.r));
+  const reach = Math.max(0, ...b.hit.flat().map(c => Math.abs(c.x) + c.r)); // 向前、向后的攻击距离都算
   if (b.lEff < reach) add(q('lEff'), b.lEff, `≥ ${reach}（攻击圆的实际最远距离）`, 'lEff 必须由烘焙器根据攻击圆计算');
   if (m.block !== 'projectile') {
     const covered = b.hit.every((cs, k) => cs.every(c =>
@@ -66,7 +66,7 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, L: Limits, errors: Validat
       const a0 = b.startup + 1;
       const a1 = b.startup + b.active;
       if (b.spawn.frame < a0 || b.spawn.frame > a1) add(q('spawn.frame'), b.spawn.frame, `${a0}..${a1}（必须落在生效段内）`);
-      const projReach = b.spawn.x + m.projectile.radius;
+      const projReach = Math.abs(b.spawn.x) + m.projectile.radius;
       if (b.lEff < projReach) add(q('lEff'), b.lEff, `≥ ${projReach}（生成点 x + 弹体半径）`, 'lEff 必须由烘焙器根据生成点计算');
       if (projReach > L.maxLEff) add(q('spawn.x'), b.spawn.x, `生成点 x + 弹体半径 ≤ ${L.maxLEff}`);
     }

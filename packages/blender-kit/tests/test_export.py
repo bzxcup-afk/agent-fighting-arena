@@ -50,3 +50,17 @@ class ExportTest(unittest.TestCase):
         for name, (length, keys) in kit.DEFAULT_ACTIONS.items():
             self.assertEqual(keys[0][0], 1, name)
             self.assertTrue(all(1 <= f <= length for f, _ in keys), name)
+
+
+class FpsLockTest(unittest.TestCase):
+    def test_export_forces_60_fps(self):
+        import bpy
+        kit.reset()
+        kit.new_fighter()
+        bpy.context.scene.render.fps = 30
+        out = tempfile.mkdtemp()
+        try:
+            kit.export(out)
+            self.assertEqual(bpy.context.scene.render.fps, 60)
+        finally:
+            shutil.rmtree(out, ignore_errors=True)

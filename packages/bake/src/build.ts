@@ -34,9 +34,21 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
 
   if (!existsSync(join(fighterDir, 'build.py'))) return fail([{ path: 'build.py', actual: undefined, allowed: '角色目录必须包含 build.py' }]);
   if (!existsSync(join(fighterDir, 'moves.json'))) return fail([{ path: 'moves.json', actual: undefined, allowed: '角色目录必须包含 moves.json' }]);
+  // 先读 moves.json：坏 JSON 或 Schema 错误不必启动 Blender
+  let movesRaw: unknown;
+  try {
+    movesRaw = JSON.parse(readFileSync(join(fighterDir, 'moves.json'), 'utf8'));
+  } catch (e) {
+    return fail([{ path: 'moves.json', actual: String(e), allowed: 'moves.json 必须是合法的 JSON' }]);
+  }
+  const parsed = movesFileSchema.safeParse(movesRaw);
+  if (!parsed.success) {
+    const errs = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }).errors.filter(e => e.path.startsWith('moves.json'));
+    return fail(errs.length ? errs : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]);
+  }
+
   const blender = opts.blender ?? findBlender();
   if (!blender) throw new Error('找不到 Blender 4.5：请设置环境变量 ARENA_BLENDER 指向 blender.exe');
-
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const run = runBlender(blender, ['--python', RUN_BUILD, '--', fighterDir, outDir]);
@@ -44,20 +56,21 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
     return fail([{ path: 'build.py', actual: tail(run.stderr + run.stdout, 2000), allowed: 'build.py 必须能在干净的 Blender 4.5 中无错误执行' }]);
   }
 
-  const glb = readFileSync(join(outDir, 'fighter.glb'));
-  const meta = animMetaSchema.parse(JSON.parse(readFileSync(join(outDir, 'anim.json'), 'utf8')));
-  const movesRaw: unknown = JSON.parse(readFileSync(join(fighterDir, 'moves.json'), 'utf8'));
-  const parsed = movesFileSchema.safeParse(movesRaw);
-  if (!parsed.success) {
-    return fail(validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }).errors.filter(e => e.path.startsWith('moves.json')));
+  // Blender 之后的任何读取或解析失败，都作为报告里的错误返回，不让进程崩溃
+  try {
+    const glb = readFileSync(join(outDir, 'fighter.glb'));
+    const metaParsed = animMetaSchema.safeParse(JSON.parse(readFileSync(join(outDir, 'anim.json'), 'utf8')));
+    if (!metaParsed.success) return fail([{ path: 'anim.json', actual: metaParsed.error.issues[0]?.message, allowed: 'anim.json 必须由 arena_kit.export 生成' }]);
+    const meta = metaParsed.data;
+    const rig = await readRig(new Uint8Array(glb));
+    const glbHash = createHash('sha256').update(glb).digest('hex');
+    const visual = checkVisual(rig, meta);
+    const { frames, errors: bakeErrors } = bakeFrames(parsed.data as MovesFile, rig, meta, glbHash);
+    writeFileSync(join(outDir, 'frames.json'), JSON.stringify(frames));
+    const validation = validateFighter(movesRaw, frames);
+    const errors = [...visual, ...bakeErrors, ...validation.errors];
+    return finish({ ok: errors.length === 0, errors, validation, defaults: meta.defaults, defaultBody: meta.defaultBody, outDir });
+  } catch (e) {
+    return fail([{ path: 'fighter.glb', actual: String(e), allowed: '构建产物必须能被读取和烘焙' }]);
   }
-
-  const rig = await readRig(new Uint8Array(glb));
-  const glbHash = createHash('sha256').update(glb).digest('hex');
-  const visual = checkVisual(rig, meta);
-  const { frames, errors: bakeErrors } = bakeFrames(parsed.data as MovesFile, rig, meta, glbHash);
-  writeFileSync(join(outDir, 'frames.json'), JSON.stringify(frames));
-  const validation = validateFighter(movesRaw, frames);
-  const errors = [...visual, ...bakeErrors, ...validation.errors];
-  return finish({ ok: errors.length === 0, errors, validation, defaults: meta.defaults, defaultBody: meta.defaultBody, outDir });
 }

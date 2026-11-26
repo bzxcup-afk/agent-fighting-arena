@@ -28,15 +28,30 @@ function triangles(n: Node): number {
   return t;
 }
 
+/** 网格在本地坐标下的包围体积（用于找"躯干主体"，不受三角面数影响） */
+function volume(n: Node): number {
+  let v = 0;
+  for (const p of n.getMesh()?.listPrimitives() ?? []) {
+    const pos = p.getAttribute('POSITION');
+    if (!pos) continue;
+    const lo = pos.getMin([0, 0, 0]), hi = pos.getMax([0, 0, 0]);
+    v = Math.max(v, (hi[0]! - lo[0]!) * (hi[1]! - lo[1]!) * (hi[2]! - lo[2]!));
+  }
+  return v;
+}
+
 export function checkVisual(rig: Rig, meta: AnimMeta, limits = VISUAL_LIMITS): ValidationError[] {
   const errors: ValidationError[] = [];
   const add = (path: string, actual: unknown, allowed: string, hint?: string) => errors.push(hint ? { path, actual, allowed, hint } : { path, actual, allowed });
 
   // 1. 标准骨架：骨骼齐全；除武器末端外，静止位置不可改
+  for (const name of rig.duplicates) add(`fighter.glb#nodes.${name}`, '重复', '节点名不能重复（不能用同名节点冒充标准骨骼）');
   const rest = sampleWorld(rig, null, 0);
   for (const b of SKELETON.bones) {
     const p = rest.pos.get(b.name);
     if (!p) { add(`fighter.glb#nodes.${b.name}`, undefined, '缺少标准骨骼'); continue; }
+    const parent = rig.nodes.get(b.name)!.getParentNode()?.getName() ?? null;
+    if (parent !== (b.parent ?? 'Armature')) add(`fighter.glb#nodes.${b.name}`, parent, `父节点必须是 ${b.parent ?? 'Armature'}`);
     if (b.movable) continue;
     const want = toGltf(b.head);
     const d = Math.hypot(p[0] - want[0], p[1] - want[1], p[2] - want[2]);
@@ -66,11 +81,11 @@ export function checkVisual(rig: Rig, meta: AnimMeta, limits = VISUAL_LIMITS): V
     if (w > limits.maxWidthRatio * 600) add('fighter.glb#bounds.width', w, `≤ ${limits.maxWidthRatio * 600} mm`);
   }
 
-  // 4. 躯干主体：pelvis/spine/chest 上三角面最多的部件，alpha ≥ 0.7
+  // 4. 躯干主体：pelvis/spine/chest 上包围体积最大的部件，alpha ≥ 0.7
   const torso = meshNodes.filter(n => n.getSkin() || TORSO.has(n.getParentNode()?.getName() ?? ''));
   if (torso.length === 0) add('fighter.glb#torso', 0, '躯干（pelvis/spine/chest）上至少要有一个部件');
   else {
-    const main = torso.reduce((a, b) => (triangles(b) > triangles(a) ? b : a));
+    const main = torso.reduce((a, b) => (volume(b) > volume(a) ? b : a));
     const alpha = Math.min(...main.getMesh()!.listPrimitives().map(p => p.getMaterial()?.getBaseColorFactor()[3] ?? 1));
     if (alpha < limits.minTorsoAlpha) add('fighter.glb#torso', alpha, `躯干主体 alpha ≥ ${limits.minTorsoAlpha}`);
   }
@@ -87,7 +102,35 @@ export function checkVisual(rig: Rig, meta: AnimMeta, limits = VISUAL_LIMITS): V
     if (worst > limits.maxRootOffset) add(`anim.json#actions.${name}`, Math.round(worst), `骨盆水平偏移 ≤ ${limits.maxRootOffset} u`, '位移请写在 moves.json 的积木参数里，动画要原地做');
   }
 
-  // 6. 通用动作齐全
+  // 6. 动画必须是 60 fps；除骨盆外不能有平移动画，任何骨骼都不能有缩放动画（骨长锁定）
+  const restT = new Map(SKELETON.bones.map(b => [b.name, rig.nodes.get(b.name)?.getTranslation()] as const));
+  for (const [name, anim] of rig.anims) {
+    const act = meta.actions[name];
+    let fpsBad = false;
+    let lockBad = '';
+    for (const ch of anim.listChannels()) {
+      const node = ch.getTargetNode();
+      const times = ch.getSampler()?.getInput()?.getArray();
+      const vals = ch.getSampler()?.getOutput()?.getArray();
+      if (!node || !times || !vals) continue;
+      if (times.length > 1 && Math.abs(times[1]! - times[0]! - 1 / 60) > 1e-4) fpsBad = true;
+      if (act && Math.abs(times[times.length - 1]! - (act.end - act.start) / 60) > 1e-3) fpsBad = true;
+      const bone = node.getName();
+      if (!restT.has(bone)) continue;
+      const path = ch.getTargetPath();
+      if (path === 'scale' && Array.from(vals).some(v => Math.abs(v - 1) > 1e-3)) lockBad = `${bone} 有缩放动画`;
+      if (path === 'translation' && bone !== 'pelvis') {
+        const r = restT.get(bone)!;
+        for (let k = 0; k + 2 < vals.length; k += 3) {
+          if (Math.hypot(vals[k]! - r[0], vals[k + 1]! - r[1], vals[k + 2]! - r[2]) > limits.restTolerance) { lockBad = `${bone} 有平移动画`; break; }
+        }
+      }
+    }
+    if (fpsBad) add(`anim.json#actions.${name}.fps`, '采样间隔或时长与 60 fps 不符', '场景必须是 60 fps，动作帧范围与 anim.json 一致');
+    if (lockBad) add(`fighter.glb#animations.${name}`, lockBad, '骨长锁定：只有 pelvis 可以有平移动画（loc），任何骨骼都不能缩放');
+  }
+
+  // 7. 通用动作齐全
   for (const name of COMMON_ACTIONS) if (!rig.anims.has(name)) add(`anim.json#actions.${name}`, undefined, '缺少通用动作');
   return errors;
 }

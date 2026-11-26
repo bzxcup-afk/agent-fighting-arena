@@ -25,6 +25,9 @@ def finalize():
 def export(out_dir):
     """写出 fighter.glb 和 anim.json（动作帧范围与标记），返回 meta。"""
     os.makedirs(out_dir, exist_ok=True)
+    scene = bpy.context.scene
+    scene.render.fps = 60  # 烘焙器按 60 fps 采样，导出前强制锁定
+    scene.render.fps_base = 1.0
     used = finalize()
     obj = armature()
     obj.animation_data.use_nla = True

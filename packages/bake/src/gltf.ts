@@ -1,7 +1,15 @@
 import { NodeIO, type Animation, type Document, type Node } from '@gltf-transform/core';
 import { IDENTITY_Q, qmul, qrot, qslerp, type Q, type V3 } from './math';
 
-export interface Rig { doc: Document; nodes: Map<string, Node>; anims: Map<string, Animation>; roots: Node[] }
+export interface Rig {
+  doc: Document;
+  /** 场景里可达的节点（按名字，取第一个）；不在场景里的节点不会出现 */
+  nodes: Map<string, Node>;
+  /** 场景里出现不止一次的节点名 */
+  duplicates: string[];
+  anims: Map<string, Animation>;
+  roots: Node[];
+}
 export interface WorldPose { pos: Map<string, V3>; rot: Map<string, Q> }
 
 type Path = 'translation' | 'rotation' | 'scale';
@@ -10,11 +18,18 @@ interface Track { times: ArrayLike<number>; values: ArrayLike<number>; interp: s
 export async function readRig(bytes: Uint8Array): Promise<Rig> {
   const doc = await new NodeIO().readBinary(bytes);
   const root = doc.getRoot();
-  const nodes = new Map<string, Node>();
-  for (const n of root.listNodes()) nodes.set(n.getName(), n);
-  const anims = new Map(root.listAnimations().map(a => [a.getName(), a] as const));
   const scene = root.getDefaultScene() ?? root.listScenes()[0];
-  return { doc, nodes, anims, roots: scene ? scene.listChildren() : [] };
+  const roots = scene ? scene.listChildren() : [];
+  const nodes = new Map<string, Node>();
+  const duplicates = new Set<string>();
+  const visit = (n: Node) => {
+    if (nodes.has(n.getName())) duplicates.add(n.getName());
+    else nodes.set(n.getName(), n);
+    n.listChildren().forEach(visit);
+  };
+  roots.forEach(visit);
+  const anims = new Map(root.listAnimations().map(a => [a.getName(), a] as const));
+  return { doc, nodes, duplicates: [...duplicates], anims, roots };
 }
 
 /** 动作帧 f（从 1 开始）对应的采样时间 */
