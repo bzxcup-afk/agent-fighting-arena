@@ -1,7 +1,7 @@
 import { moveOf, RULES, type Fighter, type Side, type World } from '@arena/sim';
 import type { FighterObs, Observation, Phase, ProjectileObs } from './types';
 
-export const REACTION_DELAY = 10;
+export const REACTION_DELAY = 8;
 
 function phaseOf(f: Fighter): { phase: Phase | null; phaseFrame: number } {
   const seg = (mf: number, s: number, a: number) =>

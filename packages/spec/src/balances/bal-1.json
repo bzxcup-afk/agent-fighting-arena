@@ -1,0 +1,109 @@
+{
+  "version": "bal-1",
+  "limits": {
+    "minStartup": 3,
+    "minRecovery": 6,
+    "maxActive": 12,
+    "maxDamage": {
+      "normal": 150,
+      "special": 220,
+      "super": 350
+    },
+    "maxLEff": 1800,
+    "budget": 1000,
+    "windupFrames": 18,
+    "windupAngle": 35,
+    "windupTravel": 300,
+    "projectile": {
+      "minStartup": 10,
+      "minRecovery": 26
+    },
+    "invulnRecovery": 24,
+    "maxRushPerFrame": 400,
+    "counter": {
+      "minRecovery": 20,
+      "maxWindow": 12
+    },
+    "commandGrab": {
+      "minStartup": 6,
+      "minRecovery": 30
+    },
+    "teleport": {
+      "minRecovery": 12,
+      "minOpponentOffset": 600,
+      "minSelfOffset": 300
+    }
+  },
+  "frames": {
+    "startBase": 3000,
+    "startPerDmg": 50,
+    "startPerDmgSuper": 25,
+    "startPerL": 10,
+    "recBase": 6000,
+    "recPerDmg": 80,
+    "recPerDmgSuper": 40,
+    "recPerL": 12,
+    "lRef": 500
+  },
+  "tags": {
+    "lowS": 2000,
+    "lowR": 2000,
+    "highS": 3000,
+    "softR": 2000,
+    "hardS": 2000,
+    "hardR": 4000,
+    "launchS": 3000,
+    "launchR": 4000,
+    "cancelS": 1000,
+    "invAirR": 6900,
+    "invAllS": 2300,
+    "invAllR": 11500,
+    "projS": 7935,
+    "projR": 10580,
+    "rushPerDist": 2,
+    "aaRisePerMille": 2500,
+    "counterR": 4000,
+    "cgrabS": 3450,
+    "cgrabR": 9200,
+    "tpOppS": 9000,
+    "tpSelfS": 4000,
+    "tpR": 4000,
+    "buffR": 13225
+  },
+  "cost": {
+    "dmgW": 500,
+    "lEffW": 30,
+    "activeW": 2000,
+    "blockAdvW": 6938,
+    "blockAdvOffset": 10,
+    "hitAdvW": 3471,
+    "softAdv": 20,
+    "hardAdv": 30,
+    "startupW": 2000,
+    "startupRef": 15,
+    "low": 10,
+    "high": 15,
+    "cancelSpecial": 15,
+    "cancelSuper": 5,
+    "invAir": 23,
+    "invAll": 40,
+    "projBase": 53,
+    "projSpeedW": 200,
+    "projLifeW": 100,
+    "projHitW": 10,
+    "rushW": 20,
+    "aaW": 10,
+    "counterWinW": 3,
+    "counterBase": 15,
+    "cgrabBase": 46,
+    "tpBase": 30,
+    "tpDistW": 20,
+    "tpOpp": 30,
+    "buffBase": 26,
+    "buffPctW": 6,
+    "buffDurW": 100,
+    "floorNormal": 30,
+    "floorSpecial": 50,
+    "floorSuper": 80
+  }
+}

@@ -75,7 +75,7 @@ describe('buildRecord', () => {
     const d = new MatchDriver(m, [{ kind: 'human', keys: P1_KEYS }, { kind: 'brain', player: await brain(1, 5, 'counter') }]);
     for (let k = 0; k < 300; k++) d.step(new Set());
     const r = buildRecord(m, { seed: 5, delay: REACTION_DELAY, sides: [side('a', 'keyboard'), side('b', 'generic:counter')], stats: [null, live[0]!.stats] });
-    expect(r).toMatchObject({ version: 1, seed: 5, delay: 10, startX: RULES.startX, telemetry: [] });
+    expect(r).toMatchObject({ version: 1, seed: 5, delay: REACTION_DELAY, startX: RULES.startX, telemetry: [] });
     expect(r.result.reason).toBe('frame_limit');
     expect(r.stats[0]).toEqual({ frames: 300, timeouts: 0, errors: 0, invalid: 0, firstProblem: null });
     expect(r.stats[1].frames).toBe(300);

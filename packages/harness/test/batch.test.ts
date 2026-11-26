@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
+import { REACTION_DELAY } from '@arena/ai-runtime';
 import { planBatch, runBatch, standings, type BatchEntrant, type MatchSummary } from '../src/batch';
 import { PASSIVE, TEST_BALANCE, writePack } from './fixtures';
 
@@ -22,7 +23,7 @@ describe('planBatch', () => {
     expect(new Set(jobs.map(j => j.seed)).size).toBe(jobs.length);
     expect(planBatch({ entrants: three, startXs: [1500, 2500], repeats: 2, seed: 1, balance: TEST_BALANCE })).toEqual(jobs);
     expect(jobs.filter(j => j.p1.key === 'pas' && j.p2.key === 'gen@pressure')).toHaveLength(4);
-    expect(jobs.every(j => j.delay === 10)).toBe(true);
+    expect(jobs.every(j => j.delay === REACTION_DELAY)).toBe(true);
   });
 });
 

@@ -8,7 +8,7 @@ const err = (path: string) => expect.objectContaining({ path });
 describe('validateFighter', () => {
   it('合成测试角色通过校验，总成本不超过预算', () => {
     const { moves, frames } = makeTestPack();
-    const r = validateFighter(moves, frames);
+    const r = validateFighter(moves, frames, BAL_0);
     expect(r.errors).toEqual([]);
     expect(r.ok).toBe(true);
     expect(r.total).toBeLessThanOrEqual(1000);
@@ -61,6 +61,6 @@ describe('validateFighter', () => {
   });
   it('compileFighter 对合法角色包返回编译结果', () => {
     const { moves, frames } = makeTestPack();
-    expect(compileFighter('ok', moves, frames).moves['5L']!.slot).toBe('5L');
+    expect(compileFighter('ok', moves, frames, BAL_0).moves['5L']!.slot).toBe('5L');
   });
 });

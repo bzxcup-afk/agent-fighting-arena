@@ -1,5 +1,6 @@
 import { isNormal, type Slot } from './slots';
 import { NON_STRIKING, type BakedMove, type MoveDef } from './types';
+import BAL_1_JSON from './balances/bal-1.json';
 
 export interface Limits {
   minStartup: number; minRecovery: number; maxActive: number;
@@ -77,7 +78,9 @@ export const BAL_0: BalanceParams = {
   },
 };
 
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0 };
+export const BAL_1: BalanceParams = BAL_1_JSON as BalanceParams;
+
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-1': BAL_1 };
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];
@@ -86,7 +89,7 @@ export function balanceById(id: string): BalanceParams {
 }
 
 /** 当前生效的平衡版本：校验、构建、记录都用它 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_0;
+export const ACTIVE_BALANCE: BalanceParams = BAL_1;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
 export const LIMITS: Limits = ACTIVE_BALANCE.limits;
 

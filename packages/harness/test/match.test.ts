@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
+import { REACTION_DELAY } from '@arena/ai-runtime';
 import { playReplay } from '@arena/sim';
 import { loadPack, resolveBrain } from '../src/pack';
 import { runBrainMatch, type MatchSpec } from '../src/match';
@@ -19,7 +20,7 @@ describe('runBrainMatch', () => {
     expect(r.result).toMatchObject({ winner: 0, reason: 'match', initErrors: [null, null] });
     expect(r.p1).toMatchObject({ id: 'gen', brain: 'generic:balanced', packHash: gen.packHash });
     expect(r.p2.brain).toBe('brain.js');
-    expect(r.delay).toBe(10);
+    expect(r.delay).toBe(REACTION_DELAY);
     expect(r.stats[0]).toMatchObject({ timeouts: 0, errors: 0, invalid: 0 });
     const re = playReplay(gen.fighter, passive.fighter, r.replay!);
     expect(re.checkpoints).toEqual(r.replay!.checkpoints);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DUMMY_MOVES, makeTestFighter, makeTestPack } from '../src/testing';
-import { minFrames } from '../src/balance';
+import { BAL_0, minFrames } from '../src/balance';
 import { ALL_SLOTS } from '../src/slots';
 
 describe('合成测试角色', () => {
@@ -8,7 +8,7 @@ describe('合成测试角色', () => {
     const f = makeTestFighter('dummy');
     for (const s of ALL_SLOTS) {
       const m = f.moves[s]!;
-      const mf = minFrames(s, DUMMY_MOVES[s].def, m.lEff);
+      const mf = minFrames(s, DUMMY_MOVES[s].def, m.lEff, BAL_0);
       expect(m.startup).toBeGreaterThanOrEqual(mf.startup);
       expect(m.recovery).toBeGreaterThanOrEqual(mf.recovery);
       expect(m.hit.length).toBe(m.active);

@@ -44,7 +44,7 @@ describe('P1 积木 Schema', () => {
 
 import { compileFighter, validateFighter } from '../src/validate';
 import { EXTRA_MOVES, makeTestPack, bakeFor } from '../src/testing';
-import { LIMITS, minFrames, moveCost } from '../src/balance';
+import { BAL_0, LIMITS, minFrames, moveCost } from '../src/balance';
 import { findInfiniteCombo } from '../src/combo';
 import { compileMoves } from '../src/compile';
 import type { MoveDef } from '../src/types';
@@ -55,9 +55,9 @@ const packWith = (o: Parameters<typeof makeTestPack>[0]) => makeTestPack({ '5SP'
 describe('P1 积木：校验与平衡', () => {
   it('带全部 4 种新积木的测试角色通过校验', () => {
     const a = packWith({ '5SP': EXTRA_MOVES.counter, '6SP': EXTRA_MOVES.teleportBehind, '2SP': EXTRA_MOVES.cgrab });
-    expect(validateFighter(a.moves, a.frames).errors).toEqual([]);
+    expect(validateFighter(a.moves, a.frames, BAL_0).errors).toEqual([]);
     const b = packWith({ '5SP': EXTRA_MOVES.buff, '6SP': EXTRA_MOVES.teleportBack });
-    expect(validateFighter(b.moves, b.frames).errors).toEqual([]);
+    expect(validateFighter(b.moves, b.frames, BAL_0).errors).toEqual([]);
   });
   it('当身窗口必须落在前摇内，且不超过 12 帧', () => {
     const p = packWith({ '5SP': EXTRA_MOVES.counter });
@@ -99,20 +99,20 @@ describe('P1 积木：校验与平衡', () => {
     expect(errs).toContainEqual(err('frames.json#moves.6SP.recovery'));
   });
   it('词条附加帧', () => {
-    expect(minFrames('6SP', EXTRA_MOVES.teleportBehind.def, 0).startup).toBe(7);
-    expect(minFrames('6SP', EXTRA_MOVES.teleportBack.def, 0).startup).toBe(3);
-    expect(minFrames('5SP', EXTRA_MOVES.buff.def, 0).recovery).toBe(10);
+    expect(minFrames('6SP', EXTRA_MOVES.teleportBehind.def, 0, BAL_0).startup).toBe(7);
+    expect(minFrames('6SP', EXTRA_MOVES.teleportBack.def, 0, BAL_0).startup).toBe(3);
+    expect(minFrames('5SP', EXTRA_MOVES.buff.def, 0, BAL_0).recovery).toBe(10);
   });
   it('成本公式', () => {
-    const buff = bakeFor('5SP', EXTRA_MOVES.buff.def, EXTRA_MOVES.buff.geo);
-    expect(moveCost('5SP', EXTRA_MOVES.buff.def, buff)).toBe(20 + 4 * 20 + 12);
-    const behind = bakeFor('6SP', EXTRA_MOVES.teleportBehind.def, EXTRA_MOVES.teleportBehind.geo);
-    const back = bakeFor('6SP', EXTRA_MOVES.teleportBack.def, EXTRA_MOVES.teleportBack.geo);
-    expect(moveCost('6SP', EXTRA_MOVES.teleportBehind.def, behind)).toBeGreaterThan(moveCost('6SP', EXTRA_MOVES.teleportBack.def, back));
-    const cg = bakeFor('2SP', EXTRA_MOVES.cgrab.def, EXTRA_MOVES.cgrab.geo);
+    const buff = bakeFor('5SP', EXTRA_MOVES.buff.def, EXTRA_MOVES.buff.geo, BAL_0);
+    expect(moveCost('5SP', EXTRA_MOVES.buff.def, buff, BAL_0)).toBe(20 + 4 * 20 + 12);
+    const behind = bakeFor('6SP', EXTRA_MOVES.teleportBehind.def, EXTRA_MOVES.teleportBehind.geo, BAL_0);
+    const back = bakeFor('6SP', EXTRA_MOVES.teleportBack.def, EXTRA_MOVES.teleportBack.geo, BAL_0);
+    expect(moveCost('6SP', EXTRA_MOVES.teleportBehind.def, behind, BAL_0)).toBeGreaterThan(moveCost('6SP', EXTRA_MOVES.teleportBack.def, back, BAL_0));
+    const cg = bakeFor('2SP', EXTRA_MOVES.cgrab.def, EXTRA_MOVES.cgrab.geo, BAL_0);
     expect(cg.lEff).toBe(900);
     expect(cg.hit.every(h => h.length === 0)).toBe(true);
-    expect(moveCost('2SP', EXTRA_MOVES.cgrab.def, cg)).toBe(75 + 27 + 2 * cg.active + 2 * Math.max(0, 15 - cg.startup) + 40);
+    expect(moveCost('2SP', EXTRA_MOVES.cgrab.def, cg, BAL_0)).toBe(75 + 27 + 2 * cg.active + 2 * Math.max(0, 15 - cg.startup) + 40);
   });
   it('组合检查能处理全部新积木（瞬移、增益不作为起点，新积木都不作为目标）', () => {
     const p = packWith({ '5SP': EXTRA_MOVES.counter, '6SP': EXTRA_MOVES.teleportBehind, '2SP': EXTRA_MOVES.cgrab, super: EXTRA_MOVES.buff });
