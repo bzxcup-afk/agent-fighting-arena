@@ -64,4 +64,20 @@ describe('runBatch', () => {
     const par = await runBatch(plan, { workers: 2 });
     expect(par.results.map(r => [r.index, r.winner, r.frames, r.error])).toEqual(seq.results.map(r => [r.index, r.winner, r.frames, r.error]));
   }, 120_000);
+
+  it('worker 中途退出或崩溃：那一场记为错误，其余场次照常跑完，不会卡住', async () => {
+    const plan = { entrants: E, startXs: [1500, 2500], repeats: 1, seed: 6 };
+    const r = await runBatch(plan, { workers: 2, workerUrl: new URL('./crash-worker.ts', import.meta.url) });
+    expect(r.results.map(x => x.index)).toEqual([0, 1, 2, 3]);
+    expect(r.results[1]!.error).toMatch(/退出/);
+    expect(r.results[2]!.error).toMatch(/worker 崩了/);
+    expect(r.results.filter(x => !x.error)).toHaveLength(2);
+  }, 120_000);
+
+  it('worker 根本起不来（入口文件不存在）：每场都记为错误，批量照样结束', async () => {
+    const plan = { entrants: E, startXs: [1500, 2500], repeats: 1, seed: 7 };
+    const r = await runBatch(plan, { workers: 2, workerUrl: new URL('./no-such-worker.ts', import.meta.url) });
+    expect(r.results).toHaveLength(4);
+    expect(r.results.every(x => x.error)).toBe(true);
+  }, 120_000);
 });

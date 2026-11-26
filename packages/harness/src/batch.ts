@@ -74,7 +74,7 @@ export function standings(entrants: BatchEntrant[], results: MatchSummary[]): St
 
 export async function runBatch(
   plan: BatchPlan,
-  opts: { workers?: number; outDir?: string; onProgress?: (done: number, total: number) => void } = {},
+  opts: { workers?: number; outDir?: string; onProgress?: (done: number, total: number) => void; /** 测试用：替换 worker 入口 */ workerUrl?: URL } = {},
 ): Promise<{ results: MatchSummary[]; standings: Standing[] }> {
   const jobs = planBatch(plan);
   const results: MatchSummary[] = [];
@@ -84,31 +84,49 @@ export async function runBatch(
     const cache = new Map<string, FighterPack>();
     for (const j of jobs) done(await runJob(j, { outDir: opts.outDir, cache }));
   } else {
-    await new Promise<void>((resolveAll, reject) => {
-      let next = 0;
-      let alive = workers;
-      let settled = false;
-      const pool: Worker[] = [];
-      const fail = (err: Error) => {
-        if (settled) return;
-        settled = true;
-        for (const p of pool) void p.terminate();
-        reject(err);
-      };
-      for (let k = 0; k < workers; k++) {
-        const w = new Worker(new URL('./worker.ts', import.meta.url), { execArgv: ['--import', 'tsx'], workerData: { outDir: opts.outDir ?? null } });
-        pool.push(w);
-        const feed = () => {
-          if (settled) return;
-          if (next < jobs.length) w.postMessage(jobs[next++]);
-          else { void w.terminate(); if (--alive === 0 && !settled) { settled = true; resolveAll(); } }
-        };
-        w.on('message', (r: MatchSummary) => { done(r); feed(); });
-        w.on('error', fail);
-        feed();
-      }
-    });
+    await runPool(jobs, workers, opts.workerUrl ?? new URL('./worker.ts', import.meta.url), opts.outDir ?? null, done);
   }
   results.sort((a, b) => a.index - b.index);
   return { results, standings: standings(plan.entrants, results) };
+}
+
+const errorSummary = (job: MatchJob, error: string): MatchSummary => ({
+  index: job.index, p1: job.p1.key, p2: job.p2.key, winner: null, reason: 'error', wins: [0, 0], frames: 0, stats: null, error, replayFile: null,
+});
+
+/**
+ * worker 线程池。某个 worker 崩溃（未捕获异常）或意外退出时，它手上那一场记为错误，并补一个新 worker 继续跑。
+ * 每次死亡都会消耗掉一场，所以即使 worker 每次都起不来，批量也一定能结束。
+ */
+function runPool(jobs: MatchJob[], size: number, url: URL, outDir: string | null, done: (r: MatchSummary) => void): Promise<void> {
+  return new Promise(resolveAll => {
+    let next = 0;
+    let finished = 0;
+    let alive = 0;
+    const settle = () => { if (finished === jobs.length && alive === 0) resolveAll(); };
+    const spawn = () => {
+      if (next >= jobs.length) return;
+      alive++;
+      const w = new Worker(url, { execArgv: ['--import', 'tsx'], workerData: { outDir } });
+      let current: MatchJob | null = null;
+      let dead = false;
+      const feed = () => {
+        if (next < jobs.length) { current = jobs[next++]!; w.postMessage(current); }
+        else { current = null; void w.terminate(); }
+      };
+      const die = (why: string) => {
+        if (dead) return;
+        dead = true;
+        alive--;
+        if (current) { done(errorSummary(current, why)); finished++; current = null; }
+        spawn();
+        settle();
+      };
+      w.on('message', (r: MatchSummary) => { done(r); finished++; feed(); });
+      w.on('error', e => die(`worker 崩溃：${e.message}`));
+      w.on('exit', code => die(`worker 意外退出（退出码 ${code}）`));
+      feed();
+    };
+    for (let k = 0; k < size; k++) spawn();
+  });
 }
