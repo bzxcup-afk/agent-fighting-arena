@@ -25,3 +25,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1119; col
 #menu h2 { margin: 0 0 6px; }
 #menu p { font-size: 12px; opacity: .6; margin: 4px 0 0; }
 #seed { position: fixed; top: 6px; right: 12px; font-size: 11px; opacity: .5; }
+#replay-drop { position: fixed; inset: 30% 25% auto; padding: 40px; border: 2px dashed #678; text-align: center; background: rgba(10, 12, 20, .85); }
+#replay-status { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); font-size: 13px; }
+#replay-status.bad { color: #f88; }
+#replay-bar { position: fixed; bottom: 28px; left: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
+#replay-bar input[type=range] { flex: 1; }
+#explain { position: fixed; right: 12px; top: 90px; width: 320px; padding: 10px; background: rgba(0, 0, 0, .6); font-size: 13px; white-space: pre-line; }
+#timeline { position: fixed; right: 12px; top: 300px; bottom: 70px; width: 320px; overflow-y: auto; margin: 0; padding: 6px 6px 6px 28px; background: rgba(0, 0, 0, .45); font-size: 12px; }
+#timeline li { cursor: pointer; }
+#timeline li.cur { color: #fd4; }

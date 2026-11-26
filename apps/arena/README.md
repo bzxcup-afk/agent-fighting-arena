@@ -6,6 +6,19 @@
 2. 启动：`pnpm arena`，打开 http://127.0.0.1:5190/
 3. 选角色：`?p1=paper-crane&p2=brass-ram`
 
+## 模式（URL 参数，或按 Esc 打开菜单）
+
+- `?mode=local`（默认）：本地双人
+- `?mode=cpu&p1=paper-crane&p2=spar-pressure`：P1 键盘，P2 由 AI 操控；`p2brain=generic:zoner` 换通用 AI 风格
+- `?mode=watch&p1=spar-zoner&p2=spar-counter&seed=7`：AI 对 AI；同一个 `seed` 与 `pnpm fight match … --seed 7` 的对局完全相同
+- `?mode=replay`：把 `pnpm fight` 或 F6 导出的 `.json` 拖进页面；开发时也可以 `?mode=replay&src=/@fs/<绝对路径>`
+
+对战中按 F6 导出回放；回放中：Space 播放 / 暂停，←/→ 逐帧（Shift ×10），[ / ] 上一个 / 下一个命中，F1 判定层。右侧面板解说当前帧之前的最近一次命中：来自哪一帧、哪个部位、碰到受击框还是受击延伸、反击 / 连段 / 增益等规则。
+
+## 特效 fx.json
+
+每个招式最多 3 个发射器和 1 条拖尾，挂在骨骼或挂点上；字段说明见 `packages/spec/src/fx.ts`。
+
 ## 键位
 
 | | 移动 | L | H | SP | G |

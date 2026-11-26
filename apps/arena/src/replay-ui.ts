@@ -1,5 +1,142 @@
-import type { FighterEntry } from './load';
+import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
+import type { MatchRecord } from '@arena/harness';
+import { ArenaRenderer, explain, FixedStep, loadFighterAsset, ReplayPlayer, type TimelineEntry } from '@arena/render';
+import type { SimEvent } from '@arena/sim';
+import { HudDom } from './hud-dom';
+import { loadFighter, type FighterEntry } from './load';
 
-export async function startReplay(_q: URLSearchParams, _index: FighterEntry[]): Promise<void> {
-  throw new Error('回放模式在 Task 10 实现');
+const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'throw_tech', 'round_end', 'match_end'];
+const $ = (id: string) => document.getElementById(id)!;
+
+function asRecord(raw: unknown): MatchRecord {
+  const r = (raw && typeof raw === 'object' && 'record' in raw ? (raw as { record: unknown }).record : raw) as MatchRecord;
+  if (!r || typeof r !== 'object' || !r.p1?.id || !r.p2?.id) throw new Error('不是对局记录文件（需要 pnpm fight 或 F6 导出的 .json）');
+  if (!r.replay) throw new Error('这场是弃权局，没有回放');
+  return r;
+}
+
+export async function startReplay(q: URLSearchParams, index: FighterEntry[]): Promise<void> {
+  document.body.dataset.mode = 'replay';
+  $('replay').hidden = false;
+  const canvas = document.getElementById('view') as HTMLCanvasElement;
+  const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+  addEventListener('resize', () => engine.resize());
+  const hud = new HudDom($('hud'), $('banner'));
+  let scene: Scene | null = null;
+  let player: ReplayPlayer | null = null;
+  let renderer: ArenaRenderer | null = null;
+  let names: [string, string] = ['P1', 'P2'];
+  let packOk: [boolean, boolean] = [true, true];
+  let playing = false;
+  let speed = 1;
+  const clock = new FixedStep();
+  const slider = document.querySelector('[data-act="seek"]') as HTMLInputElement;
+
+  const describe = (t: TimelineEntry) => explain(t.event, t.frame, player!.w, names);
+  const refreshPanel = () => {
+    if (!player) return;
+    $('replay-frame').textContent = `帧 ${player.pos} / ${player.length}`;
+    slider.value = String(player.pos);
+    const last = player.eventsUpTo(player.pos, KINDS).at(-1);
+    if (last) {
+      const x = describe(last);
+      $('explain').textContent = `第 ${x.frame} 帧　${x.title}\n${x.lines.join('\n')}`;
+    } else $('explain').textContent = '';
+    for (const li of $('timeline').querySelectorAll('li')) li.classList.toggle('cur', Number((li as HTMLElement).dataset.frame) === last?.frame);
+  };
+  const seek = (n: number) => { if (!player) return; player.seek(n); renderer!.reset(player.w); refreshPanel(); };
+
+  async function load(raw: unknown): Promise<void> {
+    const rec = asRecord(raw);
+    const entries = [rec.p1.id, rec.p2.id].map(id => {
+      const e = index.find(x => x.id === id);
+      if (!e) throw new Error(`回放里的角色 "${id}" 不在当前角色列表里`);
+      return e;
+    });
+    const fighters = await Promise.all(entries.map(loadFighter));
+    packOk = [fighters[0]!.packHash === rec.p1.packHash, fighters[1]!.packHash === rec.p2.packHash];
+    names = [fighters[0]!.name, fighters[1]!.name];
+    player = new ReplayPlayer(fighters[0]!.def, fighters[1]!.def, rec.replay!);
+    scene?.dispose();
+    scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const assets = (await Promise.all(fighters.map(f => loadFighterAsset(scene!, f.glbUrl)))) as [AssetContainer, AssetContainer];
+    renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx] });
+    renderer.debug = true;
+    renderer.reset(player.w);
+    slider.max = String(player.length);
+    const warn: string[] = [];
+    if (!packOk[0] || !packOk[1]) warn.push(`角色内容哈希不一致（${packOk.map((ok, i) => (ok ? '' : `P${i + 1}`)).filter(Boolean).join('、')}）：角色改过，回放可能不一致`);
+    if (player.mismatch !== null) warn.push(`✗ 检查点从第 ${player.mismatch} 个开始不一致`);
+    $('replay-status').textContent = warn.length ? warn.join('；') : `✓ 回放校验一致（${rec.replay!.checkpoints.length} 个检查点，${player.length} 帧）　${rec.p1.brain} vs ${rec.p2.brain}　种子 ${rec.seed}`;
+    $('replay-status').classList.toggle('bad', warn.length > 0);
+    $('replay-drop').hidden = true;
+    $('timeline').innerHTML = '';
+    for (const t of player.timeline.filter(t => KINDS.includes(t.event.type))) {
+      const li = document.createElement('li');
+      li.dataset.frame = String(t.frame);
+      li.textContent = `${t.frame}　${describe(t).title}`;
+      li.addEventListener('click', () => seek(t.frame));
+      $('timeline').appendChild(li);
+    }
+    refreshPanel();
+  }
+
+  const readFile = async (f: File) => { try { await load(JSON.parse(await f.text())); } catch (e) { $('replay-status').textContent = (e as Error).message; $('replay-status').classList.add('bad'); } };
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer?.files[0]; if (f) void readFile(f); });
+  ($('replay-drop').querySelector('input') as HTMLInputElement).addEventListener('change', e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) void readFile(f); });
+
+  const jump = (dir: 1 | -1) => {
+    if (!player) return;
+    const f = dir > 0 ? player.nextEventFrame(player.pos, ['hit', 'block', 'counter_catch']) : player.prevEventFrame(player.pos, ['hit', 'block', 'counter_catch']);
+    if (f !== null) seek(f);
+  };
+  document.querySelector('[data-act="play"]')!.addEventListener('click', () => { playing = !playing; });
+  document.querySelector('[data-act="prev"]')!.addEventListener('click', () => jump(-1));
+  document.querySelector('[data-act="next"]')!.addEventListener('click', () => jump(1));
+  (document.querySelector('[data-act="speed"]') as HTMLSelectElement).addEventListener('change', e => { speed = Number((e.target as HTMLSelectElement).value); });
+  slider.addEventListener('input', () => seek(Number(slider.value)));
+  addEventListener('keydown', e => {
+    if (!player) return;
+    const n = e.shiftKey ? 10 : 1;
+    if (e.code === 'Space') { e.preventDefault(); playing = !playing; }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); playing = false; seek(player.pos + n); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); playing = false; seek(player.pos - n); }
+    else if (e.code === 'BracketRight') jump(1);
+    else if (e.code === 'BracketLeft') jump(-1);
+    else if (e.code === 'F1') { e.preventDefault(); if (renderer) renderer.debug = !renderer.debug; }
+  });
+
+  let last = performance.now();
+  engine.runRenderLoop(() => {
+    const now = performance.now();
+    const dt = now - last;
+    last = now;
+    if (!player || !renderer || !scene) return;
+    if (playing) {
+      const { steps } = clock.advance(dt * speed);
+      for (let i = 0; i < steps; i++) {
+        if (!player.stepForward()) { playing = false; break; }
+        renderer.onStep(player.w);
+      }
+      if (steps) refreshPanel();
+    } else clock.advance(0);
+    (document.querySelector('[data-act="play"]') as HTMLButtonElement).textContent = playing ? '⏸' : '▶';
+    renderer.render(player.w, null, 1);
+    hud.update(player.hud.model(player.w, names));
+    scene.render();
+  });
+
+  (window as unknown as { __arena: unknown }).__arena = {
+    get player() { return player; }, get renderer() { return renderer; }, load,
+    status: () => ({ verified: player?.mismatch === null && packOk[0] && packOk[1], mismatch: player?.mismatch ?? null, packOk }),
+  };
+
+  const src = q.get('src');
+  if (src) {
+    const r = await fetch(src);
+    if (!r.ok) throw new Error(`读取回放 ${src} 失败：HTTP ${r.status}`);
+    await load(await r.json());
+  }
 }
