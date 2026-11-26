@@ -1,0 +1,13 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": { "block": "strike", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 90 }], "damage": 40, "hitstun": 16, "blockstun": 12, "guard": "mid", "knockdown": "none", "pushback": 300, "juggle": 1, "cancel": ["special"] },
+    "5H": { "block": "strike", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 110 }], "damage": 100, "hitstun": 22, "blockstun": 16, "guard": "mid", "knockdown": "none", "pushback": 450, "juggle": 1 },
+    "2L": { "block": "strike", "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 90 }], "damage": 30, "hitstun": 15, "blockstun": 11, "guard": "low", "knockdown": "none", "pushback": 300, "juggle": 1 },
+    "j.H": { "block": "strike", "attackParts": [{ "from": "thigh_R", "to": "shin_R", "radius": 130 }], "damage": 80, "hitstun": 18, "blockstun": 14, "guard": "high", "knockdown": "none", "pushback": 300, "juggle": 1 },
+    "5SP": { "block": "counter", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 130 }], "damage": 120, "hitstun": 24, "blockstun": 14, "guard": "mid", "knockdown": "soft", "pushback": 450, "juggle": 1, "counter": { "from": 2, "to": 10 } },
+    "6SP": { "block": "teleport", "teleport": { "anchor": "opponent", "offset": 900 } },
+    "2SP": { "block": "anti_air", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 140 }], "damage": 100, "hitstun": 20, "blockstun": 12, "guard": "mid", "knockdown": "hard", "pushback": 300, "juggle": 2, "invuln": { "kind": "air", "frames": 8 }, "antiAir": { "rise": 900 } },
+    "super": { "block": "command_grab", "damage": 280, "grab": { "range": 1000 } }
+  }
+}
