@@ -1,4 +1,4 @@
-import { ALL_SLOTS, type AttackPart, type BakedMove, type Circle, type FramesFile, type MoveDef, type MovesFile, type Slot, type ValidationError } from '@arena/spec';
+import { ALL_SLOTS, NON_STRIKING, type AttackPart, type BakedMove, type Circle, type FramesFile, type MoveDef, type MovesFile, type Slot, type ValidationError } from '@arena/spec';
 import { moveAction, type AnimMeta } from './anim';
 import { frameTime, sampleWorld, type Rig, type WorldPose } from './gltf';
 import type { V3 } from './math';
@@ -45,6 +45,7 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
     return null;
   }
   const proj = def.block === 'projectile';
+  const util = NON_STRIKING.includes(def.block);
   const projFrom = def.block === 'projectile' ? def.projectile.from ?? DEFAULT_PROJECTILE_FROM : null;
   const usable = (n: string) => BONES.has(n) && rig.nodes.has(n);
   if (projFrom && !usable(projFrom)) {
@@ -57,7 +58,7 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
     errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: missing, allowed: '攻击部位必须是标准骨骼或挂点的名字' });
     return null;
   }
-  if (!proj && def.attackParts.length === 0) {
+  if (!proj && !util && def.attackParts.length === 0) {
     errors.push({ path: `moves.json#moves.${slot}.attackParts`, actual: [], allowed: '至少 1 个攻击部位' });
     return null;
   }
@@ -70,30 +71,34 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
   const circles = (f: number, grow: boolean) =>
     def.attackParts.flatMap(p => segmentCircles(poses[f - 1]!, p, grow ? Math.floor((p.radius * 6) / 5) : p.radius));
 
-  const hit = Array.from({ length: active }, (_, k) => (proj ? [] : circles(startup + 1 + k, false)));
-  const hurtExt = Array.from({ length: total }, (_, i) => (!proj && i + 1 >= startup - 3 ? circles(i + 1, true) : []));
+  const noCircles = proj || util;
+  const hit = Array.from({ length: active }, (_, k) => (noCircles ? [] : circles(startup + 1 + k, false)));
+  const hurtExt = Array.from({ length: total }, (_, i) => (!noCircles && i + 1 >= startup - 3 ? circles(i + 1, true) : []));
 
   // 蓄力：在整个前摇窗口里，取攻击线段方向相对第 1 帧的最大摆角（自转看不出来，不算），
   // 以及末端在侧视平面上的最大位移——"先拉弓、再回到起势"这类动作也能被量到
-  const toNode = projFrom ?? def.attackParts[0]!.to;
-  // 飞行道具用"生成点的父骨骼 → 生成点"这一段量摆角；生成点是根骨（pelvis）时没有这一段，摆角记 0，只看位移
-  const fromNode = projFrom ? SKELETON.bones.find(b => b.name === projFrom)!.parent : def.attackParts[0]!.from;
-  const dir = (pose: WorldPose): V3 | null => {
-    if (!fromNode) return null;
-    const a = pose.pos.get(fromNode)!, b = pose.pos.get(toNode)!;
-    return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  };
-  const d1 = dir(poses[0]!);
-  const p1 = toSim(poses[0]!.pos.get(toNode)!);
-  let maxAngle = 0;
-  let maxTravel = 0;
-  for (let f = 2; f <= startup; f++) {
-    const df = dir(poses[f - 1]!);
-    if (d1 && df) maxAngle = Math.max(maxAngle, angleBetween(d1, df));
-    const pf = toSim(poses[f - 1]!.pos.get(toNode)!);
-    maxTravel = Math.max(maxTravel, Math.hypot(pf.x - p1.x, pf.y - p1.y));
+  let windup = { angleDeg: 0, travel: 0 };
+  const toNode = projFrom ?? def.attackParts[0]?.to;
+  if (toNode) {
+    // 飞行道具用"生成点的父骨骼 → 生成点"这一段量摆角；生成点是根骨（pelvis）时没有这一段，摆角记 0，只看位移
+    const fromNode = projFrom ? SKELETON.bones.find(b => b.name === projFrom)!.parent : def.attackParts[0]!.from;
+    const dir = (pose: WorldPose): V3 | null => {
+      if (!fromNode) return null;
+      const a = pose.pos.get(fromNode)!, b = pose.pos.get(toNode)!;
+      return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    };
+    const d1 = dir(poses[0]!);
+    const p1 = toSim(poses[0]!.pos.get(toNode)!);
+    let maxAngle = 0;
+    let maxTravel = 0;
+    for (let f = 2; f <= startup; f++) {
+      const df = dir(poses[f - 1]!);
+      if (d1 && df) maxAngle = Math.max(maxAngle, angleBetween(d1, df));
+      const pf = toSim(poses[f - 1]!.pos.get(toNode)!);
+      maxTravel = Math.max(maxTravel, Math.hypot(pf.x - p1.x, pf.y - p1.y));
+    }
+    windup = { angleDeg: Math.round(maxAngle * 10) / 10, travel: Math.round(maxTravel) };
   }
-  const windup = { angleDeg: Math.round(maxAngle * 10) / 10, travel: Math.round(maxTravel) };
 
   let lEff: number;
   let spawn: BakedMove['spawn'];
@@ -107,6 +112,10 @@ export function bakeMove(slot: Slot, def: MoveDef, rig: Rig, meta: AnimMeta, err
     const sp = toSim(poses[f - 1]!.pos.get(projFrom!)!);
     spawn = { frame: f, x: sp.x, y: sp.y };
     lEff = Math.abs(sp.x) + def.projectile.radius;
+  } else if (def.block === 'command_grab') {
+    lEff = def.grab.range;
+  } else if (util) {
+    lEff = 0;
   } else {
     lEff = Math.max(0, ...hit.flat().map(c => Math.abs(c.x) + c.r)); // 向前、向后都算
   }
