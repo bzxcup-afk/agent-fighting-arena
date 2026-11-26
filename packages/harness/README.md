@@ -51,5 +51,5 @@
 
 ## 平衡（P1d）
 
-- 当前生效平衡版本仍为 `bal-0`：P1d 的校准没有达标，`bal-1` 未发布（参数存档在 `docs/balance/bal-1-rejected.json`，原因见 `docs/balance/bal-1-report.md`）。反应延迟 D 维持 10。
+- 赛季 0 基线：平衡版本 `bal-0`，反应延迟 D = 10（用户裁定，见 `docs/balance/p1d3-report.md`）。`bal-1` 未发布（P1d 的参数存档在 `docs/balance/bal-1-rejected.json`）；两个"飞行道具 + 控距"离群候选是已知问题。
 - 工具：探测 `pnpm balance probe --bal bal-0 [--mode single|per-pair]`（发布门槛是"离群候选"为 0：同一份 AI 对全部陪练平均胜率 > 85%）；反应延迟研究 `pnpm balance reaction`；校准 `pnpm balance calibrate [--criterion outlier|dominant]`（缺省只调成本、3 轮）。流程见 `docs/balance/PROCESS.md`。

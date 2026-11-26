@@ -1,6 +1,6 @@
 # P1d-3 基线平衡报告（2026-11-27）
 
-> **状态：STOP-A，等待用户裁定。** 测量已全部完成，0 出错。没有注册或发布任何平衡版本；`ACTIVE_BALANCE` 仍为 `bal-0`，`REACTION_DELAY` 仍为 10。
+> **状态：已按用户裁定收尾。** 赛季 0 使用 `bal-0`，反应延迟 D = 10。
 
 ## 1. bal-0 离群探测
 
@@ -62,8 +62,43 @@
 
 ## 4. 用户裁定
 
-（待填写）
+用户回复原文（2026-11-27）：
 
-## 5. 发布与回归（Task 5 填写）
+> bal-0, D=10
 
-（待填写）
+据此：
+- 反应延迟 D 保持 10（`REACTION_DELAY` 不变）；
+- 赛季 0 使用 `bal-0`，不注册、不发布 `bal-1`（`runs/p1d3-calibrate/bal-1.json` 只作记录）；
+- 两个离群候选记为已知问题，留待赛季间按 `docs/balance/PROCESS.md` 处理。
+
+## 5. 发布与回归
+
+### 5.1 发布内容
+
+赛季 0 使用 `bal-0`，反应延迟 D = 10。没有修改代码中的平衡参数或 `REACTION_DELAY`；只更新了文档（spec §11 第 1、2 条，`packages/harness/README.md`）。
+
+### 5.2 千局回归
+
+命令：`pnpm fight batch fighters/paper-crane fighters/brass-ram fighters/spar-pressure fighters/spar-zoner fighters/spar-counter --repeats 25 --startX 1500,2500 --workers 10 --seed 1 --out runs/p1d3-1k`（1000 场，387.6 秒）
+
+| 角色 | 胜率 | 胜 / 平 / 负 |
+|---|---:|---|
+| spar-zoner | 72.8% | 291 / 0 / 109 |
+| spar-counter | 57.3% | 219 / 20 / 161 |
+| paper-crane | 45.6% | 178 / 9 / 213 |
+| spar-pressure | 41.5% | 160 / 12 / 228 |
+| brass-ram | 32.9% | 128 / 7 / 265 |
+
+出错 0；AI 超时 0、异常 0、非法输出 0。`pnpm fight verify runs/p1d3-1k/matches/500.json`：✓ 回放一致（122 个检查点，7316 帧）。
+
+### 5.3 全量回归
+
+`pnpm test`（65 个文件 475 个测试）、`pnpm typecheck`、`pnpm test:blender`（10 个测试）、`pnpm --filter @arena/app build` 全部通过；`packages/sim/test/__snapshots__` 无变化。
+
+### 5.4 已知问题（赛季 0）
+
+1. **离群打法**：`arch-zoner`（平均 97.2%）和 `rand-13`（平均 94.4%），都是"飞行道具 + 控距"。成本校准对它们无效（见第 2 节）；可用杠杆是飞行道具硬上限、最小帧数、规则或 AI 防飞行道具能力，留待赛季间处理。
+2. **陪练 AI 的已知漏洞**：单个陪练上 > 80% 的组合有 45 个（见 `docs/balance/p1d2-report.md` 第 2 节），被克制最多的是 `spar-zoner`。这是陪练 AI 的漏洞，不作为平衡门槛。
+3. **飞行道具几乎无法被跳过**：这是当前规则下的事实，也是飞行道具打法偏强的原因之一。
+4. **探测只覆盖通用 AI**：离群判据基于通用 AI 的四种风格；真实 agent 可能发现不同的最优策略，需在赛季中用对局遥测复查（流程见 `docs/balance/PROCESS.md`）。
+5. 千局回归中 `spar-zoner` 72.8%，与陪练互打的结论一致（控距风格偏强）。
