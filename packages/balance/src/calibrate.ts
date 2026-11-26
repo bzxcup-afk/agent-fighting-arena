@@ -24,6 +24,8 @@ export async function calibrate(o: {
   start: BalanceParams; version: string; maxIter: number;
   probe: (b: BalanceParams) => Promise<ProbeReport>;
   invalid: (b: BalanceParams) => string[];
+  /** 只调成本权重（缺省 true） */
+  costOnly?: boolean;
 }): Promise<CalibrationResult> {
   let params: BalanceParams = { ...structuredClone(o.start), version: o.version };
   const blocked = new Set<KnobGroup>();
@@ -36,7 +38,7 @@ export async function calibrate(o: {
     const groups = [...new Set(rep.dominant.map(d => d.group))];
     for (const g of groups) {
       if (blocked.has(g)) continue;
-      const next = scaleGroup(params, g, 1.15, o.version);
+      const next = scaleGroup(params, g, 1.15, o.version, { costOnly: o.costOnly ?? true });
       const bad = o.invalid(next);
       if (bad.length) { blocked.add(g); step.blocked.push(g); continue; }
       params = next;

@@ -54,3 +54,18 @@ describe('calibrate（桩函数）', () => {
     expect(r.history).toHaveLength(2);
   });
 });
+
+describe('calibrate 默认只调成本', () => {
+  it('飞行道具支配时只改 cost.*，最小帧数系数不变', async () => {
+    let n = 0;
+    const r = await calibrate({
+      start: BAL_0, version: 'bal-x', maxIter: 3,
+      probe: async () => (n++ === 0 ? report([dom('projectile', 0.9)]) : report([])),
+      invalid: () => [],
+    });
+    expect(r.passed).toBe(true);
+    expect(r.params.tags).toEqual(BAL_0.tags);
+    expect(r.params.limits).toEqual(BAL_0.limits);
+    expect(r.params.cost.projBase).toBe(46);
+  });
+});
