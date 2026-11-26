@@ -22,3 +22,34 @@ describe('帧表 parts', () => {
     expect(validateFighter(q.moves, q.frames).errors).toContainEqual(expect.objectContaining({ path: 'frames.json#moves.5H.parts' }));
   });
 });
+
+import { validateFx } from '../src/fx';
+
+const em = { bone: 'hand_R_tip', on: 'active', colors: ['#ffffff', '#ff8800'], count: 60, lifetime: 20, speed: 1500, size: 60, shape: 'sphere' };
+
+describe('fx.json', () => {
+  const { moves } = makeTestPack();
+  it('合法特效通过', () => {
+    const r = validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [em], trail: { bone: 'hand_R_tip', color: '#88ccff', width: 80, length: 10 } } } }, moves);
+    expect(r.errors).toEqual([]);
+    expect(r.fx!.moves['5L']!.emitters).toHaveLength(1);
+  });
+  it('每招最多 3 个发射器，粒子数 ≤ 200', () => {
+    expect(validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [em, em, em, em] } } }, moves).ok).toBe(false);
+    const r = validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, count: 201 }] } } }, moves);
+    expect(r.errors[0]!.path).toBe('fx.json#moves.5L.emitters.0.count');
+  });
+  it('槽位必须是角色真的有的招式', () => {
+    const { moves: few } = makeTestPack({ '6SP': null });
+    expect(validateFx({ specVersion: '0.3', moves: { '6SP': { emitters: [em] } } }, few).errors).toContainEqual(expect.objectContaining({ path: 'fx.json#moves.6SP' }));
+  });
+  it('给出骨骼表时检查骨骼名', () => {
+    const bones = new Set(['hand_R', 'hand_R_tip']);
+    const r = validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, bone: 'tail' }], trail: { bone: 'claw', color: '#ffffff', width: 50, length: 5 } } } }, moves, bones);
+    expect(r.errors.map(e => e.path)).toEqual(['fx.json#moves.5L.emitters.0.bone', 'fx.json#moves.5L.trail.bone']);
+  });
+  it('颜色必须是 #rrggbb，2–3 个', () => {
+    expect(validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, colors: ['red', '#ffffff'] }] } } }, moves).ok).toBe(false);
+    expect(validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, colors: ['#ffffff'] }] } } }, moves).ok).toBe(false);
+  });
+});

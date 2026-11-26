@@ -21,3 +21,25 @@ describe('烘焙 parts', () => {
     expect(b.parts![0]).toEqual([...b.parts![0]!].sort((x, y) => x - y));
   });
 });
+
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll } from 'vitest';
+import { buildFighter } from '../src/build';
+
+const tmp = mkdtempSync(join(tmpdir(), 'arena-fx-'));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+describe('构建前校验 fx.json', () => {
+  it('骨骼名写错：不启动 Blender，直接报 fx.json 错误', async () => {
+    const dir = join(tmp, 'f');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'build.py'), '# empty\n');
+    writeFileSync(join(dir, 'moves.json'), JSON.stringify({ specVersion: '0.3', moves: { '5L': { block: 'strike', attackParts: [{ from: 'hand_R', to: 'hand_R_tip', radius: 100 }], damage: 30, hitstun: 15, blockstun: 10, guard: 'mid', knockdown: 'none', pushback: 300, juggle: 1 } } }));
+    writeFileSync(join(dir, 'fx.json'), JSON.stringify({ specVersion: '0.3', moves: { '5L': { emitters: [{ bone: 'tail', on: 'hit', colors: ['#ffffff', '#000000'], count: 10, lifetime: 10, speed: 100, size: 50, shape: 'point' }] } } }));
+    const r = await buildFighter(dir, { blender: join(tmp, 'no-blender.exe'), outDir: join(tmp, 'out') });
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]!.path).toBe('fx.json#moves.5L.emitters.0.bone');
+  });
+});

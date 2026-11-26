@@ -7,3 +7,4 @@ export * from './compile';
 export * from './combo';
 export * from './validate';
 export * from './manifest';
+export * from './fx';

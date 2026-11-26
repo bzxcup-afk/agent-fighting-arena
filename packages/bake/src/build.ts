@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { movesFileSchema, validateFighter, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
+import { movesFileSchema, validateFighter, validateFx, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
 import { animMetaSchema } from './anim';
 import { findBlender, formatExit, KIT_DIR, runBlender } from './blender';
 import { readRig } from './gltf';
 import { bakeFrames } from './moves';
+import { SKELETON } from './skeleton';
 import { checkVisual } from './visual';
 
 export const RUN_BUILD = join(KIT_DIR, 'run_build.py');
@@ -53,6 +54,15 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
   if (!parsed.success) {
     const errs = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }).errors.filter(e => e.path.startsWith('moves.json'));
     return fail(errs.length ? errs : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]);
+  }
+
+  // fx.json 只影响画面，但写错了同样不能上场；在启动 Blender 之前先校验
+  const fxPath = join(fighterDir, 'fx.json');
+  if (existsSync(fxPath)) {
+    let fxRaw: unknown;
+    try { fxRaw = JSON.parse(readFileSync(fxPath, 'utf8')); } catch (e) { return fail([{ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }]); }
+    const fx = validateFx(fxRaw, parsed.data as MovesFile, new Set(SKELETON.bones.map(b => b.name)));
+    if (!fx.ok) return fail(fx.errors);
   }
 
   const blender = opts.blender ?? findBlender();

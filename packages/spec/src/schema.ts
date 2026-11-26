@@ -3,7 +3,7 @@ import { ALL_SLOTS, type Slot } from './slots';
 
 const int = z.number().int();
 const nonneg = int.nonnegative();
-const slotKey = z.enum(ALL_SLOTS as unknown as [Slot, ...Slot[]]);
+export const slotKey = z.enum(ALL_SLOTS as unknown as [Slot, ...Slot[]]);
 
 const attackPart = z.object({ from: z.string().min(1), to: z.string().min(1), radius: int.min(20).max(400) }).strict();
 const strike = {

@@ -18,7 +18,7 @@ const ids = readdirSync(FIGHTERS, { withFileTypes: true })
 
 rmSync(PUB, { recursive: true, force: true });
 mkdirSync(PUB, { recursive: true });
-const ok: string[] = [];
+const ok: { id: string; files: string[] }[] = [];
 for (const id of ids) {
   const dir = join(FIGHTERS, id);
   if (rebuild || needsBuild(dir, TOOLCHAIN)) {
@@ -34,8 +34,10 @@ for (const id of ids) {
   mkdirSync(dst, { recursive: true });
   for (const f of ['fighter.glb', 'frames.json', 'anim.json']) copyFileSync(join(dir, 'out', f), join(dst, f));
   copyFileSync(join(dir, 'moves.json'), join(dst, 'moves.json'));
-  ok.push(id);
-  console.log(`✓ ${id}`);
+  const files = ['brain.js', 'manifest.json', 'fx.json'].filter(f => existsSync(join(dir, f)));
+  for (const f of files) copyFileSync(join(dir, f), join(dst, f));
+  ok.push({ id, files });
+  console.log(`✓ ${id}${files.length ? `（${files.join('、')}）` : ''}`);
 }
 writeFileSync(join(PUB, 'index.json'), JSON.stringify(ok));
 console.log(`共 ${ok.length} 个角色 → ${PUB}`);
