@@ -1,0 +1,121 @@
+import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
+import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
+import GENERIC from '@arena/ai-runtime/brains/generic.js?raw';
+import type { SideMeta } from '@arena/harness';
+import {
+  ArenaRenderer, buildRecord, debugRows, FixedStep, KeyTracker, loadFighterAsset, LocalMatch, MatchDriver,
+  P1_KEYS, P2_KEYS, sha256Hex, snapPositions, type Controller, type PosSnap,
+} from '@arena/render';
+import { HudDom } from './hud-dom';
+import { loadFighter, ownStrategy, type FighterEntry } from './load';
+
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+
+function pick(index: FighterEntry[], q: URLSearchParams): [FighterEntry, FighterEntry] {
+  const ids = [q.get('p1') ?? index[0]!.id, q.get('p2') ?? index[1]?.id ?? index[0]!.id];
+  return ids.map(id => {
+    const e = index.find(x => x.id === id);
+    if (!e) throw new Error(`没有角色 "${id}"。可选：${index.map(x => x.id).join('、')}`);
+    return e;
+  }) as [FighterEntry, FighterEntry];
+}
+
+function flash(): void {
+  const el = document.getElementById('flash')!;
+  el.classList.remove('on');
+  void el.offsetWidth; // 重新触发 CSS 动画
+  el.classList.add('on');
+}
+
+export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchParams, index: FighterEntry[]): Promise<void> {
+  const fighters = await Promise.all(pick(index, q).map(loadFighter));
+  const seed = q.get('seed') !== null ? Number(q.get('seed')) >>> 0 : randomSeed();
+  const delay = q.get('delay') !== null ? Number(q.get('delay')) : REACTION_DELAY;
+  const human = [mode !== 'watch', mode === 'local'];
+
+  const ctrls: Controller[] = [];
+  const sides: SideMeta[] = [];
+  const players: (BrainPlayer | null)[] = [];
+  for (const i of [0, 1] as const) {
+    const f = fighters[i]!;
+    if (human[i]) {
+      ctrls.push({ kind: 'human', keys: i === 0 ? P1_KEYS : P2_KEYS });
+      players.push(null);
+      sides.push({ id: f.id, packHash: f.packHash, brain: 'keyboard', brainHash: '', strategy: {} });
+      continue;
+    }
+    const c = chooseBrain(q.get(`p${i + 1}brain`) ?? undefined, { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
+    const player = await BrainPlayer.create(c.source, { side: i, seed });
+    const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy);
+    if (!r.ok) throw new Error(`P${i + 1}（${f.id}）的 AI 初始化失败：${r.error}`);
+    ctrls.push({ kind: 'brain', player });
+    players.push(player);
+    sides.push({ id: f.id, packHash: f.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy });
+  }
+
+  const canvas = document.getElementById('view') as HTMLCanvasElement;
+  const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  const cache = new Map<string, Promise<AssetContainer>>();
+  const asset = (url: string) => { if (!cache.has(url)) cache.set(url, loadFighterAsset(scene, url)); return cache.get(url)!; };
+  const assets = (await Promise.all(fighters.map(f => asset(f.glbUrl)))) as [AssetContainer, AssetContainer];
+
+  const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
+  const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
+  const renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash });
+  renderer.reset(match.w);
+  const hud = new HudDom(document.getElementById('hud')!, document.getElementById('banner')!);
+  const labels: [string, string] = [0, 1].map(i => `${fighters[i]!.label} · ${sides[i]!.brain}`) as [string, string];
+  const names: [string, string] = [fighters[0]!.name, fighters[1]!.name];
+  const debugBox = document.getElementById('debug')!;
+  document.getElementById('seed')!.textContent = `种子 ${seed}`;
+  const keys = new KeyTracker();
+  const clock = new FixedStep();
+  let prev: PosSnap | null = null;
+  let paused = false;
+
+  const stepOnce = () => {
+    prev = snapPositions(match.w);
+    driver.step(keys.sample());
+    renderer.onStep(match.w);
+  };
+  const record = () => buildRecord(match, { seed, delay, sides: [sides[0]!, sides[1]!], stats: [players[0]?.stats ?? null, players[1]?.stats ?? null] });
+  const download = () => {
+    const blob = new Blob([JSON.stringify(record())], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `arena-${fighters[0]!.id}-vs-${fighters[1]!.id}-${seed}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  addEventListener('keydown', e => {
+    if (e.code === 'F1') { e.preventDefault(); renderer.debug = !renderer.debug; debugBox.hidden = !renderer.debug; return; }
+    if (e.code === 'F2') { e.preventDefault(); paused = !paused; return; }
+    if (e.code === 'F3') { e.preventDefault(); if (paused) stepOnce(); return; }
+    if (e.code === 'F6') { e.preventDefault(); download(); return; }
+    if (e.code === 'Enter' && match.over) { location.reload(); return; }
+    if (keys.key(e.code, true)) e.preventDefault();
+  });
+  addEventListener('keyup', e => { if (keys.key(e.code, false)) e.preventDefault(); });
+  addEventListener('blur', () => keys.clear());
+  addEventListener('resize', () => engine.resize());
+
+  let last = performance.now();
+  engine.runRenderLoop(() => {
+    const now = performance.now();
+    const { steps, alpha } = clock.advance(paused ? 0 : now - last);
+    last = now;
+    for (let i = 0; i < steps; i++) stepOnce();
+    renderer.render(match.w, prev, paused ? 1 : alpha);
+    hud.update(match.hud.model(match.w, names), labels);
+    if (renderer.debug) debugBox.textContent = debugRows(match.w).join('\n');
+    scene.render();
+  });
+
+  (window as unknown as { __arena: unknown }).__arena = {
+    match, driver, renderer, keys, seed, record,
+    runFrames: (n: number) => { for (let i = 0; i < n; i++) stepOnce(); },
+  };
+}

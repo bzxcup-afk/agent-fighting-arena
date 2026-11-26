@@ -1,0 +1,39 @@
+import type { FighterEntry } from './load';
+
+export interface MenuState { mode: string; p1: string; p2: string; p1brain: string; p2brain: string; seed: string }
+
+export function menuUrl(s: MenuState): string {
+  const q = new URLSearchParams({ mode: s.mode, p1: s.p1, p2: s.p2 });
+  if (s.p1brain && s.p1brain !== 'self') q.set('p1brain', s.p1brain);
+  if (s.p2brain && s.p2brain !== 'self') q.set('p2brain', s.p2brain);
+  if (s.seed.trim()) q.set('seed', s.seed.trim());
+  return `?${q.toString()}`;
+}
+
+const MODES = [['local', '本地双人'], ['cpu', '人机对战'], ['watch', 'AI 观战'], ['replay', '回放']] as const;
+const BRAINS = ['self', 'generic:balanced', 'generic:pressure', 'generic:zoner', 'generic:counter'];
+
+/** Esc 打开 / 关闭菜单 */
+export function mountMenu(index: FighterEntry[], q: URLSearchParams): void {
+  const el = document.getElementById('menu')!;
+  const opt = (v: string, t = v) => `<option value="${v}">${t}</option>`;
+  const fighters = index.map(f => opt(f.id)).join('');
+  el.innerHTML = `
+    <h2>Agent 格斗台</h2>
+    <label>模式 <select name="mode">${MODES.map(([v, t]) => opt(v, t)).join('')}</select></label>
+    <label>P1 <select name="p1">${fighters}</select> <select name="p1brain">${BRAINS.map(b => opt(b, b === 'self' ? '自带 AI' : b)).join('')}</select></label>
+    <label>P2 <select name="p2">${fighters}</select> <select name="p2brain">${BRAINS.map(b => opt(b, b === 'self' ? '自带 AI' : b)).join('')}</select></label>
+    <label>种子 <input name="seed" placeholder="留空随机"></label>
+    <button>开始</button>
+    <p>键盘一方的 AI 选项不生效；回放模式请把记录文件拖进页面。</p>`;
+  const field = (n: string) => el.querySelector(`[name="${n}"]`) as HTMLInputElement | HTMLSelectElement;
+  for (const n of ['mode', 'p1', 'p2', 'p1brain', 'p2brain', 'seed']) {
+    const v = q.get(n) ?? (n === 'mode' ? 'local' : n === 'p1' ? index[0]!.id : n === 'p2' ? (index[1] ?? index[0]!).id : n.endsWith('brain') ? 'self' : '');
+    field(n).value = v;
+  }
+  el.querySelector('button')!.addEventListener('click', () => {
+    const s = Object.fromEntries(['mode', 'p1', 'p2', 'p1brain', 'p2brain', 'seed'].map(n => [n, field(n).value])) as unknown as MenuState;
+    location.search = menuUrl(s);
+  });
+  addEventListener('keydown', e => { if (e.code === 'Escape') el.hidden = !el.hidden; });
+}

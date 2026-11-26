@@ -8,9 +8,10 @@ export class HudDom {
     this.sides = [$(root, '.p1'), $(root, '.p2')];
   }
 
-  update(m: HudModel): void {
+  update(m: HudModel, labels?: [string, string]): void {
     this.sides.forEach((s, i) => {
       $(s, '.name').textContent = m.names[i]!;
+      $(s, '.label').textContent = labels?.[i] ?? '';
       $(s, '.hp i').style.width = `${m.hp[i]! * 100}%`;
       $(s, '.meter i').style.width = `${m.meter[i]! * 100}%`;
       $(s, '.wins').textContent = '●'.repeat(m.wins[i]!);

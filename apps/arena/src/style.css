@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1119; color: #eee; font-family: system-ui, "Microsoft YaHei", sans-serif; }
 #view { width: 100%; height: 100%; display: block; outline: none; }
 #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; gap: 16px; align-items: flex-start; pointer-events: none; }
@@ -16,3 +17,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1119; col
 #debug { position: fixed; left: 12px; bottom: 40px; margin: 0; padding: 8px; background: rgba(0,0,0,.6); font: 12px/1.4 Consolas, monospace; }
 #help { position: fixed; bottom: 8px; width: 100%; text-align: center; font-size: 12px; opacity: .7; }
 #error { position: fixed; inset: 20% 10% auto; padding: 16px; background: #511; border: 1px solid #c44; white-space: pre-wrap; font: 14px/1.5 Consolas, "Microsoft YaHei", monospace; }
+#hud .label { font-size: 11px; opacity: .7; margin-bottom: 4px; }
+#flash { position: fixed; inset: 0; pointer-events: none; background: rgba(255, 40, 40, 0); }
+#flash.on { animation: danger .35s ease-out; }
+@keyframes danger { 0% { background: rgba(255, 40, 40, .45); } 100% { background: rgba(255, 40, 40, 0); } }
+#menu { position: fixed; top: 15%; left: 50%; transform: translateX(-50%); padding: 20px 28px; background: rgba(10, 12, 20, .95); border: 1px solid #456; display: flex; flex-direction: column; gap: 10px; min-width: 420px; }
+#menu h2 { margin: 0 0 6px; }
+#menu p { font-size: 12px; opacity: .6; margin: 4px 0 0; }
+#seed { position: fixed; top: 6px; right: 12px; font-size: 11px; opacity: .5; }

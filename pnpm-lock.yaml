@@ -23,6 +23,9 @@ importers:
 
   apps/arena:
     dependencies:
+      '@arena/ai-runtime':
+        specifier: workspace:*
+        version: link:../../packages/ai-runtime
       '@arena/render':
         specifier: workspace:*
         version: link:../../packages/render
@@ -42,6 +45,9 @@ importers:
       '@arena/bake':
         specifier: workspace:*
         version: link:../../packages/bake
+      '@arena/harness':
+        specifier: workspace:*
+        version: link:../../packages/harness
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.2)(tsx@4.23.15)
