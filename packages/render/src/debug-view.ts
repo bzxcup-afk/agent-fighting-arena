@@ -1,4 +1,4 @@
-import { Color4, MeshBuilder, Vector3, type LinesMesh, type Scene } from '@babylonjs/core';
+import { Color4, MeshBuilder, Vector3, type LinesMesh, type Material, type Scene } from '@babylonjs/core';
 import type { World } from '@arena/sim';
 import { debugShapes, type DebugShape } from './debug';
 
@@ -14,10 +14,11 @@ const SEG = 24;
 
 export class DebugView {
   mesh: LinesMesh | null = null;
+  private mat: Material | null = null;
   constructor(private readonly scene: Scene) {}
 
   update(w: World | null): void {
-    this.mesh?.dispose();
+    this.mesh?.dispose(false, false, true);
     this.mesh = null;
     if (!w) return;
     const lines: Vector3[][] = [];
@@ -38,8 +39,20 @@ export class DebugView {
       colors.push(pts.map(() => COLORS[s.kind]));
     }
     if (!lines.length) return;
-    this.mesh = MeshBuilder.CreateLineSystem('debugLines', { lines, colors }, this.scene);
+    this.mesh = MeshBuilder.CreateLineSystem(
+      'debugLines',
+      { lines, colors, useVertexAlpha: false, material: this.mat ?? undefined },
+      this.scene,
+    );
+    this.mat ??= this.mesh.material;
     this.mesh.renderingGroupId = 1;
     this.mesh.isPickable = false;
+  }
+
+  dispose(): void {
+    this.mesh?.dispose(false, false, true);
+    this.mesh = null;
+    this.mat?.dispose(false, false, true);
+    this.mat = null;
   }
 }
