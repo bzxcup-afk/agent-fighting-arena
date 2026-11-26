@@ -81,3 +81,29 @@ describe('runBatch', () => {
     expect(r.results.every(x => x.error)).toBe(true);
   }, 120_000);
 });
+
+import { makeTestFighter } from '@arena/spec/testing';
+import { pairMatrix, planPairs, runJobs } from '../src/batch';
+
+describe('内联角色与自定义对阵', () => {
+  const inl = (key: string, brain?: string): BatchEntrant => ({ key, dir: '', brain, inline: { fighter: makeTestFighter(key) } });
+  it('planPairs：每对两个顺序 × 起始距离 × 重复，下标连续', () => {
+    const jobs = planPairs([[inl('x'), inl('y')]], { startXs: [1500, 2500], repeats: 2, seed: 1, indexBase: 10 });
+    expect(jobs).toHaveLength(8);
+    expect(jobs.map(j => j.index)).toEqual([10, 11, 12, 13, 14, 15, 16, 17]);
+    expect(jobs.filter(j => j.p1.key === 'y')).toHaveLength(4);
+  });
+  it('内联角色可以直接上场，worker 里也行', async () => {
+    const jobs = planPairs([[inl('x', 'generic:pressure'), { key: 'pas', dir: pasDir }]], { startXs: [1500], repeats: 1, seed: 2, balance: TEST_BALANCE });
+    const a = await runJobs(jobs);
+    expect(a.map(r => r.error)).toEqual([null, null]);
+    const b = await runJobs(jobs, { workers: 2 });
+    expect(b.map(r => [r.winner, r.frames])).toEqual(a.map(r => [r.winner, r.frames]));
+  }, 120_000);
+  it('pairMatrix：按无序对聚合，候选在 P2 一侧的胜场也算它的', () => {
+    const s = (index: number, p1: string, p2: string, winner: 0 | 1 | null): MatchSummary =>
+      ({ index, p1, p2, winner, reason: 'match', wins: [0, 0], frames: 0, stats: null, error: null, replayFile: null });
+    const m = pairMatrix([s(0, 'x', 'y', 0), s(1, 'y', 'x', 1), s(2, 'y', 'x', null), s(3, 'x', 'y', 1)]);
+    expect(m).toEqual([{ a: 'x', b: 'y', games: 4, scoreA: 2.5 }]);
+  });
+});

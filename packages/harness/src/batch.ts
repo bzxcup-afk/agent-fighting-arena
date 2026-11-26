@@ -1,11 +1,14 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { mixSeed, REACTION_DELAY, type BrainStats } from '@arena/ai-runtime';
+import { chooseBrain, mixSeed, REACTION_DELAY, type BrainStats } from '@arena/ai-runtime';
+import { readGenericBrain } from '@arena/ai-runtime/node';
+import type { CompiledFighter } from '@arena/spec';
 import { runBrainMatch, type MatchReason } from './match';
 import { loadPack, resolveBrain, type FighterPack } from './pack';
 
-export interface BatchEntrant { key: string; dir: string; brain?: string }
+export interface BatchEntrant { key: string; dir: string; brain?: string; inline?: { fighter: CompiledFighter } }
 export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string }
 export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number; balance?: string }
 export interface MatchSummary {
@@ -27,22 +30,62 @@ export function planBatch(plan: BatchPlan): MatchJob[] {
   return jobs;
 }
 
+export function planPairs(
+  pairs: [BatchEntrant, BatchEntrant][],
+  o: { startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string; indexBase?: number },
+): MatchJob[] {
+  const jobs: MatchJob[] = [];
+  let index = o.indexBase ?? 0;
+  for (const [x, y] of pairs) for (const [p1, p2] of [[x, y], [y, x]] as const) {
+    for (const startX of o.startXs) for (let r = 0; r < o.repeats; r++) {
+      jobs.push({ index, p1, p2, seed: mixSeed(o.seed, index), startX, delay: o.delay ?? REACTION_DELAY, balance: o.balance });
+      index++;
+    }
+  }
+  return jobs;
+}
+
+export interface PairScore { a: string; b: string; games: number; scoreA: number }
+
+/** 按无序对聚合（a < b）；scoreA = a 的胜场 + 平局 × 0.5；出错的场次不计 */
+export function pairMatrix(results: MatchSummary[]): PairScore[] {
+  const m = new Map<string, PairScore>();
+  for (const r of results) {
+    if (r.error) continue;
+    const [a, b] = r.p1 < r.p2 ? [r.p1, r.p2] : [r.p2, r.p1];
+    const e = m.get(`${a}|${b}`) ?? { a, b, games: 0, scoreA: 0 };
+    e.games++;
+    const aSide = r.p1 === a ? 0 : 1;
+    e.scoreA += r.winner === null ? 0.5 : r.winner === aSide ? 1 : 0;
+    m.set(`${a}|${b}`, e);
+  }
+  return [...m.values()].sort((x, y) => x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
+}
+
 export async function runJob(job: MatchJob, opts: { outDir?: string; cache?: Map<string, FighterPack> } = {}): Promise<MatchSummary> {
   const base = { index: job.index, p1: job.p1.key, p2: job.p2.key };
   try {
-    const pack = (dir: string) => {
-      const k = `${job.balance ?? ''}|${dir}`;
+    const packOf = (e: BatchEntrant): FighterPack => {
+      if (e.inline) {
+        const c = chooseBrain(e.brain ?? 'generic', { source: null, strategy: {} }, readGenericBrain());
+        return {
+          id: e.key, dir: '', fighter: e.inline.fighter, manifest: null, packHash: 'inline',
+          brain: { ...c, hash: createHash('sha256').update(c.source).digest('hex') },
+        };
+      }
+      const k = `${job.balance ?? ''}|${e.dir}`;
       const hit = opts.cache?.get(k);
       if (hit) return hit;
-      const p = loadPack(dir, { balance: job.balance });
+      const p = loadPack(e.dir, { balance: job.balance });
       opts.cache?.set(k, p);
       return p;
     };
-    const a = pack(job.p1.dir);
-    const b = pack(job.p2.dir);
+    const a = packOf(job.p1);
+    const b = packOf(job.p2);
+    const brainOf = (e: BatchEntrant, p: FighterPack) => (e.inline ? p.brain : resolveBrain(p, e.brain));
     const rec = await runBrainMatch({
-      p1: { pack: a, brain: resolveBrain(a, job.p1.brain) },
-      p2: { pack: b, brain: resolveBrain(b, job.p2.brain) },
+      p1: { pack: a, brain: brainOf(job.p1, a) },
+      p2: { pack: b, brain: brainOf(job.p2, b) },
       seed: job.seed, startX: job.startX, delay: job.delay,
     });
     let replayFile: string | null = null;
@@ -73,11 +116,10 @@ export function standings(entrants: BatchEntrant[], results: MatchSummary[]): St
   return [...t.values()].sort((a, b) => b.winRate - a.winRate || a.key.localeCompare(b.key));
 }
 
-export async function runBatch(
-  plan: BatchPlan,
+export async function runJobs(
+  jobs: MatchJob[],
   opts: { workers?: number; outDir?: string; onProgress?: (done: number, total: number) => void; /** 测试用：替换 worker 入口 */ workerUrl?: URL } = {},
-): Promise<{ results: MatchSummary[]; standings: Standing[] }> {
-  const jobs = planBatch(plan);
+): Promise<MatchSummary[]> {
   const results: MatchSummary[] = [];
   const done = (r: MatchSummary) => { results.push(r); opts.onProgress?.(results.length, jobs.length); };
   const workers = Math.min(opts.workers ?? 0, jobs.length);
@@ -87,7 +129,14 @@ export async function runBatch(
   } else {
     await runPool(jobs, workers, opts.workerUrl ?? new URL('./worker.ts', import.meta.url), opts.outDir ?? null, done);
   }
-  results.sort((a, b) => a.index - b.index);
+  return results.sort((a, b) => a.index - b.index);
+}
+
+export async function runBatch(
+  plan: BatchPlan,
+  opts: Parameters<typeof runJobs>[1] = {},
+): Promise<{ results: MatchSummary[]; standings: Standing[] }> {
+  const results = await runJobs(planBatch(plan), opts);
   return { results, standings: standings(plan.entrants, results) };
 }
 
