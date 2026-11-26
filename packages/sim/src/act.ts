@@ -7,7 +7,7 @@ import type { Fighter, Mode, Side, World } from './types';
 
 export function act(w: World, i: Side): void {
   const f = w.fighters[i];
-  if (f.mode === 'attack') { if (f.contact && !f.air) tryCancel(w, i); return; }
+  if (f.mode === 'attack') { if (f.contact && !f.parried && !f.air) tryCancel(w, i); return; }
   if (f.mode === 'air') { tryAirAttack(f, w.af); return; }
   if (!NEUTRAL_MODES.includes(f.mode)) return;
   if (trySuper(w, i)) return;

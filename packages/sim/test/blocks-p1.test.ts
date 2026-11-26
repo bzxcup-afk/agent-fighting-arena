@@ -90,3 +90,62 @@ describe('瞬移 teleport', () => {
     }
   });
 });
+
+import { startMove } from '../src/fighter';
+
+describe('当身 counter', () => {
+  const setup = () => duel(350, withMoves('p1', { '5SP': EXTRA_MOVES.counter }));
+  it('窗口内被近身打击碰到：这一击作废，当身方随后打出反击', () => {
+    const w = setup();
+    // P1 出当身（窗口 2..10），P2 同帧出 5L（第 9 帧生效）
+    run(w, 1, IN(5, 'SP'), IN(5, 'L'));
+    let caught = false;
+    for (let k = 0; k < 20 && !caught; k++) {
+      run(w, 1);
+      if (w.events.some(e => e.type === 'counter_catch')) caught = true;
+      expect(w.events.some(e => e.type === 'hit' && e.attacker === 1)).toBe(false);
+    }
+    expect(caught).toBe(true);
+    expect(w.events.find(e => e.type === 'counter_catch')).toMatchObject({ side: 0, slot: '5SP' });
+    expect(w.hitstop).toBeGreaterThan(0);
+    until(w, x => x.events.some(e => e.type === 'hit'));
+    expect(w.events.find(e => e.type === 'hit')).toMatchObject({ attacker: 0, slot: '5SP' });
+  });
+  it('窗口落空：反击段不出判定，整招结束回到中立', () => {
+    const w = setup();
+    const m = w.fighters[0].def.moves['5SP']!;
+    run(w, 1, IN(5, 'SP'));
+    for (let k = 0; k < m.startup + m.active + m.recovery; k++) {
+      run(w, 1);
+      expect(hitEvent(w)).toBe(false);
+    }
+    expect(w.fighters[0].mode).toBe('stand');
+  });
+  it('被当住的一方不能借"已接触"取消成必杀', () => {
+    const w = setup();
+    run(w, 1, IN(5, 'SP'), IN(5, 'L'));
+    until(w, x => x.events.some(e => e.type === 'counter_catch'));
+    const p2 = w.fighters[1];
+    expect(p2.parried).toBe(true);
+    // 让 P1 退出当身、跳过冻结，只观察 P2 这一帧的 act：没有修复时，P2 会在这一帧取消成 6SP
+    Object.assign(w.fighters[0], { mode: 'stand', move: null, mf: 0, caught: false });
+    w.hitstop = 0;
+    run(w, 1, N, IN(4, 'SP')); // P2 朝左：屏幕 4 = 相对 6
+    expect(p2.move).toBe('5L');
+  });
+  it('当身不接飞行道具', () => {
+    const w = setup();
+    const f = w.fighters[0];
+    startMove(f, '5SP');
+    f.mf = 3;
+    w.projectiles.push({ owner: 1, slot: '5SP', x: f.x + 300, y: 1200, vx: -60, r: 150, life: 50, hits: 1, cooldown: 0 });
+    run(w, 1);
+    expect(w.events.some(e => e.type === 'counter_catch')).toBe(false);
+    expect(w.events.some(e => e.type === 'hit' && e.attacker === 1)).toBe(true);
+  });
+  it('投技克当身', () => {
+    const w = setup();
+    run(w, 1, IN(5, 'SP'), IN(5, 'G'));
+    until(w, x => x.fighters[0].mode === 'thrown');
+  });
+});

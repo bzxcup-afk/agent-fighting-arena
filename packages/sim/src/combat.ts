@@ -9,7 +9,8 @@ import type { Fighter, Mode, Projectile, Side, World } from './types';
 
 export type HitCheck =
   | { kind: 'strike'; attacker: Side; slot: Slot; projectile?: Projectile }
-  | { kind: 'grab'; attacker: Side };
+  | { kind: 'grab'; attacker: Side }
+  | { kind: 'catch'; attacker: Side };
 type Strike = Extract<HitCheck, { kind: 'strike' }>;
 export type Stance = 'stand' | 'crouch' | null;
 
@@ -38,6 +39,13 @@ export function decayedHitstun(stun: number, n: number, len: number): number {
   return Math.max(RULES.decay.floor, stun - RULES.decay.amount * idiv(len - RULES.decay.after, RULES.decay.every));
 }
 
+/** o 正处于当身窗口内（尚未当住任何东西） */
+export function catching(o: Fighter): boolean {
+  if (o.mode !== 'attack' || o.caught) return false;
+  const m = moveOf(o);
+  return !!m && m.block === 'counter' && o.mf >= m.counter.from && o.mf <= m.counter.to;
+}
+
 export function collectHits(w: World): HitCheck[] {
   const out: HitCheck[] = [];
   for (const i of [0, 1] as const) {
@@ -49,11 +57,12 @@ export function collectHits(w: World): HitCheck[] {
     }
     if (f.mode !== 'attack' || f.contact) continue;
     const m = moveOf(f)!;
+    if (m.block === 'counter' && !f.caught) continue; // 当身没成立：反击段不出判定
     const k = f.mf - m.startup - 1;
     if (k < 0 || k >= m.active) continue;
     const circles = m.hit[k]!.map(c => toWorld(f, c));
     if (circles.length && !invulnerableTo(o, f.y > 0, false) && circles.some(c => circleTouchesFighter(c, o))) {
-      out.push({ kind: 'strike', attacker: i, slot: f.move! });
+      out.push(catching(o) ? { kind: 'catch', attacker: i } : { kind: 'strike', attacker: i, slot: f.move! });
     }
   }
   for (const p of w.projectiles) {
@@ -81,6 +90,7 @@ export function resolveHits(w: World, hits: HitCheck[]): void {
   if (hits.length === 0) return;
   const snaps = [snap(w.fighters[0]), snap(w.fighters[1])];
   let stop = 0;
+  for (const h of hits) if (h.kind === 'catch') stop = Math.max(stop, applyCatch(w, h.attacker));
   for (const h of hits) if (h.kind === 'strike') stop = Math.max(stop, applyStrike(w, h, snaps[1 - h.attacker]!));
   w.hitstop = Math.max(w.hitstop, stop);
   // 投技放在打击之后结算：投技方如果在本帧被打中或被防住，就不再处于 throw 状态，投技自然作废
@@ -106,6 +116,19 @@ function launch(D: Fighter, already: boolean, dirX: 1 | -1): void {
   D.air = true;
   D.vy = already ? RULES.juggleVy : RULES.launchVy;
   D.vx = dirX * RULES.launchVx;
+}
+
+/** 当身成立：打击方这一招作废（算已接触、不能取消），当身方下一帧进入反击段 */
+function applyCatch(w: World, i: Side): number {
+  const A = w.fighters[i];
+  const D = w.fighters[1 - i]!;
+  A.contact = true;
+  A.parried = true;
+  const m = moveOf(D)!;
+  D.caught = true;
+  D.mf = m.startup;
+  w.events.push({ type: 'counter_catch', side: (1 - i) as Side, slot: D.move! });
+  return RULES.hitstop.block;
 }
 
 function applyStrike(w: World, h: Strike, sd: Snap): number {
