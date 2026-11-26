@@ -5,6 +5,7 @@ import { balanceById, type BalanceParams } from '@arena/spec';
 import type { BatchEntrant } from '@arena/harness';
 import { calibrate, protectedFightersValid } from './calibrate';
 import { chooseDelay, delayStudy } from './delay';
+import { pickOption } from './options';
 import { probe } from './probe';
 import { reactionStudy } from './reaction';
 import { calibrationMarkdown, delayMarkdown, probeMarkdown, reactionMarkdown } from './report';
@@ -32,7 +33,7 @@ const save = (dir: string, json: unknown, md: string) => {
 };
 const runProbe = (bal: BalanceParams) => probe({
   bal, sparring, styles: STYLES, startXs: START_XS, screenRepeats: 2, confirmRepeats: 4, threshold: 0.8, confirmAbove: 0.7,
-  randomCount: num(values.random, 24), seed, workers, outlierThreshold: 0.85, mode: (values.mode as 'single' | 'per-pair' | undefined) ?? 'single',
+  randomCount: num(values.random, 24), seed, workers, outlierThreshold: 0.85, mode: pickOption(values.mode, ['single', 'per-pair'] as const, 'single', 'mode'),
 });
 
 async function main(): Promise<number> {
@@ -51,7 +52,7 @@ async function main(): Promise<number> {
   if (cmd === 'calibrate') {
     const base = balanceById(values.from ?? 'bal-0');
     const r = await calibrate({
-      start: base, version: values.version ?? 'bal-1', maxIter: num(values['max-iter'], 3), criterion: (values.criterion as 'outlier' | 'dominant' | undefined) ?? 'outlier',
+      start: base, version: values.version ?? 'bal-1', maxIter: num(values['max-iter'], 3), criterion: pickOption(values.criterion, ['outlier', 'dominant'] as const, 'outlier', 'criterion'),
       probe: async b => { const p = await runProbe(b); console.log(`探测 ${b.version}：最高 ${(p.maxWinRate * 100).toFixed(1)}%，支配 ${p.dominant.length}，离群 ${p.outliers.length}（最高平均 ${(p.maxMean * 100).toFixed(1)}%）`); return p; },
       invalid: b => protectedFightersValid(b, REAL.map(d => resolve(d))),
     });
@@ -68,4 +69,4 @@ async function main(): Promise<number> {
   return 2;
 }
 
-process.exit(await main());
+process.exit(await main().catch((e: unknown) => { console.error(e instanceof Error ? e.message : e); return 2; }));

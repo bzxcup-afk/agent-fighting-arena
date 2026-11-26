@@ -133,7 +133,7 @@ export async function probe(o: {
   const averages = cands.map(c => {
     const rs = best.filter(b => b.candidate === c.id);
     const games = rs.reduce((a, r) => a + r.games, 0);
-    return { candidate: c.id, style: rs[0]!.style, games, average: games ? rs.reduce((a, r) => a + r.score, 0) / games : 0 };
+    return { candidate: c.id, style: mode === 'single' ? rs[0]!.style : '逐对', games, average: games ? rs.reduce((a, r) => a + r.score, 0) / games : 0 };
   });
   const outlierThreshold = o.outlierThreshold ?? 0.85;
   const means = candidateMeans(best, cands, mode);

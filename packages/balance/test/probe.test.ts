@@ -43,6 +43,19 @@ describe('probe（小规模）', () => {
   }, 180_000);
 });
 
+describe('probe：逐对口径', () => {
+  it('平均胜率表的风格标为"逐对"，不用第一个陪练的风格', async () => {
+    const mk = (key: string, style: string) => ({ key, dir: '', brain: `generic:${style}`, inline: { fighter: makeTestFighter(key) } });
+    const r = await probe({
+      bal: BAL_0, sparring: [mk('spar-a', 'counter'), mk('spar-b', 'zoner')], styles: ['pressure', 'zoner'], startXs: [1500],
+      screenRepeats: 1, confirmRepeats: 1, threshold: 0.8, confirmAbove: -1, randomCount: 1, seed: 5, workers: 0, archetypes: ['long-reach'], mode: 'per-pair',
+    });
+    expect(r.mode).toBe('per-pair');
+    expect(r.averages.length).toBeGreaterThan(0);
+    for (const a of r.averages) expect(a.style).toBe('逐对');
+  }, 180_000);
+});
+
 describe('probe：单风格口径', () => {
   it('同一个候选对所有陪练用同一种风格；报告带平均胜率', async () => {
     const mk = (key: string, style: string) => ({ key, dir: '', brain: `generic:${style}`, inline: { fighter: makeTestFighter(key) } });
