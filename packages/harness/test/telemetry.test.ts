@@ -1,0 +1,94 @@
+import { describe, it, expect } from 'vitest';
+import { createWorld, type World } from '@arena/sim';
+import { makeTestFighter } from '@arena/spec/testing';
+import { TelemetryTracker } from '../src/telemetry';
+
+const world = (): World => createWorld(makeTestFighter('a'), makeTestFighter('b'));
+const endRound = (w: World, t: TelemetryTracker) => {
+  w.events = [{ type: 'round_end', winner: 0, reason: 'ko' }];
+  w.timer = 3000;
+  t.observe(w);
+  return t.rounds.at(-1)!;
+};
+
+describe('TelemetryTracker', () => {
+  it('出招一次、挥空一次', () => {
+    const w = world(); const t = new TelemetryTracker();
+    t.observe(w);
+    Object.assign(w.fighters[0], { mode: 'attack', move: '5H', mf: 1, contact: false });
+    t.observe(w);
+    Object.assign(w.fighters[0], { mf: 5 });
+    t.observe(w);
+    Object.assign(w.fighters[0], { mode: 'stand', move: null, mf: 0 });
+    t.observe(w);
+    const r = endRound(w, t);
+    expect(r.sides[0].slots['5H']).toEqual({ uses: 1, hit: 0, block: 0, whiff: 1, damage: 0 });
+  });
+  it('被打断不算挥空', () => {
+    const w = world(); const t = new TelemetryTracker();
+    t.observe(w);
+    Object.assign(w.fighters[0], { mode: 'attack', move: '5H', mf: 1, contact: false });
+    t.observe(w);
+    Object.assign(w.fighters[0], { mode: 'hitstun', move: null, mf: 0 });
+    t.observe(w);
+    expect(endRound(w, t).sides[0].slots['5H']!.whiff).toBe(0);
+  });
+  it('命中、被防（含磨血）、伤害与承伤', () => {
+    const w = world(); const t = new TelemetryTracker();
+    t.observe(w);
+    w.events = [{ type: 'hit', attacker: 0, slot: '5H', damage: 100, counter: false, combo: 1 }];
+    t.observe(w);
+    w.events = [{ type: 'block', attacker: 0, slot: '5H', chip: 5 }];
+    t.observe(w);
+    w.events = [{ type: 'hit', attacker: 1, slot: 'throw', damage: 120, counter: false, combo: 1 }];
+    t.observe(w);
+    const r = endRound(w, t);
+    expect(r.sides[0].slots['5H']).toMatchObject({ hit: 1, block: 1, damage: 105 });
+    expect(r.sides[0].damageDealt).toBe(105);
+    expect(r.sides[0].damageTaken).toBe(120);
+    expect(r.sides[1].damageTaken).toBe(105);
+    expect(r.sides[1].slots.throw).toMatchObject({ hit: 1, damage: 120 });
+  });
+  it('收招中被打记为被惩罚，并记下位置', () => {
+    const w = world(); const t = new TelemetryTracker();
+    const m = w.fighters[1].def.moves['5H']!;
+    Object.assign(w.fighters[1], { mode: 'attack', move: '5H', mf: m.startup + m.active + 1, x: 900 });
+    t.observe(w);
+    Object.assign(w.fighters[1], { mode: 'hitstun', move: null, mf: 0 });
+    w.events = [{ type: 'hit', attacker: 0, slot: '5L', damage: 40, counter: false, combo: 1 }];
+    t.observe(w);
+    expect(endRound(w, t).sides[1].punished).toEqual([900]);
+  });
+  it('局结束时产出战报和事实解说，下一局重新计数且不误记上一局挥空', () => {
+    const w = world(); const t = new TelemetryTracker();
+    t.observe(w);
+    w.events = [{ type: 'hit', attacker: 0, slot: '5H', damage: 100, counter: false, combo: 1 }];
+    t.observe(w);
+    // 假设 P2 在第 1 局结束帧处于未接触攻击状态
+    Object.assign(w.fighters[1], { mode: 'attack', move: '5L', mf: 2, contact: false });
+    const r = endRound(w, t);
+    expect(r).toMatchObject({ round: 1, winner: 0, reason: 'ko', frames: 600 });
+    expect(r.facts).toContain('P1 伤害主要来自 5H（100）');
+    w.round = 2;
+    Object.assign(w.fighters[1], { mode: 'stand', move: null, mf: 0 });
+    w.events = [];
+    t.observe(w);
+    w.events = [{ type: 'round_end', winner: null, reason: 'time' }];
+    w.timer = 0;
+    t.observe(w);
+    expect(t.rounds).toHaveLength(2);
+    expect(t.rounds[1]!.sides[0].damageDealt).toBe(0);
+    expect(t.rounds[1]!.sides[1].slots['5L']).toBeUndefined();
+  });
+  it('挥空 3 次以上才写进事实', () => {
+    const w = world(); const t = new TelemetryTracker();
+    t.observe(w);
+    for (let k = 0; k < 3; k++) {
+      Object.assign(w.fighters[1], { mode: 'attack', move: '2L', mf: 1, contact: false });
+      t.observe(w);
+      Object.assign(w.fighters[1], { mode: 'crouch', move: null, mf: 0 });
+      t.observe(w);
+    }
+    expect(endRound(w, t).facts).toContain('P2 的 2L 挥空 3 次');
+  });
+});

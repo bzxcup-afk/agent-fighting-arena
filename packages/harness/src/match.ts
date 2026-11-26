@@ -2,7 +2,7 @@ import { BrainPlayer, brainInputs, REACTION_DELAY, type BrainStats, type Budget 
 import { RULES, RULES_VERSION, runMatch, type Replay, type Side } from '@arena/sim';
 import { BALANCE_VERSION } from '@arena/spec';
 import type { BrainRef, FighterPack } from './pack';
-import type { RoundTelemetry } from './telemetry';
+import { TelemetryTracker, type RoundTelemetry } from './telemetry';
 
 export interface Entrant { pack: FighterPack; brain?: BrainRef }
 export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number }
@@ -53,7 +53,10 @@ export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {
     }
 
     const { source } = brainInputs([players[0]!, players[1]!], delay);
-    const { world, replay } = runMatch(spec.p1.pack.fighter, spec.p2.pack.fighter, source, { startX, maxFrames: spec.maxFrames });
+    const tracker = new TelemetryTracker();
+    // 输入源在每次 step 之前调用，此时 w.events 是上一次 step 的事件
+    const { world, replay } = runMatch(spec.p1.pack.fighter, spec.p2.pack.fighter, w => { tracker.observe(w); return source(w); }, { startX, maxFrames: spec.maxFrames });
+    tracker.observe(world); // 最后一次 step 的事件
     const done = world.phase === 'matchEnd';
     const winner: Side | null = done
       ? world.result?.winner ?? null
@@ -62,7 +65,7 @@ export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {
       ...base,
       result: { winner, reason: done ? 'match' : 'frame_limit', wins: [world.wins[0], world.wins[1]], draws: world.draws, frames: world.frame, initErrors },
       stats: [{ ...players[0]!.stats }, { ...players[1]!.stats }],
-      telemetry: [],
+      telemetry: tracker.rounds,
       replay,
     };
   } finally {

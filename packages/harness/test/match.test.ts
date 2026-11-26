@@ -58,4 +58,11 @@ describe('runBrainMatch', () => {
     expect(r.delay).toBe(8);
     expect(r.result.reason).toBe('frame_limit');
   });
+
+  it('每一局都有战报，回合数与比分一致', async () => {
+    const r = await runBrainMatch(spec());
+    expect(r.telemetry).toHaveLength(r.result.wins[0] + r.result.wins[1] + r.result.draws);
+    expect(r.telemetry[0]!.sides[0].damageDealt).toBeGreaterThan(0);
+    expect(r.telemetry[0]!.facts.length).toBeGreaterThan(0);
+  }, 30_000);
 });

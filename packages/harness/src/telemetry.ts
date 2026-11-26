@@ -1,1 +1,84 @@
-export interface RoundTelemetry { round: number }
+import { moveOf, RULES, type Mode, type Side, type World } from '@arena/sim';
+import { ALL_SLOTS, type Slot } from '@arena/spec';
+
+export interface SlotStats { uses: number; hit: number; block: number; whiff: number; damage: number }
+export interface SideTelemetry { slots: Partial<Record<Slot | 'throw', SlotStats>>; damageDealt: number; damageTaken: number; punished: number[] }
+export interface RoundTelemetry { round: number; winner: Side | null; reason: 'ko' | 'time'; frames: number; sides: [SideTelemetry, SideTelemetry]; facts: string[] }
+
+interface Prev { mode: Mode; move: Slot | null; mf: number; contact: boolean; inRecovery: boolean; x: number }
+
+const WHIFF_TO: readonly Mode[] = ['stand', 'crouch', 'walk_f', 'walk_b', 'air', 'landing'];
+const KEYS: readonly (Slot | 'throw')[] = [...ALL_SLOTS, 'throw'];
+const newSide = (): SideTelemetry => ({ slots: {}, damageDealt: 0, damageTaken: 0, punished: [] });
+
+export class TelemetryTracker {
+  readonly rounds: RoundTelemetry[] = [];
+  private sides: [SideTelemetry, SideTelemetry] = [newSide(), newSide()];
+  private prev: [Prev, Prev] | null = null;
+
+  private slot(side: Side, k: Slot | 'throw'): SlotStats {
+    return (this.sides[side].slots[k] ??= { uses: 0, hit: 0, block: 0, whiff: 0, damage: 0 });
+  }
+
+  observe(w: World): void {
+    const prev = this.prev;
+    for (const side of [0, 1] as const) {
+      const f = w.fighters[side];
+      const p = prev?.[side];
+      if (f.mode === 'attack' && f.move && (!p || p.mode !== 'attack' || p.move !== f.move || f.mf < p.mf)) this.slot(side, f.move).uses++;
+      if (f.mode === 'throw' && p?.mode !== 'throw') this.slot(side, 'throw').uses++;
+      if (p?.mode === 'attack' && p.move && !p.contact && WHIFF_TO.includes(f.mode)
+        && f.def.moves[p.move]?.block !== 'projectile') this.slot(side, p.move).whiff++;
+      if (p?.mode === 'throw' && f.mode === 'recover') this.slot(side, 'throw').whiff++;
+    }
+    let ended = false;
+    for (const e of w.events) {
+      if (e.type === 'hit' || e.type === 'block') {
+        const d = (1 - e.attacker) as Side;
+        const s = this.slot(e.attacker, e.slot);
+        if (e.type === 'hit') {
+          s.hit++;
+          s.damage += e.damage;
+          this.sides[e.attacker].damageDealt += e.damage;
+          this.sides[d].damageTaken += e.damage;
+          if (prev?.[d].inRecovery) this.sides[d].punished.push(prev[d].x);
+        } else {
+          s.block++;
+          if (e.chip > 0) {
+            s.damage += e.chip;
+            this.sides[e.attacker].damageDealt += e.chip;
+            this.sides[d].damageTaken += e.chip;
+          }
+        }
+      }
+      if (e.type === 'round_end') { this.finish(w, e.winner, e.reason); ended = true; }
+    }
+    this.prev = ended ? null : [this.snap(w, 0), this.snap(w, 1)];
+  }
+
+  private snap(w: World, side: Side): Prev {
+    const f = w.fighters[side];
+    const m = f.mode === 'attack' ? moveOf(f) : null;
+    return { mode: f.mode, move: f.move, mf: f.mf, contact: f.contact, inRecovery: !!m && f.mf > m.startup + m.active, x: f.x };
+  }
+
+  private finish(w: World, winner: Side | null, reason: 'ko' | 'time'): void {
+    this.rounds.push({ round: w.round, winner, reason, frames: RULES.roundFrames - w.timer, sides: this.sides, facts: facts(this.sides) });
+    this.sides = [newSide(), newSide()];
+    this.prev = null;
+  }
+}
+
+function facts(sides: [SideTelemetry, SideTelemetry]): string[] {
+  const out: string[] = [];
+  sides.forEach((s, i) => {
+    const P = `P${i + 1}`;
+    const used = KEYS.filter(k => s.slots[k]);
+    const top = used.reduce<(Slot | 'throw') | null>((a, k) => (s.slots[k]!.damage > (a ? s.slots[a]!.damage : 0) ? k : a), null);
+    if (top) out.push(`${P} 伤害主要来自 ${top}（${s.slots[top]!.damage}）`);
+    for (const k of used) if (s.slots[k]!.whiff >= 3) out.push(`${P} 的 ${k} 挥空 ${s.slots[k]!.whiff} 次`);
+    if (s.punished.length) out.push(`${P} 在收招中被打 ${s.punished.length} 次`);
+    for (const k of used) if (s.slots[k]!.block >= 3) out.push(`${P} 的 ${k} 被防 ${s.slots[k]!.block} 次`);
+  });
+  return out;
+}
