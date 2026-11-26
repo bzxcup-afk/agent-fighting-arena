@@ -1,0 +1,90 @@
+import { Document, NodeIO, type Node } from '@gltf-transform/core';
+import type { AnimMeta } from '../src/anim';
+import { qAxisAngle, qslerp, IDENTITY_Q, type Q, type V3 } from '../src/math';
+import { SKELETON, toGltf } from '../src/skeleton';
+
+export interface SynthAction {
+  name: string;
+  frames: number;
+  /** 骨骼的局部旋转（相对静止姿态，静止姿态在合成骨架里是单位旋转） */
+  rot?: Record<string, (f: number) => Q>;
+  /** 骨骼的局部平移偏移（叠加在静止 translation 上） */
+  loc?: Record<string, (f: number) => V3>;
+}
+export interface SynthOpts {
+  actions?: SynthAction[];
+  skipBones?: string[];
+  moveBone?: { name: string; by: V3 };
+  body?: { alpha?: number; height?: number; width?: number; tris?: number; parent?: string } | null;
+  textures?: number;
+}
+
+export const COMMON = ['idle', 'walk_f', 'walk_b', 'crouch', 'jump', 'dash_f', 'dash_b', 'block_stand', 'block_crouch',
+  'hitstun', 'knockdown', 'wakeup', 'throw', 'thrown', 'win'];
+
+/** 向前摆：Blender 里绕 -Y 转，在 glTF 里就是绕 +Z 转 */
+export const SWING = (deg: number): Q => qAxisAngle([0, 0, 1], deg);
+/** 前 9 帧从静止插值到 deg，之后保持 */
+export const swingBy = (deg: number, reachAt = 10) => (f: number): Q => (f >= reachAt ? SWING(deg) : qslerp(IDENTITY_Q, SWING(deg), (f - 1) / (reachAt - 1)));
+
+export const commonActions = (frames = 2): SynthAction[] => COMMON.map(name => ({ name, frames }));
+
+export async function makeRigGlb(o: SynthOpts = {}): Promise<Uint8Array> {
+  const doc = new Document();
+  const buf = doc.createBuffer();
+  const scene = doc.createScene('Scene');
+  doc.getRoot().setDefaultScene(scene);
+  const root = doc.createNode('Armature');
+  scene.addChild(root);
+  const heads = new Map(SKELETON.bones.map(b => [b.name, toGltf(b.head)] as const));
+  const nodes = new Map<string, Node>();
+  for (const b of SKELETON.bones) {
+    if (o.skipBones?.includes(b.name)) continue;
+    const h = heads.get(b.name)!;
+    const ph: V3 = b.parent ? heads.get(b.parent)! : [0, 0, 0];
+    let t: V3 = [h[0] - ph[0], h[1] - ph[1], h[2] - ph[2]];
+    if (o.moveBone?.name === b.name) t = [t[0] + o.moveBone.by[0], t[1] + o.moveBone.by[1], t[2] + o.moveBone.by[2]];
+    const n = doc.createNode(b.name).setTranslation(t);
+    (b.parent ? nodes.get(b.parent) ?? root : root).addChild(n);
+    nodes.set(b.name, n);
+  }
+  if (o.body !== null) {
+    const { alpha = 1, height = 1.8, width = 0.4, tris = 12, parent = 'pelvis' } = o.body ?? {};
+    const y0 = -0.95, y1 = height - 0.95, x0 = -width / 2, x1 = width / 2, z0 = -0.15, z1 = 0.15;
+    const p = [x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1];
+    const box = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2];
+    const idx = Array.from({ length: tris * 3 }, (_, k) => box[k % box.length]!);
+    const mat = doc.createMaterial('body').setBaseColorFactor([0.6, 0.6, 0.6, alpha]).setAlphaMode(alpha < 1 ? 'BLEND' : 'OPAQUE');
+    const prim = doc.createPrimitive()
+      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(p)).setBuffer(buf))
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(idx)).setBuffer(buf))
+      .setMaterial(mat);
+    nodes.get(parent)!.addChild(doc.createNode('body').setMesh(doc.createMesh('body').addPrimitive(prim)));
+  }
+  for (let k = 0; k < (o.textures ?? 0); k++) doc.createTexture(`t${k}`).setMimeType('image/png').setImage(new Uint8Array([0]));
+  for (const a of o.actions ?? []) {
+    const anim = doc.createAnimation(a.name);
+    const input = doc.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: a.frames }, (_, k) => k / 60)).setBuffer(buf);
+    const frames = Array.from({ length: a.frames }, (_, k) => k + 1);
+    const add = (bone: string, path: 'rotation' | 'translation', values: number[], type: 'VEC4' | 'VEC3') => {
+      const out = doc.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buf);
+      const s = doc.createAnimationSampler().setInput(input).setOutput(out).setInterpolation('LINEAR');
+      anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(nodes.get(bone)!).setTargetPath(path).setSampler(s));
+    };
+    if (a.frames === 1 || (!a.rot && !a.loc)) add('pelvis', 'rotation', frames.flatMap(() => [...IDENTITY_Q]), 'VEC4');
+    for (const [bone, fn] of Object.entries(a.rot ?? {})) add(bone, 'rotation', frames.flatMap(f => fn(f)), 'VEC4');
+    for (const [bone, fn] of Object.entries(a.loc ?? {})) {
+      const rest = nodes.get(bone)!.getTranslation();
+      add(bone, 'translation', frames.flatMap(f => { const d = fn(f); return [rest[0] + d[0], rest[1] + d[1], rest[2] + d[2]]; }), 'VEC3');
+    }
+  }
+  return new NodeIO().writeBinary(doc);
+}
+
+export function metaFor(actions: { name: string; frames: number; markers?: Record<string, number> }[], extra: Partial<AnimMeta> = {}): AnimMeta {
+  return {
+    fps: 60, skeleton: 'arena-humanoid-1', blender: 'synthetic', defaultBody: false, defaults: [], parts: 1,
+    actions: Object.fromEntries(actions.map(a => [a.name, { start: 1, end: a.frames, markers: a.markers ?? {} }])),
+    ...extra,
+  };
+}
