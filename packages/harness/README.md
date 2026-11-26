@@ -1,0 +1,30 @@
+# @arena/harness —— 无画面对战
+
+## 命令
+
+- 单场：`pnpm fight match fighters/paper-crane fighters/brass-ram --brain1 generic:zoner --brain2 generic:pressure --seed 7 --out runs/one.json`
+- 循环赛：`pnpm fight batch fighters/paper-crane fighters/brass-ram --styles balanced,pressure,zoner,counter --repeats 9 --startX 1500,2500 --workers 4 --out runs/batch`
+- 复现：`pnpm fight verify runs/one.json`（或 `runs/batch/matches/<k>.json`）
+
+`--brain` 的写法：不写 = 角色自带的 `brain.js`（没有就用通用 AI 均衡风格）；`generic` / `generic:<balanced|pressure|zoner|counter>`；或者一个 `.js` 文件路径。
+
+## AI 接口（摘要，完整见 spec §6）
+
+    export function init(info) {}              // 可选；info = { side, delay, self, opponent, rules }
+    export function decide(obs, memory, strategy, rng) {
+      return { dir: 6, buttons: ['L'] };       // dir 是相对方向：6 前进、4 后退/立防、1 蹲防
+    }
+
+- `obs.self` 是当前帧；`obs.opponent` 和 `obs.projectiles` 是 `obs.delay`（默认 10）帧之前的。
+- 每帧预算 20 个中断计数（约几万次简单操作），超出这一帧按中立处理；内存 16 MB。
+- 没有 `Date`、网络、文件；`Math.random` 与 `rng.next()` 是同一条带种子的序列。
+- sim 只认按键"按下"的那一帧：想连续出同一招，中间要松开一帧。
+
+## 千局验收记录
+
+- 日期：2026-11-26
+- 命令：`pnpm fight batch fighters/paper-crane fighters/brass-ram --styles balanced,pressure,zoner,counter --repeats 9 --startX 1500,2500 --workers 4 --seed 1 --out runs/p1a-1k`
+- 场数：1008 场（8 个参赛者 × 7 个对手 × 2 种起始距离 × 9 次重复）
+- 用时与吞吐量：251.6 秒（4.0 场/秒，4 workers）
+- 出错与 AI 统计：出错场次 0；AI 超时 0、异常 0、非法输出 0
+- 回放抽查：`pnpm fight verify runs/p1a-1k/matches/517.json` 通过（184 个检查点，10982 帧）
