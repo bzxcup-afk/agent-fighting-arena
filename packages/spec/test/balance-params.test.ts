@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { ACTIVE_BALANCE, BAL_0, BAL_1, BALANCES, balanceById, BALANCE_VERSION, LIMITS, minFrames, moveCost } from '../src/balance';
+import { ACTIVE_BALANCE, BAL_0, BALANCES, balanceById, BALANCE_VERSION, LIMITS, minFrames, moveCost } from '../src/balance';
 import { validateFighter } from '../src/validate';
 import { bakeFor, DUMMY_MOVES, EXTRA_MOVES, makeTestPack } from '../src/testing';
 
 describe('BalanceParams', () => {
   it('注册表与当前版本', () => {
     expect(BALANCES['bal-0']).toBe(BAL_0);
-    expect(BALANCES['bal-1']).toBe(BAL_1);
     expect(balanceById('bal-0')).toBe(BAL_0);
-    expect(balanceById('bal-1')).toBe(BAL_1);
-    expect(ACTIVE_BALANCE.version).toBe('bal-1');
+    // P1d 校准未达标，bal-1 没有发布（参数存档在 docs/balance/bal-1-rejected.json）
+    expect(Object.keys(BALANCES)).toEqual(['bal-0']);
+    expect(ACTIVE_BALANCE).toBe(BAL_0);
     expect(() => balanceById('bal-9')).toThrow(/bal-9/);
     expect(BALANCE_VERSION).toBe(ACTIVE_BALANCE.version);
     expect(LIMITS).toBe(ACTIVE_BALANCE.limits);

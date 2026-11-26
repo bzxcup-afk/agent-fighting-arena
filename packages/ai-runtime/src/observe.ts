@@ -1,7 +1,8 @@
 import { moveOf, RULES, type Fighter, type Side, type World } from '@arena/sim';
 import type { FighterObs, Observation, Phase, ProjectileObs } from './types';
 
-export const REACTION_DELAY = 8;
+/** 反应延迟 D：P1d 的研究没能区分 8/10/12（差异在抽样误差内），保持 spec 初值 10 */
+export const REACTION_DELAY = 10;
 
 function phaseOf(f: Fighter): { phase: Phase | null; phaseFrame: number } {
   const seg = (mf: number, s: number, a: number) =>

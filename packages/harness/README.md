@@ -51,5 +51,5 @@
 
 ## 平衡（P1d）
 
-- 当前生效平衡版本：`bal-1`（`packages/spec/src/balances/bal-1.json`），报告见 `docs/balance/bal-1-report.md`。
-- 复现探测：`pnpm balance probe --bal bal-1`；定 D：`pnpm balance delay`；校准：`pnpm balance calibrate`。
+- 当前生效平衡版本仍为 `bal-0`：P1d 的校准没有达标，`bal-1` 未发布（参数存档在 `docs/balance/bal-1-rejected.json`，原因见 `docs/balance/bal-1-report.md`）。反应延迟 D 维持 10。
+- 工具：探测 `pnpm balance probe --bal bal-0`；D 研究 `pnpm balance delay`；校准 `pnpm balance calibrate`。
