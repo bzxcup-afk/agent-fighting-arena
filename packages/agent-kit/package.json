@@ -1,0 +1,14 @@
+{
+  "name": "@arena/agent-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@arena/ai-runtime": "workspace:*",
+    "@arena/bake": "workspace:*",
+    "@arena/blender-kit": "workspace:*",
+    "@arena/harness": "workspace:*",
+    "@arena/spec": "workspace:*"
+  }
+}

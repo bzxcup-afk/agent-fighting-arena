@@ -1,0 +1,72 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ACTIVE_BALANCE } from '@arena/spec';
+import { KitError } from './errors';
+
+const SPEC = 'docs/specs/2026-11-25-agent-fighting-arena-design-v0.3.md';
+
+type Source = { headings: string[] } | { gen: (repo: string) => string };
+const DEFS: { id: string; title: string; src: Source }[] = [
+  { id: 'rules', title: '擂台规则：时间与坐标、输入、公共动作、帧结构与判定、防御、命中、能量槽', src: { headings: ['## 3.'] } },
+  { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4'] } },
+  { id: 'blender', title: '外形与动作（Blender）的要求', src: { headings: ['### 4.5'] } },
+  { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（paper-crane/fx.json）：\n\n```json\n' + readFileSync(join(repo, 'fighters/paper-crane/fx.json'), 'utf8').trim() + '\n```' } },
+  { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },
+  { id: 'balance', title: '平衡：最小帧数公式、预算、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
+  { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { headings: ['## 6.'] } },
+  { id: 'skeleton', title: '标准骨架：26 根骨骼、父子关系、坐标约定', src: { gen: skeleton } },
+  { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
+  { id: 'examples', title: '示例角色 paper-crane 的全部源文件', src: { gen: examples } },
+];
+export const SPEC_SECTIONS = DEFS.map(({ id, title }) => ({ id, title }));
+
+const spec = (repo: string) => readFileSync(join(repo, SPEC), 'utf8');
+
+/** 取出以 heading 开头的那一节，直到同级或更高级的下一个标题 */
+export function extract(md: string, heading: string): string {
+  const lines = md.split(/\r?\n/);
+  const level = heading.indexOf(' ');
+  const start = lines.findIndex(l => l.startsWith(heading));
+  if (start < 0) throw new Error(`spec 里找不到标题 ${heading}`);
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    const m = /^(#+) /.exec(lines[i]!);
+    if (m && m[1]!.length <= level) { end = i; break; }
+  }
+  return lines.slice(start, end).join('\n').trim();
+}
+
+function skeleton(repo: string): string {
+  const s = JSON.parse(readFileSync(join(repo, 'packages/blender-kit/skeleton.json'), 'utf8')) as { id: string; units: string; up: string; forward: string; left: string; bones: { name: string; parent: string | null; head: number[]; tail: number[] }[] };
+  const rows = s.bones.map(b => `| ${b.name} | ${b.parent ?? '—'} | ${b.head.join(', ')} | ${b.tail.join(', ')} |`);
+  return [`骨架 ${s.id}，单位 ${s.units}；上 ${s.up}，前 ${s.forward}，左 ${s.left}。骨架是锁定的：不能增删骨骼、不能改骨骼位置。`, '', '| 骨骼 | 父骨骼 | 头部 | 尾部 |', '|---|---|---|---|', ...rows].join('\n');
+}
+
+function kitApi(repo: string): string {
+  const dir = join(repo, 'packages/blender-kit/arena_kit');
+  const out: string[] = ['在 build.py 里直接用全局变量 `kit`（就是 arena_kit），不需要 import。', ''];
+  const init = readFileSync(join(dir, '__init__.py'), 'utf8');
+  out.push('公开名字：', '```', ...init.split(/\r?\n/).filter(l => l.startsWith('from .')), '```', '');
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.py') && f !== '__init__.py' && f !== 'state.py').sort()) {
+    const src = readFileSync(join(dir, f), 'utf8');
+    for (const m of src.matchAll(/^def ([a-z]\w*)\(([\s\S]*?)\):\s*\r?\n\s+"""([\s\S]*?)"""/gm)) {
+      out.push(`### kit.${m[1]}(${m[2]!.replace(/\s+/g, ' ').trim()})`, '', m[3]!.trim(), '');
+    }
+  }
+  return out.join('\n');
+}
+
+function examples(repo: string): string {
+  const d = join(repo, 'fighters/paper-crane');
+  return ['DESIGN.md', 'moves.json', 'build.py', 'fx.json']
+    .map(f => `## paper-crane/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : f.endsWith('.json') ? 'json' : 'markdown'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``)
+    .join('\n\n');
+}
+
+export function getSpec(repoRoot: string, section?: string): { sections: { id: string; title: string }[] } | { id: string; title: string; text: string } {
+  if (section === undefined || section === '') return { sections: SPEC_SECTIONS };
+  const d = DEFS.find(x => x.id === section);
+  if (!d) throw new KitError('not_found', `没有分节 ${section}；可选：${DEFS.map(x => x.id).join('、')}`);
+  const text = 'headings' in d.src ? d.src.headings.map(h => extract(spec(repoRoot), h)).join('\n\n') : d.src.gen(repoRoot);
+  return { id: d.id, title: d.title, text };
+}

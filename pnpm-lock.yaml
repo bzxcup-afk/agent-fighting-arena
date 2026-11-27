@@ -52,6 +52,24 @@ importers:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.2)(tsx@4.23.15)
 
+  packages/agent-kit:
+    dependencies:
+      '@arena/ai-runtime':
+        specifier: workspace:*
+        version: link:../ai-runtime
+      '@arena/bake':
+        specifier: workspace:*
+        version: link:../bake
+      '@arena/blender-kit':
+        specifier: workspace:*
+        version: link:../blender-kit
+      '@arena/harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@arena/spec':
+        specifier: workspace:*
+        version: link:../spec
+
   packages/ai-runtime:
     dependencies:
       '@arena/sim':

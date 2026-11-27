@@ -1,0 +1,71 @@
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { KitError } from './errors';
+import { ROSTER } from './roster';
+
+export interface Limits { spar: number; preview: number; build: number; wallMs: number }
+export const DEFAULT_LIMITS: Limits = { spar: 50, preview: 40, build: 30, wallMs: 3 * 3_600_000 };
+export interface Submission { id: string; hash: string; at: number; [k: string]: unknown }
+type Kind = 'spar' | 'preview' | 'build';
+export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null }
+export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limits; used: Record<Kind, number>; remaining: Record<Kind, number>; submitted: Submission | null }
+
+const ID = /^[a-z][a-z0-9-]{1,31}$/;
+const statePath = (root: string) => join(root, '.arena', 'state.json');
+
+export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number } = {}): Workspace {
+  const root = resolve(dir);
+  if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
+  mkdirSync(join(root, '.arena'), { recursive: true });
+  mkdirSync(join(root, 'fighters'), { recursive: true });
+  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...o.limits }, used: { spar: 0, preview: 0, build: 0 }, submitted: null };
+  writeFileSync(statePath(root), JSON.stringify(s, null, 2));
+  return new Workspace(root);
+}
+
+export class Workspace {
+  constructor(readonly root: string, private readonly now: () => number = Date.now) {}
+
+  static open(dir: string, now?: () => number): Workspace {
+    const root = resolve(dir);
+    if (!existsSync(statePath(root))) throw new KitError('not_found', `不是工作区（缺少 .arena/state.json）：${root}。先运行 pnpm agent init <目录>`);
+    return new Workspace(root, now);
+  }
+
+  state(): WsState { return JSON.parse(readFileSync(statePath(this.root), 'utf8')) as WsState; }
+  save(s: WsState): void { writeFileSync(statePath(this.root), JSON.stringify(s, null, 2)); }
+
+  fighterDir(id: string, o: { mustExist?: boolean } = {}): string {
+    if (!ID.test(id)) throw new KitError('bad_input', `角色 id "${id}" 不合法：只能用小写字母开头、2–32 个字符的小写字母、数字和连字符`);
+    if (ROSTER.some(r => r.id === id)) throw new KitError('bad_input', `角色 id "${id}" 与陪练或示例角色重名`);
+    const d = join(this.root, 'fighters', id);
+    if (o.mustExist && !existsSync(d)) throw new KitError('not_found', `没有角色 ${id}：先用 arena_scaffold_fighter 创建`);
+    return d;
+  }
+
+  status(): WsStatus {
+    const s = this.state();
+    const elapsedMs = Math.max(0, this.now() - s.createdAt);
+    const remaining = { spar: s.limits.spar - s.used.spar, preview: s.limits.preview - s.used.preview, build: s.limits.build - s.used.build };
+    return { elapsedMs, remainingMs: Math.max(0, s.limits.wallMs - elapsedMs), limits: s.limits, used: s.used, remaining, submitted: s.submitted };
+  }
+
+  charge(kind: Kind, n: number): void {
+    const st = this.status();
+    if (st.remainingMs <= 0) throw new KitError('quota', `已超过墙钟时间（${Math.round(st.limits.wallMs / 60000)} 分钟）`);
+    if (st.remaining[kind] < n) throw new KitError('quota', `${kind} 限额不足：本次需要 ${n}，剩余 ${st.remaining[kind]}`);
+    const s = this.state();
+    s.used[kind] += n;
+    this.save(s);
+  }
+
+  refund(kind: Kind, n: number): void {
+    const s = this.state();
+    s.used[kind] = Math.max(0, s.used[kind] - n);
+    this.save(s);
+  }
+
+  log(e: { tool: string; args: unknown; ok: boolean; summary: string }): void {
+    appendFileSync(join(this.root, '.arena', 'log.jsonl'), JSON.stringify({ t: this.now(), ...e }) + '\n');
+  }
+}

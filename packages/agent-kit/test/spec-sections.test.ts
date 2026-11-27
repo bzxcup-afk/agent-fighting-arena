@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import { resolve } from 'node:path';
+import { getSpec, SPEC_SECTIONS } from '../src/spec-sections';
+
+const REPO = resolve(import.meta.dirname, '../../..');
+const text = (id: string) => (getSpec(REPO, id) as { text: string }).text;
+
+describe('arena_get_spec 分节', () => {
+  it('不给分节时返回目录', () => {
+    const r = getSpec(REPO) as { sections: { id: string }[] };
+    expect(r.sections.map(s => s.id)).toEqual(SPEC_SECTIONS.map(s => s.id));
+  });
+  it('每个分节都非空', () => {
+    for (const s of SPEC_SECTIONS) expect(text(s.id).length, s.id).toBeGreaterThan(200);
+  });
+  it('rules 取自 spec §3，不越界到 §4', () => {
+    const t = text('rules');
+    expect(t).toContain('3.1');
+    expect(t).not.toContain('## 4.');
+  });
+  it('skeleton 列出全部 26 根骨骼和坐标约定', () => {
+    const t = text('skeleton');
+    for (const b of ['pelvis', 'hand_R', 'foot_L']) expect(t).toContain(b);
+    expect(t).toContain('+X');
+  });
+  it('kit 列出公开函数和文档字符串，不含下划线开头的内部函数', () => {
+    const t = text('kit');
+    for (const f of ['add_part', 'make_action', 'pose_with', 'material', 'set_weapon_tip']) expect(t).toContain(f);
+    expect(t).not.toMatch(/\b_shape\b/);
+  });
+  it('balance 带当前生效版本和预算', () => {
+    expect(text('balance')).toMatch(/bal-0[\s\S]*1000/);
+  });
+  it('examples 带示例角色的 build.py 和 moves.json', () => {
+    const t = text('examples');
+    expect(t).toContain('kit.make_action');
+    expect(t).toContain('"moves"');
+  });
+  it('未知分节抛 not_found', () => {
+    expect(() => getSpec(REPO, 'nope')).toThrow(/nope/);
+  });
+});
