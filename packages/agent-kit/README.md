@@ -1,0 +1,33 @@
+# agent-kit（P2a）
+
+把擂台的制作与对练能力包成 agent 工具：MCP 服务 + 同名 CLI。agent 读的说明在 `SKILL.md`。
+
+## 工作区
+
+每次 agent 尝试用一个新工作区：
+
+    pnpm agent init <目录> [--spar 50] [--build 30] [--hours 3]
+
+工作区里：`fighters/<id>/` 是 agent 的角色；`.arena/state.json` 记限额和报名；`.arena/log.jsonl` 记每一次工具调用（成功和失败都记）；`.arena/submission/<id>/` 是报名时的干净重建；`runs/` 是对练记录（可以拖进 `pnpm arena` 的回放模式看）。
+
+报名哈希 = 源文件 + 去掉 glbHash 的 frames.json（Blender 的 GLB 导出不是逐字节确定的；GLB 确定性在 P2c 处理）。
+
+## 接入
+
+- CLI：`pnpm -s agent <spec | roster | scaffold | validate | build | spar | submit | status> … --workspace <目录>`，输出 JSON；出错时 stderr 给 `✗ [代码] 消息`，退出码 1。
+- MCP（stdio）：
+
+    {
+      "mcpServers": {
+        "arena": {
+          "command": "node",
+          "args": ["<仓库>/node_modules/tsx/dist/cli.mjs", "<仓库>/packages/agent-kit/src/cli.ts", "mcp", "--workspace", "<工作区绝对路径>"]
+        }
+      }
+    }
+
+  不要用 `pnpm agent mcp` 启动 MCP：`pnpm` 会往 stdout 打印命令行，破坏 JSON-RPC。
+
+## 本期范围
+
+`blender_exec`、`blender_view`、`arena_render_preview` 在 P2b；断网 Docker 重建在 P2c；统一 agent 循环、题目集与排名在 P2d。计划见 `docs/plans/2026-11-27-p2a-agent-kit.md`。

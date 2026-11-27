@@ -1,0 +1,54 @@
+---
+name: agent-fighting-arena
+description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、AI）并报名。用 arena_* 工具读规范、搭角色、构建校验、对练迭代、报名。
+---
+
+# 制作一位格斗家
+
+你要在工作区里做出一位能上擂台的格斗家：用 Blender 脚本（`build.py`）搭外形和招式动作，用 `moves.json` 定义招式数据，可选写 `brain.js`（战斗 AI）和 `fx.json`（特效），最后报名。
+
+## 工具
+
+| 工具 | 作用 | 限额 |
+|---|---|---|
+| `arena_get_spec(section?)` | 读规则与制作说明；不给分节返回目录 | 不限 |
+| `arena_list_roster()` | 陪练（`spar-pressure` 压制型、`spar-zoner` 控距型、`spar-counter` 防反型）和示例角色（`paper-crane`、`brass-ram`） | 不限 |
+| `arena_scaffold_fighter(id, name)` | 建一个新角色：4 个普通技 + 默认人偶，能直接构建 | 不限 |
+| `arena_validate(id)` | 只校验，不启动 Blender；告诉你产物是否过期 | 不限 |
+| `arena_build(id)` | 在干净的 Blender 4.5 里跑 `build.py`、导出、烘焙、校验 | 30 次（失败也算） |
+| `arena_spar(id, opponent, n)` | 对练 n 场（每次 1–10），轮换左右和起始距离 | 共 50 场 |
+| `arena_submit(id)` | 报名：组织方在干净目录重建、校验、冒烟一场、冻结、返回哈希 | 只能一次 |
+| `arena_status()` | 已用 / 剩余限额、已用时间 | 不限 |
+
+总时间 3 小时（从工作区创建算起），超时后所有消耗限额的工具都会拒绝。
+
+## 规范分节（`arena_get_spec`）
+
+`rules` 擂台规则 · `pack` 角色包与 moves.json · `blender` 外形与动作要求 · `fx` 特效 · `validator` 校验器输出 · `balance` 最小帧数公式与预算 · `ai` brain.js 接口 · `skeleton` 标准骨架 · `kit` build.py 里能用的函数 · `examples` 示例角色的全部源文件
+
+## 推荐流程
+
+1. **读规范**：先读 `rules`、`pack`、`kit`、`skeleton`，再看 `examples`（一个完整角色）。
+2. **建角色**：`arena_scaffold_fighter`，然后立刻 `arena_build` 一次，确认模板能过——这是你的起点。
+3. **搭外形**：在 `build.py` 里用 `kit.add_part` 把部件挂到骨骼上。不加任何部件就会用默认人偶，不进美术榜。
+4. **做招式**：在 `moves.json` 里加招式（槽位 `5L`、`5H`、`2L`、`j.H`、`5SP`、`6SP`、`2SP`、`super`），在 `build.py` 里用 `kit.make_action('move_<槽位>', 总帧数, 关键帧, active=(起, 止))` 做对应动作。机制积木见 `pack`，帧数和预算见 `balance`。
+5. **构建并校验**：改完先 `arena_validate`（免费，查 Schema 和明显错误），再 `arena_build`。报错格式是"字段路径、实际值、允许范围"，按它改。构建次数有限，不要每改一行就构建。
+6. **写 AI（可选）**：在角色目录写 `brain.js`，接口见 `ai`。不写就用通用 AI。
+7. **对练迭代**：`arena_spar` 和三个陪练都打一打。看 `record`（胜负）、`rounds[].facts`（每局发生了什么；`facts` 里的 P1/P2 对应 `side`：`side` 为 0 时你是 P1）、`slots`（你每个招式的使用、命中、被防、挥空）、`ai`（你的 AI 有没有超时或报错）。回放文件在 `runs/` 下。
+8. **报名**：`arena_submit`。只能一次，报名后不能再改。
+
+## 规则要点
+
+- 角色目录里**只允许**这些文件：`build.py`、`moves.json`、`fx.json`、`manifest.json`、`brain.js`、`DESIGN.md`，以及构建产物目录 `out/`。其他任何文件或子目录都会让报名失败。
+- 只能用 `kit` 和 Blender 自带的 `bpy` 建模；禁止任何外部素材、图片、模型文件和 3D 生成工具。
+- 骨架是锁定的：不能增删骨骼、不能挪骨骼位置。
+- 构建产物过期（改了源文件但没重新构建）时，`arena_spar` 会拒绝，先 `arena_build`。
+- 在 `DESIGN.md` 里写清楚设计意图：外形、打法、每个招式的用途、AI 思路。
+
+## 出错时
+
+- 工具返回 `[bad_input]`：参数或文件内容不对，看消息改。
+- `[not_built]`：先 `arena_build`。
+- `[quota]`：这项限额用完了，或超过了 3 小时。
+- `[build_failed]`：报名时的重建失败（通常是 `build.py` 依赖了工作区里不存在的东西）。
+- `[env]`：构建环境的问题（例如找不到 Blender），不是你的错；这次构建不扣次数。

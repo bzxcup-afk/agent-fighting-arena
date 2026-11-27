@@ -10,3 +10,4 @@
 
 * [系统总体架构与平衡机制设计方案](docs/architecture_proposal.md)
 * [分阶段工程实施计划与接口规格](docs/implementation_plan.md)
+* agent 接入（P2a）：`packages/agent-kit/README.md`，agent 读 `packages/agent-kit/SKILL.md`
