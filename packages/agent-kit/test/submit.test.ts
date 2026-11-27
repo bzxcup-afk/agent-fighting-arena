@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { submit } from '../src/submit';
+import { Workspace } from '../src/workspace';
 import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
 
 describe('arena_submit', () => {
@@ -81,4 +82,34 @@ describe('arena_submit', () => {
     await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder });
     expect(ws.state().used.build).toBe(0);
   }, 120_000);
+
+  it('并发报名：只有一个成功，另一个以 submitted 拒绝', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const slow = async (dir: string, o?: { outDir?: string }) => { await new Promise(r => setTimeout(r, 200)); return fakeBuilder(dir, o); };
+    const rs = await Promise.allSettled([
+      submit(ws, 'aa', { fightersRoot, builder: slow }),
+      submit(ws, 'aa', { fightersRoot, builder: slow }),
+    ]);
+    expect(rs.filter(r => r.status === 'fulfilled').length).toBe(1);
+    const rej = rs.find(r => r.status === 'rejected') as PromiseRejectedResult;
+    expect(rej.reason).toMatchObject({ code: 'submitted' });
+    expect(ws.state().submitted?.id).toBe('aa');
+  }, 120_000);
+
+  it('报名失败后守卫释放：可以再报', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const failing = async (dir: string, o?: { outDir?: string }) => ({ ...(await fakeBuilder(dir, o)), ok: false, errors: [] });
+    await expect(submit(ws, 'aa', { fightersRoot, builder: failing })).rejects.toMatchObject({ code: 'build_failed' });
+    await expect(submit(ws, 'aa', { fightersRoot, builder: fakeBuilder })).resolves.toMatchObject({ id: 'aa' });
+  }, 120_000);
+
+  it('墙钟时间用完：报名以 quota 拒绝，不标记已报名', async () => {
+    const t = tmpWs({ limits: { wallMs: 1000 }, now: 0 });
+    const ws = Workspace.open(t.ws.root, () => 5000);
+    writeBuilt(ws.fighterDir('aa'));
+    await expect(submit(ws, 'aa', { fightersRoot: t.fightersRoot, builder: fakeBuilder })).rejects.toMatchObject({ code: 'quota' });
+    expect(ws.state().submitted).toBeNull();
+  });
 });

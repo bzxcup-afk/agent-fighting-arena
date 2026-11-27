@@ -24,8 +24,18 @@ function framesForHash(path: string): string {
   return JSON.stringify(f);
 }
 
+// 进程内守卫：并行的 arena_submit 在第一个 await 之前就要被挡住，否则两个调用都会通过 submitted 检查并同时重建同一目录
+const inFlight = new Set<string>();
+
 export async function submit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; author?: { model: string; host: string } }): Promise<Submission> {
   if (ws.state().submitted) throw new KitError('submitted', `这个工作区已经报过名（${ws.state().submitted!.id}），不能再报`);
+  if (ws.status().remainingMs <= 0) throw new KitError('quota', '已超过墙钟时间，不能再报名');
+  if (inFlight.has(ws.root)) throw new KitError('submitted', '正在报名，请等上一次报名调用返回');
+  inFlight.add(ws.root);
+  try { return await doSubmit(ws, id, o); } finally { inFlight.delete(ws.root); }
+}
+
+async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; author?: { model: string; host: string } }): Promise<Submission> {
   const dir = ws.fighterDir(id, { mustExist: true });
   const entries = readdirSync(dir, { withFileTypes: true });
   const extra = entries.filter(e => !(e.isDirectory() && e.name === 'out') && !(e.isFile() && ALLOWED_FILES.includes(e.name))).map(e => e.name + (e.isDirectory() ? '/' : ''));
