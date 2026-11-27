@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, utimesSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spar } from '../src/spar';
 import { tmpWs, writeBuilt } from './fixtures';
@@ -55,4 +55,20 @@ describe('arena_spar', () => {
     const r = await spar(ws, 'aa', 'spar-zoner', 1, { fightersRoot });
     expect(r.ai.firstProblem ?? '').toMatch(/坏了|init/);
   }, 120_000);
+
+  it('对手没有构建产物：拒绝且不扣费（先装载再扣费）', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    rmSync(join(fightersRoot, 'spar-zoner', 'out', 'frames.json'));
+    await expect(spar(ws, 'aa', 'spar-zoner', 2, { fightersRoot })).rejects.toThrow();
+    expect(ws.state().used.spar).toBe(0);
+  });
+
+  it('manifest.json 构建后被改坏：拒绝且不扣费', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    writeFileSync(join(d, 'manifest.json'), '{ 坏的');
+    await expect(spar(ws, 'aa', 'spar-zoner', 2, { fightersRoot })).rejects.toThrow();
+    expect(ws.state().used.spar).toBe(0);
+  });
 });

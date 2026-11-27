@@ -18,9 +18,9 @@ export async function spar(ws: Workspace, id: string, opponent: string, n: numbe
   const oppDir = rosterDir(o.fightersRoot, opponent);
   if (!isFresh(dir)) throw new KitError('not_built', `角色 ${id} 没有可用的构建产物（未构建、构建失败或已过期）：先调用 arena_build`);
   const first = ws.state().used.spar;
-  ws.charge('spar', n);
   const self = loadPack(dir);
   const opp = loadPack(oppDir);
+  ws.charge('spar', n); // 先装载再扣费：装载失败（对手未构建、manifest 损坏）不消耗限额
   mkdirSync(join(ws.root, 'runs'), { recursive: true });
 
   const matches: SparMatch[] = [];
