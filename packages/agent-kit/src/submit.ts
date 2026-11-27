@@ -17,6 +17,12 @@ export interface Submission {
 }
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
+// GLB 导出不是逐字节确定的（见 p2a 计划的 ledger）；和 P0 烘焙的确定性测试一样，哈希里去掉 glbHash
+function framesForHash(path: string): string {
+  const f = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+  delete f.glbHash;
+  return JSON.stringify(f);
+}
 
 export async function submit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; author?: { model: string; host: string } }): Promise<Submission> {
   if (ws.state().submitted) throw new KitError('submitted', `这个工作区已经报过名（${ws.state().submitted!.id}），不能再报`);
@@ -43,7 +49,7 @@ export async function submit(ws: Workspace, id: string, o: { fightersRoot: strin
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
   const st = rec.stats[0];
 
-  const parts = files.map(f => `${f}\n${sha(readFileSync(join(clean, f)))}\n`).join('') + `out/frames.json\n${sha(readFileSync(join(clean, 'out', 'frames.json')))}\n`;
+  const parts = files.map(f => `${f}\n${sha(readFileSync(join(clean, f)))}\n`).join('') + `out/frames.json\n${sha(framesForHash(join(clean, 'out', 'frames.json')))}\n`;
   const v = r.validation;
   const sub: Submission = {
     id, hash: sha(parts), at: Date.now(), files,

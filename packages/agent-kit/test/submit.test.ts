@@ -26,6 +26,24 @@ describe('arena_submit', () => {
     expect(h[2]).not.toBe(h[0]);
   }, 120_000);
 
+  it('哈希忽略 frames.json 的 glbHash；其他字段变了哈希就变', async () => {
+    const withFrames = (mut: (f: Record<string, unknown>) => void) => async (dir: string, o?: { outDir?: string }) => {
+      const r = await fakeBuilder(dir, o);
+      const p = join(o?.outDir ?? join(dir, 'out'), 'frames.json');
+      const f = JSON.parse(readFileSync(p, 'utf8')); mut(f); writeFileSync(p, JSON.stringify(f));
+      return r;
+    };
+    const run = async (mut: (f: Record<string, unknown>) => void) => {
+      const t = tmpWs(); writeBuilt(t.ws.fighterDir('aa'));
+      return (await submit(t.ws, 'aa', { fightersRoot: t.fightersRoot, builder: withFrames(mut) })).hash;
+    };
+    const h1 = await run(f => { f.glbHash = 'aaaa'; });
+    const h2 = await run(f => { f.glbHash = 'bbbb'; });
+    const h3 = await run(f => { f.glbHash = 'aaaa'; (f as any).moves['5L'].windup.travel += 1; });
+    expect(h1).toBe(h2);
+    expect(h3).not.toBe(h1);
+  }, 120_000);
+
   it('多余文件或子目录：拒绝并列出；out/ 不算', async () => {
     const { ws, fightersRoot } = tmpWs();
     const d = writeBuilt(ws.fighterDir('aa'));
