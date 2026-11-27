@@ -5,7 +5,8 @@ import { ROSTER } from './roster';
 
 export interface Limits { spar: number; preview: number; build: number; wallMs: number }
 export const DEFAULT_LIMITS: Limits = { spar: 50, preview: 40, build: 30, wallMs: 3 * 3_600_000 };
-export interface Submission { id: string; hash: string; at: number; [k: string]: unknown }
+import type { Submission } from './submit';
+export type { Submission } from './submit';
 type Kind = 'spar' | 'preview' | 'build';
 export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null }
 export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limits; used: Record<Kind, number>; remaining: Record<Kind, number>; submitted: Submission | null }

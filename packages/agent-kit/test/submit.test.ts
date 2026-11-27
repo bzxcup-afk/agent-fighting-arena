@@ -1,0 +1,66 @@
+import { describe, it, expect } from 'vitest';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { submit } from '../src/submit';
+import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
+
+describe('arena_submit', () => {
+  it('在干净目录重建、冒烟一场、算哈希、冻结', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    writeFileSync(join(d, 'DESIGN.md'), '# 甲\n');
+    const s = await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder, author: { model: 'm', host: 'h' } });
+    expect(s.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(s.files).toEqual(['DESIGN.md', 'build.py', 'moves.json']);
+    expect(s.dir).toBe(join(ws.root, '.arena', 'submission', 'aa'));
+    expect(ws.state().submitted?.hash).toBe(s.hash);
+    expect(JSON.parse(readFileSync(join(ws.root, '.arena', 'submission.json'), 'utf8')).hash).toBe(s.hash);
+  }, 120_000);
+
+  it('同样的源文件得到同样的哈希；改一个字节哈希就变', async () => {
+    const a = tmpWs(); const b = tmpWs(); const c = tmpWs();
+    for (const t of [a, b, c]) writeBuilt(t.ws.fighterDir('aa'));
+    writeFileSync(join(c.ws.fighterDir('aa'), 'build.py'), '# 合成角色!\n');
+    const h = await Promise.all([a, b, c].map(t => submit(t.ws, 'aa', { fightersRoot: t.fightersRoot, builder: fakeBuilder }).then(s => s.hash)));
+    expect(h[0]).toBe(h[1]);
+    expect(h[2]).not.toBe(h[0]);
+  }, 120_000);
+
+  it('多余文件或子目录：拒绝并列出；out/ 不算', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    writeFileSync(join(d, 'notes.txt'), 'x');
+    mkdirSync(join(d, 'assets'));
+    await expect(submit(ws, 'aa', { fightersRoot, builder: fakeBuilder })).rejects.toThrow(/notes\.txt[\s\S]*assets|assets[\s\S]*notes\.txt/);
+    expect(ws.state().submitted).toBeNull();
+  });
+
+  it('重建失败：build_failed，不标记已报名', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const failing = async (dir: string, o?: { outDir?: string }) => ({ ...(await fakeBuilder(dir, o)), ok: false, errors: [{ path: 'build.py', actual: 'x', allowed: 'y' }] });
+    await expect(submit(ws, 'aa', { fightersRoot, builder: failing })).rejects.toMatchObject({ code: 'build_failed' });
+    expect(ws.state().submitted).toBeNull();
+  });
+
+  it('brain.js 的 init 出错：拒绝报名', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'), { brain: 'export function init(){ throw new Error("坏了"); } export function decide(){ return { dir: 5 }; }' });
+    await expect(submit(ws, 'aa', { fightersRoot, builder: fakeBuilder })).rejects.toThrow(/brain\.js/);
+    expect(ws.state().submitted).toBeNull();
+  }, 120_000);
+
+  it('已经报过名：第二次拒绝', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder });
+    await expect(submit(ws, 'aa', { fightersRoot, builder: fakeBuilder })).rejects.toMatchObject({ code: 'submitted' });
+  }, 120_000);
+
+  it('报名不消耗 build 次数', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder });
+    expect(ws.state().used.build).toBe(0);
+  }, 120_000);
+});
