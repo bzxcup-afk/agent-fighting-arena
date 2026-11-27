@@ -36,16 +36,20 @@ const brief = (r: unknown) => { const s = JSON.stringify(r) ?? ''; return s.leng
 
 export async function callTool(ctx: Ctx, name: string, args: unknown): Promise<unknown> {
   const t = TOOLS.find(x => x.name === name);
+  let r: unknown;
   try {
     if (!t) throw new KitError('not_found', `没有工具 ${name}`);
     const p = z.object(t.input).strict().safeParse(args ?? {});
     if (!p.success) throw new KitError('bad_input', p.error.issues.map(i => `${i.path.join('.') || '参数'}: ${i.message}`).join('；'));
-    const r = await t.run(ctx, p.data);
-    ctx.ws.log({ tool: name, args, ok: true, summary: brief(r) });
-    return r;
+    r = await t.run(ctx, p.data);
   } catch (e) {
     const err = e instanceof KitError ? e : new KitError('env', (e as Error).message);
-    ctx.ws.log({ tool: name, args, ok: false, summary: `[${err.code}] ${err.message}` });
+    ctx.ws.log({ tool: name, args, ok: false, result: 'fail', summary: `[${err.code}] ${err.message}` });
     throw err;
   }
+  // 成功路径的日志放在 try 之外：日志写入失败按环境错误抛出，但不会再记一条"失败"
+  const failed = typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === false;
+  const errors = (name === 'arena_build' || name === 'arena_validate') && Array.isArray((r as { errors?: unknown })?.errors) ? { errors: (r as { errors: unknown[] }).errors } : {};
+  ctx.ws.log({ tool: name, args, ok: true, result: failed ? 'fail' : 'ok', summary: brief(r), ...errors });
+  return r;
 }

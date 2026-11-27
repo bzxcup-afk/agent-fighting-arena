@@ -66,7 +66,8 @@ export class Workspace {
     this.save(s);
   }
 
-  log(e: { tool: string; args: unknown; ok: boolean; summary: string }): void {
+  /** ok = 调用是否正常完成（没抛错）；result = 业务结论（抛错或返回 ok:false 记 fail）；errors = 构建/校验的完整错误列表 */
+  log(e: { tool: string; args: unknown; ok: boolean; result?: 'ok' | 'fail'; summary: string; errors?: unknown }): void {
     appendFileSync(join(this.root, '.arena', 'log.jsonl'), JSON.stringify({ t: this.now(), ...e }) + '\n');
   }
 }

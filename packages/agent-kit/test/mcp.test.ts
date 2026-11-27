@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { resolve } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { createServer } from '../src/mcp';
+import { createServer, instrumentTransport } from '../src/mcp';
 import { TOOLS } from '../src/tools';
-import { fakeBuilder, tmpWs } from './fixtures';
+import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
 
 const REPO = resolve(import.meta.dirname, '../../..');
 const text = (r: any) => r.content[0].text as string;
@@ -28,6 +29,36 @@ describe('MCP 服务', () => {
     const ghost = await client.callTool({ name: 'arena_validate', arguments: { id: 'ghost' } });
     expect(ghost.isError).toBe(true);
     expect(text(ghost)).toMatch(/not_found/);
+    await client.close();
+  });
+
+  it('调用日志：SDK 拒绝的入参、业务失败、成功都有记录，且每次调用只记一条', async () => {
+    const t = tmpWs();
+    const ctx = { ws: t.ws, repoRoot: REPO, fightersRoot: t.fightersRoot, builder: fakeBuilder };
+    const server = createServer(ctx);
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    instrumentTransport(a, ctx);
+    const client = new Client({ name: 'test', version: '0' });
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const logs = () => readFileSync(join(t.ws.root, '.arena', 'log.jsonl'), 'utf8').trim().split(/\r?\n/).map(l => JSON.parse(l));
+
+    await client.callTool({ name: 'arena_spar', arguments: { id: 'aa', opponent: 'spar-zoner', n: 0 } });
+    expect(logs()).toHaveLength(1);
+    expect(logs()[0]).toMatchObject({ tool: 'arena_spar', args: { id: 'aa', opponent: 'spar-zoner', n: 0 }, ok: false, result: 'fail' });
+
+    const d = writeBuilt(t.ws.fighterDir('aa'));
+    await client.callTool({ name: 'arena_validate', arguments: { id: 'aa' } });
+    expect(logs()).toHaveLength(2);
+    expect(logs()[1]).toMatchObject({ tool: 'arena_validate', ok: true, result: 'ok' });
+    writeFileSync(join(d, 'moves.json'), '{"坏":');
+    await client.callTool({ name: 'arena_validate', arguments: { id: 'aa' } });
+    expect(logs()).toHaveLength(3);
+    expect(logs()[2]).toMatchObject({ tool: 'arena_validate', ok: true, result: 'fail' });
+    expect(logs()[2].errors.length).toBeGreaterThan(0);
+
+    await client.callTool({ name: 'arena_validate', arguments: { id: 'ghost' } });
+    expect(logs()).toHaveLength(4);
+    expect(logs()[3]).toMatchObject({ ok: false, result: 'fail' });
     await client.close();
   });
 

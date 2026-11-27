@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { callTool, TOOLS, type Ctx } from '../src/tools';
 import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
@@ -29,5 +29,29 @@ describe('工具表', () => {
     await expect(callTool(c, 'arena_validate', { id: 'ghost' })).rejects.toMatchObject({ code: 'not_found' });
     await expect(callTool(c, 'arena_nope', {})).rejects.toMatchObject({ code: 'not_found' });
     expect(logs(c).map(l => [l.tool, l.ok])).toEqual([['arena_spar', false], ['arena_validate', false], ['arena_nope', false]]);
+  });
+  it('成功只记一条 result=ok；日志写入失败不会再记一条失败', async () => {
+    const c = ctx();
+    await callTool(c, 'arena_status', {});
+    expect(logs(c)).toMatchObject([{ tool: 'arena_status', ok: true, result: 'ok' }]);
+    const real = c.ws.log.bind(c.ws);
+    let calls = 0;
+    c.ws.log = (e) => { calls++; if (calls === 1) throw new Error('磁盘满'); real(e); };
+    await expect(callTool(c, 'arena_status', {})).rejects.toThrow(/磁盘满/);
+    expect(calls).toBe(1);
+  });
+  it('业务失败（ok:false）记 result=fail 并保留完整 errors，ok 仍表示调用完成', async () => {
+    const c = ctx();
+    const d = writeBuilt(c.ws.fighterDir('aa'));
+    writeFileSync(join(d, 'moves.json'), '{"坏":');
+    const r = await callTool(c, 'arena_validate', { id: 'aa' }) as { ok: boolean; errors: unknown[] };
+    expect(r.ok).toBe(false);
+    const l = logs(c)[0];
+    expect(l).toMatchObject({ tool: 'arena_validate', ok: true, result: 'fail' });
+    expect(l.errors).toEqual(JSON.parse(JSON.stringify(r.errors)));
+    const fb = async (dir: string, o?: { outDir?: string }) => ({ ...(await fakeBuilder(dir, o)), ok: false, errors: Array.from({ length: 40 }, (_, i) => ({ path: 'p' + i, actual: 'x'.repeat(30), allowed: 'y' })) });
+    await callTool({ ...c, builder: fb }, 'arena_build', { id: 'aa' });
+    expect(logs(c)[1]).toMatchObject({ tool: 'arena_build', ok: true, result: 'fail' });
+    expect(logs(c)[1].errors).toHaveLength(40);
   });
 });
