@@ -1,0 +1,69 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { movesFileSchema, validateFighter, validateFx, validateManifest, type MovesFile } from '@arena/spec';
+import SKEL from '@arena/blender-kit/skeleton.json';
+import type { Workspace } from './workspace';
+
+export interface Issue { path: string; actual: unknown; allowed: string; hint?: string }
+export interface Cost { total: number; budget: number; costs: Record<string, number> }
+export interface CheckResult { id: string; ok: boolean; built: boolean; stale: boolean; errors: Issue[]; warnings: string[]; cost: Cost | null }
+
+const SOURCES = ['build.py', 'moves.json', 'fx.json'];
+const mtime = (p: string) => (existsSync(p) ? statSync(p).mtimeMs : 0);
+
+function readReport(dir: string): { ok: boolean; defaultBody?: boolean; defaults?: string[] } | null {
+  try { return JSON.parse(readFileSync(join(dir, 'out', 'report.json'), 'utf8')); } catch { return null; }
+}
+
+/** 产物存在、上次构建成功、且比所有源文件都新 */
+export function isFresh(dir: string): boolean {
+  const frames = join(dir, 'out', 'frames.json');
+  if (!existsSync(frames) || statSync(frames).size === 0 || !readReport(dir)?.ok) return false;
+  const t = mtime(frames);
+  return SOURCES.every(f => mtime(join(dir, f)) <= t);
+}
+
+export function validate(ws: Workspace, id: string): CheckResult {
+  const dir = ws.fighterDir(id, { mustExist: true });
+  const errors: Issue[] = [];
+  const warnings: string[] = [];
+  const res = (o: Partial<CheckResult>): CheckResult => {
+    const r = { id, ok: false, built: false, stale: false, errors, warnings, cost: null, ...o };
+    return { ...r, ok: r.errors.length === 0 && r.built && !r.stale };
+  };
+
+  let movesRaw: unknown;
+  try { movesRaw = JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8')); }
+  catch (e) { errors.push({ path: 'moves.json', actual: String(e), allowed: 'moves.json 必须存在且是合法的 JSON' }); return res({}); }
+  const parsed = movesFileSchema.safeParse(movesRaw);
+  if (!parsed.success) {
+    const es = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }).errors.filter(e => e.path.startsWith('moves.json'));
+    errors.push(...(es.length ? es : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]));
+    return res({});
+  }
+  if (existsSync(join(dir, 'fx.json'))) {
+    try {
+      const fx = validateFx(JSON.parse(readFileSync(join(dir, 'fx.json'), 'utf8')), parsed.data as MovesFile, new Set((SKEL as { bones: { name: string }[] }).bones.map(b => b.name)));
+      if (!fx.ok) errors.push(...fx.errors);
+    } catch (e) { errors.push({ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }); }
+  }
+  if (existsSync(join(dir, 'manifest.json'))) {
+    try {
+      const m = validateManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
+      if (!m.ok) errors.push(...m.errors.map(e => ({ ...e, path: e.path.startsWith('manifest.json') ? e.path : `manifest.json.${e.path}` })));
+    } catch (e) { errors.push({ path: 'manifest.json', actual: String(e), allowed: 'manifest.json 必须是合法的 JSON' }); }
+  }
+
+  const framesPath = join(dir, 'out', 'frames.json');
+  let frames: unknown = null;
+  try { frames = JSON.parse(readFileSync(framesPath, 'utf8')); } catch { /* 没构建 */ }
+  if (!frames) { warnings.push('还没有构建产物：先调用 arena_build'); return res({}); }
+  const stale = !isFresh(dir);
+  if (stale) warnings.push('构建产物已过期（源文件比产物新，或上次构建失败）：重新调用 arena_build');
+  const v = validateFighter(movesRaw, frames as never);
+  errors.push(...v.errors);
+  const rep = readReport(dir);
+  if (rep?.defaultBody) warnings.push('没有自制外形，使用了默认人偶（不进美术榜）');
+  if (rep?.defaults?.length) warnings.push(`使用了默认通用动作：${rep.defaults.join(', ')}`);
+  return res({ built: true, stale, cost: { total: v.total, budget: v.budget, costs: v.costs as Record<string, number> } });
+}
