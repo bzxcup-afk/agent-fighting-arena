@@ -19,7 +19,7 @@ export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: 
   if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
   mkdirSync(join(root, '.arena'), { recursive: true });
   mkdirSync(join(root, 'fighters'), { recursive: true });
-  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...o.limits }, used: { spar: 0, preview: 0, build: 0 }, submitted: null };
+  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null };
   writeFileSync(statePath(root), JSON.stringify(s, null, 2));
   return new Workspace(root);
 }

@@ -7,3 +7,5 @@ export * from './check';
 export * from './build';
 export * from './spar';
 export * from './submit';
+export * from './tools';
+export * from './mcp';

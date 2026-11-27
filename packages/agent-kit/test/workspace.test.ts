@@ -18,6 +18,11 @@ describe('工作区', () => {
     expect(existsSync(join(ws.root, '.arena', 'state.json'))).toBe(true);
   });
 
+  it('限额字段为 undefined 时保留缺省值', () => {
+    const { root } = tmpWs();
+    expect(initWorkspace(join(root, 'u'), { limits: { spar: undefined } as never }).state().limits.spar).toBe(50);
+  });
+
   it('同一目录不能初始化两次；没初始化的目录不能打开', () => {
     const { ws, root } = tmpWs();
     expect(code(() => initWorkspace(ws.root))).toBe('bad_input');

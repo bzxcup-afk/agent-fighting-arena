@@ -3,12 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "dependencies": {
     "@arena/ai-runtime": "workspace:*",
     "@arena/bake": "workspace:*",
     "@arena/blender-kit": "workspace:*",
     "@arena/harness": "workspace:*",
-    "@arena/spec": "workspace:*"
+    "@arena/spec": "workspace:*",
+    "@modelcontextprotocol/sdk": "~1.32.2",
+    "zod": "^3.25.76"
   }
 }

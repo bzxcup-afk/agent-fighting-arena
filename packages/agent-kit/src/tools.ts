@@ -1,0 +1,51 @@
+import { z } from 'zod';
+import { build, type Builder } from './build';
+import { validate } from './check';
+import { KitError } from './errors';
+import { listRoster, ROSTER } from './roster';
+import { scaffold } from './scaffold';
+import { getSpec, SPEC_SECTIONS } from './spec-sections';
+import { MAX_SPAR_PER_CALL, spar } from './spar';
+import { submit } from './submit';
+import type { Workspace } from './workspace';
+
+export interface Ctx { ws: Workspace; repoRoot: string; fightersRoot: string; builder?: Builder }
+export interface ToolDef { name: string; description: string; input: z.ZodRawShape; run(ctx: Ctx, args: any): Promise<unknown> | unknown }
+
+const id = z.string().describe('角色 id：小写字母开头，2–32 个小写字母、数字或连字符');
+export const TOOLS: ToolDef[] = [
+  { name: 'arena_get_spec', description: `读取规则与制作说明。不给 section 返回目录；可选分节：${SPEC_SECTIONS.map(s => s.id).join('、')}`,
+    input: { section: z.string().optional() }, run: (c, a) => getSpec(c.repoRoot, a.section) },
+  { name: 'arena_list_roster', description: '列出陪练（spar-*）和示例角色：名字、风格、简介、成本', input: {}, run: c => listRoster(c.fightersRoot) },
+  { name: 'arena_scaffold_fighter', description: '在工作区创建新角色（模板：4 个普通技 + 默认人偶），返回目录', input: { id, name: z.string().describe('角色显示名，最多 32 个字符') },
+    run: (c, a) => scaffold(c.ws, a.id, a.name) },
+  { name: 'arena_validate', description: '只做校验（不启动 Blender）：Schema、fx、清单，以及与上次构建产物的帧表校验、成本、是否过期', input: { id },
+    run: (c, a) => validate(c.ws, a.id) },
+  { name: 'arena_build', description: '在干净的 Blender 4.5 里执行 build.py、导出、烘焙、校验。消耗 1 次构建限额（失败也算）', input: { id },
+    run: (c, a) => build(c.ws, a.id, c.builder) },
+  { name: 'arena_spar', description: `和陪练或示例角色对练 n 场（1–${MAX_SPAR_PER_CALL}，消耗对练限额），轮换左右和起始距离，返回胜负、每局事实、本方招式统计、AI 问题和回放文件`,
+    input: { id, opponent: z.enum(ROSTER.map(r => r.id) as [string, ...string[]]), n: z.number().int().min(1).max(MAX_SPAR_PER_CALL) },
+    run: (c, a) => spar(c.ws, a.id, a.opponent, a.n, { fightersRoot: c.fightersRoot }) },
+  { name: 'arena_submit', description: '报名（每个工作区只能一次）：检查文件、在干净目录重建与校验、冒烟一场、冻结并返回内容哈希。author 可选，写明模型与宿主',
+    input: { id, author: z.object({ model: z.string(), host: z.string() }).optional() },
+    run: (c, a) => submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: c.builder, author: a.author }) },
+  { name: 'arena_status', description: '查看已用和剩余的限额（对练、构建、墙钟时间）与报名状态', input: {}, run: c => c.ws.status() },
+];
+
+const brief = (r: unknown) => { const s = JSON.stringify(r) ?? ''; return s.length > 300 ? s.slice(0, 300) + '…' : s; };
+
+export async function callTool(ctx: Ctx, name: string, args: unknown): Promise<unknown> {
+  const t = TOOLS.find(x => x.name === name);
+  try {
+    if (!t) throw new KitError('not_found', `没有工具 ${name}`);
+    const p = z.object(t.input).strict().safeParse(args ?? {});
+    if (!p.success) throw new KitError('bad_input', p.error.issues.map(i => `${i.path.join('.') || '参数'}: ${i.message}`).join('；'));
+    const r = await t.run(ctx, p.data);
+    ctx.ws.log({ tool: name, args, ok: true, summary: brief(r) });
+    return r;
+  } catch (e) {
+    const err = e instanceof KitError ? e : new KitError('env', (e as Error).message);
+    ctx.ws.log({ tool: name, args, ok: false, summary: `[${err.code}] ${err.message}` });
+    throw err;
+  }
+}

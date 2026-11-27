@@ -1,0 +1,55 @@
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { KitError } from './errors';
+import { serveStdio } from './mcp';
+import { callTool, type Ctx } from './tools';
+import { initWorkspace, Workspace } from './workspace';
+
+const REPO = resolve(import.meta.dirname, '../../..');
+const [cmd, ...rest] = process.argv.slice(2);
+const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
+  workspace: { type: 'string' }, n: { type: 'string' }, model: { type: 'string' }, host: { type: 'string' },
+  spar: { type: 'string' }, build: { type: 'string' }, hours: { type: 'string' },
+} });
+
+const USAGE = `用法:
+  pnpm agent init <目录> [--spar N] [--build N] [--hours H]
+  pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | status | mcp> [--workspace 目录]
+  （不给 --workspace 时读环境变量 ARENA_WORKSPACE）`;
+
+const MAP: Record<string, (p: string[]) => [string, Record<string, unknown>]> = {
+  spec: p => ['arena_get_spec', p[0] ? { section: p[0] } : {}],
+  roster: () => ['arena_list_roster', {}],
+  scaffold: p => ['arena_scaffold_fighter', { id: p[0], name: p[1] }],
+  validate: p => ['arena_validate', { id: p[0] }],
+  build: p => ['arena_build', { id: p[0] }],
+  spar: p => ['arena_spar', { id: p[0], opponent: p[1], n: values.n === undefined ? 5 : Number(values.n) }],
+  submit: p => ['arena_submit', { id: p[0] }],
+  status: () => ['arena_status', {}],
+};
+
+async function main(): Promise<number> {
+  if (cmd === 'init') {
+    if (!positionals[0]) { console.error(USAGE); return 2; }
+    const num = (v: string | undefined) => (v === undefined ? undefined : Number(v));
+    const hours = num(values.hours);
+    const ws = initWorkspace(positionals[0], { limits: { spar: num(values.spar), build: num(values.build), wallMs: hours === undefined ? undefined : hours * 3_600_000 } as never });
+    console.log(JSON.stringify(ws.status(), null, 2));
+    console.log(`工作区已创建：${ws.root}`);
+    return 0;
+  }
+  const wsDir = values.workspace ?? process.env.ARENA_WORKSPACE;
+  if (!cmd || (cmd !== 'mcp' && !MAP[cmd]) || !wsDir) { console.error(USAGE); return 2; }
+  const ctx: Ctx = { ws: Workspace.open(wsDir), repoRoot: REPO, fightersRoot: process.env.ARENA_FIGHTERS_ROOT ?? resolve(REPO, 'fighters') };
+  if (cmd === 'mcp') { await serveStdio(ctx); return -1; }
+  const [tool, args] = MAP[cmd]!(positionals);
+  if (cmd === 'submit' && (values.model || values.host)) args.author = { model: values.model ?? '', host: values.host ?? '' };
+  const r = await callTool(ctx, tool, args);
+  console.log(JSON.stringify(r, null, 2));
+  return 0;
+}
+
+main().then(code => { if (code >= 0) process.exit(code); }, (e: unknown) => {
+  console.error(e instanceof KitError ? `✗ [${e.code}] ${e.message}` : e);
+  process.exit(e instanceof KitError ? 1 : 2);
+});
