@@ -74,11 +74,22 @@ def render(path, view='three_quarter', action=None, frame=1, size=640):
     scene.camera = cam
     scene.render.engine = 'BLENDER_WORKBENCH'
     scene.display.shading.color_type = 'MATERIAL'
+    for m in bpy.data.materials:
+        if m.use_nodes and m.node_tree and 'Principled BSDF' in m.node_tree.nodes:
+            c = m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+            m.diffuse_color = (c[0], c[1], c[2], c[3])
     scene.render.resolution_x = scene.render.resolution_y = int(size)
     scene.render.image_settings.file_format = 'PNG'
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
-    return {'path': path}
+    img = bpy.data.images.load(path, check_existing=False)
+    try:
+        w, h = img.size[0], img.size[1]
+        idx = ((h // 2) * w + (w // 2)) * img.channels
+        center = [round(float(v), 4) for v in img.pixels[idx:idx + 3]]
+    finally:
+        bpy.data.images.remove(img)
+    return {'path': path, 'center': center}
 
 
 def main():

@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { BlenderSession } from '../src/blender-session';
 import { callTool, TOOLS, type Ctx } from '../src/tools';
@@ -77,5 +77,14 @@ describe('工具表', () => {
     await callTool({ ...c, builder: fb }, 'arena_build', { id: 'aa' });
     expect(logs(c)[1]).toMatchObject({ tool: 'arena_build', ok: true, result: 'fail' });
     expect(logs(c)[1].errors).toHaveLength(40);
+  });
+  it('产物过期时 arena_validate 的日志记 result=stale', async () => {
+    const c = ctx();
+    const d = writeBuilt(c.ws.fighterDir('aa'));
+    const future = new Date(Date.now() + 60_000);
+    utimesSync(join(d, 'moves.json'), future, future);
+    const r = await callTool(c, 'arena_validate', { id: 'aa' }) as { stale: boolean };
+    expect(r.stale).toBe(true);
+    expect(logs(c)[0]).toMatchObject({ tool: 'arena_validate', ok: true, result: 'stale' });
   });
 });

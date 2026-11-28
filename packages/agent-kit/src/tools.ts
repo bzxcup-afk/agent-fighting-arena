@@ -103,8 +103,9 @@ export async function callTool(ctx: Ctx, name: string, args: unknown): Promise<u
     throw err;
   }
   // 成功路径的日志放在 try 之外：日志写入失败按环境错误抛出，但不会再记一条"失败"
+  const stale = name === 'arena_validate' && typeof r === 'object' && r !== null && (r as { stale?: unknown }).stale === true;
   const failed = typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === false;
   const errors = (name === 'arena_build' || name === 'arena_validate') && Array.isArray((r as { errors?: unknown })?.errors) ? { errors: (r as { errors: unknown[] }).errors } : {};
-  ctx.ws.log({ tool: name, args: logArgs, ok: true, result: failed ? 'fail' : 'ok', summary: brief(r), ...errors });
+  ctx.ws.log({ tool: name, args: logArgs, ok: true, result: stale ? 'stale' : failed ? 'fail' : 'ok', summary: brief(r), ...errors });
   return r;
 }

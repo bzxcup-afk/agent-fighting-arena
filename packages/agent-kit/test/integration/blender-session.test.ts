@@ -43,4 +43,16 @@ describe.skipIf(!spec)('BlenderSession（真实 Blender 4.5）', () => {
       expect(existsSync(p) && statSync(p).size > 1000, view).toBe(true);
     }
   });
+  it('render 使用材质颜色（红色部件中心像素 R 明显高于 G、B）', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bview-color-'));
+    const p = join(dir, 'red.png');
+    await s!.request('reset', {});
+    await s!.request('exec', { code: "kit.add_part('pelvis', 'sphere', (0.35, 0.35, 0.35), offset=(0, 0, 0.05), material=kit.material('red', color=(1, 0, 0)))" });
+    const r = await s!.request('render', { path: p, view: 'front', size: 128 });
+    expect(r.error).toBeNull();
+    const [red, green, blue] = (r.data?.center ?? []) as number[];
+    expect(red).toBeGreaterThan(0.3);
+    expect(red).toBeGreaterThan(green! * 3);
+    expect(red).toBeGreaterThan(blue! * 3);
+  });
 }, 600_000);

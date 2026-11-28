@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { VISUAL_LIMITS } from '@arena/bake/visual';
 import { ACTIVE_BALANCE } from '@arena/spec';
 import { blocksText } from './block-examples';
 import { KitError } from './errors';
@@ -11,7 +12,7 @@ const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'rules', title: '擂台规则：时间与坐标、输入、公共动作、帧结构与判定、防御、命中、能量槽', src: { headings: ['## 3.'] } },
   { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4'] } },
   { id: 'blocks', title: '机制积木：每种积木的 JSON 字段、取值范围和最小示例', src: { gen: () => blocksText() } },
-  { id: 'blender', title: '外形与动作（Blender）的要求', src: { headings: ['### 4.5'] } },
+  { id: 'blender', title: '外形与动作（Blender）的要求', src: { gen: blenderDoc } },
   { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（paper-crane/fx.json）：\n\n```json\n' + readFileSync(join(repo, 'fighters/paper-crane/fx.json'), 'utf8').trim() + '\n```' } },
   { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },
   { id: 'balance', title: '平衡：最小帧数公式、预算、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
@@ -55,7 +56,38 @@ function kitApi(repo: string): string {
       out.push(`### kit.${m[1]}(${m[2]!.replace(/\s+/g, ' ').trim()})`, '', m[3]!.trim(), '');
     }
   }
+  const partsSrc = readFileSync(join(dir, 'parts.py'), 'utf8');
+  const defaultsSrc = readFileSync(join(dir, 'defaults.py'), 'utf8');
+  const grabConst = (src: string, name: string) => {
+    const m = new RegExp(`^${name}\\s*=\\s*[\\s\\S]*?(?=\\r?\\n\\r?\\n|\\r?\\n[A-Za-z_#])`, 'm').exec(src);
+    return m ? m[0].trim() : '';
+  };
+  const consts = [
+    grabConst(partsSrc, 'SHAPES'),
+    grabConst(defaultsSrc, 'COMMON'),
+    grabConst(defaultsSrc, 'ARMS_GUARD'),
+    grabConst(defaultsSrc, 'STANCE'),
+    grabConst(defaultsSrc, 'CROUCH'),
+    grabConst(defaultsSrc, 'DEFAULT_ACTIONS'),
+  ].filter(Boolean);
+  out.push('## 常量', '', '```python', ...consts, '```', '');
   return out.join('\n');
+}
+
+function blenderDoc(repo: string): string {
+  const [hLo, hHi] = VISUAL_LIMITS.heightRatio;
+  return [
+    extract(spec(repo), '### 4.5'),
+    '## 外形检查限值（`packages/bake/src/visual.ts`）',
+    `- 三角面总数上限（\`maxTriangles\`）：≤ ${VISUAL_LIMITS.maxTriangles}`,
+    `- 贴图数量上限（\`maxTextures\`）：≤ ${VISUAL_LIMITS.maxTextures}`,
+    `- 单张贴图尺寸上限（\`maxTextureSize\`）：≤ ${VISUAL_LIMITS.maxTextureSize}`,
+    `- 站立身高比例（\`heightRatio\`）：${VISUAL_LIMITS.heightRatio}（相对站立受击区 1700 mm，即 ${hLo * 1700}–${hHi * 1700} mm）`,
+    `- 包围盒宽度上限（\`maxWidthRatio\`）：${VISUAL_LIMITS.maxWidthRatio}（相对受击区宽度 600 mm，即 ≤ ${VISUAL_LIMITS.maxWidthRatio * 600} mm）`,
+    `- 躯干主体最小不透明度（\`minTorsoAlpha\`）：≥ ${VISUAL_LIMITS.minTorsoAlpha}`,
+    `- 骨盆水平偏移上限（\`maxRootOffset\`）：≤ ${VISUAL_LIMITS.maxRootOffset} u`,
+    `- 标准骨架静止姿态容差（\`restTolerance\`）：≤ ${VISUAL_LIMITS.restTolerance} m`,
+  ].join('\n');
 }
 
 function examples(repo: string): string {

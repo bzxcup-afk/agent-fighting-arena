@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { VISUAL_LIMITS } from '@arena/bake/visual';
 import { getSpec, SKELETON_PATH, SPEC_SECTIONS } from '../src/spec-sections';
 
 const REPO = resolve(import.meta.dirname, '../../..');
@@ -49,5 +50,14 @@ describe('arena_get_spec 分节', () => {
     const ids = SPEC_SECTIONS.map(s => s.id);
     expect(ids.indexOf('blocks')).toBe(ids.indexOf('pack') + 1);
     expect(text('blocks')).toContain('### command_grab');
+  });
+  it('blender 分节写明外形检查的限值，数值来自 visual.ts', () => {
+    const t = text('blender');
+    for (const [k, v] of Object.entries(VISUAL_LIMITS)) expect(t, k).toContain(String(v));
+    expect(t).toMatch(/宽度/);
+  });
+  it('kit 分节列出常量', () => {
+    const t = text('kit');
+    for (const s of ['SHAPES', 'STANCE', 'CROUCH', 'COMMON', 'DEFAULT_ACTIONS']) expect(t, s).toContain(s);
   });
 });

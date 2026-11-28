@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/build.ts", "./blender": "./src/blender.ts", "./gltf": "./src/gltf.ts", "./testing": "./test/fixtures.ts" },
+  "exports": { ".": "./src/build.ts", "./blender": "./src/blender.ts", "./visual": "./src/visual.ts", "./gltf": "./src/gltf.ts", "./testing": "./test/fixtures.ts" },
   "dependencies": {
     "@arena/spec": "workspace:*",
     "@arena/blender-kit": "workspace:*",
