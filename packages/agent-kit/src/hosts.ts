@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-
 export interface Usage {
   inputTokens: number | null;
   outputTokens: number | null;
@@ -20,6 +18,7 @@ export interface HostArgs {
 export interface HostSpec {
   id: 'claude' | 'grok';
   command: string;
+  stdinPrompt?: boolean;
   args(o: HostArgs): string[];
   parseUsage(transcript: string): Usage;
   toolCalls(transcript: string): string[];
@@ -132,8 +131,9 @@ export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
   claude: {
     id: 'claude',
     command: 'claude',
+    stdinPrompt: true,
     args: o => [
-      '-p', existsSync(o.promptFile) ? readFileSync(o.promptFile, 'utf8') : `按 ${o.promptFile} 完成任务`,
+      '-p',
       '--mcp-config', o.mcpConfig,
       '--strict-mcp-config',
       '--tools', '',

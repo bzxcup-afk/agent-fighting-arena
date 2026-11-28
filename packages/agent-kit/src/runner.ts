@@ -1,7 +1,7 @@
-import { execFileSync, spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
+import { execFileSync, spawn, spawnSync, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { HOSTS, type Usage } from './hosts';
@@ -48,6 +48,24 @@ function killTree(pid: number): void {
   } catch {
     try { process.kill(pid, 'SIGKILL'); } catch { /* 忽略 */ }
   }
+}
+
+function resolveHostCommand(cmd: string): string {
+  const res = spawnSync('where.exe', [cmd], { encoding: 'utf8', windowsHide: true });
+  if (res.status !== 0 || !res.stdout) return cmd;
+  const lines = res.stdout.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const exe = lines.find(l => /\.exe$/i.test(l));
+  if (exe) return exe;
+  const cmdFile = lines.find(l => /\.(cmd|bat)$/i.test(l));
+  if (cmdFile && existsSync(cmdFile)) {
+    const body = readFileSync(cmdFile, 'utf8');
+    const m = body.match(/%dp0%\\([^\s"]+\.exe)/i);
+    if (m?.[1]) {
+      const target = resolve(dirname(cmdFile), m[1]);
+      if (existsSync(target)) return target;
+    }
+  }
+  return cmd;
 }
 
 function cleanupContainers(prefix: string): void {
@@ -112,7 +130,10 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   ].join('\n'));
 
   const spec = HOSTS[o.host];
-  const cmd = o.command ?? spec.command;
+  const rawCmd = o.command ?? spec.command;
+  const cmd = !o.spawn && process.platform === 'win32' && !rawCmd.includes('/') && !rawCmd.includes('\\') && !/\.exe$/i.test(rawCmd)
+    ? resolveHostCommand(rawCmd)
+    : rawCmd;
   const args = spec.args({
     ws: ws.root,
     mcpConfig: join(ws.root, '.mcp.json'),
@@ -131,10 +152,13 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const exitCode = await new Promise<number | null>((ok, fail) => {
     const proc = spawnFn(cmd, args, {
       cwd: ws.root,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [spec.stdinPrompt ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
       windowsHide: true,
     });
+    if (spec.stdinPrompt) {
+      proc.stdin?.end(readFileSync(promptPath, 'utf8'));
+    }
     proc.stdout?.on('data', d => appendFileSync(transcriptPath, d));
     proc.stderr?.on('data', d => appendFileSync(join(ws.root, '.arena', 'host-stderr.log'), d));
     const timer = setTimeout(() => {
