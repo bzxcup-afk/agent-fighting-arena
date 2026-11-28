@@ -16,7 +16,34 @@ export interface IndexRange { offset: number; count: number; width: 1 | 2 | 4 }
 
 interface Accessor { bufferView?: number; byteOffset?: number; componentType: number; count: number }
 interface BufferView { buffer: number; byteOffset?: number; byteStride?: number }
-interface Gltf { accessors?: Accessor[]; bufferViews?: BufferView[]; meshes?: { primitives: { indices?: number; mode?: number }[] }[] }
+interface Gltf { accessors?: (Accessor & { sparse?: unknown })[]; bufferViews?: BufferView[]; meshes?: { primitives: { indices?: number; mode?: number }[] }[] }
+
+/**
+ * 从 glTF JSON 算出可以安全规范化的索引区间（相对整个文件的字节偏移）。只处理三角形列表；跳过：
+ * 稀疏访问器（改了基础字节，稀疏覆盖就指错位置）、越出 BIN 块的区间、与已处理字节重叠的区间、带步长的视图。
+ */
+export function indexRangesFromJson(json: Gltf, binStart: number, binLen: number): IndexRange[] {
+  const seen = new Set<number>();
+  const out: IndexRange[] = [];
+  const overlaps = (a: number, b: number) => out.some(r => a < r.offset + r.count * r.width && r.offset < b);
+  for (const m of json.meshes ?? []) {
+    for (const p of m.primitives) {
+      if (p.indices === undefined || (p.mode ?? 4) !== 4 || seen.has(p.indices)) continue; // 共用的索引只处理一次
+      seen.add(p.indices);
+      const acc = json.accessors?.[p.indices];
+      const width = acc && WIDTH[acc.componentType];
+      if (!acc || acc.sparse || acc.bufferView === undefined || !width || acc.count % 3 !== 0) continue;
+      const bv = json.bufferViews?.[acc.bufferView];
+      if (!bv || bv.buffer !== 0 || (bv.byteStride && bv.byteStride !== width)) continue;
+      const rel = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
+      const end = rel + acc.count * width;
+      if (rel < 0 || end > binLen) continue;
+      if (overlaps(binStart + rel, binStart + end)) continue;
+      out.push({ offset: binStart + rel, count: acc.count, width });
+    }
+  }
+  return out;
+}
 
 /** GLB 里所有三角形列表图元的索引在整个文件里的位置（字节偏移、个数、宽度） */
 export function glbIndexRanges(glb: Uint8Array): IndexRange[] {
@@ -27,23 +54,11 @@ export function glbIndexRanges(glb: Uint8Array): IndexRange[] {
   const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLen))) as Gltf;
   const binHeader = 20 + jsonLen;
   if (binHeader + 8 > glb.length || dv.getUint32(binHeader + 4, true) !== CHUNK_BIN) return [];
-  const binStart = binHeader + 8;
-  const seen = new Set<number>();
-  const out: IndexRange[] = [];
-  for (const m of json.meshes ?? []) {
-    for (const p of m.primitives) {
-      if (p.indices === undefined || (p.mode ?? 4) !== 4 || seen.has(p.indices)) continue; // 只处理三角形列表；共用的索引只处理一次
-      seen.add(p.indices);
-      const acc = json.accessors?.[p.indices];
-      const width = acc && WIDTH[acc.componentType];
-      if (!acc || acc.bufferView === undefined || !width || acc.count % 3 !== 0) continue;
-      const bv = json.bufferViews![acc.bufferView]!;
-      if (bv.buffer !== 0 || (bv.byteStride && bv.byteStride !== width)) continue;
-      out.push({ offset: binStart + (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0), count: acc.count, width });
-    }
-  }
-  return out;
+  const binLen = Math.min(dv.getUint32(binHeader, true), glb.length - binHeader - 8);
+  return indexRangesFromJson(json, binHeader + 8, binLen);
 }
+
+const cmp = (x: readonly number[], y: readonly number[]) => x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]!;
 
 /** 返回规范化后的新 GLB（不改输入） */
 export function canonicalizeGlbIndices(glb: Uint8Array): Uint8Array {
@@ -54,11 +69,12 @@ export function canonicalizeGlbIndices(glb: Uint8Array): Uint8Array {
   for (const r of glbIndexRanges(out)) {
     const tris: [number, number, number][] = [];
     for (let i = 0; i < r.count; i += 3) {
-      const t: [number, number, number] = [get(r, i), get(r, i + 1), get(r, i + 2)];
-      const m = t[0] <= t[1] && t[0] <= t[2] ? 0 : t[1] <= t[2] ? 1 : 2;
-      tris.push([t[m]!, t[(m + 1) % 3]!, t[(m + 2) % 3]!]); // 轮换保持绕向
+      const a = get(r, i), b = get(r, i + 1), c = get(r, i + 2);
+      // 三种轮换（都保持绕向）里取字典序最小的：退化三角形（某个顶点重复）也只有一个结果
+      const rots: [number, number, number][] = [[a, b, c], [b, c, a], [c, a, b]];
+      tris.push(rots.reduce((x, y) => (cmp(y, x) < 0 ? y : x)));
     }
-    tris.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    tris.sort(cmp);
     tris.forEach((t, k) => { set(r, k * 3, t[0]); set(r, k * 3 + 1, t[1]); set(r, k * 3 + 2, t[2]); });
   }
   return out;
