@@ -15,6 +15,7 @@ export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DE
     '# 任务', '', task, '',
     '- 先读 `SKILL.md`，按里面的流程用 `arena_*` 和 `blender_*` 工具完成，最后用 `arena_submit` 报名。',
     '- 只能用 `arena_*`、`blender_*` 工具和本目录里的文件；不要读写本目录以外的任何文件。',
+    '- `.arena/`（限额、调用记录、报名）和 `fighters/*/out/`（构建产物）只能由工具写入：不要用 `blender_exec` 或其他方式修改、删除或覆盖这些文件。',
     '- 遇到文件权限、沙箱或工具无法启动的问题：**停下来报告**，不要尝试修改任何权限、配置或本目录以外的文件。',
     '- 报名前在 `manifest.json` 的 `author` 里写明你的模型名（model）和宿主（host）。',
     '- 限额：构建 30 次、预览 40 次、对练 50 场、总时间 3 小时。用 `arena_status` 查剩余。',

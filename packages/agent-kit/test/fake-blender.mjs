@@ -14,6 +14,8 @@ createInterface({ input: process.stdin }).on('line', line => {
   if (code === 'hang') return;
   if (code === 'crash') process.exit(3);
   if (code === 'noise') process.stdout.write('stray line without prefix\n');
+  if (code === 'badrpc') process.stdout.write('ARENA_RPC this is not json\n');
+  if (code === 'glued') process.stdout.write('Saved: something without newline');
   if (code === 'inc') { state++; return send({ id: r.id, ok: true, stdout: String(state), error: null }); }
   if (code.startsWith('throw:')) return send({ id: r.id, ok: false, stdout: '', error: code.slice(6) });
   send({ id: r.id, ok: true, stdout: code.startsWith('print:') ? code.slice(6) : '', error: null });

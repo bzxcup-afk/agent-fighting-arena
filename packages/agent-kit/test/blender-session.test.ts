@@ -49,4 +49,19 @@ describe('BlenderSession（假服务器）', () => {
     const rs = await Promise.all([1, 2, 3].map(() => s!.request('exec', { code: 'inc' })));
     expect(rs.map(r => r.stdout)).toEqual(['1', '2', '3']);
   });
+  it('终审 I1：可执行文件启动不了（error 事件）时请求报错、不崩溃', async () => {
+    s = new BlenderSession({ command: 'Z:/definitely/not/blender.exe', args: [] });
+    const r = await s.request('exec', { code: 'print:x' });
+    expect(r.ok).toBe(false);
+    expect(r.error).toBeTruthy();
+  });
+  it('终审 I2：带前缀但不是 JSON 的行被忽略，不崩溃', async () => {
+    s = new BlenderSession(FAKE);
+    expect(await s.request('exec', { code: 'badrpc' })).toMatchObject({ ok: true });
+    expect((await s.request('exec', { code: 'print:still' })).stdout).toBe('still');
+  });
+  it('终审 I2：协议行前面粘着没换行的杂项输出也能识别', async () => {
+    s = new BlenderSession(FAKE, { timeoutMs: 2000 });
+    expect(await s.request('exec', { code: 'glued' })).toMatchObject({ ok: true });
+  });
 });

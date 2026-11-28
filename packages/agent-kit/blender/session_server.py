@@ -22,7 +22,9 @@ G = {}
 
 
 def send(obj):
-    OUT.write('ARENA_RPC ' + json.dumps(obj, ensure_ascii=False) + '\n')
+    # 先换行：Blender 的 C 层输出（如 "Saved: ..."）可能没有换行，协议行不能粘在它后面
+    # ensure_ascii=True：中文 Windows 上管道的编码不一定是 UTF-8，转义后只剩 ASCII
+    OUT.write('\nARENA_RPC ' + json.dumps(obj, ensure_ascii=True) + '\n')
     OUT.flush()
 
 

@@ -10,7 +10,10 @@ const FAKE = { command: process.execPath, args: [resolve(import.meta.dirname, 'f
 let sess: BlenderSession | null = null;
 afterEach(() => { sess?.close(); sess = null; });
 const ctx = (ws: Workspace, timeoutMs?: number): BlenderCtx => ({ ws, session: () => (sess ??= new BlenderSession(FAKE, { timeoutMs })) });
-const log = (ws: Workspace) => readFileSync(join(ws.root, '.arena', 'blender.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+/** 留档的全部记录（每次调用一条 start、一条 end） */
+const allLog = (ws: Workspace) => readFileSync(join(ws.root, '.arena', 'blender.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+/** 只看每次调用的结果记录 */
+const log = (ws: Workspace) => allLog(ws).filter(l => l.phase === 'end');
 
 describe('blender_exec', () => {
   it('执行并完整留档（代码不截断）', async () => {
@@ -42,6 +45,35 @@ describe('blender_exec', () => {
     await blenderExec(ctx(ws), { code: 'inc' });
     expect((await blenderExec(ctx(ws), { code: 'inc', reset: true })).stdout).toBe('1');
     expect((await blenderExec(ctx(ws), { code: 'inc', load: 'aa' })).stdout).toBe('1');
+  });
+});
+
+describe('终审修复', () => {
+  it('I3：执行前就被拒绝的调用（角色不存在、找不到 Blender）也留档完整代码', async () => {
+    const { ws } = tmpWs();
+    await expect(blenderExec(ctx(ws), { code: 'print:a', load: 'ghost' })).rejects.toMatchObject({ code: 'not_found' });
+    const noBlender: BlenderCtx = { ws, session: () => { throw new Error('找不到 Blender 4.5'); } };
+    await expect(blenderExec(noBlender, { code: 'print:b' })).rejects.toThrow(/Blender/);
+    const ends = log(ws);
+    expect(ends.map(l => [l.code, l.ok])).toEqual([['print:a', false], ['print:b', false]]);
+  });
+  it('I3：执行前先写一条开始记录（服务中途崩溃也不丢代码）', async () => {
+    const { ws } = tmpWs();
+    await blenderExec(ctx(ws), { code: 'print:x' });
+    expect(allLog(ws).map(l => [l.phase, l.code])).toEqual([['start', 'print:x'], ['end', 'print:x']]);
+  });
+  it('I4：并行调用不会穿插——reset 与随后的代码是一个整体', async () => {
+    const { ws } = tmpWs();
+    const c = ctx(ws);
+    const rs = await Promise.all([blenderExec(c, { code: 'inc', reset: true }), blenderExec(c, { code: 'inc', reset: true })]);
+    expect(rs.map(r => r.stdout)).toEqual(['1', '1']);
+  });
+  it('会话重启时结果里写明之前的状态已清空', async () => {
+    const { ws } = tmpWs();
+    await blenderExec(ctx(ws, 300), { code: 'hang' });
+    const r = await blenderExec(ctx(ws, 300), { code: 'inc' });
+    expect(r.restarted).toBe(true);
+    expect(r.note).toMatch(/会话已重启/);
   });
 });
 
