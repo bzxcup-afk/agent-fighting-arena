@@ -143,7 +143,6 @@ export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
     id: 'grok',
     command: 'grok',
     args: o => [
-      '-p',
       '--prompt-file', o.promptFile,
       '--cwd', o.ws,
       '--tools', '',
