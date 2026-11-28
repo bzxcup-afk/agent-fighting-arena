@@ -1,0 +1,59 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { submissionHash, type AttemptResult } from '@arena/agent-kit';
+import { runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
+import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, sourceFiles } from './anchors';
+import type { CampaignConfig } from './campaign-config';
+import { planCampaign } from './campaign';
+
+/** 循环赛里的一件作品。键不用角色 id——不同尝试的角色 id 可能相同 */
+export interface Work {
+  key: string;
+  kind: 'entry' | 'anchor';
+  contestant: string | null;
+  task: string | null;
+  attempt: number | null;
+  /** 报名时的干净重建目录（`.arena/submission/<id>`）或锚点目录 */
+  dir: string;
+  fighterId: string;
+}
+
+export const workKey = (contestant: string, task: string, attempt: number) => `${contestant}/${task}/a${attempt}`;
+
+/** 收集战役里全部报名作品（校验哈希）+ 锚点；与某个参赛作品完全相同的锚点不再出场 */
+export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string } = {}): Promise<Work[]> {
+  const entries: (Work & { v2: string })[] = [];
+  for (const r of planCampaign(cfg)) {
+    if (r.status !== 'submitted') continue;
+    const a = JSON.parse(readFileSync(join(r.workspace, '.arena', 'attempt.json'), 'utf8')) as AttemptResult;
+    const sub = a.submission;
+    const key = workKey(r.contestant, r.task, r.attempt);
+    if (!sub) throw new Error(`${key} 状态为已报名，但 attempt.json 里没有报名记录`);
+    const dir = join(r.workspace, '.arena', 'submission', sub.id);
+    if (!existsSync(join(dir, 'out', 'frames.json'))) throw new Error(`${key} 的报名目录缺少构建产物：${dir}`);
+    const files = sub.files?.length ? sub.files : sourceFiles(dir);
+    const v = sub.hashVersion ?? 1;
+    if (submissionHash(files, dir, v) !== sub.hash) throw new Error(`${key} 的报名目录与报名哈希不一致（v${v}）：${dir}`);
+    entries.push({ key, kind: 'entry', contestant: r.contestant, task: r.task, attempt: r.attempt, dir, fighterId: sub.id, v2: submissionHash(files, dir, 2) });
+  }
+  const anchorsDir = o.anchorsDir ?? ANCHORS_DIR;
+  const built = await ensureAnchorsBuilt(anchorsDir);
+  const taken = new Set(entries.map(e => e.v2));
+  const anchors: Work[] = loadAnchors(anchorsDir)
+    .filter(a => !taken.has(a.hash))
+    .map(a => ({ key: `anchor/${a.id}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir: built.find(b => b.id === a.id)!.dir, fighterId: a.id }));
+  return [...entries.map(({ v2: _v2, ...w }) => w), ...anchors];
+}
+
+export interface TournamentOpts { mode: 'own' | 'generic'; repeats: number; startXs: number[]; seed: number; workers: number; outDir: string }
+
+/** 全员对全员（有序对，两边都打）× 每个起始距离 × repeats 个种子；有出错场次就抛错（STOP-B） */
+export async function runTournament(works: Work[], o: TournamentOpts): Promise<{ results: MatchSummary[]; entrants: BatchEntrant[] }> {
+  const entrants: BatchEntrant[] = works.map(w => ({ key: w.key, dir: w.dir, ...(o.mode === 'generic' ? { brain: 'generic:balanced' } : {}) }));
+  mkdirSync(o.outDir, { recursive: true });
+  const { results, standings } = await runBatch({ entrants, startXs: o.startXs, repeats: o.repeats, seed: o.seed }, { workers: o.workers, outDir: o.outDir });
+  writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ mode: o.mode, startXs: o.startXs, repeats: o.repeats, seed: o.seed, works, results, standings }, null, 2) + '\n');
+  const bad = results.filter(r => r.error !== null);
+  if (bad.length) throw new Error(`循环赛有 ${bad.length} 场出错（STOP-B，停下汇报，不要剔除后出分）：第 ${bad[0]!.index} 场 ${bad[0]!.p1} vs ${bad[0]!.p2}：${bad[0]!.error}`);
+  return { results, entrants };
+}
