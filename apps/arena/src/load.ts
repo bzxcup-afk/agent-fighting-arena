@@ -1,7 +1,8 @@
 import { compileFighter, strategyDefaults, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
 import { sha256Hex } from '@arena/render';
+import type { Board } from '@arena/eval';
 
-export interface FighterEntry { id: string; files: string[] }
+export interface FighterEntry { id: string; files: string[]; /** 产物目录 URL（战役作品）；缺省为 /fighters/<id>/ */ base?: string }
 export interface LoadedFighter {
   id: string; name: string; label: string; def: CompiledFighter; packHash: string;
   manifest: Manifest | null; brainSource: string | null; fx: FxFile | null; glbUrl: string;
@@ -20,8 +21,11 @@ export async function fighterIndex(): Promise<FighterEntry[]> {
   return list;
 }
 
+/** 角色产物目录的 URL */
+export const fighterBase = (e: FighterEntry) => e.base ?? `/fighters/${encodeURIComponent(e.id)}/`;
+
 export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
-  const base = `/fighters/${encodeURIComponent(e.id)}/`;
+  const base = fighterBase(e);
   const has = (f: string) => e.files.includes(f);
   try {
     const [movesText, framesText] = await Promise.all([text(base + 'moves.json'), text(base + 'frames.json')]);
@@ -49,6 +53,22 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   } catch (err) {
     throw new Error(`角色 ${e.id} 加载失败：\n${(err as Error).message}`);
   }
+}
+
+const campaignPath = (name: string) => `/campaigns/${encodeURIComponent(name)}/`;
+
+export async function campaignList(): Promise<string[]> {
+  const raw = await text('/campaigns/index.json').catch(() => { throw new Error('还没有发布任何战役。请先运行：pnpm eval publish <配置文件>'); });
+  return JSON.parse(raw) as string[];
+}
+export async function campaignIndex(name: string): Promise<FighterEntry[]> {
+  const raw = await text(campaignPath(name) + 'fighters.json').catch(() => { throw new Error(`没有找到战役 "${name}"。请先运行：pnpm eval publish eval/campaigns/${name}.json`); });
+  return JSON.parse(raw) as FighterEntry[];
+}
+export async function loadBoard(name: string): Promise<Board> {
+  const b = JSON.parse(await text(campaignPath(name) + 'board.json')) as Board;
+  if (b.version !== 1) throw new Error(`战役 ${name} 的 board.json 版本不受支持：${String(b.version)}`);
+  return b;
 }
 
 export const ownStrategy = (f: LoadedFighter) => strategyDefaults(f.manifest);

@@ -2,6 +2,8 @@ import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
 import type { MatchRecord } from '@arena/harness';
 import { ArenaRenderer, explain, FixedStep, loadFighterAsset, ReplayPlayer, type TimelineEntry } from '@arena/render';
 import type { SimEvent } from '@arena/sim';
+import type { Board } from '@arena/eval';
+import { entriesForReplay } from './board-model';
 import { HudDom } from './hud-dom';
 import { loadFighter, type FighterEntry } from './load';
 
@@ -15,7 +17,7 @@ function asRecord(raw: unknown): MatchRecord {
   return r;
 }
 
-export async function startReplay(q: URLSearchParams, index: FighterEntry[]): Promise<void> {
+export async function startReplay(q: URLSearchParams, index: FighterEntry[], board: Board | null = null): Promise<void> {
   document.body.dataset.mode = 'replay';
   $('replay').hidden = false;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -48,11 +50,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[]): Pr
 
   async function load(raw: unknown): Promise<void> {
     const rec = asRecord(raw);
-    const entries = [rec.p1.id, rec.p2.id].map(id => {
-      const e = index.find(x => x.id === id);
-      if (!e) throw new Error(`回放里的角色 "${id}" 不在当前角色列表里`);
-      return e;
-    });
+    const entries = entriesForReplay(raw, index, board);
     const fighters = await Promise.all(entries.map(loadFighter));
     packOk = [fighters[0]!.packHash === rec.p1.packHash, fighters[1]!.packHash === rec.p2.packHash];
     names = [fighters[0]!.name, fighters[1]!.name];
@@ -133,7 +131,18 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[]): Pr
     status: () => ({ verified: player?.mismatch === null && packOk[0] && packOk[1], mismatch: player?.mismatch ?? null, packOk }),
   };
 
-  const src = q.get('src');
+  const campaign = q.get('campaign');
+  const match = q.get('match');
+  const src = campaign && match !== null
+    ? `/campaigns/${encodeURIComponent(campaign)}/${q.get('set') === 'generic' ? 'generic' : 'own'}/${encodeURIComponent(match)}.json`
+    : q.get('src');
+  if (campaign) {
+    const back = document.createElement('a');
+    back.id = 'board-back';
+    back.href = `?${new URLSearchParams({ mode: 'board', campaign })}`;
+    back.textContent = `← 返回 ${campaign} 排名`;
+    $('replay').prepend(back);
+  }
   if (src) {
     const r = await fetch(src);
     if (!r.ok) throw new Error(`读取回放 ${src} 失败：HTTP ${r.status}`);

@@ -1,7 +1,7 @@
 import { Color4, Engine, MeshBuilder, Scene, Vector3 } from '@babylonjs/core';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import type { BakedMove, FramesFile } from '@arena/spec';
-import { loadFighter, type FighterEntry } from './load';
+import { fighterBase, loadFighter, type FighterEntry } from './load';
 import { overlayAt, type OverlayCircle } from './overlay';
 
 const VIEW_POS: Record<string, [number, number, number]> = {
@@ -52,7 +52,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
 
     const [fighter, frames] = await Promise.all([
       loadFighter(entry),
-      fetch(`/fighters/${encodeURIComponent(entry.id)}/frames.json`).then(async r => {
+      fetch(`${fighterBase(entry)}frames.json`).then(async r => {
         if (!r.ok) throw new Error(`读取 frames.json 失败：HTTP ${r.status}`);
         return r.json() as Promise<FramesFile>;
       }),
