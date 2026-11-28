@@ -48,6 +48,20 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
     expect(strip(join(r1.outDir, 'frames.json'))).toEqual(strip(join(rh.outDir, 'frames.json')));
   }, 600_000);
 
+  it('多个同拓扑球体/胶囊（导出器会合并字节相同的索引访问器）容器构建三次 fighter.glb 逐字节相同', async () => {
+    // bmesh 的 spin/uvsphere 面顺序随堆地址变化；不规范化时哪些部件共用索引访问器每次不同（arena_kit/export.py）
+    const extra = "\nfor i in range(4):\n    kit.add_part('chest', 'sphere', (0.03, 0.03, 0.03), offset=(0.0, 0.0, 0.03 * i))\n"
+      + "    kit.add_part('spine', 'capsule', (0.02, 0.06), offset=(0.0, 0.0, 0.03 * i))\n";
+    const dirs = [copyPaperCrane(), copyPaperCrane(), copyPaperCrane()];
+    for (const d of dirs) appendFileSync(join(d, 'build.py'), extra);
+    const build = containerBuilder();
+    const rs = await Promise.all(dirs.map(d => build(d)));
+    for (const r of rs) expect(r.ok, JSON.stringify(r.errors)).toBe(true);
+    const glbs = rs.map(r => readFileSync(join(r.outDir, 'fighter.glb')));
+    expect(glbs[0]!.equals(glbs[1]!), '第 1、2 次').toBe(true);
+    expect(glbs[0]!.equals(glbs[2]!), '第 1、3 次').toBe(true);
+  }, 600_000);
+
   it('恶意 build.py 写入只读源码目录失败，宿主机无残留文件', async () => {
     const dir = copyPaperCrane();
     appendFileSync(join(dir, 'build.py'), "\nopen('/work/src/pwned.txt', 'w').write('x')\n");
