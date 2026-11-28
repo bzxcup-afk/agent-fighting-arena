@@ -1,16 +1,40 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { BlenderSession } from '../src/blender-session';
 import { callTool, TOOLS, type Ctx } from '../src/tools';
 import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
 
 const REPO = resolve(import.meta.dirname, '../../..');
-const ctx = (): Ctx => { const t = tmpWs(); return { ws: t.ws, repoRoot: REPO, fightersRoot: t.fightersRoot, builder: fakeBuilder }; };
+const FAKE_BLENDER = { command: process.execPath, args: [resolve(import.meta.dirname, 'fake-blender.mjs')] };
+const sessions: BlenderSession[] = [];
+afterEach(() => { while (sessions.length) sessions.pop()?.close(); });
+const fakeShooter = async (_u: string, shots: { name: string }[], out: string) => shots.map(s => { const p = join(out, s.name + '.png'); writeFileSync(p, 'png'); return p; });
+const ctx = (): Ctx => {
+  const t = tmpWs();
+  let s: BlenderSession | null = null;
+  return {
+    ws: t.ws,
+    repoRoot: REPO,
+    fightersRoot: t.fightersRoot,
+    builder: fakeBuilder,
+    blender: () => {
+      if (!s) { s = new BlenderSession(FAKE_BLENDER); sessions.push(s); }
+      return s;
+    },
+    shooter: fakeShooter,
+  };
+};
 const logs = (c: Ctx) => readFileSync(join(c.ws.root, '.arena', 'log.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 
 describe('工具表', () => {
   it('名字与 spec §8.1 本期范围一致', () => {
-    expect(TOOLS.map(t => t.name)).toEqual(['arena_get_spec', 'arena_list_roster', 'arena_scaffold_fighter', 'arena_validate', 'arena_build', 'arena_spar', 'arena_submit', 'arena_status']);
+    expect(TOOLS.map(t => t.name)).toEqual(['arena_get_spec', 'arena_list_roster', 'arena_scaffold_fighter', 'arena_validate', 'arena_build', 'arena_spar', 'arena_submit', 'blender_exec', 'blender_view', 'arena_render_preview', 'arena_status']);
+  });
+  it('blender_exec 经工具表执行并留档到 blender.jsonl', async () => {
+    const c = ctx();
+    expect(await callTool(c, 'blender_exec', { code: 'print:hi' })).toMatchObject({ ok: true, stdout: 'hi' });
+    expect(readFileSync(join(c.ws.root, '.arena', 'blender.jsonl'), 'utf8')).toContain('print:hi');
   });
   it('完整流程：scaffold → build → validate → spar → submit → status', async () => {
     const c = ctx();

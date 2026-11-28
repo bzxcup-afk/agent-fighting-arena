@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -80,4 +81,27 @@ describe('MCP 服务', () => {
     expect(JSON.parse(text(st)).used.build).toBe(0);
     await client.close();
   }, 60_000);
+
+  it('带 images 的结果在 MCP 里附 PNG 图片内容', async () => {
+    const t = tmpWs();
+    const dir = writeBuilt(t.ws.fighterDir('aa'));
+    writeFileSync(join(dir, 'out', 'fighter.glb'), 'g');
+    writeFileSync(join(dir, 'out', 'anim.json'), '{}');
+    const dist = mkdtempSync(join(tmpdir(), 'dist-'));
+    writeFileSync(join(dist, 'index.html'), '<html></html>');
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const shooter = async (_u: string, shots: { name: string }[], out: string) => shots.map(s => { const p = join(out, s.name + '.png'); writeFileSync(p, PNG); return p; });
+    const server = createServer({ ws: t.ws, repoRoot: REPO, fightersRoot: t.fightersRoot, builder: fakeBuilder, shooter, dist });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'test', version: '0' });
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const r = await client.callTool({ name: 'arena_render_preview', arguments: { id: 'aa', move: '5L' } });
+    expect(r.isError ?? false).toBe(false);
+    const content = r.content as { type: string; mimeType?: string; data?: string }[];
+    const images = content.filter(c => c.type === 'image');
+    const listed = (JSON.parse(content[0]!.type === 'text' ? (content[0] as unknown as { text: string }).text : '{}') as { images: string[] }).images;
+    expect(images.length).toBe(Math.min(listed.length, 8));
+    expect(images.every(c => c.mimeType === 'image/png' && Buffer.from(c.data!, 'base64').equals(PNG))).toBe(true);
+    await client.close();
+  });
 });

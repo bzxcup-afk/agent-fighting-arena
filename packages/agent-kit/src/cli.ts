@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { serveStdio } from './mcp';
-import { callTool, type Ctx } from './tools';
+import { callTool, closeDefaultSession, type Ctx } from './tools';
 import { initWorkspace, Workspace } from './workspace';
 
 const REPO = resolve(import.meta.dirname, '../../..');
@@ -12,11 +12,14 @@ const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, 
   workspace: { type: 'string' }, n: { type: 'string' }, model: { type: 'string' }, host: { type: 'string' },
   spar: { type: 'string' }, build: { type: 'string' }, hours: { type: 'string' },
   acceptance: { type: 'boolean' }, task: { type: 'string' },
+  reset: { type: 'boolean' }, load: { type: 'string' },
+  view: { type: 'string' }, action: { type: 'string' }, frame: { type: 'string' },
+  move: { type: 'string' },
 } });
 
 const USAGE = `用法:
   pnpm agent init <目录> [--spar N] [--build N] [--hours H] [--acceptance [--task "题目"]]
-  pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | status | mcp> [--workspace 目录]
+  pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | exec <代码> [--reset] [--load id] | view [--view V] [--action A] [--frame N] | preview <id> [--move M] | status | mcp> [--workspace 目录]
   （不给 --workspace 时读环境变量 ARENA_WORKSPACE）`;
 
 const MAP: Record<string, (p: string[]) => [string, Record<string, unknown>]> = {
@@ -27,6 +30,9 @@ const MAP: Record<string, (p: string[]) => [string, Record<string, unknown>]> = 
   build: p => ['arena_build', { id: p[0] }],
   spar: p => ['arena_spar', { id: p[0], opponent: p[1], n: values.n === undefined ? 5 : Number(values.n) }],
   submit: p => ['arena_submit', { id: p[0] }],
+  exec: p => ['blender_exec', { code: p[0], ...(values.reset ? { reset: true } : {}), ...(values.load ? { load: values.load } : {}) }],
+  view: () => ['blender_view', { ...(values.view ? { view: values.view } : {}), ...(values.action ? { action: values.action } : {}), ...(values.frame !== undefined ? { frame: Number(values.frame) } : {}) }],
+  preview: p => ['arena_render_preview', { id: p[0], ...(values.move ? { move: values.move } : {}) }],
   status: () => ['arena_status', {}],
 };
 
@@ -50,8 +56,12 @@ async function main(): Promise<number> {
   if (cmd === 'mcp') { await serveStdio(ctx); return -1; }
   const [tool, args] = MAP[cmd]!(positionals);
   if (cmd === 'submit' && (values.model || values.host)) args.author = { model: values.model ?? '', host: values.host ?? '' };
-  const r = await callTool(ctx, tool, args);
-  console.log(JSON.stringify(r, null, 2));
+  try {
+    const r = await callTool(ctx, tool, args);
+    console.log(JSON.stringify(r, null, 2));
+  } finally {
+    closeDefaultSession();
+  }
   return 0;
 }
 

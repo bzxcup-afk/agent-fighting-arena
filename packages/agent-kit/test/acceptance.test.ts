@@ -29,7 +29,7 @@ describe('验收工作区文件', () => {
     writeAcceptanceFiles(ws.root, REPO, '造一位压制型格斗家。');
     const t = readFileSync(join(ws.root, 'TASK.md'), 'utf8');
     expect(t).toContain('造一位压制型格斗家。');
-    for (const s of ['arena_', '不要读写本目录以外', '权限', '停下', 'author', 'arena_submit']) expect(t, s).toContain(s);
+    for (const s of ['arena_', 'blender_', '预览 40 次', '不要读写本目录以外', '权限', '停下', 'author', 'arena_submit']) expect(t, s).toContain(s);
   });
   it('缺省题目', () => {
     const { ws } = tmpWs();

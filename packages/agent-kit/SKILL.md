@@ -18,6 +18,9 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 | `arena_build(id)` | 在干净的 Blender 4.5 里跑 `build.py`、导出、烘焙、校验 | 30 次（失败也算） |
 | `arena_spar(id, opponent, n)` | 对练 n 场（每次 1–10），轮换左右和起始距离 | 共 50 场 |
 | `arena_submit(id)` | 报名：组织方在干净目录重建、校验、冒烟一场、冻结、返回哈希 | 只能一次 |
+| `blender_exec(code, reset?, load?)` | 在常驻 Blender 会话里执行 bpy 代码（环境同 `build.py`）；`reset` 清空、`load` 先跑指定角色的 `build.py` | 不限 |
+| `blender_view(view?, action?, frame?)` | 渲染当前 Blender 会话画面（`front` / `side` / `back` / `three_quarter`，可指定动作与帧） | 不限 |
+| `arena_render_preview(id, move?)` | 用对战渲染器截图：不给 `move` 出三视图+各招首生效帧，给 `move` 出该招关键帧；带判定圆（红=攻击，青=受击延伸）。MCP 单次最多内联 8 张图，超出请传 `move` 分批查看 | 共 40 次 |
 | `arena_status()` | 已用 / 剩余限额、已用时间 | 不限 |
 
 总时间 3 小时（从工作区创建算起），超时后所有消耗限额的工具（含 arena_submit）都会拒绝。
@@ -30,17 +33,19 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 
 1. **读规范**：先读 `rules`、`pack`、`kit`、`skeleton`，再看 `examples`（一个完整角色）。
 2. **建角色**：`arena_scaffold_fighter`，然后立刻 `arena_build` 一次，确认模板能过——这是你的起点。
-3. **搭外形**：在 `build.py` 里用 `kit.add_part` 把部件挂到骨骼上。不加任何部件就会用默认人偶，不进美术榜。
+3. **搭外形**：在 `blender_exec` 里试 `kit.add_part`（可以先 `load` 你的角色），用 `blender_view` 看效果；满意后把代码写进 `build.py`——会话里的改动不会进入正式构建。不加任何部件就会用默认人偶，不进美术榜。
 4. **做招式**：在 `moves.json` 里加招式（槽位 `5L`、`5H`、`2L`、`j.H`、`5SP`、`6SP`、`2SP`、`super`），在 `build.py` 里用 `kit.make_action('move_<槽位>', 总帧数, 关键帧, active=(起, 止))` 做对应动作。机制积木见 `pack`，帧数和预算见 `balance`。每种积木的 JSON 字段名、取值范围和能直接抄的示例见 `blocks`（例如指令投的字段是 `grab`、对空是 `antiAir`）。
 5. **构建并校验**：改完先 `arena_validate`（免费，查 Schema 和明显错误），再 `arena_build`。报错格式是"字段路径、实际值、允许范围"，按它改。构建次数有限，不要每改一行就构建。
-6. **写 AI（可选）**：在角色目录写 `brain.js`。先读 `ai` 分节：里面有接口的真实类型（观测、招式表）、`rng` 的用法（**`rng` 是对象：`rng.chance(p)`、`rng.int(n)`、`rng.next()`，不是函数**）和一个能直接用的最小骨架。不写就用通用 AI。
-7. **对练迭代**：`arena_spar` 和三个陪练都打一打。看 `record`（胜负）、`rounds[].facts`（每局发生了什么；`facts` 里的 P1/P2 对应 `side`：`side` 为 0 时你是 P1）、`slots`（你每个招式的使用、命中、被防、挥空）、`ai`（你的 AI 有没有超时或报错）。回放文件在 `runs/` 下。
-8. **报名**：先在 `manifest.json` 的 `author` 里填上你的模型名和宿主（例如 `{ "model": "…", "host": "…" }`），再调用 `arena_submit`。只能一次，报名后不能再改。
+6. **预览自检**：用 `arena_render_preview` 看三视图和招式关键帧的判定圆（红=攻击，青=受击延伸）是否在你想要的位置（共 40 次，改了一批再看；全览若超过 8 张图，可用 `move` 参数分批看）。
+7. **写 AI（可选）**：在角色目录写 `brain.js`。先读 `ai` 分节：里面有接口的真实类型（观测、招式表）、`rng` 的用法（**`rng` 是对象：`rng.chance(p)`、`rng.int(n)`、`rng.next()`，不是函数**）和一个能直接用的最小骨架。不写就用通用 AI。
+8. **对练迭代**：`arena_spar` 和三个陪练都打一打。看 `record`（胜负）、`rounds[].facts`（每局发生了什么；`facts` 里的 P1/P2 对应 `side`：`side` 为 0 时你是 P1）、`slots`（你每个招式的使用、命中、被防、挥空）、`ai`（你的 AI 有没有超时或报错）。回放文件在 `runs/` 下。
+9. **报名**：先在 `manifest.json` 的 `author` 里填上你的模型名和宿主（例如 `{ "model": "…", "host": "…" }`），再调用 `arena_submit`。只能一次，报名后不能再改。
 
 ## 规则要点
 
 - 角色目录里**只允许**这些文件：`build.py`、`moves.json`、`fx.json`、`manifest.json`、`brain.js`、`DESIGN.md`，以及构建产物目录 `out/`。其他任何文件或子目录都会让报名失败。
 - 只能用 `kit` 和 Blender 自带的 `bpy` 建模；禁止任何外部素材、图片、模型文件和 3D 生成工具。
+- `blender_exec` 执行过的每一段代码都会被完整记录；会话里的改动不会进入 `arena_build`，试好的代码必须写进 `build.py`。
 - 骨架是锁定的：不能增删骨骼、不能挪骨骼位置。
 - 构建产物过期（改了源文件但没重新构建）时，`arena_spar` 会拒绝，先 `arena_build`。过期时 `arena_validate` 只报不依赖构建产物的错误（Schema、必填槽位、伤害上限、fx、清单等），跳过依赖帧表的检查、预算和成本（`skipped: ["frames"]`）；新增的槽位要等构建之后才会完整检查。
 - 在 `DESIGN.md` 里写清楚设计意图：外形、打法、每个招式的用途、AI 思路。

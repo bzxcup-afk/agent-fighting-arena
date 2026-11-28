@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import { BlenderSession, blenderSpawn } from './blender-session';
+import { blenderExec, blenderView, VIEWS } from './blender-tools';
 import { build, type Builder } from './build';
 import { validate } from './check';
 import { KitError } from './errors';
+import { renderPreview, type Shooter } from './preview';
 import { listRoster, ROSTER } from './roster';
 import { scaffold } from './scaffold';
 import { getSpec, SPEC_SECTIONS } from './spec-sections';
@@ -9,8 +12,30 @@ import { MAX_SPAR_PER_CALL, spar } from './spar';
 import { submit } from './submit';
 import type { Workspace } from './workspace';
 
-export interface Ctx { ws: Workspace; repoRoot: string; fightersRoot: string; builder?: Builder }
+export interface Ctx {
+  ws: Workspace;
+  repoRoot: string;
+  fightersRoot: string;
+  builder?: Builder;
+  blender?: () => BlenderSession;
+  shooter?: Shooter;
+  dist?: string;
+}
 export interface ToolDef { name: string; description: string; input: z.ZodRawShape; run(ctx: Ctx, args: any): Promise<unknown> | unknown }
+
+let defaultSess: BlenderSession | null = null;
+function defaultSession(): BlenderSession {
+  if (!defaultSess) {
+    const spec = blenderSpawn();
+    if (!spec) throw new KitError('env', '找不到 Blender 4.5：设置环境变量 ARENA_BLENDER');
+    defaultSess = new BlenderSession(spec);
+  }
+  return defaultSess;
+}
+export function closeDefaultSession(): void {
+  defaultSess?.close();
+  defaultSess = null;
+}
 
 const id = z.string().describe('角色 id：小写字母开头，2–32 个小写字母、数字或连字符');
 export const TOOLS: ToolDef[] = [
@@ -29,13 +54,30 @@ export const TOOLS: ToolDef[] = [
   { name: 'arena_submit', description: '报名（每个工作区只能一次）：检查文件、在干净目录重建与校验、冒烟一场、冻结并返回内容哈希。author 可选；不给时读 manifest.json 的 author，都没有会在结果的 warnings 里提示',
     input: { id, author: z.object({ model: z.string(), host: z.string() }).optional() },
     run: (c, a) => submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: c.builder, author: a.author }) },
-  { name: 'arena_status', description: '查看已用和剩余的限额（对练、构建、墙钟时间）与报名状态', input: {}, run: c => c.ws.status() },
+  { name: 'blender_exec', description: '在常驻的 Blender 会话里执行 bpy 代码（环境与 build.py 相同：有 kit、bpy 和标准骨架）；reset=true 先清空，load=<角色 id> 先执行该角色的 build.py；所有代码都会留档；会话里的改动不会进入正式构建，试好的代码要写进 build.py',
+    input: { code: z.string(), reset: z.boolean().optional(), load: id.optional() },
+    run: (c, a) => blenderExec({ ws: c.ws, session: c.blender ?? defaultSession }, a) },
+  { name: 'blender_view', description: '渲染当前会话的画面（机位 front / side / back / three_quarter，可指定动作和帧），不计次数',
+    input: { view: z.enum(VIEWS).optional(), action: z.string().optional(), frame: z.number().int().min(0).optional() },
+    run: (c, a) => blenderView({ ws: c.ws, session: c.blender ?? defaultSession }, a) },
+  { name: 'arena_render_preview', description: '用对战渲染器截图：不给 move 时出三视图和每个招式的第一个生效帧，给 move 时出该招式的关键帧；都带判定圆（红 = 攻击，青 = 受击延伸）。MCP 单次最多内联返回 8 张图，超出部分请传 move 参数分批查看。需要先 arena_build；消耗 1 次预览（共 40 次）',
+    input: { id, move: z.string().optional() },
+    run: (c, a) => renderPreview(c.ws, a.id, { move: a.move, dist: c.dist, shooter: c.shooter }) },
+  { name: 'arena_status', description: '查看已用和剩余的限额（对练、预览、构建、墙钟时间）与报名状态', input: {}, run: c => c.ws.status() },
 ];
 
 const brief = (r: unknown) => { const s = JSON.stringify(r) ?? ''; return s.length > 300 ? s.slice(0, 300) + '…' : s; };
+const sanitizeArgs = (name: string, args: unknown) => {
+  if (name === 'blender_exec' && args && typeof args === 'object' && typeof (args as { code?: unknown }).code === 'string') {
+    const code = (args as { code: string }).code;
+    if (code.length > 200) return { ...(args as Record<string, unknown>), code: `${code.slice(0, 200)}…（共 ${code.length} 字）` };
+  }
+  return args;
+};
 
 export async function callTool(ctx: Ctx, name: string, args: unknown): Promise<unknown> {
   const t = TOOLS.find(x => x.name === name);
+  const logArgs = sanitizeArgs(name, args);
   let r: unknown;
   try {
     if (!t) throw new KitError('not_found', `没有工具 ${name}`);
@@ -44,12 +86,12 @@ export async function callTool(ctx: Ctx, name: string, args: unknown): Promise<u
     r = await t.run(ctx, p.data);
   } catch (e) {
     const err = e instanceof KitError ? e : new KitError('env', (e as Error).message);
-    ctx.ws.log({ tool: name, args, ok: false, result: 'fail', summary: `[${err.code}] ${err.message}` });
+    ctx.ws.log({ tool: name, args: logArgs, ok: false, result: 'fail', summary: `[${err.code}] ${err.message}` });
     throw err;
   }
   // 成功路径的日志放在 try 之外：日志写入失败按环境错误抛出，但不会再记一条"失败"
   const failed = typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === false;
   const errors = (name === 'arena_build' || name === 'arena_validate') && Array.isArray((r as { errors?: unknown })?.errors) ? { errors: (r as { errors: unknown[] }).errors } : {};
-  ctx.ws.log({ tool: name, args, ok: true, result: failed ? 'fail' : 'ok', summary: brief(r), ...errors });
+  ctx.ws.log({ tool: name, args: logArgs, ok: true, result: failed ? 'fail' : 'ok', summary: brief(r), ...errors });
   return r;
 }

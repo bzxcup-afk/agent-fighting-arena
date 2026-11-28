@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';
 import { KitError } from './errors';
-import { callTool, TOOLS, type Ctx } from './tools';
+import { callTool, closeDefaultSession, TOOLS, type Ctx } from './tools';
 
 // 我们自己的处理函数收到过的请求 id（按 ctx 区分）。没出现在这里的 tools/call 说明被 SDK 在到达处理函数之前就拒绝了
 const handled = new WeakMap<Ctx, Set<string | number>>();
@@ -16,7 +17,18 @@ export function createServer(ctx: Ctx): McpServer {
       set.add(extra.requestId);
       try {
         const r = await callTool(ctx, t.name, args);
-        return { content: [{ type: 'text' as const, text: JSON.stringify(r, null, 2) }] };
+        const content: ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[] = [
+          { type: 'text' as const, text: JSON.stringify(r, null, 2) },
+        ];
+        const imgs = (r as { images?: unknown } | null)?.images;
+        if (Array.isArray(imgs)) {
+          for (const p of imgs.slice(0, 8)) {
+            if (typeof p === 'string') {
+              content.push({ type: 'image' as const, data: readFileSync(p).toString('base64'), mimeType: 'image/png' });
+            }
+          }
+        }
+        return { content };
       } catch (e) {
         const err = e as KitError;
         return { isError: true, content: [{ type: 'text' as const, text: `[${err.code ?? 'env'}] ${err.message}` }] };
@@ -64,6 +76,8 @@ export async function serveStdio(ctx: Ctx): Promise<void> {
   console.log = console.error;
   console.info = console.error;
   console.debug = console.error;
+  process.stdin.on('end', closeDefaultSession);
+  process.on('SIGTERM', closeDefaultSession);
   const transport = new StdioServerTransport();
   instrumentTransport(transport, ctx);
   await createServer(ctx).connect(transport);
