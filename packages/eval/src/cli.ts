@@ -1,12 +1,22 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import type { MatchSummary } from '@arena/harness';
+import { REPO_ROOT } from './anchors';
 import { loadCampaign } from './campaign-config';
-import { campaignDir, runCampaign, type AttemptRow } from './campaign';
-import { collectWorks, runTournament } from './tournament';
+import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
+import { reportMarkdown } from './report';
+import { modelScores, subScores, workScores, type Pricing } from './score';
+import { collectWorks, runTournament, type Work } from './tournament';
 
 const USAGE = `用法：
   pnpm eval campaign <配置文件> [--dry-run] [--only <参赛 id>]
-  pnpm eval tournament <配置文件> [--mode own|generic] [--repeats 3] [--workers 6]`;
+  pnpm eval tournament <配置文件> [--mode own|generic] [--repeats 3] [--workers 6]
+  pnpm eval score <配置文件>`;
+
+/** 自助法：2000 次，固定种子 */
+export const BOOTSTRAP_ITERATIONS = 2000;
+export const BOOTSTRAP_SEED = 20261128;
 
 /** 与 arena_spar 相同的两个起始距离 */
 export const TOURNAMENT_START_XS = [1500, 2500];
@@ -43,6 +53,31 @@ async function main(): Promise<number> {
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
     const { results } = await runTournament(works, { mode, repeats, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
+    return 0;
+  }
+  if (cmd === 'score' && file) {
+    const cfg = loadCampaign(file);
+    const dir = campaignDir(cfg);
+    const summary = (mode: string) => {
+      const f = join(dir, `tournament-${mode}`, 'summary.json');
+      return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as { works: Work[]; results: MatchSummary[] }) : null;
+    };
+    const own = summary('own');
+    if (!own) throw new Error(`还没有自带 AI 循环赛结果，先运行 pnpm eval tournament ${file}`);
+    const bad = own.results.filter(r => r.error !== null).length;
+    if (bad) throw new Error(`循环赛结果里有 ${bad} 场出错（STOP-B），不出分`);
+    const generic = summary('generic');
+    const pricingFile = join(REPO_ROOT, 'eval', 'pricing.json');
+    const pricing = existsSync(pricingFile) ? (JSON.parse(readFileSync(pricingFile, 'utf8')) as Pricing) : undefined;
+    const rows = planCampaign(cfg);
+    const models = modelScores(own.works, own.results, { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED, contestants: cfg.contestants.map(c => c.id) });
+    const works = workScores(own.works, own.results);
+    const sub = subScores(rows, cfg, { pricing });
+    writeFileSync(join(dir, 'score.json'), JSON.stringify({ models, works, sub, generic: generic ? workScores(generic.works, generic.results) : null }, null, 2) + '\n');
+    writeFileSync(join(dir, 'report.md'), reportMarkdown({
+      name: cfg.name, works: own.works, own: own.results, generic: generic?.results ?? null, models, sub, pricingSource: pricing ? 'eval/pricing.json' : null,
+    }));
+    console.log(`评分写在 ${join(dir, 'report.md')} 与 score.json`);
     return 0;
   }
   console.error(USAGE);
