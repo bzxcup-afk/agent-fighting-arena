@@ -290,7 +290,7 @@ main()
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
-import { findBlender, KIT_DIR } from '@arena/bake';
+import { findBlender, formatExit, KIT_DIR } from '@arena/bake/blender';
 
 export interface SpawnSpec { command: string; args: string[] }
 export interface RpcResult { ok: boolean; stdout: string; error: string | null; data?: Record<string, unknown> }
@@ -335,7 +335,7 @@ export class BlenderSession {
       });
       p.on('exit', (code, sig) => {
         clearTimeout(t);
-        this.lastExit = `Blender 会话进程退出（退出码 ${code ?? '—'}${sig ? `，信号 ${sig}` : ''}）${stderrTail ? '：' + stderrTail.slice(-500) : ''}`;
+        this.lastExit = `Blender 会话进程退出（退出码 ${code === null ? '—' : formatExit(code)}${sig ? `，信号 ${sig}` : ''}）${stderrTail ? '：' + stderrTail.slice(-500) : ''}`;
         this.proc = null;
         this.ready = null;
         for (const [, done] of this.pending) done({ ok: false, stdout: '', error: this.lastExit });
@@ -376,7 +376,7 @@ export class BlenderSession {
 }
 ```
 
-（`@arena/bake` 需要导出 `findBlender` 和 `KIT_DIR`；如果 `packages/bake/src/build.ts`（包入口）没有再导出 `./blender` 的这两个名字，在 `packages/bake/package.json` 的 `exports` 加 `"./blender": "./src/blender.ts"` 并从 `@arena/bake/blender` 导入，记 Ruling。崩溃测试中，若 `exit` 早于请求写入，`request` 里会走"进程不在 → 重启"的路径；测试只要求"当前请求报错、下一次重启"。）
+（`@arena/bake` 的包入口没有再导出 `./blender` 的 `findBlender`、`KIT_DIR` 和 `formatExit`，需在 `packages/bake/package.json` 的 `exports` 加 `"./blender": "./src/blender.ts"` 并从 `@arena/bake/blender` 导入，退出信息用 `formatExit(code)` 格式化 Windows NTSTATUS 退出码。崩溃测试中，若 `exit` 早于请求写入，`request` 里会走"进程不在 → 重启"的路径；测试只要求"当前请求报错、下一次重启"。）
 
 `test/integration/blender-session.test.ts`（真实 Blender）：
 
@@ -675,8 +675,8 @@ export function keyFrames(b: BakedMove): number[] {
 `apps/arena/src/preview-mode.ts`：用 Babylon 建一个场景（参考 `packages/render/src/stage.ts` 与 `arena-renderer.ts` 的引擎、灯光、地面写法，复用其中导出的函数，不要复制大段代码）：
 1. 读 `p1`、`view`、`move`、`frame`、`hitbox` 参数；`fighterIndex()` 找到条目，`loadFighter()` 取 `def` 和 `glbUrl`；拿到原始帧表：`fetch('/fighters/<id>/frames.json')`。
 2. `loadFighterAsset(scene, glbUrl)` → `new FighterView(scene, asset, 'p1_')`，`place(0, 0, 1)`。
-3. 不给 `move`：`view.show({ group: 'idle', frame: 0 })`；相机按 `view` 放在角色前方 / 侧面 / 后方（米：front `(0, 1.0, 4)` 看向 `(0, 1.0, 0)`，side `(4, 1.0, 0)`，back `(0, 1.0, -4)`——Babylon 坐标里模拟平面是 x-y，角色朝 +x；"side"即对战镜头方向，执行方按实际画面校正，记 Ruling）。
-4. 给了 `move`：`view.show({ group: 'move_' + move, frame: frame - 1 })`（与 `anim-map.ts` 的 `mf - 1` 一致），相机用侧视；`hitbox=1` 时用 `overlayAt(frames.moves[move], frame)` 画圆：用 `MeshBuilder.CreateLines` 画圆周（参考 `debug-view.ts` 的画法与颜色：攻击圆红色、受击延伸黄色），坐标除以 1000 换成米，z 放在角色前方 0.3 m。
+3. 不给 `move`：`view.show({ group: 'idle', frame: 0 })`；相机按 `view` 放在角色前方 / 侧面 / 后方（米：在 Babylon 坐标里 `place(0, 0, 1)` 时角色朝 `+X`、对战镜头在 `+Z`，所以 front `(4, 1.0, 0)`、side `(0, 1.0, 4)`、back `(-4, 1.0, 0)`，均看向 `(0, 1.0, 0)`）。
+4. 给了 `move`：`view.show({ group: 'move_' + move, frame: frame - 1 })`（与 `anim-map.ts` 的 `mf - 1` 一致），相机用侧视 `(0, 1.0, 4)`；`hitbox=1` 时用 `overlayAt(frames.moves[move], frame)` 画圆：用 `MeshBuilder.CreateLines` 画圆周（与 `debug-view.ts` 的画法与颜色对齐：攻击圆红色 `(1, 0.2, 0.2, 1)`、受击延伸青色 `(0.2, 0.9, 1, 1)`），坐标除以 1000 换成米，z 放在角色前方 0.3–0.5 m（`renderingGroupId = 1`）。
 5. 渲染两帧后设置 `document.body.dataset.ready = '1'`；任何异常 `document.body.dataset.error = message`。
 6. 页面左上角用小字写 `<id> · <move 或 view> · 第 <frame> 帧`（截图里能看出是哪一张）。
 
@@ -938,7 +938,7 @@ export const chromeShooter: Shooter = async (url, shots, outDir) => {
 };
 ```
 
-`planShots` 的 `query`：三视图 `mode=preview&p1=<id>&view=<v>`；招式 `mode=preview&p1=<id>&move=<槽位>&frame=<mf>&hitbox=1`。`renderPreview` 里 `stageFighter` → `startPreviewServer` → `shooter` → `finally` 关闭服务器。`<ws>/previews/` 下按已有目录数 + 1 编号。
+`planShots` 的 `query`：三视图 `mode=preview&p1=<id>&view=<v>`；招式 `mode=preview&p1=<id>&move=<槽位>&frame=<mf>&hitbox=1`。`renderPreview` 里 `stageFighter` → `startPreviewServer` → `shooter` → `finally` 关闭服务器，且若 `startPreviewServer` 抛错，`try/finally` 保底清理 `stageFighter` 建的临时目录。`<ws>/previews/` 下按已有目录数 + 1 编号。
 
 `src/index.ts` 追加 `export * from './preview-server'; export * from './preview'; export * from './blender-session'; export * from './blender-tools';`
 
@@ -964,7 +964,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ### Task 6: 注册工具、MCP 图片返回、文档
 
 **Files:**
-- Modify: `packages/agent-kit/src/tools.ts`、`packages/agent-kit/src/mcp.ts`、`packages/agent-kit/src/cli.ts`、`packages/agent-kit/test/tools.test.ts`、`packages/agent-kit/test/mcp.test.ts`、`packages/agent-kit/test/skill.test.ts`、`packages/agent-kit/SKILL.md`、`packages/agent-kit/README.md`
+- Modify: `packages/agent-kit/src/tools.ts`、`packages/agent-kit/src/mcp.ts`、`packages/agent-kit/src/cli.ts`、`packages/agent-kit/src/acceptance.ts`、`packages/agent-kit/test/tools.test.ts`、`packages/agent-kit/test/mcp.test.ts`、`packages/agent-kit/test/skill.test.ts`、`packages/agent-kit/SKILL.md`、`packages/agent-kit/README.md`
 
 **Interfaces:**
 - Consumes: `blenderExec`、`blenderView`、`BlenderSession`、`blenderSpawn`（Task 1–2）；`renderPreview`、`chromeShooter`（Task 5）
@@ -1022,11 +1022,12 @@ Expected: FAIL（工具不存在；SKILL.md 没提新工具）。
 
 - [ ] **Step 3: 实现**
 
-- `tools.ts`：三个工具的 `run` 分别调用 `blenderExec({ ws: c.ws, session: c.blender ?? defaultSession })`、`blenderView(...)`、`renderPreview(c.ws, a.id, { move: a.move, dist: c.dist, shooter: c.shooter })`。`defaultSession` 是模块级惰性单例：`blenderSpawn()` 为 `null` 时抛 `KitError('env', '找不到 Blender 4.5：设置环境变量 ARENA_BLENDER')`。描述写清：`blender_exec` "在常驻的 Blender 会话里执行 bpy 代码（环境与 build.py 相同：有 kit、bpy 和标准骨架）；reset=true 先清空，load=<角色 id> 先执行该角色的 build.py；所有代码都会留档；会话里的改动不会进入正式构建，试好的代码要写进 build.py"；`blender_view` "渲染当前会话的画面（机位 front / side / back / three_quarter，可指定动作和帧），不计次数"；`arena_render_preview` "用对战渲染器截图：不给 move 时出三视图和每个招式的第一个生效帧，给 move 时出该招式的关键帧；都带判定圆（红 = 攻击，黄 = 受击延伸）。需要先 arena_build；消耗 1 次预览（共 40 次）"。
-- `mcp.ts`：处理结果时若 `images` 是数组，读取前 8 个文件，追加 image 内容。
-- `cli.ts`：`MAP` 加 `exec`（`pnpm agent exec "<代码>" [--reset] [--load id]`）、`view`、`preview <id> [--move M]`；`serveStdio` 注册 `process.stdin.on('end')` 和 `process.on('SIGTERM')` 时关闭会话。
+- `tools.ts`：三个工具的 `run` 分别调用 `blenderExec({ ws: c.ws, session: c.blender ?? defaultSession })`、`blenderView(...)`、`renderPreview(c.ws, a.id, { move: a.move, dist: c.dist, shooter: c.shooter })`。`defaultSession` 是模块级惰性单例：`blenderSpawn()` 为 `null` 时抛 `KitError('env', '找不到 Blender 4.5：设置环境变量 ARENA_BLENDER')`；导出 `closeDefaultSession()` 供服务或 CLI 退出时关闭。写入 `.arena/log.jsonl` 时对 `blender_exec` 的 `args.code` 做摘要截断（如前 200 字），完整代码只留 `.arena/blender.jsonl`。描述写清：`blender_exec` "在常驻的 Blender 会话里执行 bpy 代码（环境与 build.py 相同：有 kit、bpy 和标准骨架）；reset=true 先清空，load=<角色 id> 先执行该角色的 build.py；所有代码都会留档；会话里的改动不会进入正式构建，试好的代码要写进 build.py"；`blender_view` "渲染当前会话的画面（机位 front / side / back / three_quarter，可指定动作和帧），不计次数"；`arena_render_preview` "用对战渲染器截图：不给 move 时出三视图和每个招式的第一个生效帧，给 move 时出该招式的关键帧；都带判定圆（红 = 攻击，青 = 受击延伸）。MCP 单次最多内联返回 8 张图，超出部分请传 move 参数分批查看。需要先 arena_build；消耗 1 次预览（共 40 次）"。
+- `mcp.ts`：处理结果时若 `images` 是数组，读取前 8 个文件，追加 image 内容；`serveStdio` 注册 `process.stdin.on('end')` 和 `process.on('SIGTERM')` 时调用 `closeDefaultSession()`。
+- `cli.ts`：`MAP` 加 `exec`（`pnpm agent exec "<代码>" [--reset] [--load id]`）、`view`、`preview <id> [--move M]`；单次命令结束时在 `finally` 里调用 `closeDefaultSession()`。
+- `acceptance.ts`：`TASK.md` 模板改为允许使用 `arena_*` 和 `blender_*` 工具，限额说明补上"预览 40 次"。
 - `SKILL.md`：
-  - 工具表加三行（限额列：`blender_exec`、`blender_view` 不限，`arena_render_preview` 共 40 次）；
+  - 工具表加三行（限额列：`blender_exec`、`blender_view` 不限，`arena_render_preview` 共 40 次；并写明 MCP 单次最多内联返回 8 张图、超出部分按 `move` 分批查看，以及判定圆颜色红 = 攻击、青 = 受击延伸）；
   - 推荐流程第 3 步（搭外形）改为："在 `blender_exec` 里试 `kit.add_part`（可以先 `load` 你的角色），用 `blender_view` 看效果；满意后把代码写进 `build.py`——会话里的改动不会进入正式构建"；
   - 第 5 步后加一步"**预览自检**：`arena_render_preview` 看三视图和招式关键帧的判定圆是否在你想要的位置（次数有限，改了一批再看）"；
   - "规则要点"加："`blender_exec` 执行过的每一段代码都会被记录。"
