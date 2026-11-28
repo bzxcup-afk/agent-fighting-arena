@@ -1,0 +1,26 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { cpSync, existsSync, mkdtempSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve, sep } from 'node:path';
+import { buildFighter } from '@arena/bake';
+import { renderPreview, DIST_DIR } from '../../src';
+import { initWorkspace } from '../../src/workspace';
+
+const REPO = resolve(import.meta.dirname, '../../../..');
+
+describe.skipIf(!existsSync(join(DIST_DIR, 'index.html')))('arena_render_preview（真实 Chrome）', () => {
+  const ws = initWorkspace(join(mkdtempSync(join(tmpdir(), 'prev-')), 'ws'));
+  beforeAll(async () => {
+    const dst = join(ws.root, 'fighters', 'crane');
+    const src = join(REPO, 'fighters/paper-crane');
+    cpSync(src, dst, { recursive: true, filter: f => relative(src, f).split(sep)[0] !== 'out' });
+    expect((await buildFighter(dst)).ok).toBe(true);
+  }, 600_000);
+  it('三视图 + 每招一张；5H 关键帧', async () => {
+    const all = await renderPreview(ws, 'crane', {});
+    expect(all.images.length).toBeGreaterThanOrEqual(3 + 7);
+    for (const p of all.images) expect(statSync(p).size, p).toBeGreaterThan(5000);
+    const mv = await renderPreview(ws, 'crane', { move: '5H' });
+    expect(mv.images.length).toBeGreaterThanOrEqual(3);
+  }, 600_000);
+});

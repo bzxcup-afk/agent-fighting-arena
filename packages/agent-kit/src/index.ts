@@ -11,3 +11,7 @@ export * from './tools';
 export * from './mcp';
 export * from './block-examples';
 export * from './acceptance';
+export * from './preview-server';
+export * from './preview';
+export * from './blender-session';
+export * from './blender-tools';

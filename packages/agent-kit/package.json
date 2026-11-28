@@ -13,6 +13,7 @@
     "@arena/harness": "workspace:*",
     "@arena/spec": "workspace:*",
     "@modelcontextprotocol/sdk": "~1.32.2",
+    "playwright-core": "~1.65.1",
     "zod": "^3.25.76"
   }
 }
