@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ACTIVE_BALANCE } from '@arena/spec';
+import { blocksText } from './block-examples';
 import { KitError } from './errors';
 
 const SPEC = 'docs/specs/2026-11-25-agent-fighting-arena-design-v0.3.md';
@@ -9,6 +10,7 @@ type Source = { headings: string[] } | { gen: (repo: string) => string };
 const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'rules', title: '擂台规则：时间与坐标、输入、公共动作、帧结构与判定、防御、命中、能量槽', src: { headings: ['## 3.'] } },
   { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4'] } },
+  { id: 'blocks', title: '机制积木：每种积木的 JSON 字段、取值范围和最小示例', src: { gen: () => blocksText() } },
   { id: 'blender', title: '外形与动作（Blender）的要求', src: { headings: ['### 4.5'] } },
   { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（paper-crane/fx.json）：\n\n```json\n' + readFileSync(join(repo, 'fighters/paper-crane/fx.json'), 'utf8').trim() + '\n```' } },
   { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },

@@ -45,4 +45,9 @@ describe('arena_get_spec 分节', () => {
     for (const s of ['interface Observation', 'phaseFrame', 'interface MoveInfo', 'interface GameInfo', 'rng.chance(', 'rng.int(', 'rng.next(', 'export function decide']) expect(t, s).toContain(s);
     expect(t).toContain(readFileSync(SKELETON_PATH, 'utf8').trim());
   });
+  it('blocks 分节存在，排在 pack 之后', () => {
+    const ids = SPEC_SECTIONS.map(s => s.id);
+    expect(ids.indexOf('blocks')).toBe(ids.indexOf('pack') + 1);
+    expect(text('blocks')).toContain('### command_grab');
+  });
 });

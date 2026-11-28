@@ -24,14 +24,14 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 
 ## 规范分节（`arena_get_spec`）
 
-`rules` 擂台规则 · `pack` 角色包与 moves.json · `blender` 外形与动作要求 · `fx` 特效 · `validator` 校验器输出 · `balance` 最小帧数公式与预算 · `ai` brain.js 接口 · `skeleton` 标准骨架 · `kit` build.py 里能用的函数 · `examples` 示例角色的全部源文件
+`rules` 擂台规则 · `pack` 角色包与 moves.json · `blocks` 机制积木的字段与示例 · `blender` 外形与动作要求 · `fx` 特效 · `validator` 校验器输出 · `balance` 最小帧数公式与预算 · `ai` brain.js 接口 · `skeleton` 标准骨架 · `kit` build.py 里能用的函数 · `examples` 示例角色的全部源文件
 
 ## 推荐流程
 
 1. **读规范**：先读 `rules`、`pack`、`kit`、`skeleton`，再看 `examples`（一个完整角色）。
 2. **建角色**：`arena_scaffold_fighter`，然后立刻 `arena_build` 一次，确认模板能过——这是你的起点。
 3. **搭外形**：在 `build.py` 里用 `kit.add_part` 把部件挂到骨骼上。不加任何部件就会用默认人偶，不进美术榜。
-4. **做招式**：在 `moves.json` 里加招式（槽位 `5L`、`5H`、`2L`、`j.H`、`5SP`、`6SP`、`2SP`、`super`），在 `build.py` 里用 `kit.make_action('move_<槽位>', 总帧数, 关键帧, active=(起, 止))` 做对应动作。机制积木见 `pack`，帧数和预算见 `balance`。
+4. **做招式**：在 `moves.json` 里加招式（槽位 `5L`、`5H`、`2L`、`j.H`、`5SP`、`6SP`、`2SP`、`super`），在 `build.py` 里用 `kit.make_action('move_<槽位>', 总帧数, 关键帧, active=(起, 止))` 做对应动作。机制积木见 `pack`，帧数和预算见 `balance`。每种积木的 JSON 字段名、取值范围和能直接抄的示例见 `blocks`（例如指令投的字段是 `grab`、对空是 `antiAir`）。
 5. **构建并校验**：改完先 `arena_validate`（免费，查 Schema 和明显错误），再 `arena_build`。报错格式是"字段路径、实际值、允许范围"，按它改。构建次数有限，不要每改一行就构建。
 6. **写 AI（可选）**：在角色目录写 `brain.js`。先读 `ai` 分节：里面有接口的真实类型（观测、招式表）、`rng` 的用法（**`rng` 是对象：`rng.chance(p)`、`rng.int(n)`、`rng.next()`，不是函数**）和一个能直接用的最小骨架。不写就用通用 AI。
 7. **对练迭代**：`arena_spar` 和三个陪练都打一打。看 `record`（胜负）、`rounds[].facts`（每局发生了什么；`facts` 里的 P1/P2 对应 `side`：`side` 为 0 时你是 P1）、`slots`（你每个招式的使用、命中、被防、挥空）、`ai`（你的 AI 有没有超时或报错）。回放文件在 `runs/` 下。
