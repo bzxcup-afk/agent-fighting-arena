@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { buildFighter } from '@arena/bake';
 import { loadPack, runBrainMatch } from '@arena/harness';
 import type { Builder } from './build';
-import type { Cost } from './check';
+import { filledAuthor, type Cost } from './check';
 import { KitError } from './errors';
 import { rosterDir } from './roster';
 import type { Workspace } from './workspace';
@@ -17,10 +17,6 @@ export interface Submission {
   /** 不阻止报名的提醒，例如没有填写 author */
   warnings: string[];
 }
-
-/** model 和 host 去掉空白后都非空才算填写；否则视为没填 */
-const filledAuthor = (a: { model?: string; host?: string } | null | undefined) =>
-  a && a.model?.trim() && a.host?.trim() ? { model: a.model.trim(), host: a.host.trim() } : null;
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
 // GLB 导出不是逐字节确定的（见 p2a 计划的 ledger）；和 P0 烘焙的确定性测试一样，哈希里去掉 glbHash

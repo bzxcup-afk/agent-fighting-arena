@@ -9,8 +9,24 @@ export interface Cost { total: number; budget: number; costs: Record<string, num
 /** skipped：本次跳过的检查；产物过期时为 ['frames']（帧表相关的衍生错误和成本不报） */
 export interface CheckResult { id: string; ok: boolean; built: boolean; stale: boolean; errors: Issue[]; warnings: string[]; cost: Cost | null; skipped: string[] }
 
-/** 依赖构建产物（帧表）的错误：路径在 frames.json 下，或"烘焙数据没有对应的招式定义"这一条 */
-const isDerivedFromFrames = (e: Issue) => e.path.startsWith('frames.json') || e.allowed === '这份烘焙数据没有对应的招式定义';
+/**
+ * packages/spec/src/validate.ts 里按 moves.json 字段报的检查，分成两类（test/check.test.ts 扫描源码，保证每一项都归了类）：
+ * - 依赖帧表：invuln.frames ≤ 前摇(+2)、rush 区间 ≤ 前摇+生效、counter 窗口 ≤ 前摇
+ * - 只看源文件：其余各项
+ */
+export const FRAME_DEPENDENT_FIELDS = ['invuln.frames', 'rush', 'counter'];
+export const SOURCE_ONLY_FIELDS = ['block', 'guard', 'damage', 'cancel', 'invuln', 'attackParts', 'teleport.offset'];
+
+/** 依赖构建产物（帧表）的错误：frames.json 下的、预算、无限连、"烘焙数据没有对应的招式定义"，以及上面三类依赖帧表的字段检查 */
+export const isDerivedFromFrames = (e: Issue) =>
+  e.path.startsWith('frames.json') || e.path === 'budget' || e.path === 'combo'
+  || e.allowed === '这份烘焙数据没有对应的招式定义'
+  || FRAME_DEPENDENT_FIELDS.some(f => /^moves\.json#moves\.[^.]+\.(.+)$/.exec(e.path)?.[1] === f);
+
+/** model 和 host 去掉空白后都非空才算填写 */
+export const filledAuthor = (a: { model?: string; host?: string } | null | undefined) =>
+  a && a.model?.trim() && a.host?.trim() ? { model: a.model.trim(), host: a.host.trim() } : null;
+const AUTHOR_WARNING = 'manifest.json 的 author（模型与宿主）还没填写：报名前写上 { "model": …, "host": … }';
 
 const SOURCES = ['build.py', 'moves.json', 'fx.json'];
 const mtime = (p: string) => (existsSync(p) ? statSync(p).mtimeMs : 0);
@@ -55,8 +71,9 @@ export function validate(ws: Workspace, id: string): CheckResult {
     try {
       const m = validateManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
       if (!m.ok) errors.push(...m.errors.map(e => ({ ...e, path: e.path.startsWith('manifest.json') ? e.path : `manifest.json.${e.path}` })));
+      else if (!filledAuthor(m.manifest?.author)) warnings.push(AUTHOR_WARNING);
     } catch (e) { errors.push({ path: 'manifest.json', actual: String(e), allowed: 'manifest.json 必须是合法的 JSON' }); }
-  }
+  } else warnings.push(AUTHOR_WARNING);
 
   const framesPath = join(dir, 'out', 'frames.json');
   let frames: unknown = null;

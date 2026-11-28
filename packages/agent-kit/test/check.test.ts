@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { validate } from '../src/check';
+import { join, resolve } from 'node:path';
+import { FRAME_DEPENDENT_FIELDS, isDerivedFromFrames, SOURCE_ONLY_FIELDS, validate } from '../src/check';
 import { tmpWs, writeBuilt } from './fixtures';
 
 const later = (p: string) => { const t = new Date(Date.now() + 60_000); utimesSync(p, t, t); };
@@ -88,5 +88,42 @@ describe('arena_validate', () => {
     const r = validate(ws, 'aa');
     expect(r.skipped).toEqual([]);
     expect(r.cost).not.toBeNull();
+  });
+});
+
+describe('过期时的衍生错误分类（终审 I1）', () => {
+  it('依赖旧帧表的 moves.json 检查、预算、无限连都算衍生错误；源文件规则不算', () => {
+    const d = (path: string, allowed = 'x') => isDerivedFromFrames({ path, actual: 0, allowed });
+    for (const p of ['frames.json#moves.5L.startup', 'budget', 'combo', 'moves.json#moves.2SP.invuln.frames', 'moves.json#moves.6SP.rush', 'moves.json#moves.5SP.counter']) expect(d(p), p).toBe(true);
+    expect(d('moves.json#moves.5H', '这份烘焙数据没有对应的招式定义')).toBe(true);
+    for (const p of ['moves.json#moves.5L.damage', 'moves.json#moves.5H', 'moves.json#moves.2SP.invuln', 'moves.json#moves.5L.block', 'moves.json#moves.6SP.teleport.offset']) expect(d(p), p).toBe(false);
+  });
+  it('validate.ts 里每个 moves.json 字段检查都被明确归类（新增检查没归类时变红）', () => {
+    const src = readFileSync(resolve(import.meta.dirname, '../../spec/src/validate.ts'), 'utf8');
+    const fields = new Set([...src.matchAll(/add\(p\('([^']+)'\)/g)].map(m => m[1]!));
+    expect(fields.size).toBeGreaterThan(5);
+    for (const f of fields) expect(FRAME_DEPENDENT_FIELDS.includes(f) !== SOURCE_ONLY_FIELDS.includes(f), f).toBe(true);
+  });
+  it('过期时：调大无敌帧（旧帧表下超限）不报错，manifest 没填 author 给警告', () => {
+    const { ws } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    const moves = JSON.parse(readFileSync(join(d, 'moves.json'), 'utf8'));
+    const aa = Object.entries(moves.moves).find(([, m]) => (m as { block: string }).block === 'anti_air');
+    if (aa) { (aa[1] as { invuln: unknown }).invuln = { kind: 'air', frames: 40 }; }
+    writeFileSync(join(d, 'moves.json'), JSON.stringify(moves));
+    later(join(d, 'moves.json'));
+    const r = validate(ws, 'aa');
+    expect(r.errors.filter(e => e.path.endsWith('invuln.frames'))).toEqual([]);
+  });
+});
+
+describe('author 提醒（终审 I4）', () => {
+  it('manifest.json 没有 author 或为空：validate 给警告；填了就不提醒', () => {
+    const a = tmpWs(); writeBuilt(a.ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: '', host: '' } } });
+    expect(validate(a.ws, 'aa').warnings.join()).toMatch(/author/);
+    const b = tmpWs(); writeBuilt(b.ws.fighterDir('aa'));
+    expect(validate(b.ws, 'aa').warnings.join()).toMatch(/author/);
+    const c = tmpWs(); writeBuilt(c.ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: 'm', host: 'h' } } });
+    expect(validate(c.ws, 'aa').warnings.join()).not.toMatch(/author/);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { moveDefSchema } from '@arena/spec';
+import { ACTIVE_BALANCE, moveDefSchema } from '@arena/spec';
 import { BLOCK_DOCS, blocksText } from '../src/block-examples';
 
 const ALL = moveDefSchema.options.map(o => o.shape.block.value as string);
@@ -28,5 +28,25 @@ describe('机制积木文档', () => {
     const t = blocksText();
     for (const b of BLOCK_DOCS) expect(t).toContain(`### ${b.block}`);
     for (const f of ['attackParts', 'hitstun', 'blockstun', 'guard', 'knockdown', 'pushback', 'juggle']) expect(t).toContain(f);
+  });
+});
+
+describe('积木文档的数字来自 Schema 与平衡限值（终审 I2、I3）', () => {
+  const L = ACTIVE_BALANCE.limits;
+  const t = blocksText();
+  it('跨字段限制都写出来，且数值取自 ACTIVE_BALANCE.limits', () => {
+    for (const s of [
+      `|offset| ≥ ${L.teleport.minOpponentOffset}`, `≥ ${L.teleport.minSelfOffset}`, `≥ ${L.teleport.minRecovery}`,
+      `≤ ${L.maxRushPerFrame} u`, `窗口 ≤ ${L.counter.maxWindow}`, `≥ ${L.counter.minRecovery}`,
+      `≥ ${L.projectile.minStartup}`, `≥ ${L.projectile.minRecovery}`, `≥ ${L.invulnRecovery}`,
+      `≥ ${L.commandGrab.minStartup}`, `≥ ${L.commandGrab.minRecovery}`,
+      `${L.maxDamage.normal}`, `${L.maxDamage.special}`, `${L.maxDamage.super}`, `${L.budget}`,
+      '前摇 + 2', '只有 anti_air',
+    ]) expect(t, s).toContain(s);
+  });
+  it('字段取值范围取自 moveDefSchema', () => {
+    const strike = moveDefSchema.options.find(o => o.shape.block.value === 'strike')!.shape as unknown as Record<string, { _def: { checks: { kind: string; value: number }[] } }>;
+    const r = (k: string) => { const c = strike[k]!._def.checks; return `${c.find(x => x.kind === 'min')!.value}–${c.find(x => x.kind === 'max')!.value}`; };
+    for (const k of ['hitstun', 'blockstun', 'pushback', 'juggle']) expect(t, k).toContain(`\`${k}\`：${r(k)}`);
   });
 });
