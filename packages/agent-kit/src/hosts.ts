@@ -31,8 +31,10 @@ const CLAUDE_DISALLOWED = [
 ].join(',');
 
 const GROK_DISALLOWED = [
-  'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep',
-  'WebFetch', 'WebSearch', 'NotebookEdit', 'Task',
+  'run_terminal_command', 'read_file', 'search_replace', 'list_dir', 'grep',
+  'kill_command_or_subagent', 'todo_write', 'get_command_or_subagent_output', 'monitor',
+  'workflow', 'enter_plan_mode', 'exit_plan_mode', 'ask_user_question', 'send_feedback',
+  'image_gen', 'image_edit', 'image_to_video', 'reference_to_video', 'write',
 ].join(',');
 
 function parseJsonLines(transcript: string): Record<string, unknown>[] {
@@ -51,7 +53,17 @@ function parseJsonLines(transcript: string): Record<string, unknown>[] {
 function collectToolCalls(transcript: string): string[] {
   const names: string[] = [];
   for (const obj of parseJsonLines(transcript)) {
-    if ((obj.type === 'tool_use' || obj.type === 'tool_call') && typeof obj.name === 'string') {
+    if (obj.type === 'tool_call') {
+      const raw = obj.rawInput as { tool_name?: unknown } | undefined;
+      const n = typeof raw?.tool_name === 'string'
+        ? raw.tool_name
+        : typeof obj.toolName === 'string'
+          ? obj.toolName
+          : typeof obj.name === 'string'
+            ? obj.name
+            : null;
+      if (n) names.push(n);
+    } else if (obj.type === 'tool_use' && typeof obj.name === 'string') {
       names.push(obj.name);
     }
     const msg = obj.message as { content?: unknown } | undefined;
@@ -145,9 +157,9 @@ export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
     args: o => [
       '--prompt-file', o.promptFile,
       '--cwd', o.ws,
-      '--tools', '',
+      '--tools', 'search_tool,use_tool',
       '--disallowed-tools', GROK_DISALLOWED,
-      '--allow', 'mcp__arena__*',
+      '--allow', 'arena__*',
       '--disable-web-search',
       '--no-subagents',
       '--no-memory',

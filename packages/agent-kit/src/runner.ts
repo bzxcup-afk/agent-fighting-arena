@@ -101,12 +101,22 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     writeFileSync(join(ws.root, '.grok', 'config.toml'), toml);
   }
 
+  const promptPath = join(ws.root, '.arena', 'prompt.md');
+  writeFileSync(promptPath, [
+    readFileSync(join(ws.root, 'TASK.md'), 'utf8').trim(),
+    '',
+    '---',
+    '',
+    readFileSync(join(ws.root, 'SKILL.md'), 'utf8').trim(),
+    '',
+  ].join('\n'));
+
   const spec = HOSTS[o.host];
   const cmd = o.command ?? spec.command;
   const args = spec.args({
     ws: ws.root,
     mcpConfig: join(ws.root, '.mcp.json'),
-    promptFile: join(ws.root, 'TASK.md'),
+    promptFile: promptPath,
     model: o.model,
     effort: o.effort,
     maxTurns,
@@ -146,7 +156,9 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const endedAt = Date.now();
   const transcript = existsSync(transcriptPath) ? readFileSync(transcriptPath, 'utf8') : '';
   const usage = spec.parseUsage(transcript);
-  const nonArenaToolCalls = spec.toolCalls(transcript).filter(name => !name.startsWith('mcp__arena__'));
+  const isAllowedCall = (name: string) =>
+    name.startsWith('mcp__arena__') || name.startsWith('arena__') || (o.host === 'grok' && name === 'search_tool');
+  const nonArenaToolCalls = spec.toolCalls(transcript).filter(name => !isAllowedCall(name));
   const submission = ws.state().submitted;
   const status: AttemptResult['status'] = timedOut
     ? 'timeout'
