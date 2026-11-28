@@ -17,3 +17,5 @@ export * from './blender-session';
 export * from './blender-tools';
 export * from './files';
 export * from './container';
+export * from './hosts';
+export * from './runner';

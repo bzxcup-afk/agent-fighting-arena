@@ -1,0 +1,146 @@
+import { execFileSync, spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { writeAcceptanceFiles } from './acceptance';
+import { KitError } from './errors';
+import { HOSTS, type Usage } from './hosts';
+import type { Submission } from './submit';
+import { DEFAULT_LIMITS, initWorkspace } from './workspace';
+
+const REPO = resolve(import.meta.dirname, '../../..');
+
+export interface AttemptResult {
+  host: string;
+  model: string | null;
+  workspace: string;
+  status: 'submitted' | 'not_submitted' | 'timeout' | 'host_error';
+  exitCode: number | null;
+  startedAt: number;
+  endedAt: number;
+  usage: Usage;
+  nonArenaToolCalls: string[];
+  submission: Submission | null;
+}
+
+export interface RunAttemptOpts {
+  host: 'claude' | 'grok';
+  task: string;
+  outRoot: string;
+  attempt: number;
+  model?: string;
+  maxTurns?: number;
+  wallMs?: number;
+  command?: string;
+  spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
+}
+
+function killTree(pid: number): void {
+  if (process.platform === 'win32') {
+    try {
+      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: 10_000, windowsHide: true });
+    } catch { /* 进程可能已退出 */ }
+    return;
+  }
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    try { process.kill(pid, 'SIGKILL'); } catch { /* 忽略 */ }
+  }
+}
+
+function cleanupContainers(prefix: string): void {
+  try {
+    const out = execFileSync('docker', ['ps', '-a', '--filter', `name=${prefix}-`, '--format', '{{.Names}}'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5_000,
+      windowsHide: true,
+    });
+    const names = out.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (names.length) {
+      execFileSync('docker', ['rm', '-f', ...names], { stdio: 'ignore', timeout: 10_000, windowsHide: true });
+    }
+  } catch { /* Docker 未运行或无容器 */ }
+}
+
+export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
+  const wsDir = resolve(o.outRoot, `${o.host}-a${o.attempt}`);
+  if (existsSync(wsDir)) {
+    throw new KitError('bad_input', `工作区已存在（不覆盖旧尝试）：${wsDir}`);
+  }
+  const wallMs = o.wallMs ?? DEFAULT_LIMITS.wallMs;
+  const maxTurns = o.maxTurns ?? 300;
+  const ws = initWorkspace(wsDir, { limits: { wallMs } });
+  const runId = `arena-${o.host}-a${o.attempt}-${randomUUID().slice(0, 6)}`;
+  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId });
+
+  const spec = HOSTS[o.host];
+  const cmd = o.command ?? spec.command;
+  const args = spec.args({
+    ws: ws.root,
+    mcpConfig: join(ws.root, '.mcp.json'),
+    promptFile: join(ws.root, 'TASK.md'),
+    model: o.model,
+    maxTurns,
+  });
+
+  const transcriptPath = join(ws.root, '.arena', 'host-transcript.jsonl');
+  const attemptPath = join(ws.root, '.arena', 'attempt.json');
+  const startedAt = Date.now();
+  let timedOut = false;
+
+  const spawnFn = o.spawn ?? spawn;
+  const exitCode = await new Promise<number | null>((ok, fail) => {
+    const proc = spawnFn(cmd, args, {
+      cwd: ws.root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
+      windowsHide: true,
+    });
+    proc.stdout?.on('data', d => appendFileSync(transcriptPath, d));
+    proc.stderr?.on('data', d => appendFileSync(join(ws.root, '.arena', 'host-stderr.log'), d));
+    const timer = setTimeout(() => {
+      timedOut = true;
+      if (proc.pid) killTree(proc.pid);
+      cleanupContainers(runId);
+    }, wallMs);
+    proc.on('error', e => {
+      clearTimeout(timer);
+      fail(new KitError('env', `宿主进程启动失败（${cmd}）：${e.message}`));
+    });
+    proc.on('close', code => {
+      clearTimeout(timer);
+      ok(code);
+    });
+  });
+
+  cleanupContainers(runId);
+  const endedAt = Date.now();
+  const transcript = existsSync(transcriptPath) ? readFileSync(transcriptPath, 'utf8') : '';
+  const usage = spec.parseUsage(transcript);
+  const nonArenaToolCalls = spec.toolCalls(transcript).filter(name => !name.startsWith('mcp__arena__'));
+  const submission = ws.state().submitted;
+  const status: AttemptResult['status'] = timedOut
+    ? 'timeout'
+    : submission
+      ? 'submitted'
+      : exitCode !== 0
+        ? 'host_error'
+        : 'not_submitted';
+
+  const result: AttemptResult = {
+    host: o.host,
+    model: usage.model ?? o.model ?? null,
+    workspace: ws.root,
+    status,
+    exitCode,
+    startedAt,
+    endedAt,
+    usage,
+    nonArenaToolCalls,
+    submission,
+  };
+  writeFileSync(attemptPath, JSON.stringify(result, null, 2));
+  return result;
+}
