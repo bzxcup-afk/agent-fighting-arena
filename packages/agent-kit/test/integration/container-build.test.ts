@@ -1,0 +1,66 @@
+import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve, sep } from 'node:path';
+import { buildFighter } from '@arena/bake';
+import { containerBuilder, IMAGE } from '../../src/container';
+
+const REPO = resolve(import.meta.dirname, '../../../..');
+const SRC = join(REPO, 'fighters', 'paper-crane');
+
+function hasDockerImage(): boolean {
+  try {
+    execFileSync('docker', ['version'], { stdio: 'ignore', timeout: 5000, windowsHide: true });
+    execFileSync('docker', ['image', 'inspect', IMAGE], { stdio: 'ignore', timeout: 5000, windowsHide: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function copyPaperCrane(): string {
+  const dst = join(mkdtempSync(join(tmpdir(), 'cbuild-')), 'paper-crane');
+  cpSync(SRC, dst, { recursive: true, filter: f => relative(SRC, f).split(sep)[0] !== 'out' });
+  return dst;
+}
+
+describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）', () => {
+  it('断网容器构建两次产物逐字节相同；与本机去掉 glbHash 的 frames.json 一致（以容器为准）', async () => {
+    const c1 = copyPaperCrane();
+    const c2 = copyPaperCrane();
+    const h = copyPaperCrane();
+    const build = containerBuilder();
+    const [r1, r2, rh] = await Promise.all([build(c1), build(c2), buildFighter(h)]);
+    expect(r1.ok).toBe(true);
+    expect(r2.ok).toBe(true);
+    expect(rh.ok).toBe(true);
+    for (const f of ['fighter.glb', 'frames.json', 'anim.json']) {
+      const b1 = readFileSync(join(r1.outDir, f));
+      const b2 = readFileSync(join(r2.outDir, f));
+      expect(b1.equals(b2), `容器两次 ${f}`).toBe(true);
+    }
+    const strip = (p: string) => {
+      const j = JSON.parse(readFileSync(p, 'utf8')) as Record<string, unknown>;
+      delete j.glbHash;
+      return j;
+    };
+    expect(strip(join(r1.outDir, 'frames.json'))).toEqual(strip(join(rh.outDir, 'frames.json')));
+  }, 600_000);
+
+  it('恶意 build.py 写入只读源码目录失败，宿主机无残留文件', async () => {
+    const dir = copyPaperCrane();
+    appendFileSync(join(dir, 'build.py'), "\nopen('/work/src/pwned.txt', 'w').write('x')\n");
+    const r = await containerBuilder()(dir);
+    expect(r.ok).toBe(false);
+    expect(existsSync(join(dir, 'pwned.txt'))).toBe(false);
+  }, 600_000);
+
+  it('恶意 build.py 访问外网失败，报错含网络异常', async () => {
+    const dir = copyPaperCrane();
+    appendFileSync(join(dir, 'build.py'), "\nimport urllib.request\nurllib.request.urlopen('http://example.com', timeout=5)\n");
+    const r = await containerBuilder()(dir);
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r.errors)).toMatch(/URLError|Temporary failure|Name or service|Network is unreachable|errno/i);
+  }, 600_000);
+});

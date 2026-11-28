@@ -22,6 +22,7 @@ describe('验收工作区文件', () => {
     const a = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')).mcpServers.arena;
     expect(a.command).toBe('node');
     expect(a.args).toEqual([fwd(join(REPO, 'node_modules/tsx/dist/cli.mjs')), fwd(join(REPO, 'packages/agent-kit/src/cli.ts')), 'mcp', '--workspace', fwd(ws.root)]);
+    expect(a.env).toEqual({ ARENA_BUILD_MODE: 'container', ARENA_SUBMIT_MODE: 'container', ARENA_BLENDER_MODE: 'container' });
     for (const p of [a.args[0], a.args[1], a.args[4]]) { expect(p).not.toContain(BACKSLASH); expect(existsSync(p)).toBe(true); }
   });
   it('TASK.md 写明题目、只用 arena 工具、不碰工作区外文件、权限问题停下报告、填 author', () => {

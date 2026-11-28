@@ -1,8 +1,10 @@
+import { buildFighter } from '@arena/bake';
 import { z } from 'zod';
 import { BlenderSession, blenderSpawn } from './blender-session';
 import { blenderExec, blenderView, VIEWS } from './blender-tools';
 import { build, type Builder } from './build';
 import { validate } from './check';
+import { containerBuilder, IMAGE } from './container';
 import { KitError } from './errors';
 import { listFiles, readFile, READABLE_EXTRA, writeFile } from './files';
 import { renderPreview, type Shooter } from './preview';
@@ -18,9 +20,17 @@ export interface Ctx {
   repoRoot: string;
   fightersRoot: string;
   builder?: Builder;
+  containerBuilder?: Builder;
   blender?: () => BlenderSession;
   shooter?: Shooter;
   dist?: string;
+}
+
+function resolveBuilder(c: Ctx, mode: string | undefined): { builder: Builder; kind: 'local' | 'container'; image: string | null } {
+  if (mode === 'container') {
+    return { builder: c.containerBuilder ?? containerBuilder(), kind: 'container', image: IMAGE };
+  }
+  return { builder: c.builder ?? buildFighter, kind: 'local', image: null };
 }
 export interface ToolDef { name: string; description: string; input: z.ZodRawShape; run(ctx: Ctx, args: any): Promise<unknown> | unknown }
 
@@ -54,13 +64,16 @@ export const TOOLS: ToolDef[] = [
   { name: 'arena_validate', description: '只做校验（不启动 Blender）：Schema、fx、清单，以及与上次构建产物的帧表校验、成本、是否过期', input: { id },
     run: (c, a) => validate(c.ws, a.id) },
   { name: 'arena_build', description: '在干净的 Blender 4.5 里执行 build.py、导出、烘焙、校验。消耗 1 次构建限额（失败也算）', input: { id },
-    run: (c, a) => build(c.ws, a.id, c.builder) },
+    run: (c, a) => build(c.ws, a.id, resolveBuilder(c, process.env.ARENA_BUILD_MODE).builder) },
   { name: 'arena_spar', description: `和陪练或示例角色对练 n 场（1–${MAX_SPAR_PER_CALL}，消耗对练限额），轮换左右和起始距离，返回胜负、每局事实、本方招式统计、AI 问题和回放文件`,
     input: { id, opponent: z.enum(ROSTER.map(r => r.id) as [string, ...string[]]), n: z.number().int().min(1).max(MAX_SPAR_PER_CALL) },
     run: (c, a) => spar(c.ws, a.id, a.opponent, a.n, { fightersRoot: c.fightersRoot }) },
   { name: 'arena_submit', description: '报名（每个工作区只能一次）：检查文件、在干净目录重建与校验、冒烟一场、冻结并返回内容哈希。author 可选；不给时读 manifest.json 的 author，都没有会在结果的 warnings 里提示',
     input: { id, author: z.object({ model: z.string(), host: z.string() }).optional() },
-    run: (c, a) => submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: c.builder, author: a.author }) },
+    run: (c, a) => {
+      const b = resolveBuilder(c, process.env.ARENA_SUBMIT_MODE);
+      return submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: b.builder, builderKind: b.kind, image: b.image, author: a.author });
+    } },
   { name: 'blender_exec', description: '在常驻的 Blender 会话里执行 bpy 代码（环境与 build.py 相同：有 kit、bpy 和标准骨架）；reset=true 先清空，load=<角色 id> 先执行该角色的 build.py；所有代码都会留档；会话里的改动不会进入正式构建，试好的代码要写进 build.py',
     input: { code: z.string(), reset: z.boolean().optional(), load: id.optional() },
     run: (c, a) => blenderExec({ ws: c.ws, session: c.blender ?? defaultSession }, a) },

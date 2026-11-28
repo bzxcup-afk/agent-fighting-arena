@@ -87,4 +87,16 @@ describe('工具表', () => {
     expect(r.stale).toBe(true);
     expect(logs(c)[0]).toMatchObject({ tool: 'arena_validate', ok: true, result: 'stale' });
   });
+  it('ARENA_SUBMIT_MODE=container 时报名使用 containerBuilder 并记录 builder 与 image', async () => {
+    const c = ctx();
+    writeBuilt(c.ws.fighterDir('aa'));
+    process.env.ARENA_SUBMIT_MODE = 'container';
+    try {
+      const s = await callTool({ ...c, containerBuilder: fakeBuilder }, 'arena_submit', { id: 'aa' }) as { builder: string; image: string | null };
+      expect(s.builder).toBe('container');
+      expect(s.image).toBeTruthy();
+    } finally {
+      delete process.env.ARENA_SUBMIT_MODE;
+    }
+  });
 });

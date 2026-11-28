@@ -16,3 +16,4 @@ export * from './preview';
 export * from './blender-session';
 export * from './blender-tools';
 export * from './files';
+export * from './container';

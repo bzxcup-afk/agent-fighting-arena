@@ -5,10 +5,19 @@ export const DEFAULT_TASK = '造一位能诱使对手挥空、再贴身反击的
 const fwd = (p: string) => resolve(p).replaceAll('\\', '/');
 
 /** 验收工作区：MCP 配置（绝对路径、正斜杠）、任务说明（含越界与权限规则）、SKILL.md 副本 */
-export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DEFAULT_TASK): { files: string[] } {
-  const mcp = { mcpServers: { arena: { command: 'node', args: [
-    fwd(join(repoRoot, 'node_modules/tsx/dist/cli.mjs')), fwd(join(repoRoot, 'packages/agent-kit/src/cli.ts')), 'mcp', '--workspace', fwd(wsRoot),
-  ] } } };
+export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DEFAULT_TASK, env: Record<string, string> = {}): { files: string[] } {
+  const mcp = { mcpServers: { arena: {
+    command: 'node',
+    args: [
+      fwd(join(repoRoot, 'node_modules/tsx/dist/cli.mjs')), fwd(join(repoRoot, 'packages/agent-kit/src/cli.ts')), 'mcp', '--workspace', fwd(wsRoot),
+    ],
+    env: {
+      ARENA_BUILD_MODE: 'container',
+      ARENA_SUBMIT_MODE: 'container',
+      ARENA_BLENDER_MODE: 'container',
+      ...env,
+    },
+  } } };
   writeFileSync(join(wsRoot, '.mcp.json'), JSON.stringify(mcp, null, 2) + '\n');
   copyFileSync(join(repoRoot, 'packages/agent-kit/SKILL.md'), join(wsRoot, 'SKILL.md'));
   writeFileSync(join(wsRoot, 'TASK.md'), [
