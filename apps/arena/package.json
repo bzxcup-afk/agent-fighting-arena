@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "@arena/bake": "workspace:*",
+    "@arena/eval": "workspace:*",
     "@arena/harness": "workspace:*",
     "vite": "^7.0.0"
   }

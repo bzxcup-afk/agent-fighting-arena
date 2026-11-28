@@ -45,6 +45,9 @@ importers:
       '@arena/bake':
         specifier: workspace:*
         version: link:../../packages/bake
+      '@arena/eval':
+        specifier: workspace:*
+        version: link:../../packages/eval
       '@arena/harness':
         specifier: workspace:*
         version: link:../../packages/harness
