@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { submit } from '../src/submit';
+import { submissionHash, submit } from '../src/submit';
 import { Workspace } from '../src/workspace';
 import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
 
@@ -27,7 +28,7 @@ describe('arena_submit', () => {
     expect(h[2]).not.toBe(h[0]);
   }, 120_000);
 
-  it('哈希忽略 frames.json 的 glbHash；其他字段变了哈希就变', async () => {
+  it('哈希 v2（当前）覆盖 GLB：glbHash 不同哈希就不同；报名记录写 hashVersion 2', async () => {
     const withFrames = (mut: (f: Record<string, unknown>) => void) => async (dir: string, o?: { outDir?: string }) => {
       const r = await fakeBuilder(dir, o);
       const p = join(o?.outDir ?? join(dir, 'out'), 'frames.json');
@@ -36,14 +37,31 @@ describe('arena_submit', () => {
     };
     const run = async (mut: (f: Record<string, unknown>) => void) => {
       const t = tmpWs(); writeBuilt(t.ws.fighterDir('aa'));
-      return (await submit(t.ws, 'aa', { fightersRoot: t.fightersRoot, builder: withFrames(mut) })).hash;
+      return submit(t.ws, 'aa', { fightersRoot: t.fightersRoot, builder: withFrames(mut) });
     };
-    const h1 = await run(f => { f.glbHash = 'aaaa'; });
-    const h2 = await run(f => { f.glbHash = 'bbbb'; });
-    const h3 = await run(f => { f.glbHash = 'aaaa'; (f as any).moves['5L'].windup.travel += 1; });
-    expect(h1).toBe(h2);
-    expect(h3).not.toBe(h1);
+    const s1 = await run(f => { f.glbHash = 'aaaa'; });
+    const s2 = await run(f => { f.glbHash = 'bbbb'; });
+    expect(s1.hashVersion).toBe(2);
+    expect(s1.hash).not.toBe(s2.hash);
+    expect(s1.hash).toBe(submissionHash(s1.files, s1.dir, 2));
   }, 120_000);
+
+  it('哈希 v1（旧记录）去掉 glbHash：固定样例的值不变，旧报名能按 v1 复核', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hashv-'));
+    writeFileSync(join(dir, 'DESIGN.md'), '# 固定样例\n');
+    writeFileSync(join(dir, 'build.py'), '# fixed\n');
+    writeFileSync(join(dir, 'moves.json'), '{"specVersion":"0.3","moves":{}}');
+    mkdirSync(join(dir, 'out'));
+    const files = ['DESIGN.md', 'build.py', 'moves.json'];
+    const frames = (glbHash: string) => writeFileSync(join(dir, 'out', 'frames.json'), JSON.stringify({ specVersion: '0.3', glbHash, moves: {} }));
+    frames('abc123');
+    // 这两个值是用 P2a / P2b 时期的算法算出来的：改了算法，旧报名就复核不上
+    expect(submissionHash(files, dir, 1)).toBe('09005b0794272bf93033db8e9cc23a9297a50c8b5adec39ffb0b5f0675c7e399');
+    expect(submissionHash(files, dir, 2)).toBe('a19ee529563595efc4395e7bb0f3a87a82d094d595ba9d9c5585c4cf37bfa06e');
+    frames('zzz999');
+    expect(submissionHash(files, dir, 1)).toBe('09005b0794272bf93033db8e9cc23a9297a50c8b5adec39ffb0b5f0675c7e399');
+    expect(submissionHash(files, dir, 2)).not.toBe('a19ee529563595efc4395e7bb0f3a87a82d094d595ba9d9c5585c4cf37bfa06e');
+  });
 
   it('多余文件或子目录：拒绝并列出；out/ 不算', async () => {
     const { ws, fightersRoot } = tmpWs();

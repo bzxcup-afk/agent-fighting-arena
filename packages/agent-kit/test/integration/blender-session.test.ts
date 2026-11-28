@@ -13,6 +13,8 @@ describe.skipIf(!spec)('BlenderSession（真实 Blender 4.5）', () => {
     const r = await s!.request('exec', { code: "print(len(kit.armature().data.bones), bpy.app.version[:2])" });
     expect(r.error).toBeNull();
     expect(r.stdout.trim()).toBe('26 (4, 5)');
+    // 与 runBlender 的正式构建相同：固定 Python 哈希种子
+    expect((await s!.request('exec', { code: "import os; print(os.environ.get('PYTHONHASHSEED'))" })).stdout.trim()).toBe('0');
   });
   it('用户代码报错返回 Python 回溯，会话仍可用', async () => {
     const r = await s!.request('exec', { code: 'undefined_name' });

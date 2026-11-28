@@ -16,14 +16,27 @@ export interface Submission {
   author: { model: string; host: string } | null; dir: string;
   /** 不阻止报名的提醒，例如没有填写 author */
   warnings: string[];
+  /** 哈希口径：2 = 源文件 + 完整 frames.json（其中的 glbHash 覆盖 GLB 字节）；没有该字段的旧记录为 1 */
+  hashVersion?: 1 | 2;
 }
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
-// GLB 导出不是逐字节确定的（见 p2a 计划的 ledger）；和 P0 烘焙的确定性测试一样，哈希里去掉 glbHash
-function framesForHash(path: string): string {
-  const f = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-  delete f.glbHash;
-  return JSON.stringify(f);
+
+/**
+ * 报名内容哈希。
+ * - 版本 2（当前）：源文件 + out/frames.json 原文件。构建产物逐字节确定（bake 规范化了 GLB 索引），glbHash 也就可复现。
+ * - 版本 1（P2a / P2b 的旧记录）：frames.json 去掉 glbHash 再取哈希——当时 GLB 不是逐字节确定的。
+ */
+export function submissionHash(files: string[], dir: string, version: 1 | 2): string {
+  const framesPath = join(dir, 'out', 'frames.json');
+  let frames: string | Buffer = readFileSync(framesPath);
+  if (version === 1) {
+    const f = JSON.parse(frames.toString('utf8')) as Record<string, unknown>;
+    delete f.glbHash;
+    frames = JSON.stringify(f);
+  }
+  const parts = [...files].sort().map(f => `${f}\n${sha(readFileSync(join(dir, f)))}\n`).join('') + `out/frames.json\n${sha(frames)}\n`;
+  return sha(parts);
 }
 
 // 进程内守卫：并行的 arena_submit 在第一个 await 之前就要被挡住，否则两个调用都会通过 submitted 检查并同时重建同一目录
@@ -61,13 +74,12 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
   const st = rec.stats[0];
 
-  const parts = files.map(f => `${f}\n${sha(readFileSync(join(clean, f)))}\n`).join('') + `out/frames.json\n${sha(framesForHash(join(clean, 'out', 'frames.json')))}\n`;
   const v = r.validation;
   // 作者：调用参数优先，其次 manifest.json 的 author；都没填就提醒
   const author = filledAuthor(o.author) ?? filledAuthor(pack.manifest?.author);
   const warnings = author ? [] : ['没有填写 author（模型与宿主）：在 manifest.json 的 author 里写明 model 和 host，或报名时传 author 参数'];
   const sub: Submission = {
-    id, hash: sha(parts), at: Date.now(), files,
+    id, hash: submissionHash(files, clean, 2), hashVersion: 2, at: Date.now(), files,
     cost: v ? { total: v.total, budget: v.budget, costs: v.costs as Record<string, number> } : null,
     defaultBody: r.defaultBody, defaults: r.defaults,
     smoke: { timeouts: st.timeouts, errors: st.errors, invalid: st.invalid, firstProblem: st.firstProblem ?? null },

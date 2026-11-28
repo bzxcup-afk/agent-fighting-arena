@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { movesFileSchema, validateFighter, validateFx, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
 import { animMetaSchema } from './anim';
+import { canonicalizeGlbIndices } from './canonical';
 import { findBlender, formatExit, KIT_DIR, runBlender } from './blender';
 import { readRig } from './gltf';
 import { bakeFrames } from './moves';
@@ -83,7 +84,9 @@ ${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常�
 
   // Blender 之后的任何读取或解析失败，都作为报告里的错误返回，不让进程崩溃
   try {
-    const glb = readFileSync(join(outDir, 'fighter.glb'));
+    // Blender 导出的三角形顺序不确定：规范化后写回，产物才逐字节可复现（见 canonical.ts）
+    const glb = canonicalizeGlbIndices(readFileSync(join(outDir, 'fighter.glb')));
+    writeFileSync(join(outDir, 'fighter.glb'), glb);
     const metaParsed = animMetaSchema.safeParse(JSON.parse(readFileSync(join(outDir, 'anim.json'), 'utf8')));
     if (!metaParsed.success) return fail([{ path: 'anim.json', actual: metaParsed.error.issues[0]?.message, allowed: 'anim.json 必须由 arena_kit.export 生成' }]);
     const meta = metaParsed.data;

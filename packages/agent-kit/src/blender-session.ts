@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
-import { findBlender, formatExit, KIT_DIR } from '@arena/bake/blender';
+import { blenderEnv, findBlender, formatExit, KIT_DIR } from '@arena/bake/blender';
 
 export interface SpawnSpec { command: string; args: string[] }
 export interface RpcResult { ok: boolean; stdout: string; error: string | null; data?: Record<string, unknown> }
@@ -32,7 +32,7 @@ export class BlenderSession {
   private start(): Promise<void> {
     let p: ChildProcessWithoutNullStreams;
     try {
-      p = spawn(this.spec.command, this.spec.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      p = spawn(this.spec.command, this.spec.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: blenderEnv() });
     } catch (e) {
       return Promise.reject(new Error(`Blender 会话启动失败：${(e as Error).message}`));
     }
