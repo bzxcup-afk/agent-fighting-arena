@@ -1,12 +1,13 @@
 import type { FighterEntry } from './load';
 
-export interface MenuState { mode: string; p1: string; p2: string; p1brain: string; p2brain: string; seed: string }
+export interface MenuState { mode: string; p1: string; p2: string; p1brain: string; p2brain: string; seed: string; /** 战役名：在战役页面里打开菜单时保留，角色从战役目录加载 */ campaign?: string }
 
 export function menuUrl(s: MenuState): string {
   const q = new URLSearchParams({ mode: s.mode, p1: s.p1, p2: s.p2 });
   if (s.p1brain && s.p1brain !== 'self') q.set('p1brain', s.p1brain);
   if (s.p2brain && s.p2brain !== 'self') q.set('p2brain', s.p2brain);
   if (s.seed.trim()) q.set('seed', s.seed.trim());
+  if (s.campaign) q.set('campaign', s.campaign);
   return `?${q.toString()}`;
 }
 
@@ -33,7 +34,8 @@ export function mountMenu(index: FighterEntry[], q: URLSearchParams): void {
   }
   el.querySelector('button')!.addEventListener('click', () => {
     const s = Object.fromEntries(['mode', 'p1', 'p2', 'p1brain', 'p2brain', 'seed'].map(n => [n, field(n).value])) as unknown as MenuState;
-    location.search = menuUrl(s);
+    const campaign = q.get('campaign');
+    location.search = menuUrl(campaign ? { ...s, campaign } : s);
   });
   addEventListener('keydown', e => { if (e.code === 'Escape') el.hidden = !el.hidden; });
 }
