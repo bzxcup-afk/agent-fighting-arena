@@ -492,7 +492,7 @@ P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 
 
 1. ~~反应延迟 D 取 8 到 12 帧之间的哪个值~~（2026-11-27 已定）：赛季 0 取 **D = 10**（约 167 ms），由用户依据 `docs/balance/p1d3-report.md` 第 3 节的对空/确反曲线决定。赛季内冻结，赛季间可按 `docs/balance/PROCESS.md` 调整。
 2. ~~最小帧数公式和预算的系数~~（2026-11-27 已定）：赛季 0 使用 **`bal-0`**。只调成本的校准对两个"飞行道具 + 控距"离群候选无效（预算不构成约束），用户裁定不追求绝对平衡，离群打法记为已知问题，赛季间按 `docs/balance/PROCESS.md` 处理。详见 `docs/balance/p1d3-report.md`。
-3. Blender 版本固定为 **4.5 LTS**。本机目前有 4.5.9、4.5.10（`E:\webgame\tools\blender-4.5.10-windows-x64`）和 5.1.2 三个版本，P0b 使用 4.5.10。Windows 下用 Docker 跑 Blender 的方式在 P2 确定。
+3. Blender 版本固定为 **4.5 LTS**。本机目前有 4.5.9、4.5.10（`E:\webgame\tools\blender-4.5.10-windows-x64`）和 5.1.2 三个版本，P0b 使用 4.5.10。Windows 下用 Docker 跑 Blender 的方式在 P2 确定。 构建产物逐字节确定（GLB 三角形索引规范化 + 固定 `PYTHONHASHSEED`，见 `docs/plans/2026-11-28-p2c-determinism.md`）；隔离与容器化推迟到 P2d 之前。
 4. 美术评审方式（人工盲评、VLM 评审，或者两者都用）：P3 前确定。
 5. 受击延伸框的窗口长度和放大比例（初值是前 4 帧和 120%）：P0 试打时调整。
 6. QuickJS 的性能：需要实测千局级批量对战；必要时用多进程并行。
