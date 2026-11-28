@@ -1,0 +1,53 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
+import { z } from 'zod';
+import { REPO_ROOT } from './anchors';
+
+export interface Contestant { id: string; host: 'claude' | 'grok'; model: string; effort?: string; note?: string }
+export interface CampaignConfig {
+  name: string;
+  contestants: Contestant[];
+  tasks: { id: string; file: string }[];
+  attempts: number;
+  maxTurns: number;
+  hours: number;
+  /** 仓库根：`runs/campaigns/`、题目文件与 workspaces 都相对它；缺省为本仓库根目录 */
+  root: string;
+  /** 键 `<contestant>/<task>` → 已有工作区（相对 root）；给出时该组只读这些工作区，不运行（无付费演练用） */
+  workspaces?: Record<string, string[]>;
+}
+
+const ID = /^[a-z0-9][a-z0-9.@_-]*$/;
+const id = z.string().regex(ID, '只能用小写字母、数字和 . @ _ -，且以字母或数字开头');
+const schema = z.object({
+  name: id,
+  contestants: z.array(z.object({
+    id, host: z.enum(['claude', 'grok']), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
+  }).strict()).min(1),
+  tasks: z.array(z.object({ id, file: z.string().min(1) }).strict()).min(1),
+  attempts: z.number().int().min(1).max(10),
+  maxTurns: z.number().int().min(1),
+  hours: z.number().min(0.1).max(3),
+  root: z.string().optional(),
+  workspaces: z.record(z.array(z.string().min(1)).min(1)).optional(),
+}).strict();
+
+export function loadCampaign(file: string): CampaignConfig {
+  const p = schema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+  if (!p.success) throw new Error(`战役配置 ${file} 不合法：${p.error.issues.map(i => `${i.path.join('.') || '配置'}: ${i.message}`).join('；')}`);
+  const c = p.data;
+  const root = c.root ? (isAbsolute(c.root) ? c.root : join(REPO_ROOT, c.root)) : REPO_ROOT;
+  const dup = (xs: string[]) => xs.find((x, i) => xs.indexOf(x) !== i);
+  const dc = dup(c.contestants.map(x => x.id));
+  if (dc) throw new Error(`参赛配置 id 重复：${dc}`);
+  const dt = dup(c.tasks.map(x => x.id));
+  if (dt) throw new Error(`题目 id 重复：${dt}`);
+  for (const t of c.tasks) if (!existsSync(join(root, t.file))) throw new Error(`题目文件不存在：${t.file}`);
+  for (const k of Object.keys(c.workspaces ?? {})) {
+    const [cid, tid] = k.split('/');
+    if (!c.contestants.some(x => x.id === cid) || !c.tasks.some(x => x.id === tid) || k.split('/').length !== 2) {
+      throw new Error(`workspaces 的键 ${k} 不是已有的 <参赛配置>/<题目>`);
+    }
+  }
+  return { ...c, root };
+}

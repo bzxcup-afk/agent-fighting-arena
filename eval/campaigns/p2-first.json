@@ -1,0 +1,11 @@
+{
+  "name": "p2-first",
+  "contestants": [
+    { "id": "deepseek@claude", "host": "claude", "model": "<STOP-A 时由用户确认>" },
+    { "id": "grok-4.6@grok", "host": "grok", "model": "grok-4.6", "effort": "xhigh" }
+  ],
+  "tasks": [{ "id": "lure-and-punish", "file": "eval/tasks/public/lure-and-punish.md" }],
+  "attempts": 3,
+  "maxTurns": 300,
+  "hours": 3
+}

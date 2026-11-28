@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadCampaign } from '../src/campaign-config';
+import { REPO_ROOT } from '../src/anchors';
+
+const write = (o: unknown) => { const d = mkdtempSync(join(tmpdir(), 'cc-')); const f = join(d, 'c.json'); writeFileSync(f, JSON.stringify(o)); return f; };
+const ok = { name: 'c1', contestants: [{ id: 'a@grok', host: 'grok', model: 'm' }], tasks: [{ id: 't', file: 'eval/tasks/public/lure-and-punish.md' }], attempts: 3, maxTurns: 300, hours: 3 };
+
+describe('战役配置', () => {
+  it('合法配置通过', () => { expect(loadCampaign(write(ok)).contestants[0]!.id).toBe('a@grok'); });
+  it('次数越界、墙钟越界、题目文件不存在、参赛 id 重复：都拒绝', () => {
+    for (const bad of [
+      { ...ok, attempts: 0 }, { ...ok, hours: 5 },
+      { ...ok, tasks: [{ id: 't', file: 'eval/tasks/public/nope.md' }] },
+      { ...ok, contestants: [ok.contestants[0], ok.contestants[0]] },
+      { ...ok, contestants: [{ id: 'A B', host: 'grok', model: 'm' }] },
+      { ...ok, contestants: [{ id: 'x', host: 'gemini', model: 'm' }] },
+    ]) expect(() => loadCampaign(write(bad)), JSON.stringify(bad).slice(0, 80)).toThrow();
+  });
+  it('可选 root 与 workspaces：root 缺省为仓库根；workspaces 的键必须是已有的 <参赛>/<题目>', () => {
+    expect(loadCampaign(write(ok)).root).toBe(REPO_ROOT);
+    const c = loadCampaign(write({ ...ok, workspaces: { 'a@grok/t': ['runs/x/grok-a1'] } }));
+    expect(c.workspaces).toEqual({ 'a@grok/t': ['runs/x/grok-a1'] });
+    expect(() => loadCampaign(write({ ...ok, workspaces: { 'b@grok/t': ['runs/x'] } }))).toThrow(/b@grok\/t/);
+  });
+  it('仓库里的 p2-first.json 是合法配置', () => {
+    const c = loadCampaign(join(REPO_ROOT, 'eval', 'campaigns', 'p2-first.json'));
+    expect(c.contestants.map(x => x.id)).toEqual(['deepseek@claude', 'grok-4.6@grok']);
+    expect([c.attempts, c.maxTurns, c.hours]).toEqual([3, 300, 3]);
+  });
+});
