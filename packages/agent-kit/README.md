@@ -17,7 +17,7 @@
 ## 接入
 
 - CLI：`pnpm -s agent <spec | roster | scaffold | validate | build | spar | submit | exec | view | preview | status> … --workspace <目录>`，输出 JSON；出错时 stderr 给 `✗ [代码] 消息`，退出码 1。
-- 评测运行器：`pnpm agent run --host claude|grok --task <文本或@文件> --out <目录> [--attempt N] [--model M] [--max-turns N] [--hours H]`，在全新工作区以只暴露 arena MCP 工具的无头模式运行宿主，记录 `attempt.json` 与 `host-transcript.jsonl`，到墙钟结束整棵进程树并清理容器。
+- 评测运行器：`pnpm agent run --host claude|grok --task <文本或@文件> --out <目录> [--attempt N] [--model M] [--effort E] [--max-turns N] [--hours H]`，在全新工作区以只暴露 arena MCP 工具的无头模式运行宿主（自动生成 `.mcp.json` 与 `grok` 所需的 `.grok/config.toml`，并将 `TASK.md` 与 `SKILL.md` 合并写入 `.arena/prompt.md`），记录 `attempt.json` 与 `host-transcript.jsonl`，到墙钟结束整棵进程树并清理容器。
 - 隔离环境变量（`local | container`，缺省 `local`；`--acceptance` 与 `run` 默认写入 `container`）：`ARENA_BUILD_MODE`、`ARENA_SUBMIT_MODE`、`ARENA_BLENDER_MODE`。
 - MCP（stdio）：
 

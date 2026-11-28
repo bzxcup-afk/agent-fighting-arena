@@ -425,7 +425,7 @@ export function decide(obs, memory, strategy, rng) {
 ### 8.3 评测协议
 
 - **参赛配置 = 模型 + 宿主工具链**：
-  - 主榜：所有模型使用同一个自建的 agent 循环，工具、轮数和限额都相同；
+  - **主榜**：用各家官方 CLI 的无头模式运行（2026-11-28 用户裁定），但只开放同一组 arena MCP 工具（含受限文件工具），关闭全部内置工具；相同的任务说明、限额、墙钟与隔离（构建与 Blender 会话在断网容器里）。各 CLI 自带的系统提示不同，记入每次尝试的记录，作为已知局限；
   - 开放组：允许使用各家自己的 CLI，也允许交互式的 Blender GUI，但同样禁止外部素材。
 - **题目**：一道开放题（例如"造一位能诱使对手挥空、再贴身反击的格斗家"），外加若干道不公开的变体题。
 - 每个模型对每道题从零开始独立制作 **3 次**，每次都在全新的工作区中进行。
@@ -482,7 +482,7 @@ export function decide(obs, memory, strategy, rng) {
 | **P2 第一次评测** | `blender-bridge`、`agent-kit`（MCP + CLI + `SKILL.md`）、容器化构建、统一的 agent 循环、评测协议 | 两个不同模型在相同条件下各完成 3 次报名；网页上可以看换边对局和排名 |
 | **P3 表现与赛制** | 观战页（作品卡、逐帧分析、设计说明对照）、盲评页、"谁更会打"赛制、回合间教练赛道 | 版本化的赛果可以追溯 |
 
-P2 分四步（2026-11-27 定）：**P2a** agent 接入（`agent-kit`：MCP + 同名 CLI + `SKILL.md`，工作区限额与调用日志，本机干净目录的报名重建）→ **P2b** Blender 桥与预览（`blender_exec`、`blender_view`、`arena_render_preview`）→ **P2c** 容器化构建（断网 Docker）→ **P2d** 统一 agent 循环、评测协议与排名页。
+P2 分四步（2026-11-27 定）：**P2a** agent 接入（`agent-kit`：MCP + 同名 CLI + `SKILL.md`，工作区限额与调用日志，本机干净目录的报名重建）→ **P2b** Blender 桥与预览（`blender_exec`、`blender_view`、`arena_render_preview`）→ **P2c** 构建确定性（GLB 索引规范化 + 固定 `PYTHONHASHSEED`）→ **P2d** 统一评测与排名页。P2d 拆为 P2d-1（运行器与隔离）、P2d-2（题目集与循环赛评分）、P2d-3（排名页）。
 
 P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 加 Blender 模板 → 示例角色 → 渲染。实现计划**只覆盖 P0**。
 
@@ -492,7 +492,7 @@ P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 
 
 1. ~~反应延迟 D 取 8 到 12 帧之间的哪个值~~（2026-11-27 已定）：赛季 0 取 **D = 10**（约 167 ms），由用户依据 `docs/balance/p1d3-report.md` 第 3 节的对空/确反曲线决定。赛季内冻结，赛季间可按 `docs/balance/PROCESS.md` 调整。
 2. ~~最小帧数公式和预算的系数~~（2026-11-27 已定）：赛季 0 使用 **`bal-0`**。只调成本的校准对两个"飞行道具 + 控距"离群候选无效（预算不构成约束），用户裁定不追求绝对平衡，离群打法记为已知问题，赛季间按 `docs/balance/PROCESS.md` 处理。详见 `docs/balance/p1d3-report.md`。
-3. Blender 版本固定为 **4.5 LTS**。本机目前有 4.5.9、4.5.10（`E:\webgame\tools\blender-4.5.10-windows-x64`）和 5.1.2 三个版本，P0b 使用 4.5.10。Windows 下用 Docker 跑 Blender 的方式在 P2 确定。 构建产物逐字节确定（GLB 三角形索引规范化 + 固定 `PYTHONHASHSEED`，见 `docs/plans/2026-11-28-p2c-determinism.md`）；隔离与容器化推迟到 P2d 之前。
+3. Blender 版本固定为 **4.5 LTS**。本机目前有 4.5.9、4.5.10（`E:\webgame\tools\blender-4.5.10-windows-x64`）和 5.1.2 三个版本，P0b 使用 4.5.10。构建产物逐字节确定（GLB 三角形索引规范化 + 固定 `PYTHONHASHSEED`，见 `docs/plans/2026-11-28-p2c-determinism.md`）；容器镜像固定为 `arena-build:4.5.10`（Node 24 + Blender 4.5.10 Linux），正式评测在断网容器中构建与运行 Blender 会话（见 `docs/plans/2026-11-28-p2d1-runner-isolation.md`）。
 4. 美术评审方式（人工盲评、VLM 评审，或者两者都用）：P3 前确定。
 5. 受击延伸框的窗口长度和放大比例（初值是前 4 帧和 120%）：P0 试打时调整。
 6. QuickJS 的性能：需要实测千局级批量对战；必要时用多进程并行。
