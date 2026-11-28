@@ -15,7 +15,8 @@
     "arena:prepare": "pnpm --filter @arena/app prepare-fighters",
     "arena": "pnpm --filter @arena/app dev",
     "fight": "tsx packages/harness/src/cli.ts",
-    "balance": "tsx packages/balance/src/cli.ts"
+    "balance": "tsx packages/balance/src/cli.ts",
+    "docker:image": "node scripts/docker-image.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

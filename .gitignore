@@ -7,3 +7,4 @@ fighters/*/out/
 __pycache__/
 apps/arena/public/fighters/
 runs/
+docker/cache/
