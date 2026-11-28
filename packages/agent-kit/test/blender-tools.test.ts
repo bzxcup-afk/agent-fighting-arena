@@ -89,4 +89,20 @@ describe('blender_view', () => {
     const { ws } = tmpWs();
     await expect(blenderView(ctx(ws), { view: 'top' as never })).rejects.toMatchObject({ code: 'bad_input' });
   });
+  it('容器模式：发给会话 /ws/... 路径，返回宿主路径', async () => {
+    const { ws } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const calls: [string, Record<string, unknown>][] = [];
+    const spy = {
+      request: async (op: string, params: Record<string, unknown>) => {
+        calls.push([op, params]);
+        return { ok: true, stdout: '', error: null, restarted: false };
+      },
+    } as unknown as BlenderSession;
+    await blenderExec({ ws, session: () => spy, container: true }, { code: 'print(1)', load: 'aa' });
+    const v = await blenderView({ ws, session: () => spy, container: true }, { view: 'front' });
+    expect(calls[0]).toEqual(['load', { dir: '/ws/fighters/aa' }]);
+    expect(calls[2]).toEqual(['render', { path: '/ws/views/view-001-front.png', view: 'front', action: null, frame: 1, size: 640 }]);
+    expect(v.images[0]).toBe(join(ws.root, 'views', 'view-001-front.png'));
+  });
 });

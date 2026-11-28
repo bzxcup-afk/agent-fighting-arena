@@ -4,7 +4,7 @@ import type { BlenderSession } from './blender-session';
 import { KitError } from './errors';
 import type { Workspace } from './workspace';
 
-export interface BlenderCtx { ws: Workspace; session: () => BlenderSession }
+export interface BlenderCtx { ws: Workspace; session: () => BlenderSession; container?: boolean }
 export const VIEWS = ['front', 'side', 'back', 'three_quarter'] as const;
 type View = (typeof VIEWS)[number];
 const viewSeq = new Map<string, number>();
@@ -47,7 +47,7 @@ export function blenderExec(c: BlenderCtx, a: { code: string; reset?: boolean; l
       const loadDir = a.load !== undefined ? c.ws.fighterDir(a.load, { mustExist: true }) : null;
       const s = c.session();
       if (loadDir) {
-        const r = await s.request('load', { dir: loadDir });
+        const r = await s.request('load', { dir: c.container ? `/ws/fighters/${a.load}` : loadDir });
         restarted ||= r.restarted;
         if (!r.ok) return done({ ok: false, stdout: r.stdout, error: `执行 build.py 出错：${r.error}` });
       } else if (a.reset) {
@@ -76,8 +76,9 @@ export async function blenderView(c: BlenderCtx, a: { view?: View; action?: stri
   const n = Math.max(maxDisk, viewSeq.get(dir) ?? 0) + 1;
   viewSeq.set(dir, n);
   const path = join(dir, `view-${String(n).padStart(3, '0')}-${view}.png`);
+  const rpcPath = c.container ? `/ws/views/view-${String(n).padStart(3, '0')}-${view}.png` : path;
   return exclusive(c.ws.root, async () => {
-    const r = await c.session().request('render', { path, view, action: a.action ?? null, frame: a.frame ?? 1, size: 640 });
+    const r = await c.session().request('render', { path: rpcPath, view, action: a.action ?? null, frame: a.frame ?? 1, size: 640 });
     return { ok: r.ok, error: r.error, images: r.ok ? [path] : [], restarted: r.restarted, ...(r.restarted ? { note: RESTART_NOTE } : {}) };
   });
 }

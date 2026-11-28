@@ -1,10 +1,10 @@
 import { buildFighter } from '@arena/bake';
 import { z } from 'zod';
-import { BlenderSession, blenderSpawn } from './blender-session';
+import { BlenderSession, blenderSpawn, containerSpawn } from './blender-session';
 import { blenderExec, blenderView, VIEWS } from './blender-tools';
 import { build, type Builder } from './build';
 import { validate } from './check';
-import { containerBuilder, IMAGE } from './container';
+import { containerBuilder, ensureDockerImage, IMAGE } from './container';
 import { KitError } from './errors';
 import { listFiles, readFile, READABLE_EXTRA, writeFile } from './files';
 import { renderPreview, type Shooter } from './preview';
@@ -35,17 +35,27 @@ function resolveBuilder(c: Ctx, mode: string | undefined): { builder: Builder; k
 export interface ToolDef { name: string; description: string; input: z.ZodRawShape; run(ctx: Ctx, args: any): Promise<unknown> | unknown }
 
 let defaultSess: BlenderSession | null = null;
-function defaultSession(): BlenderSession {
-  if (!defaultSess) {
-    const spec = blenderSpawn();
-    if (!spec) throw new KitError('env', '找不到 Blender 4.5：设置环境变量 ARENA_BLENDER');
-    defaultSess = new BlenderSession(spec);
+let defaultSessKey: string | null = null;
+function defaultSession(wsRoot: string, container: boolean): BlenderSession {
+  const key = container ? `container:${wsRoot}` : 'local';
+  if (!defaultSess || defaultSessKey !== key) {
+    defaultSess?.close();
+    if (container) {
+      try { ensureDockerImage(); } catch (e) { throw new KitError('env', (e as Error).message); }
+      defaultSess = new BlenderSession(() => containerSpawn(wsRoot));
+    } else {
+      const spec = blenderSpawn();
+      if (!spec) throw new KitError('env', '找不到 Blender 4.5：设置环境变量 ARENA_BLENDER');
+      defaultSess = new BlenderSession(spec);
+    }
+    defaultSessKey = key;
   }
   return defaultSess;
 }
 export function closeDefaultSession(): void {
   defaultSess?.close();
   defaultSess = null;
+  defaultSessKey = null;
 }
 
 const id = z.string().describe('角色 id：小写字母开头，2–32 个小写字母、数字或连字符');
@@ -76,10 +86,16 @@ export const TOOLS: ToolDef[] = [
     } },
   { name: 'blender_exec', description: '在常驻的 Blender 会话里执行 bpy 代码（环境与 build.py 相同：有 kit、bpy 和标准骨架）；reset=true 先清空，load=<角色 id> 先执行该角色的 build.py；所有代码都会留档；会话里的改动不会进入正式构建，试好的代码要写进 build.py',
     input: { code: z.string(), reset: z.boolean().optional(), load: id.optional() },
-    run: (c, a) => blenderExec({ ws: c.ws, session: c.blender ?? defaultSession }, a) },
+    run: (c, a) => {
+      const container = !c.blender && process.env.ARENA_BLENDER_MODE === 'container';
+      return blenderExec({ ws: c.ws, session: c.blender ?? (() => defaultSession(c.ws.root, container)), container }, a);
+    } },
   { name: 'blender_view', description: '渲染当前会话的画面（机位 front / side / back / three_quarter，可指定动作和帧），不计次数',
     input: { view: z.enum(VIEWS).optional(), action: z.string().optional(), frame: z.number().int().min(0).optional() },
-    run: (c, a) => blenderView({ ws: c.ws, session: c.blender ?? defaultSession }, a) },
+    run: (c, a) => {
+      const container = !c.blender && process.env.ARENA_BLENDER_MODE === 'container';
+      return blenderView({ ws: c.ws, session: c.blender ?? (() => defaultSession(c.ws.root, container)), container }, a);
+    } },
   { name: 'arena_render_preview', description: '用对战渲染器截图：不给 move 时出三视图和每个招式的第一个生效帧，给 move 时出该招式的关键帧；都带判定圆（红 = 攻击，青 = 受击延伸）。MCP 单次最多内联返回 8 张图，超出部分请传 move 参数分批查看。需要先 arena_build；消耗 1 次预览（共 40 次）',
     input: { id, move: z.string().optional() },
     run: (c, a) => renderPreview(c.ws, a.id, { move: a.move, dist: c.dist, shooter: c.shooter }) },

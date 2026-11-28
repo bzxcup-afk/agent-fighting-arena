@@ -1,9 +1,11 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 import { blenderEnv, findBlender, formatExit, KIT_DIR } from '@arena/bake/blender';
+import { ensureDockerImage, IMAGE, parseDockerBin } from './container';
 
-export interface SpawnSpec { command: string; args: string[] }
+export interface SpawnSpec { command: string; args: string[]; onClose?: () => void }
 export interface RpcResult { ok: boolean; stdout: string; error: string | null; data?: Record<string, unknown> }
 type Op = 'exec' | 'reset' | 'load' | 'render';
 
@@ -14,10 +16,33 @@ export function blenderSpawn(): SpawnSpec | null {
   return bin ? { command: bin, args: ['-b', '--factory-startup', '--python', SERVER_PY, '--', KIT_DIR] } : null;
 }
 
+export function containerSpawn(ws: string, o: { image?: string; docker?: string } = {}): SpawnSpec {
+  const image = o.image ?? IMAGE;
+  const docker = o.docker ?? 'docker';
+  ensureDockerImage(docker, image);
+  const { cmd, prefix } = parseDockerBin(docker);
+  const name = `${process.env.ARENA_RUN_ID ?? 'arena'}-session-${randomUUID().slice(0, 8)}`;
+  const serverDir = resolve(import.meta.dirname, '../blender');
+  return {
+    command: cmd,
+    args: [
+      ...prefix, 'run', '-i', '--rm', '--name', name, '--network', 'none', '--memory', '4g', '--cpus', '2',
+      '-v', `${resolve(ws)}:/ws`,
+      '-v', `${resolve(KIT_DIR)}:/kit:ro`,
+      '-v', `${serverDir}:/kit-server:ro`,
+      image, '/opt/blender/blender', '-b', '--factory-startup', '--python', '/kit-server/session_server.py', '--', '/kit',
+    ],
+    onClose: () => {
+      try { execFileSync(cmd, [...prefix, 'rm', '-f', name], { stdio: 'ignore', timeout: 10_000, windowsHide: true }); } catch { /* 忽略清理失败 */ }
+    },
+  };
+}
+
 const PREFIX = 'ARENA_RPC ';
 
 export class BlenderSession {
   private proc: ChildProcessWithoutNullStreams | null = null;
+  private curSpec: SpawnSpec | null = null;
   private ready: Promise<void> | null = null;
   private pending = new Map<number, (r: RpcResult) => void>();
   private nextId = 1;
@@ -25,14 +50,17 @@ export class BlenderSession {
   private everStarted = false;
   private lastExit = '';
 
-  constructor(private readonly spec: SpawnSpec, private readonly o: { timeoutMs?: number; startTimeoutMs?: number } = {}) {}
+  constructor(private readonly spec: SpawnSpec | (() => SpawnSpec), private readonly o: { timeoutMs?: number; startTimeoutMs?: number } = {}) {}
 
   get alive(): boolean { return this.proc !== null; }
 
   private start(): Promise<void> {
+    let spec: SpawnSpec;
     let p: ChildProcessWithoutNullStreams;
     try {
-      p = spawn(this.spec.command, this.spec.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: blenderEnv() });
+      spec = typeof this.spec === 'function' ? this.spec() : this.spec;
+      this.curSpec = spec;
+      p = spawn(spec.command, spec.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: blenderEnv() });
     } catch (e) {
       return Promise.reject(new Error(`Blender 会话启动失败：${(e as Error).message}`));
     }
@@ -77,6 +105,9 @@ export class BlenderSession {
   /** 结束进程，并立即结束所有等待中的请求（不必等超时） */
   private kill(): void {
     this.proc?.kill();
+    const spec = this.curSpec;
+    this.curSpec = null;
+    spec?.onClose?.();
     this.proc = null;
     this.ready = null;
     for (const [, done] of this.pending) done({ ok: false, stdout: '', error: 'Blender 会话已结束' });
