@@ -1,6 +1,7 @@
 import json
 import os
 
+import bmesh
 import bpy
 
 from .defaults import COMMON, DEFAULT_ACTIONS, use_default_body
@@ -14,6 +15,46 @@ def author_meshes():
     arm = armature()
     return [o for o in bpy.data.objects
             if o.type == 'MESH' and o.parent == arm and not o.name.startswith('default_')]
+
+
+def _face_key(face):
+    """面的规范键：顶点序号轮换到最小者打头（保持绕向），再接上原始环序、材质号做平局裁决。"""
+    vs = [v.index for v in face.verts]
+    k = vs.index(min(vs))
+    return (tuple(vs[k:] + vs[:k]), tuple(vs), face.material_index)
+
+
+def _sort_by(seq, key):
+    """BMElemSeq.sort 只收数值键：先按元组键算出名次，再按名次排。"""
+    seq.index_update()
+    items = list(seq)
+    rank = [0] * len(items)
+    for r, i in enumerate(sorted(range(len(items)), key=lambda i: key(items[i]))):
+        rank[i] = r
+    seq.sort(key=lambda e: rank[e.index])
+
+
+def canonicalize_meshes():
+    """把场景里每个网格的面、边排成只取决于几何的顺序。
+
+    bmesh 的 spin / create_uvsphere 等算子在 C 层按指针哈希遍历，产出的面顺序随堆地址变化
+    （每次启动都不同，Linux 容器里尤甚；与线程数、PYTHONHASHSEED 无关）。顶点顺序是稳定的，
+    但面顺序决定导出的三角形顺序；glTF 导出器又会把字节相同的索引数组合并成同一个访问器，
+    于是哪些部件共用索引、访问器怎么编号都跟着变，GLB 无法逐字节复现。导出前排好序即可。
+    """
+    seen = set()
+    for obj in bpy.data.objects:
+        if obj.type != 'MESH' or obj.data.name in seen:
+            continue
+        seen.add(obj.data.name)
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.verts.index_update()
+        _sort_by(bm.faces, _face_key)
+        _sort_by(bm.edges, lambda e: (tuple(sorted(v.index for v in e.verts)),))
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
 
 
 def finalize():
@@ -37,6 +78,7 @@ def export(out_dir):
     scene.render.fps_base = 1.0
     used = finalize()
     obj = armature()
+    canonicalize_meshes()
     obj.animation_data.use_nla = True
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(out_dir, 'fighter.glb'), export_format='GLB', use_selection=False,

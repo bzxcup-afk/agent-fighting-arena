@@ -90,3 +90,31 @@ class PureBpyBodyTest(unittest.TestCase):
             self.assertIsNone(bpy.data.objects.get('default_chest'))
         finally:
             shutil.rmtree(out, ignore_errors=True)
+
+
+def _face_key(verts):
+    k = verts.index(min(verts))
+    return tuple(verts[k:] + verts[:k])
+
+
+class CanonicalMeshTest(unittest.TestCase):
+    """bmesh 的 spin/uvsphere 产出的面顺序随内存地址变化，导出前必须排成规范顺序。"""
+
+    def setUp(self):
+        kit.reset()
+        kit.new_fighter()
+        self.out = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.out, ignore_errors=True)
+
+    def test_export_sorts_faces_canonically_and_keeps_geometry(self):
+        parts = [kit.add_part('head', 'sphere', (0.1, 0.1, 0.1)),
+                 kit.add_part('chest', 'capsule', (0.05, 0.3)),
+                 kit.add_part('pelvis', 'lathe', None, profile=[(0.0, -0.1), (0.1, 0.0), (0.0, 0.1)])]
+        before = {p.name: sorted(_face_key(list(f.vertices)) for f in p.data.polygons) for p in parts}
+        kit.export(self.out)
+        for p in parts:
+            keys = [_face_key(list(f.vertices)) for f in p.data.polygons]
+            self.assertEqual(keys, sorted(keys), p.name)
+            self.assertEqual(keys, before[p.name], p.name)
