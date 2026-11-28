@@ -50,6 +50,15 @@ function killTree(pid: number): void {
   }
 }
 
+/**
+ * 宿主 CLI 的环境：去掉调用方（例如正在运行的 Claude Code / 桌面会话）的会话变量与凭据。
+ * 否则 claude CLI 会用调用方的 ANTHROPIC_* 覆盖它自己的配置（实测 401），会话令牌也不该交给参评的宿主。
+ */
+const INHERITED_SESSION_VAR = /^(ANTHROPIC_|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|CLAUDECODE$|CLAUDE_PID$|CLAUDE_EFFORT$|CLAUDE_PREVIEW_)/;
+export function hostEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !INHERITED_SESSION_VAR.test(k)));
+}
+
 function resolveHostCommand(cmd: string): string {
   const res = spawnSync('where.exe', [cmd], { encoding: 'utf8', windowsHide: true });
   if (res.status !== 0 || !res.stdout) return cmd;
@@ -152,6 +161,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const exitCode = await new Promise<number | null>((ok, fail) => {
     const proc = spawnFn(cmd, args, {
       cwd: ws.root,
+      env: hostEnv(process.env),
       stdio: [spec.stdinPrompt ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
       windowsHide: true,

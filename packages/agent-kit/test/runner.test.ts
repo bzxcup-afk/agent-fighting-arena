@@ -29,6 +29,25 @@ describe('runAttempt（假宿主）', () => {
     expect(mcp.mcpServers.arena.env.ARENA_RUN_ID).toMatch(/^arena-claude-a1-/);
   });
 
+  it('宿主进程不继承调用方的 Claude / Anthropic 会话变量（否则会覆盖宿主自己的配置与凭据）', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-env-'));
+    process.env.FAKE_HOST_MODE = 'ok';
+    const keys = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_AGENT_SDK_VERSION'];
+    const saved = keys.map(k => [k, process.env[k]] as const);
+    for (const k of keys) process.env[k] = 'from-parent';
+    process.env.ARENA_KEEP_ME = 'kept';
+    let seen: NodeJS.ProcessEnv | undefined;
+    try {
+      await runAttempt({ host: 'claude', task: '测试题目', outRoot, attempt: 1, spawn: (c, a, o) => { seen = o.env; return fakeSpawn(c, a, o); } });
+    } finally {
+      for (const [k, v] of saved) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+      delete process.env.ARENA_KEEP_ME;
+    }
+    expect(seen).toBeDefined();
+    for (const k of keys) expect(seen![k], k).toBeUndefined();
+    expect(seen!.ARENA_KEEP_ME).toBe('kept');
+  });
+
   it('bash：捕获非 arena 工具调用', async () => {
     const outRoot = mkdtempSync(join(tmpdir(), 'run-bash-'));
     process.env.FAKE_HOST_MODE = 'bash';
