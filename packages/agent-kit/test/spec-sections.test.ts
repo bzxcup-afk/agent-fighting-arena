@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { getSpec, SPEC_SECTIONS } from '../src/spec-sections';
+import { getSpec, SKELETON_PATH, SPEC_SECTIONS } from '../src/spec-sections';
 
 const REPO = resolve(import.meta.dirname, '../../..');
 const text = (id: string) => (getSpec(REPO, id) as { text: string }).text;
@@ -38,5 +39,10 @@ describe('arena_get_spec 分节', () => {
   });
   it('未知分节抛 not_found', () => {
     expect(() => getSpec(REPO, 'nope')).toThrow(/nope/);
+  });
+  it('ai 分节附上真实类型、rng 形状和骨架', () => {
+    const t = text('ai');
+    for (const s of ['interface Observation', 'phaseFrame', 'interface MoveInfo', 'interface GameInfo', 'rng.chance(', 'rng.int(', 'rng.next(', 'export function decide']) expect(t, s).toContain(s);
+    expect(t).toContain(readFileSync(SKELETON_PATH, 'utf8').trim());
   });
 });

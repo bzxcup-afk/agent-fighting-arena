@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { ACTIVE_BALANCE } from '@arena/spec';
 import { KitError } from './errors';
 
@@ -13,7 +13,7 @@ const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（paper-crane/fx.json）：\n\n```json\n' + readFileSync(join(repo, 'fighters/paper-crane/fx.json'), 'utf8').trim() + '\n```' } },
   { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },
   { id: 'balance', title: '平衡：最小帧数公式、预算、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
-  { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { headings: ['## 6.'] } },
+  { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { gen: ai } },
   { id: 'skeleton', title: '标准骨架：26 根骨骼、父子关系、坐标约定', src: { gen: skeleton } },
   { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
   { id: 'examples', title: '示例角色 paper-crane 的全部源文件', src: { gen: examples } },
@@ -61,6 +61,23 @@ function examples(repo: string): string {
   return ['DESIGN.md', 'moves.json', 'build.py', 'fx.json']
     .map(f => `## paper-crane/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : f.endsWith('.json') ? 'json' : 'markdown'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``)
     .join('\n\n');
+}
+
+export const SKELETON_PATH = resolve(import.meta.dirname, '../examples/brain-skeleton.js');
+
+function ai(repo: string): string {
+  const types = readFileSync(join(repo, 'packages/ai-runtime/src/types.ts'), 'utf8').trim();
+  return [
+    extract(spec(repo), '## 6.'),
+    '## 接口类型（packages/ai-runtime/src/types.ts 原文）',
+    '`init(info)` 收到 `GameInfo`；`decide(obs, memory, strategy, rng)` 收到 `Observation`。',
+    '```ts\n' + types + '\n```',
+    '## rng',
+    '`rng` 是对象，不是函数：`rng.next()` 返回 [0, 1) 的小数，`rng.int(n)` 返回 0 到 n−1 的整数，`rng.chance(p)` 以概率 p 返回 true。同一个种子得到同一串数，比赛可以复现。`Math.random` 也被换成了同一个带种子的生成器；`Date` 和 `performance` 不存在。',
+    '## 最小 brain.js 骨架',
+    '下面这份能直接放进角色目录当 `brain.js` 用，也能当起点改（它经过测试：在沙箱里打完整场无异常）。',
+    '```js\n' + readFileSync(SKELETON_PATH, 'utf8').trim() + '\n```',
+  ].join('\n\n');
 }
 
 export function getSpec(repoRoot: string, section?: string): { sections: { id: string; title: string }[] } | { id: string; title: string; text: string } {

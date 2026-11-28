@@ -347,7 +347,7 @@ export function decide(obs, memory, strategy, rng) {
   // obs：观测（见 6.2）
   // memory：本场比赛内跨帧保留的对象
   // strategy：策略旋钮的当前值，旋钮在 manifest.json 里定义
-  // rng：带种子的确定性随机数
+  // rng：带种子的确定性随机数，是对象：rng.next() ∈ [0,1)、rng.int(n)、rng.chance(p)
   return { dir: 5, buttons: [] };  // dir 取 1..9，buttons 是 L / H / SP / G 的子集
 }
 ```
@@ -355,7 +355,7 @@ export function decide(obs, memory, strategy, rng) {
 ### 6.2 观测
 
 - `self`：**当前帧**的状态，包括位置、速度、朝向、血量、能量、状态、当前招式、所处阶段和阶段内的帧号、是否在空中、连段数。
-- `opponent` 和 `projectiles`：延迟 **D 帧** 的快照，D 取 8–12，在 P1 用数据确定，全员相同。
+- `opponent` 和 `projectiles`：延迟 **D 帧** 的快照，D 由平衡版本决定，赛季内全员相同（赛季 0：D = 10，见 docs/balance/p1d3-report.md）。
 - `frame`、`round`、`timeLeft`，以及双方到墙边的距离。
 - 看不到对手当前帧的输入，也看不到对手的脚本、记忆或策略旋钮。
 
