@@ -50,3 +50,18 @@ export function resolveBrain(pack: FighterPack, spec?: string): BrainRef {
   const source = readFileSync(spec, 'utf8');
   return { name: basename(spec), source, hash: sha(source), strategy: strategyDefaults(pack.manifest) };
 }
+
+export function resolveFighterDirs(
+  rec: { p1: { id: string }; p2: { id: string } },
+  extra: string[],
+  root = process.cwd(),
+): [string, string] {
+  const find = (id: string) => {
+    for (const d of extra) {
+      const cand = join(d, id);
+      if (existsSync(cand)) return cand;
+    }
+    return join(root, 'fighters', id);
+  };
+  return [find(rec.p1.id), find(rec.p2.id)];
+}

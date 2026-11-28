@@ -4,7 +4,7 @@
 
 - 单场：`pnpm fight match fighters/paper-crane fighters/brass-ram --brain1 generic:zoner --brain2 generic:pressure --seed 7 --out runs/one.json`
 - 循环赛：`pnpm fight batch fighters/paper-crane fighters/brass-ram --styles balanced,pressure,zoner,counter --repeats 9 --startX 1500,2500 --workers 4 --out runs/batch`
-- 复现：`pnpm fight verify runs/one.json`（或 `runs/batch/matches/<k>.json`）
+- 复现：`pnpm fight verify runs/one.json [--fighter-dir <目录>]...`（或 `runs/batch/matches/<k>.json`）
 
 `--brain` 的写法：不写 = 角色自带的 `brain.js`（没有就用通用 AI 均衡风格）；`generic` / `generic:<balanced|pressure|zoner|counter>`；或者一个 `.js` 文件路径。
 

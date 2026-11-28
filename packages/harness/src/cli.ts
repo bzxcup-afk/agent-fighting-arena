@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { playReplay } from '@arena/sim';
 import { runBatch, type BatchEntrant } from './batch';
 import { runBrainMatch, type MatchRecord } from './match';
-import { loadPack, resolveBrain } from './pack';
+import { loadPack, resolveBrain, resolveFighterDirs } from './pack';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const num = (v: string | undefined, d: number) => (v === undefined ? d : Number(v));
@@ -73,12 +73,17 @@ async function batch(): Promise<number> {
 }
 
 function verify(): number {
-  const [file] = rest;
-  if (!file) { console.error('用法: pnpm fight verify <记录文件>'); return 2; }
+  const { values, positionals } = parseArgs({
+    args: rest,
+    allowPositionals: true,
+    options: { 'fighter-dir': { type: 'string', multiple: true } },
+  });
+  const [file] = positionals;
+  if (!file) { console.error('用法: pnpm fight verify <记录文件> [--fighter-dir <目录>]...'); return 2; }
   const raw = JSON.parse(readFileSync(file, 'utf8')) as { record?: MatchRecord; job?: { p1: { dir: string }; p2: { dir: string } } } & Partial<MatchRecord>;
   const rec = (raw.record ?? raw) as MatchRecord;
   if (!rec.replay) { console.log('这场是弃权局，没有回放'); return 0; }
-  const dirs = raw.job ? [raw.job.p1.dir, raw.job.p2.dir] : [join('fighters', rec.p1.id), join('fighters', rec.p2.id)];
+  const dirs = raw.job ? [raw.job.p1.dir, raw.job.p2.dir] : resolveFighterDirs(rec, values['fighter-dir'] ?? []);
   const packs = dirs.map(d => loadPack(d));
   packs.forEach((p, i) => {
     const want = (i === 0 ? rec.p1 : rec.p2).packHash;
