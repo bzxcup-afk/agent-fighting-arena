@@ -14,7 +14,13 @@ export interface Submission {
   id: string; hash: string; at: number; files: string[]; cost: Cost | null; defaultBody: boolean; defaults: string[];
   smoke: { timeouts: number; errors: number; invalid: number; firstProblem: string | null };
   author: { model: string; host: string } | null; dir: string;
+  /** 不阻止报名的提醒，例如没有填写 author */
+  warnings: string[];
 }
+
+/** model 和 host 去掉空白后都非空才算填写；否则视为没填 */
+const filledAuthor = (a: { model?: string; host?: string } | null | undefined) =>
+  a && a.model?.trim() && a.host?.trim() ? { model: a.model.trim(), host: a.host.trim() } : null;
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
 // GLB 导出不是逐字节确定的（见 p2a 计划的 ledger）；和 P0 烘焙的确定性测试一样，哈希里去掉 glbHash
@@ -61,12 +67,15 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
 
   const parts = files.map(f => `${f}\n${sha(readFileSync(join(clean, f)))}\n`).join('') + `out/frames.json\n${sha(framesForHash(join(clean, 'out', 'frames.json')))}\n`;
   const v = r.validation;
+  // 作者：调用参数优先，其次 manifest.json 的 author；都没填就提醒
+  const author = filledAuthor(o.author) ?? filledAuthor(pack.manifest?.author);
+  const warnings = author ? [] : ['没有填写 author（模型与宿主）：在 manifest.json 的 author 里写明 model 和 host，或报名时传 author 参数'];
   const sub: Submission = {
     id, hash: sha(parts), at: Date.now(), files,
     cost: v ? { total: v.total, budget: v.budget, costs: v.costs as Record<string, number> } : null,
     defaultBody: r.defaultBody, defaults: r.defaults,
     smoke: { timeouts: st.timeouts, errors: st.errors, invalid: st.invalid, firstProblem: st.firstProblem ?? null },
-    author: o.author ?? null, dir: clean,
+    author, dir: clean, warnings,
   };
   const s = ws.state();
   s.submitted = sub;

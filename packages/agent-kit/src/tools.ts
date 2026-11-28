@@ -26,7 +26,7 @@ export const TOOLS: ToolDef[] = [
   { name: 'arena_spar', description: `和陪练或示例角色对练 n 场（1–${MAX_SPAR_PER_CALL}，消耗对练限额），轮换左右和起始距离，返回胜负、每局事实、本方招式统计、AI 问题和回放文件`,
     input: { id, opponent: z.enum(ROSTER.map(r => r.id) as [string, ...string[]]), n: z.number().int().min(1).max(MAX_SPAR_PER_CALL) },
     run: (c, a) => spar(c.ws, a.id, a.opponent, a.n, { fightersRoot: c.fightersRoot }) },
-  { name: 'arena_submit', description: '报名（每个工作区只能一次）：检查文件、在干净目录重建与校验、冒烟一场、冻结并返回内容哈希。author 可选，写明模型与宿主',
+  { name: 'arena_submit', description: '报名（每个工作区只能一次）：检查文件、在干净目录重建与校验、冒烟一场、冻结并返回内容哈希。author 可选；不给时读 manifest.json 的 author，都没有会在结果的 warnings 里提示',
     input: { id, author: z.object({ model: z.string(), host: z.string() }).optional() },
     run: (c, a) => submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: c.builder, author: a.author }) },
   { name: 'arena_status', description: '查看已用和剩余的限额（对练、构建、墙钟时间）与报名状态', input: {}, run: c => c.ws.status() },

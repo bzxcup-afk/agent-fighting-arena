@@ -112,4 +112,24 @@ describe('arena_submit', () => {
     await expect(submit(ws, 'aa', { fightersRoot: t.fightersRoot, builder: fakeBuilder })).rejects.toMatchObject({ code: 'quota' });
     expect(ws.state().submitted).toBeNull();
   });
+  it('没给 author 参数时从 manifest.json 读取', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: 'm-1', host: 'h-1' } } });
+    const s = await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder });
+    expect(s.author).toEqual({ model: 'm-1', host: 'h-1' });
+    expect(s.warnings).toEqual([]);
+  }, 120_000);
+  it('author 是空字符串占位：记为 null 并给警告', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: '', host: ' ' } } });
+    const s = await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder });
+    expect(s.author).toBeNull();
+    expect(s.warnings.join()).toMatch(/author/);
+  }, 120_000);
+  it('参数 author 优先于 manifest', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: 'm-1', host: 'h-1' } } });
+    const s = await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder, author: { model: 'm-2', host: 'h-2' } });
+    expect(s.author).toEqual({ model: 'm-2', host: 'h-2' });
+  }, 120_000);
 });

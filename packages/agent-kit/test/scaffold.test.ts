@@ -13,6 +13,7 @@ describe('arena_scaffold_fighter', () => {
     expect(readdirSync(r.dir).sort()).toEqual(r.files.sort());
     const m = JSON.parse(readFileSync(join(r.dir, 'manifest.json'), 'utf8'));
     expect(m.name).toBe('雾狐');
+    expect(m.author).toEqual({ model: '', host: '' });
     expect(validateManifest(m).ok).toBe(true);
     for (const f of ['DESIGN.md', 'build.py']) expect(readFileSync(join(r.dir, f), 'utf8')).not.toContain('{{NAME}}');
   });

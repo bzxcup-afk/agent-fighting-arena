@@ -1,1 +1,1 @@
-{ "specVersion": "0.3", "name": "{{NAME}}" }
+{ "specVersion": "0.3", "name": "{{NAME}}", "author": { "model": "", "host": "" } }
