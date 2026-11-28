@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { serveStdio } from './mcp';
 import { callTool, type Ctx } from './tools';
@@ -10,10 +11,11 @@ const [cmd, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
   workspace: { type: 'string' }, n: { type: 'string' }, model: { type: 'string' }, host: { type: 'string' },
   spar: { type: 'string' }, build: { type: 'string' }, hours: { type: 'string' },
+  acceptance: { type: 'boolean' }, task: { type: 'string' },
 } });
 
 const USAGE = `用法:
-  pnpm agent init <目录> [--spar N] [--build N] [--hours H]
+  pnpm agent init <目录> [--spar N] [--build N] [--hours H] [--acceptance [--task "题目"]]
   pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | status | mcp> [--workspace 目录]
   （不给 --workspace 时读环境变量 ARENA_WORKSPACE）`;
 
@@ -36,6 +38,10 @@ async function main(): Promise<number> {
     const ws = initWorkspace(positionals[0], { limits: { spar: num(values.spar), build: num(values.build), wallMs: hours === undefined ? undefined : hours * 3_600_000 } as never });
     console.log(JSON.stringify(ws.status(), null, 2));
     console.log(`工作区已创建：${ws.root}`);
+    if (values.acceptance) {
+      writeAcceptanceFiles(ws.root, REPO, values.task);
+      console.log('已写入 .mcp.json、TASK.md、SKILL.md（验收用）');
+    }
     return 0;
   }
   const wsDir = values.workspace ?? process.env.ARENA_WORKSPACE;

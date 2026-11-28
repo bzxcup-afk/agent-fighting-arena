@@ -8,6 +8,8 @@
 
     pnpm agent init <目录> [--spar 50] [--build 30] [--hours 3]
 
+验收用：加 `--acceptance [--task "题目"]`，一并写出 `.mcp.json`、`TASK.md`、`SKILL.md`；完整流程见 `docs/agent/ACCEPTANCE.md`。
+
 工作区里：`fighters/<id>/` 是 agent 的角色；`.arena/state.json` 记限额和报名；`.arena/log.jsonl` 记每一次工具调用（含被 MCP 入参校验拒绝的；每行有 `ok`＝调用是否正常完成、`result`＝`ok`/`fail`（抛错或返回 `ok:false` 记 `fail`），arena_build / arena_validate 另存完整 `errors`）；`.arena/submission/<id>/` 是报名时的干净重建；`runs/` 是对练记录（可以拖进 `pnpm arena` 的回放模式看）。
 
 报名哈希 = 源文件 + 去掉 glbHash 的 frames.json（Blender 的 GLB 导出不是逐字节确定的；GLB 确定性在 P2c 处理）。

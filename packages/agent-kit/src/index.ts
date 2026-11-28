@@ -10,3 +10,4 @@ export * from './submit';
 export * from './tools';
 export * from './mcp';
 export * from './block-examples';
+export * from './acceptance';
