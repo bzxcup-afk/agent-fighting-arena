@@ -4,12 +4,13 @@ import { blenderExec, blenderView, VIEWS } from './blender-tools';
 import { build, type Builder } from './build';
 import { validate } from './check';
 import { KitError } from './errors';
+import { listFiles, readFile, READABLE_EXTRA, writeFile } from './files';
 import { renderPreview, type Shooter } from './preview';
 import { listRoster, ROSTER } from './roster';
 import { scaffold } from './scaffold';
 import { getSpec, SPEC_SECTIONS } from './spec-sections';
 import { MAX_SPAR_PER_CALL, spar } from './spar';
-import { submit } from './submit';
+import { ALLOWED_FILES, submit } from './submit';
 import type { Workspace } from './workspace';
 
 export interface Ctx {
@@ -44,6 +45,12 @@ export const TOOLS: ToolDef[] = [
   { name: 'arena_list_roster', description: '列出陪练（spar-*）和示例角色：名字、风格、简介、成本', input: {}, run: c => listRoster(c.fightersRoot) },
   { name: 'arena_scaffold_fighter', description: '在工作区创建新角色（模板：4 个普通技 + 默认人偶），返回目录', input: { id, name: z.string().describe('角色显示名，最多 32 个字符') },
     run: (c, a) => scaffold(c.ws, a.id, a.name) },
+  { name: 'arena_list_files', description: `列出角色目录里的白名单文件（${ALLOWED_FILES.join('、')}）与 ${READABLE_EXTRA.join('、')}`,
+    input: { id }, run: (c, a) => listFiles(c.ws, a.id) },
+  { name: 'arena_read_file', description: `读取工作区文件（超过 200 KB 截断）：给 id 时读角色文件（${[...ALLOWED_FILES, ...READABLE_EXTRA].join('、')}）；不给 id 时只读 runs/ 下的对练记录（spar-NNN-<对手>.json）`,
+    input: { id: id.optional(), path: z.string() }, run: (c, a) => readFile(c.ws, a) },
+  { name: 'arena_write_file', description: `写入角色白名单文件（${ALLOWED_FILES.join('、')}，不含子目录，单文件上限 200 KB）`,
+    input: { id, path: z.string(), content: z.string() }, run: (c, a) => writeFile(c.ws, a) },
   { name: 'arena_validate', description: '只做校验（不启动 Blender）：Schema、fx、清单，以及与上次构建产物的帧表校验、成本、是否过期', input: { id },
     run: (c, a) => validate(c.ws, a.id) },
   { name: 'arena_build', description: '在干净的 Blender 4.5 里执行 build.py、导出、烘焙、校验。消耗 1 次构建限额（失败也算）', input: { id },
@@ -68,9 +75,15 @@ export const TOOLS: ToolDef[] = [
 
 const brief = (r: unknown) => { const s = JSON.stringify(r) ?? ''; return s.length > 300 ? s.slice(0, 300) + '…' : s; };
 const sanitizeArgs = (name: string, args: unknown) => {
-  if (name === 'blender_exec' && args && typeof args === 'object' && typeof (args as { code?: unknown }).code === 'string') {
-    const code = (args as { code: string }).code;
-    if (code.length > 200) return { ...(args as Record<string, unknown>), code: `${code.slice(0, 200)}…（共 ${code.length} 字）` };
+  if (args && typeof args === 'object') {
+    if (name === 'blender_exec' && typeof (args as { code?: unknown }).code === 'string') {
+      const code = (args as { code: string }).code;
+      if (code.length > 200) return { ...(args as Record<string, unknown>), code: `${code.slice(0, 200)}…（共 ${code.length} 字）` };
+    }
+    if (name === 'arena_write_file' && typeof (args as { content?: unknown }).content === 'string') {
+      const content = (args as { content: string }).content;
+      if (content.length > 200) return { ...(args as Record<string, unknown>), content: `${content.slice(0, 200)}…（共 ${content.length} 字）` };
+    }
   }
   return args;
 };

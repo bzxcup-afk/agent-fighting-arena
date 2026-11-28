@@ -29,7 +29,7 @@ const logs = (c: Ctx) => readFileSync(join(c.ws.root, '.arena', 'log.jsonl'), 'u
 
 describe('工具表', () => {
   it('名字与 spec §8.1 本期范围一致', () => {
-    expect(TOOLS.map(t => t.name)).toEqual(['arena_get_spec', 'arena_list_roster', 'arena_scaffold_fighter', 'arena_validate', 'arena_build', 'arena_spar', 'arena_submit', 'blender_exec', 'blender_view', 'arena_render_preview', 'arena_status']);
+    expect(TOOLS.map(t => t.name)).toEqual(['arena_get_spec', 'arena_list_roster', 'arena_scaffold_fighter', 'arena_list_files', 'arena_read_file', 'arena_write_file', 'arena_validate', 'arena_build', 'arena_spar', 'arena_submit', 'blender_exec', 'blender_view', 'arena_render_preview', 'arena_status']);
   });
   it('blender_exec 经工具表执行并留档到 blender.jsonl', async () => {
     const c = ctx();
