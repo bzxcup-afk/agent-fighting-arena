@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { beforeAll, describe, it, expect } from 'vitest';
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { campaignDir } from '../src/campaign';
@@ -10,14 +10,31 @@ import { setup } from './fixtures';
 
 const OPTS = { iterations: 200, seed: 7 };
 
+/** 循环赛只真跑一次（每种模式组合各一份模板），每个测试拷一份独立的战役根目录再改 */
+const templates = new Map<string, Promise<string>>();
+function template(modes: ('own' | 'generic')[]): Promise<string> {
+  const k = modes.join('+');
+  if (!templates.has(k)) templates.set(k, (async () => {
+    const s = setup();
+    const works = await collectWorks(s.cfg as never, { anchorsDir: s.anchors });
+    for (const mode of modes) {
+      await runTournament(works, { mode, repeats: 1, startXs: [1500, 2500], seed: 1, workers: 0, outDir: join(campaignDir(s.cfg as never), `tournament-${mode}`) });
+    }
+    return s.root;
+  })());
+  return templates.get(k)!;
+}
+
 async function campaign(modes: ('own' | 'generic')[] = ['own']) {
+  const src = await template(modes);
+  const root = mkdtempSync(join(tmpdir(), 'pubc-'));
+  cpSync(src, root, { recursive: true });
   const s = setup();
-  const works = await collectWorks(s.cfg as never, { anchorsDir: s.anchors });
-  for (const mode of modes) {
-    await runTournament(works, { mode, repeats: 1, startXs: [1500, 2500], seed: 1, workers: 0, outDir: join(campaignDir(s.cfg as never), `tournament-${mode}`) });
-  }
+  const cfg = { ...s.cfg, root };
+  const a1 = { sub: join(root, 'old', 'a1', '.arena', 'submission', 'fox'), hash: s.a1.hash };
+  const anchors = join(root, 'anchors');
   const publicDir = mkdtempSync(join(tmpdir(), 'pub-'));
-  return { ...s, works, publicDir, pub: join(publicDir, 'campaigns', 'c1') };
+  return { root, cfg, anchors, a1, publicDir, pub: join(publicDir, 'campaigns', 'c1') };
 }
 const read = <T>(f: string) => JSON.parse(readFileSync(f, 'utf8')) as T;
 
@@ -30,6 +47,9 @@ describe('entryId', () => {
 });
 
 describe('publishCampaign', () => {
+  // 合成循环赛串行跑，满负载时较慢：模板在这里一次建好，单个测试只做拷贝与发布
+  beforeAll(async () => { await Promise.all([template([]), template(['own']), template(['own', 'generic'])]); }, 180_000);
+
   it('同名角色的两件作品各有自己的条目和产物目录', async () => {
     const c = await campaign();
     const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
