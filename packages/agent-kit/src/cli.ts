@@ -17,12 +17,12 @@ const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, 
   reset: { type: 'boolean' }, load: { type: 'string' },
   view: { type: 'string' }, action: { type: 'string' }, frame: { type: 'string' },
   move: { type: 'string' },
-  out: { type: 'string' }, attempt: { type: 'string' }, 'max-turns': { type: 'string' },
+  out: { type: 'string' }, attempt: { type: 'string' }, 'max-turns': { type: 'string' }, effort: { type: 'string' },
 } });
 
 const USAGE = `用法:
   pnpm agent init <目录> [--spar N] [--build N] [--hours H] [--acceptance [--task "题目"]]
-  pnpm agent run --host claude|grok --task <文本或@文件> --out <目录> [--attempt N] [--model M] [--max-turns N] [--hours H]
+  pnpm agent run --host claude|grok --task <文本或@文件> --out <目录> [--attempt N] [--model M] [--effort E] [--max-turns N] [--hours H]
   pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | exec <代码> [--reset] [--load id] | view [--view V] [--action A] [--frame N] | preview <id> [--move M] | status | mcp> [--workspace 目录]
   （不给 --workspace 时读环境变量 ARENA_WORKSPACE）`;
 
@@ -63,7 +63,7 @@ async function main(): Promise<number> {
     const attempt = values.attempt !== undefined ? Number(values.attempt) : 1;
     const maxTurns = values['max-turns'] !== undefined ? Number(values['max-turns']) : undefined;
     const wallMs = values.hours !== undefined ? Number(values.hours) * 3_600_000 : undefined;
-    const res = await runAttempt({ host, task, outRoot, attempt, model: values.model, maxTurns, wallMs });
+    const res = await runAttempt({ host, task, outRoot, attempt, model: values.model, effort: values.effort, maxTurns, wallMs });
     console.log(JSON.stringify(res, null, 2));
     return res.status === 'submitted' ? 0 : 1;
   }

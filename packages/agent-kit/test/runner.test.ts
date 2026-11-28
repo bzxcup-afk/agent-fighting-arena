@@ -34,6 +34,9 @@ describe('runAttempt（假宿主）', () => {
     process.env.FAKE_HOST_MODE = 'bash';
     const r = await runAttempt({ host: 'grok', task: '测试题目', outRoot, attempt: 1, spawn: fakeSpawn });
     expect(r.nonArenaToolCalls).toEqual(['Bash']);
+    const toml = readFileSync(join(r.workspace, '.grok', 'config.toml'), 'utf8');
+    expect(toml).toContain('[mcp_servers.arena]');
+    expect(toml).toContain('ARENA_RUN_ID = "arena-grok-a1-');
   });
 
   it('hang：到墙钟后 status=timeout，假宿主及其子进程树都已结束', async () => {

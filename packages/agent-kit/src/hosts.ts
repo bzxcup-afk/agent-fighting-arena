@@ -13,6 +13,7 @@ export interface HostArgs {
   mcpConfig: string;
   promptFile: string;
   model?: string;
+  effort?: string;
   maxTurns: number;
 }
 
@@ -133,6 +134,7 @@ export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
       '--no-session-persistence',
       '--permission-mode', 'bypassPermissions',
       ...(o.model ? ['--model', o.model] : []),
+      ...(o.effort ? ['--effort', o.effort] : []),
     ],
     parseUsage: extractUsage,
     toolCalls: collectToolCalls,
@@ -154,6 +156,7 @@ export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
       '--max-turns', String(o.maxTurns),
       '--permission-mode', 'bypassPermissions',
       ...(o.model ? ['--model', o.model] : []),
+      ...(o.effort ? ['--reasoning-effort', o.effort] : []),
     ],
     parseUsage: extractUsage,
     toolCalls: collectToolCalls,

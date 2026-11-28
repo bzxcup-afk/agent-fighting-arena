@@ -11,8 +11,8 @@ describe('宿主参数', () => {
     }
   });
   it('grok：无头、不开内置工具、关网页搜索 / 子代理 / 记忆、结构化输出', () => {
-    const a = HOSTS.grok.args(o).join(' ');
-    for (const s of ['--prompt-file', '--disable-web-search', '--no-subagents', '--no-memory', 'streaming-json', '--max-turns 300']) {
+    const a = HOSTS.grok.args({ ...o, model: 'grok-4.6', effort: 'xhigh' }).join(' ');
+    for (const s of ['--prompt-file', '--disable-web-search', '--no-subagents', '--no-memory', 'streaming-json', '--max-turns 300', '--model grok-4.6', '--reasoning-effort xhigh']) {
       expect(a, s).toContain(s);
     }
   });

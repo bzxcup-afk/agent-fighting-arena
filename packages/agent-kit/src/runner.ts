@@ -1,6 +1,6 @@
 import { execFileSync, spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
@@ -29,6 +29,7 @@ export interface RunAttemptOpts {
   outRoot: string;
   attempt: number;
   model?: string;
+  effort?: string;
   maxTurns?: number;
   wallMs?: number;
   command?: string;
@@ -73,7 +74,32 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const maxTurns = o.maxTurns ?? 300;
   const ws = initWorkspace(wsDir, { limits: { wallMs } });
   const runId = `arena-${o.host}-a${o.attempt}-${randomUUID().slice(0, 6)}`;
+  const mcpEnv = {
+    ARENA_BUILD_MODE: 'container',
+    ARENA_SUBMIT_MODE: 'container',
+    ARENA_BLENDER_MODE: 'container',
+    ARENA_RUN_ID: runId,
+  };
   writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId });
+  if (o.host === 'grok') {
+    const mcpCfg = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as {
+      mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } };
+    };
+    const a = mcpCfg.mcpServers.arena;
+    const envEntries = Object.entries({ ...mcpEnv, ...a.env }).map(([k, v]) => `${k} = ${JSON.stringify(v)}`);
+    const toml = [
+      '[mcp_servers.arena]',
+      `command = ${JSON.stringify(a.command)}`,
+      `args = [${a.args.map(x => JSON.stringify(x)).join(', ')}]`,
+      'enabled = true',
+      '',
+      '[mcp_servers.arena.env]',
+      ...envEntries,
+      '',
+    ].join('\n');
+    mkdirSync(join(ws.root, '.grok'), { recursive: true });
+    writeFileSync(join(ws.root, '.grok', 'config.toml'), toml);
+  }
 
   const spec = HOSTS[o.host];
   const cmd = o.command ?? spec.command;
@@ -82,6 +108,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     mcpConfig: join(ws.root, '.mcp.json'),
     promptFile: join(ws.root, 'TASK.md'),
     model: o.model,
+    effort: o.effort,
     maxTurns,
   });
 
