@@ -34,3 +34,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1119; col
 #timeline { position: fixed; right: 12px; top: 300px; bottom: 70px; width: 320px; overflow-y: auto; margin: 0; padding: 6px 6px 6px 28px; background: rgba(0, 0, 0, .45); font-size: 12px; }
 #timeline li { cursor: pointer; }
 #timeline li.cur { color: #fd4; }
+body[data-mode="board"] { overflow: auto; background: #111; }
+body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="board"] #help, body[data-mode="board"] #seed { display: none; }
+#board { max-width: 1200px; margin: 0 auto; padding: 24px; color: #ddd; font: 14px/1.5 system-ui, sans-serif; }
+#board h1 { font-size: 22px; margin: 0 0 8px; }
+#board h2 { font-size: 16px; margin: 28px 0 8px; }
+#board table { border-collapse: collapse; width: 100%; }
+#board th, #board td { border-bottom: 1px solid #333; padding: 4px 8px; text-align: left; }
+#board .note { color: #999; font-size: 12px; }
+#board .tabs a { margin-right: 12px; color: #9cf; }
+#board .tabs a.cur { color: #fff; font-weight: bold; text-decoration: none; }
+#board .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+#board .card { border: 1px solid #333; border-radius: 6px; padding: 10px; background: #1a1a1a; }
+#board .card .rank { color: #fc6; font-weight: bold; margin-right: 6px; }
+#board .card .key, #board .card .hash { color: #888; font-size: 12px; word-break: break-all; }
+#board .matrix td { text-align: center; cursor: pointer; min-width: 44px; color: #000; }
+#board .matrix td.self { background: #222; cursor: default; }
+#board .matrix th.col { writing-mode: vertical-rl; font-weight: normal; }
+#board a { color: #9cf; }
+#board-back { display: inline-block; margin-bottom: 6px; color: #9cf; }
+#board .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+#board .pair th, #board .pair td { white-space: nowrap; }
