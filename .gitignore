@@ -6,6 +6,7 @@ coverage/
 fighters/*/out/
 __pycache__/
 apps/arena/public/fighters/
+apps/arena/public/campaigns/
 runs/
 docker/cache/
 eval/tasks/private/

@@ -6,13 +6,15 @@ import { REPO_ROOT } from './anchors';
 import { loadCampaign } from './campaign-config';
 import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
 import { reportMarkdown } from './report';
+import { publishCampaign } from './publish';
 import { modelScores, subScores, workScores, type Pricing } from './score';
 import { collectWorks, runTournament, type Work } from './tournament';
 
 const USAGE = `用法：
   pnpm eval campaign <配置文件> [--dry-run] [--only <参赛 id>]
   pnpm eval tournament <配置文件> [--mode own|generic] [--repeats 3] [--workers 6]
-  pnpm eval score <配置文件>`;
+  pnpm eval score <配置文件>
+  pnpm eval publish <配置文件> [--out apps/arena/public]`;
 
 /** 自助法：2000 次，固定种子 */
 export const BOOTSTRAP_ITERATIONS = 2000;
@@ -25,7 +27,7 @@ export const TOURNAMENT_SEED = 1;
 const [cmd, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
   'dry-run': { type: 'boolean' }, only: { type: 'string' },
-  mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' },
+  mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' }, out: { type: 'string' },
 } });
 
 const table = (rows: AttemptRow[]) => rows.map(r => `  ${r.contestant}  ${r.task}  a${r.attempt}  ${r.status}`).join('\n');
@@ -78,6 +80,19 @@ async function main(): Promise<number> {
       name: cfg.name, works: own.works, own: own.results, generic: generic?.results ?? null, models, sub, pricingSource: pricing ? 'eval/pricing.json' : null,
     }));
     console.log(`评分写在 ${join(dir, 'report.md')} 与 score.json`);
+    return 0;
+  }
+  if (cmd === 'publish' && file) {
+    const cfg = loadCampaign(file);
+    const pricingFile = join(REPO_ROOT, 'eval', 'pricing.json');
+    const pricing = existsSync(pricingFile) ? (JSON.parse(readFileSync(pricingFile, 'utf8')) as Pricing) : undefined;
+    const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
+    const board = await publishCampaign(cfg, {
+      publicDir, pricing, pricingSource: pricing ? 'eval/pricing.json' : null,
+      iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED,
+    });
+    console.log(`已发布 ${cfg.name}：${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回放${board.matches.generic ? `、${board.matches.generic.length} 场通用 AI 回放` : ''}
+打开 http://127.0.0.1:5190/?mode=board&campaign=${encodeURIComponent(cfg.name)}`);
     return 0;
   }
   console.error(USAGE);
