@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.3",
+  "name": "诱灯蛾",
+  "author": { "model": "Grok 4.6", "host": "xAI" },
+  "strategy": {
+    "patience": { "value": 0.64, "min": 0, "max": 1, "description": "站在射程边缘诱对手挥空的倾向" },
+    "punishCommit": { "value": 0.88, "min": 0, "max": 1, "description": "看见挥空后贴身反击的倾向" },
+    "counterRate": { "value": 0.72, "min": 0, "max": 1, "description": "对手起招时选择当身的倾向" }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "specVersion": "0.3",
+  "name": "丝影狐",
+  "author": { "model": "Grok 4.6", "host": "xAI" },
+  "strategy": {
+    "aggression": { "value": 34, "min": 0, "max": 100, "description": "越高越愿意上前按，越低越等挥空" },
+    "bait": { "value": 72, "min": 0, "max": 100, "description": "中距离后撤与露破置的倾向" }
+  }
+}

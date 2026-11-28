@@ -1,0 +1,58 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "block": "strike",
+      "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 90 }],
+      "damage": 40, "hitstun": 14, "blockstun": 10,
+      "guard": "mid", "knockdown": "none", "pushback": 220, "juggle": 1,
+      "cancel": ["special"]
+    },
+    "5H": {
+      "block": "strike",
+      "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 115 }],
+      "damage": 115, "hitstun": 22, "blockstun": 14,
+      "guard": "mid", "knockdown": "none", "pushback": 420, "juggle": 1,
+      "cancel": ["special"]
+    },
+    "2L": {
+      "block": "strike",
+      "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 90 }],
+      "damage": 35, "hitstun": 13, "blockstun": 9,
+      "guard": "low", "knockdown": "none", "pushback": 200, "juggle": 1
+    },
+    "j.H": {
+      "block": "strike",
+      "attackParts": [{ "from": "thigh_R", "to": "foot_R_tip", "radius": 130 }],
+      "damage": 80, "hitstun": 18, "blockstun": 12,
+      "guard": "high", "knockdown": "none", "pushback": 260, "juggle": 1
+    },
+    "5SP": {
+      "block": "projectile",
+      "attackParts": [],
+      "damage": 85, "hitstun": 20, "blockstun": 14,
+      "guard": "mid", "knockdown": "none", "pushback": 350, "juggle": 1,
+      "projectile": { "speed": 70, "radius": 130, "lifetime": 80, "hits": 1, "from": "hand_R_tip" }
+    },
+    "6SP": {
+      "block": "rush",
+      "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 120 }],
+      "damage": 120, "hitstun": 22, "blockstun": 14,
+      "guard": "mid", "knockdown": "soft", "pushback": 500, "juggle": 1,
+      "rush": { "distance": 1200, "fromFrame": 6, "toFrame": 13 }
+    },
+    "2SP": {
+      "block": "anti_air",
+      "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 130 }],
+      "damage": 120, "hitstun": 20, "blockstun": 12,
+      "guard": "mid", "knockdown": "hard", "pushback": 250, "juggle": 2,
+      "invuln": { "kind": "air", "frames": 10 },
+      "antiAir": { "rise": 900 }
+    },
+    "super": {
+      "block": "command_grab",
+      "damage": 300,
+      "grab": { "range": 900 }
+    }
+  }
+}

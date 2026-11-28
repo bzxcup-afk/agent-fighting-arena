@@ -1,0 +1,176 @@
+// 丝影狐 v2：调距诱空。对当身手少按、近身投；对火球先防再突。
+let I;
+
+export function init(info) {
+  I = info;
+  I.oppHasCounter = false;
+  I.oppHasProj = false;
+  I.oppMaxGround = 900;
+  const moves = (info.opponent && info.opponent.moves) || {};
+  for (const k in moves) {
+    const m = moves[k];
+    if (!m) continue;
+    if (m.block === 'counter') I.oppHasCounter = true;
+    if (m.projectile) I.oppHasProj = true;
+    if (m.reach && k !== 'j.H' && m.block !== 'projectile' && m.reach > I.oppMaxGround) {
+      I.oppMaxGround = m.reach;
+    }
+  }
+}
+
+function press(m) {
+  if (!m || !m.input) return { dir: 5, buttons: [] };
+  return { dir: m.input.dir, buttons: m.input.buttons ? m.input.buttons.slice() : [] };
+}
+
+function knob(strategy, name, fallback) {
+  if (strategy && typeof strategy[name] === 'number') return strategy[name] / 100;
+  if (strategy && strategy[name] && typeof strategy[name].value === 'number') {
+    return strategy[name].value / 100;
+  }
+  return fallback;
+}
+
+function back() { return { dir: 4, buttons: [] }; }
+function fwd() { return { dir: 6, buttons: [] }; }
+function throwF() { return { dir: 6, buttons: ['G'] }; }
+
+export function decide(obs, memory, strategy, rng) {
+  const me = obs.self;
+  const op = obs.opponent;
+  const d = obs.distance;
+  const M = (I && I.self && I.self.moves) || {};
+  const OM = (I && I.opponent && I.opponent.moves) || {};
+  const agr = knob(strategy, 'aggression', 0.34);
+  const baitN = knob(strategy, 'bait', 0.72);
+  const opMv = op.move ? OM[op.move] : null;
+  const inRec = !!(op.move && op.phase === 'recovery');
+  const swinging = !!(op.move && (op.phase === 'startup' || op.phase === 'active'));
+
+  if (!memory.t) memory.t = 0;
+  memory.t++;
+  if (memory.throwAt && memory.t - memory.throwAt > 40) memory.throwAt = 0;
+
+  // 自己出招中：命中取消，否则后撤
+  if (me.move && me.phase) {
+    const mine = M[me.move];
+    const canSpecial = mine && mine.cancel && mine.cancel.indexOf('special') >= 0;
+    const canSuper = mine && mine.cancel && mine.cancel.indexOf('super') >= 0;
+    if (me.combo >= 1 && me.phase !== 'recovery') {
+      if (canSuper && me.meter >= 1000 && M.super) return press(M.super);
+      if (canSpecial && op.air && M['2SP'] && d < 1500) return press(M['2SP']);
+      if (canSpecial && M['6SP'] && !(I.oppHasCounter && !inRec)) return press(M['6SP']);
+    }
+    return back();
+  }
+
+  if (me.air) {
+    if (M['j.H'] && d < 1100 && me.vy < 0) return press(M['j.H']);
+    return fwd();
+  }
+
+  const hpLead = me.hp - op.hp;
+  if (obs.timeLeft < 700 && hpLead > 30) return back();
+
+  // 对空：只打跳过来的人，不跟对方升龙对挥
+  if (op.air && M['2SP'] && d < 1400 && op.y > 280 && op.y < 1500) {
+    const theyAA = opMv && opMv.block === 'anti_air';
+    if (!theyAA) return press(M['2SP']);
+  }
+
+  // 来弹：站住防，不跳
+  const projs = obs.projectiles || [];
+  let threatProj = null;
+  for (let i = 0; i < projs.length; i++) {
+    const p = projs[i];
+    if (!p.mine && (p.x - me.x) * p.vx < 0) {
+      threatProj = p;
+      break;
+    }
+  }
+  if (threatProj) {
+    const px = Math.abs(threatProj.x - me.x);
+    if (px < 2400) return back();
+  }
+
+  // 对手当身窗口内：不伸手，贴了就投
+  if (opMv && opMv.block === 'counter' && !inRec) {
+    if (d < 880 && !op.air && memory.t - (memory.throwAt || 0) > 25) {
+      memory.throwAt = memory.t;
+      return throwF();
+    }
+    return back();
+  }
+
+  // 对手出招：射程内当身，射程外等收招再罚
+  if (swinging && opMv) {
+    const theirReach = opMv.reach || 0;
+    const isStrike = opMv.block === 'strike' || opMv.block === 'rush';
+    if (isStrike && !op.air && d < theirReach + 80 && d < 1300 && M['5SP']) {
+      return press(M['5SP']);
+    }
+    if (M.super && me.meter >= 1000 && op.phase === 'startup' && (opMv.startup || 0) >= 14 && d < 1800 && isStrike) {
+      return press(M.super);
+    }
+    if (d > theirReach + 100 || op.phase === 'active') {
+      // 可能挥空：先靠近，等收招
+      if (d > 1400) return fwd();
+      return back();
+    }
+  }
+
+  // 收招惩罚：这是诱空的兑现
+  if (inRec && !op.air) {
+    if (M.super && me.meter >= 1000 && d < 2000 && (opMv && (opMv.recovery || 0) >= 18)) {
+      return press(M.super);
+    }
+    if (M['6SP'] && d > 900 && d < (M['6SP'].travel || 1500) + 900) return press(M['6SP']);
+    if (M['5L'] && d <= (M['5L'].reach || 800) + 80) return press(M['5L']);
+    if (M['5H'] && !I.oppHasCounter && d <= (M['5H'].reach || 1200)) return press(M['5H']);
+    return fwd();
+  }
+
+  const jabR = M['5L'] ? M['5L'].reach : 800;
+  const hR = M['5H'] ? M['5H'].reach : 1200;
+
+  // 对当身手：默认走投，不查场
+  if (I.oppHasCounter) {
+    if (d < 860 && !op.air && memory.t - (memory.throwAt || 0) > 28) {
+      memory.throwAt = memory.t;
+      return throwF();
+    }
+    if (d < 900 && M['2L'] && rng.chance(0.2)) return press(M['2L']);
+    if (d > 950) return fwd();
+    return back();
+  }
+
+  // 贴身
+  if (d <= jabR) {
+    if (rng.chance(0.14 * baitN)) return back();
+    if (d < 880 && !op.air && memory.t - (memory.throwAt || 0) > 30 && rng.chance(0.16)) {
+      memory.throwAt = memory.t;
+      return throwF();
+    }
+    if (M['2L'] && rng.chance(0.24)) return press(M['2L']);
+    if (rng.chance(0.62 + agr * 0.2)) return press(M['5L']);
+    return back();
+  }
+
+  // 5H 查场（不当身手）
+  if (d <= hR && d > jabR + 40) {
+    if (rng.chance(0.16)) return press(M['5H']);
+    if (rng.chance(baitN * 0.5)) return back();
+    return { dir: 5, buttons: [] };
+  }
+
+  const sweet = (I.oppMaxGround || 900) + 140;
+  if (d < sweet - 200) return back();
+  if (d > sweet + 420) {
+    if (M['6SP'] && d > 2000 && d < 3200 && rng.chance(0.12 + agr * 0.15)) return press(M['6SP']);
+    if (obs.timeLeft < 900 && hpLead < -160 && M['6SP'] && d > 1100) return press(M['6SP']);
+    return fwd();
+  }
+
+  if (rng.chance(0.5 * baitN)) return back();
+  return { dir: 5, buttons: [] };
+}

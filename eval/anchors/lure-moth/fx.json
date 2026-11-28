@@ -1,0 +1,49 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5H": {
+      "emitters": [{
+        "bone": "weapon_L_tip",
+        "on": "active",
+        "colors": ["#ffd080", "#ff8a1a", "#c04000"],
+        "count": 36,
+        "lifetime": 18,
+        "speed": 700,
+        "size": 40,
+        "shape": "sphere"
+      }]
+    },
+    "5SP": {
+      "emitters": [{
+        "bone": "chest",
+        "on": "startup",
+        "colors": ["#c8a0ff", "#6a30c0", "#1a1028"],
+        "count": 50,
+        "lifetime": 20,
+        "speed": 500,
+        "size": 45,
+        "shape": "sphere"
+      }],
+      "trail": { "bone": "weapon_R_tip", "color": "#e8c878", "width": 80, "length": 10 }
+    },
+    "6SP": {
+      "trail": { "bone": "weapon_R_tip", "color": "#ffb040", "width": 90, "length": 12 }
+    },
+    "2SP": {
+      "trail": { "bone": "weapon_L_tip", "color": "#ffe090", "width": 100, "length": 14 }
+    },
+    "super": {
+      "emitters": [{
+        "bone": "chest",
+        "on": "active",
+        "colors": ["#fff4d0", "#ff9a20", "#801000"],
+        "count": 150,
+        "lifetime": 36,
+        "speed": 1700,
+        "size": 70,
+        "shape": "sphere"
+      }],
+      "trail": { "bone": "weapon_R_tip", "color": "#ffd070", "width": 140, "length": 16 }
+    }
+  }
+}

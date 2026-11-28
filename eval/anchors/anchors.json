@@ -1,0 +1,37 @@
+[
+  {
+    "id": "utsusemi",
+    "source": "P2a 验收（runs/p2a-accept/ws1）",
+    "model": "DeepSeek（具体型号未记录）",
+    "host": "DeepSeek harness",
+    "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277"
+  },
+  {
+    "id": "lure-hook",
+    "source": "P2b 验收（runs/p2b-accept/ws1）",
+    "model": "Grok 4.6",
+    "host": "Grok Build",
+    "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7"
+  },
+  {
+    "id": "silk-fox",
+    "source": "P2d-1 试跑（runs/p2d1-trial/grok-a1）",
+    "model": "Grok 4.6",
+    "host": "grok",
+    "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b"
+  },
+  {
+    "id": "lure-moth",
+    "source": "P2d-1 试跑（runs/p2d1-trial/grok-a2）",
+    "model": "Grok 4.6",
+    "host": "grok",
+    "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f"
+  },
+  {
+    "id": "white-fox",
+    "source": "P2d-1 试跑（runs/p2d1-trial/claude-a1）",
+    "model": "deepseek-v4.1-flash",
+    "host": "claude",
+    "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "@arena/eval",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@arena/agent-kit": "workspace:*",
+    "@arena/bake": "workspace:*",
+    "@arena/harness": "workspace:*",
+    "@arena/spec": "workspace:*",
+    "zod": "^3.25.76"
+  }
+}
