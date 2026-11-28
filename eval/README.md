@@ -2,6 +2,15 @@
 
 `pnpm eval campaign|tournament|score <配置文件>`：批量运行尝试、循环赛、评分。代码在 `packages/eval/`。
 
+`pnpm eval publish <配置文件> [--out <目录>]`：把已跑完循环赛的战役导出给排名页（默认 `apps/arena/public`，不进 git），有出错场次或循环赛作品与当前战役不一致时拒绝。输出：
+
+- `campaigns/<名>/board.json`：排名、作品、分项分、每场对局摘要（与 `score` 同口径）；
+- `campaigns/<名>/fighters.json` 与 `fighters/<entryId>/`：每件作品的渲染产物，`entryId` 由作品键得出；
+- `campaigns/<名>/own|generic/<index>.json`：每场回放；
+- `campaigns/index.json`：已发布的战役名。
+
+然后 `pnpm arena`，打开 `http://127.0.0.1:5190/?mode=board&campaign=<名>`。
+
 ## 锚点对手（`eval/anchors/`）
 
 锚点是早先几次验收 / 试跑里模型做出的报名作品，**原样冻结**（源文件 + 当时报名时的构建产物 `out/`），每次循环赛都在场：

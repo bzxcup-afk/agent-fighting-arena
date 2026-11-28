@@ -7,7 +7,10 @@ pnpm eval campaign eval/campaigns/p2-first.json
 pnpm eval tournament eval/campaigns/p2-first.json --mode own --repeats 3 --workers 6
 pnpm eval tournament eval/campaigns/p2-first.json --mode generic --repeats 3 --workers 6
 pnpm eval score eval/campaigns/p2-first.json
+pnpm eval publish eval/campaigns/p2-first.json
 ```
+
+网页：`pnpm arena` 后打开 `http://127.0.0.1:5190/?mode=board&campaign=p2-first`。
 
 ## P2 通过条件
 

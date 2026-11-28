@@ -482,7 +482,7 @@ export function decide(obs, memory, strategy, rng) {
 | **P2 第一次评测** | `blender-bridge`、`agent-kit`（MCP + CLI + `SKILL.md`）、容器化构建、统一的 agent 循环、评测协议 | 两个不同模型在相同条件下各完成 3 次报名；网页上可以看换边对局和排名 |
 | **P3 表现与赛制** | 观战页（作品卡、逐帧分析、设计说明对照）、盲评页、"谁更会打"赛制、回合间教练赛道 | 版本化的赛果可以追溯 |
 
-P2 分四步（2026-11-27 定）：**P2a** agent 接入（`agent-kit`：MCP + 同名 CLI + `SKILL.md`，工作区限额与调用日志，本机干净目录的报名重建）→ **P2b** Blender 桥与预览（`blender_exec`、`blender_view`、`arena_render_preview`）→ **P2c** 构建确定性（GLB 索引规范化 + 固定 `PYTHONHASHSEED`）→ **P2d** 统一评测与排名页。P2d 拆为 P2d-1（运行器与隔离）、P2d-2（题目集与循环赛评分）、P2d-3（排名页）。
+P2 分四步（2026-11-27 定）：**P2a** agent 接入（`agent-kit`：MCP + 同名 CLI + `SKILL.md`，工作区限额与调用日志，本机干净目录的报名重建）→ **P2b** Blender 桥与预览（`blender_exec`、`blender_view`、`arena_render_preview`）→ **P2c** 构建确定性（GLB 索引规范化 + 固定 `PYTHONHASHSEED`）→ **P2d** 统一评测与排名页。P2d 拆为 P2d-1（运行器与隔离）、P2d-2（题目集与循环赛评分）、P2d-3（排名页）。P2d-3（2026-11-29）：排名页 `?mode=board`，数据由 `pnpm eval publish` 导出；P2 的通过条件已全部满足（首次战役见 `docs/eval/p2-first.md`）。
 
 P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 加 Blender 模板 → 示例角色 → 渲染。实现计划**只覆盖 P0**。
 
