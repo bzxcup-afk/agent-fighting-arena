@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { runAttempt } from '@arena/agent-kit';
+import { planCampaign, runCampaign } from '../src/campaign';
+
+type RunOpts = Parameters<typeof runAttempt>[0];
+const cfg = (root: string) => ({
+  name: 'c1', root,
+  contestants: [{ id: 'a@grok', host: 'grok' as const, model: 'm1', effort: 'xhigh' }, { id: 'b@claude', host: 'claude' as const, model: 'm2' }],
+  tasks: [{ id: 't', file: 'eval/tasks/public/lure-and-punish.md' }], attempts: 3, maxTurns: 300, hours: 3,
+});
+/** 假 runAttempt：建工作区、写 attempt.json；failOn 为第几次调用时只建目录然后抛错（模拟中断） */
+function fakeRun(failOn?: number) {
+  const calls: RunOpts[] = [];
+  const run = (async (o: RunOpts) => {
+    calls.push(o);
+    const ws = resolve(o.outRoot, `${o.host}-a${o.attempt}`);
+    mkdirSync(join(ws, '.arena'), { recursive: true });
+    if (calls.length === failOn) throw new Error('电脑重启了');
+    const r = { host: o.host, model: o.model ?? null, workspace: ws, status: 'submitted', exitCode: 0, startedAt: 0, endedAt: 1,
+      usage: { inputTokens: 1, outputTokens: 1, costUsd: null, model: null, turns: 1 }, nonArenaToolCalls: [], submission: null };
+    writeFileSync(join(ws, '.arena', 'attempt.json'), JSON.stringify(r));
+    return r;
+  }) as unknown as typeof runAttempt;
+  return { run, calls };
+}
+
+describe('战役运行', () => {
+  it('展开计划：2 个参赛 × 1 题 × 3 次 = 6 行，全部 pending', () => {
+    const rows = planCampaign(cfg(mkdtempSync(join(tmpdir(), 'camp-'))));
+    expect(rows).toHaveLength(6);
+    expect(rows.every(r => r.status === 'pending')).toBe(true);
+  });
+  it('依次运行全部尝试，参数与配置一致，写出 campaign.json', async () => {
+    const c = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
+    const { run, calls } = fakeRun();
+    const rows = await runCampaign(c, { run });
+    expect(calls).toHaveLength(6);
+    expect(calls[0]).toMatchObject({ host: 'grok', model: 'm1', effort: 'xhigh', attempt: 1, maxTurns: 300, wallMs: 3 * 3_600_000 });
+    expect(calls[0]!.outRoot).toBe(join(c.root, 'runs', 'campaigns', 'c1', 'a@grok', 't'));
+    expect(rows.every(r => r.status === 'submitted')).toBe(true);
+    expect(JSON.parse(readFileSync(join(c.root, 'runs', 'campaigns', 'c1', 'campaign.json'), 'utf8'))).toHaveLength(6);
+  });
+  it('续跑：中断的尝试记为 interrupted、不重跑；已完成的不重跑；其余继续', async () => {
+    const c = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
+    const first = fakeRun(3);
+    await expect(runCampaign(c, { run: first.run })).rejects.toThrow(/重启/);
+    expect(first.calls).toHaveLength(3);
+    const second = fakeRun();
+    const rows = await runCampaign(c, { run: second.run });
+    expect(second.calls.map(x => `${x.host}-a${x.attempt}`)).toEqual(['claude-a1', 'claude-a2', 'claude-a3']);
+    expect(rows.find(r => r.contestant === 'a@grok' && r.attempt === 3)!.status).toBe('interrupted');
+  });
+  it('dryRun 不调用；only 只跑指定参赛配置', async () => {
+    const c = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
+    const a = fakeRun();
+    await runCampaign(c, { run: a.run, dryRun: true });
+    expect(a.calls).toHaveLength(0);
+    const b = fakeRun();
+    await runCampaign(c, { run: b.run, only: 'b@claude' });
+    expect(b.calls.every(x => x.host === 'claude')).toBe(true);
+    expect(existsSync(join(c.root, 'runs', 'campaigns', 'c1', 'a@grok'))).toBe(false);
+  });
+  it('模型还是占位符（<…>）时拒绝运行，dryRun 照常', async () => {
+    const c = { ...cfg(mkdtempSync(join(tmpdir(), 'camp-'))), contestants: [{ id: 'a@grok', host: 'grok' as const, model: '<待确认>' }] };
+    const { run, calls } = fakeRun();
+    await expect(runCampaign(c, { run })).rejects.toThrow(/占位/);
+    expect(calls).toHaveLength(0);
+    expect(await runCampaign(c, { run, dryRun: true })).toHaveLength(3);
+  });
+  it('workspaces 映射：直接取已有工作区，不运行', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'camp-'));
+    const ws = join(root, 'old', 'grok-a1');
+    mkdirSync(join(ws, '.arena'), { recursive: true });
+    writeFileSync(join(ws, '.arena', 'attempt.json'), JSON.stringify({ status: 'submitted' }));
+    const c = { ...cfg(root), contestants: [cfg(root).contestants[0]!], attempts: 1, workspaces: { 'a@grok/t': ['old/grok-a1'] } };
+    const { run, calls } = fakeRun();
+    const rows = await runCampaign(c, { run });
+    expect(calls).toHaveLength(0);
+    expect(rows).toEqual([expect.objectContaining({ contestant: 'a@grok', attempt: 1, workspace: ws, status: 'submitted' })]);
+  });
+});

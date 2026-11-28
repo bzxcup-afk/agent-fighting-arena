@@ -11,7 +11,7 @@ export interface CampaignConfig {
   attempts: number;
   maxTurns: number;
   hours: number;
-  /** 仓库根：`runs/campaigns/`、题目文件与 workspaces 都相对它；缺省为本仓库根目录 */
+  /** 运行根：`runs/campaigns/` 与 workspaces 都相对它；缺省为本仓库根目录。题目文件总是相对本仓库根 */
   root: string;
   /** 键 `<contestant>/<task>` → 已有工作区（相对 root）；给出时该组只读这些工作区，不运行（无付费演练用） */
   workspaces?: Record<string, string[]>;
@@ -42,7 +42,7 @@ export function loadCampaign(file: string): CampaignConfig {
   if (dc) throw new Error(`参赛配置 id 重复：${dc}`);
   const dt = dup(c.tasks.map(x => x.id));
   if (dt) throw new Error(`题目 id 重复：${dt}`);
-  for (const t of c.tasks) if (!existsSync(join(root, t.file))) throw new Error(`题目文件不存在：${t.file}`);
+  for (const t of c.tasks) if (!existsSync(join(REPO_ROOT, t.file))) throw new Error(`题目文件不存在：${t.file}`);
   for (const k of Object.keys(c.workspaces ?? {})) {
     const [cid, tid] = k.split('/');
     if (!c.contestants.some(x => x.id === cid) || !c.tasks.some(x => x.id === tid) || k.split('/').length !== 2) {
