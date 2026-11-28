@@ -1,0 +1,15 @@
+{
+  "name": "rehearsal",
+  "contestants": [
+    { "id": "grok@grok", "host": "grok", "model": "grok-4.6", "effort": "xhigh", "note": "P2d-1 试跑 grok-a1、grok-a2" },
+    { "id": "deepseek-flash@claude", "host": "claude", "model": "deepseek-v4.1-flash", "note": "P2d-1 试跑 claude-a1（经 OpenCode Go 代理）" }
+  ],
+  "tasks": [{ "id": "lure-and-punish", "file": "eval/tasks/public/lure-and-punish.md" }],
+  "attempts": 2,
+  "maxTurns": 300,
+  "hours": 3,
+  "workspaces": {
+    "grok@grok/lure-and-punish": ["runs/p2d1-trial/grok-a1", "runs/p2d1-trial/grok-a2"],
+    "deepseek-flash@claude/lure-and-punish": ["runs/p2d1-trial/claude-a1"]
+  }
+}
