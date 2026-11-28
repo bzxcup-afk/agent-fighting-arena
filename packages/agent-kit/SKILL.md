@@ -42,7 +42,7 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 - 角色目录里**只允许**这些文件：`build.py`、`moves.json`、`fx.json`、`manifest.json`、`brain.js`、`DESIGN.md`，以及构建产物目录 `out/`。其他任何文件或子目录都会让报名失败。
 - 只能用 `kit` 和 Blender 自带的 `bpy` 建模；禁止任何外部素材、图片、模型文件和 3D 生成工具。
 - 骨架是锁定的：不能增删骨骼、不能挪骨骼位置。
-- 构建产物过期（改了源文件但没重新构建）时，`arena_spar` 会拒绝，先 `arena_build`。
+- 构建产物过期（改了源文件但没重新构建）时，`arena_spar` 会拒绝，先 `arena_build`。过期时 `arena_validate` 只报源文件本身的错误（Schema、规则、fx、清单），跳过帧表相关的检查和成本（`skipped: ["frames"]`）。
 - 在 `DESIGN.md` 里写清楚设计意图：外形、打法、每个招式的用途、AI 思路。
 
 ## 出错时

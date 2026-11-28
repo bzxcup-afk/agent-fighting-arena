@@ -6,7 +6,11 @@ import type { Workspace } from './workspace';
 
 export interface Issue { path: string; actual: unknown; allowed: string; hint?: string }
 export interface Cost { total: number; budget: number; costs: Record<string, number> }
-export interface CheckResult { id: string; ok: boolean; built: boolean; stale: boolean; errors: Issue[]; warnings: string[]; cost: Cost | null }
+/** skipped：本次跳过的检查；产物过期时为 ['frames']（帧表相关的衍生错误和成本不报） */
+export interface CheckResult { id: string; ok: boolean; built: boolean; stale: boolean; errors: Issue[]; warnings: string[]; cost: Cost | null; skipped: string[] }
+
+/** 依赖构建产物（帧表）的错误：路径在 frames.json 下，或"烘焙数据没有对应的招式定义"这一条 */
+const isDerivedFromFrames = (e: Issue) => e.path.startsWith('frames.json') || e.allowed === '这份烘焙数据没有对应的招式定义';
 
 const SOURCES = ['build.py', 'moves.json', 'fx.json'];
 const mtime = (p: string) => (existsSync(p) ? statSync(p).mtimeMs : 0);
@@ -28,7 +32,7 @@ export function validate(ws: Workspace, id: string): CheckResult {
   const errors: Issue[] = [];
   const warnings: string[] = [];
   const res = (o: Partial<CheckResult>): CheckResult => {
-    const r = { id, ok: false, built: false, stale: false, errors, warnings, cost: null, ...o };
+    const r = { id, ok: false, built: false, stale: false, errors, warnings, cost: null, skipped: [] as string[], ...o };
     return { ...r, ok: r.errors.length === 0 && r.built && !r.stale };
   };
 
@@ -59,8 +63,13 @@ export function validate(ws: Workspace, id: string): CheckResult {
   try { frames = JSON.parse(readFileSync(framesPath, 'utf8')); } catch { /* 没构建 */ }
   if (!frames) { warnings.push('还没有构建产物：先调用 arena_build'); return res({}); }
   const stale = !isFresh(dir);
-  if (stale) warnings.push('构建产物已过期（源文件比产物新，或上次构建失败）：重新调用 arena_build');
   const v = validateFighter(movesRaw, frames as never);
+  if (stale) {
+    // 旧产物和新招式对不上：帧表相关的错误只是衍生错误，不报；源文件自身的规则错误照报
+    errors.push(...v.errors.filter(e => !isDerivedFromFrames(e)));
+    warnings.push('构建产物已过期（源文件比产物新，或上次构建失败）：重新调用 arena_build。帧表相关的检查和成本已跳过——旧产物和新招式对不上，报出来的只会是衍生错误');
+    return res({ built: true, stale, skipped: ['frames'] });
+  }
   errors.push(...v.errors);
   const rep = readReport(dir);
   if (rep?.defaultBody) warnings.push('没有自制外形，使用了默认人偶（不进美术榜）');

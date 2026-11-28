@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validate } from '../src/check';
 import { tmpWs, writeBuilt } from './fixtures';
@@ -52,5 +52,41 @@ describe('arena_validate', () => {
   it('角色不存在：not_found', () => {
     const { ws } = tmpWs();
     expect(() => validate(ws, 'ghost')).toThrow(/ghost/);
+  });
+  it('过期时不报旧帧表带来的衍生错误，但源文件自身的规则错误照报', () => {
+    const { ws } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    const moves = JSON.parse(readFileSync(join(d, 'moves.json'), 'utf8'));
+    moves.moves['5L'].damage = 999;   // 源文件规则错误（伤害上限）+ 旧帧表下的衍生错误（最小帧数）
+    delete moves.moves['5H'];         // 源文件规则错误（必填槽位）+ 衍生错误（旧帧表多出 5H）
+    writeFileSync(join(d, 'moves.json'), JSON.stringify(moves));
+    later(join(d, 'moves.json'));
+    const r = validate(ws, 'aa');
+    expect(r.stale).toBe(true);
+    expect(r.errors.filter(e => e.path.startsWith('frames.json'))).toEqual([]);
+    expect(r.errors.some(e => e.allowed === '这份烘焙数据没有对应的招式定义')).toBe(false);
+    expect(r.errors.some(e => e.path === 'moves.json#moves.5L.damage')).toBe(true);
+    expect(r.errors.some(e => e.path === 'moves.json#moves.5H')).toBe(true);
+    expect(r.skipped).toEqual(['frames']);
+    expect(r.cost).toBeNull();
+    expect(r.ok).toBe(false);
+    expect(r.warnings.join()).toMatch(/arena_build/);
+  });
+  it('过期时 moves.json 自身的 Schema 错误照常报出', () => {
+    const { ws } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    const moves = JSON.parse(readFileSync(join(d, 'moves.json'), 'utf8'));
+    moves.moves['5L'].guard = 'sideways';
+    writeFileSync(join(d, 'moves.json'), JSON.stringify(moves));
+    later(join(d, 'moves.json'));
+    const r = validate(ws, 'aa');
+    expect(r.errors.some(e => e.path.startsWith('moves.json'))).toBe(true);
+  });
+  it('新鲜产物：skipped 为空，照常做帧表校验并给成本', () => {
+    const { ws } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const r = validate(ws, 'aa');
+    expect(r.skipped).toEqual([]);
+    expect(r.cost).not.toBeNull();
   });
 });
