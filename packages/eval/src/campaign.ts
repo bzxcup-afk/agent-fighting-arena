@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { runAttempt, type AttemptResult } from '@arena/agent-kit';
 import { REPO_ROOT } from './anchors';
 import type { CampaignConfig } from './campaign-config';
@@ -48,11 +48,28 @@ function save(cfg: CampaignConfig, rows: AttemptRow[]): void {
  * 依次运行所有待运行的尝试（不并行：限额与墙钟按单次尝试计，宿主 CLI 与 Docker 资源有限）。
  * 中断过的尝试（工作区在、没有 attempt.json）记为 interrupted，绝不重跑或覆盖——按 spec §8.3 那个工作区已经用过了。
  */
+/** 宿主会沿目录向上读取的说明文件与仓库标记：评测工作区的任何一级父目录都不能有 */
+const INSTRUCTION_MARKERS = ['AGENTS.md', 'CLAUDE.md', 'GROK.md', '.git', 'opencode.json', 'opencode.jsonc', '.opencode'];
+
+export function instructionFilesAbove(dir: string): string[] {
+  const found: string[] = [];
+  let d = resolve(dir);
+  for (;;) {
+    for (const m of INSTRUCTION_MARKERS) if (existsSync(join(d, m))) found.push(join(d, m));
+    const up = dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+  return found;
+}
+
 export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean } = {}): Promise<AttemptRow[]> {
   const run = o.run ?? runAttempt;
   const rows = planCampaign(cfg);
   if (o.only && !cfg.contestants.some(c => c.id === o.only)) throw new Error(`没有参赛配置 ${o.only}`);
   if (o.dryRun) return rows;
+  const leaks = instructionFilesAbove(campaignDir(cfg));
+  if (leaks.length) throw new Error(`战役工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把配置的 root 改到仓库之外的干净目录（例如 E:/arena-runs）`);
   const placeholder = cfg.contestants.find(c => (!o.only || c.id === o.only) && /[<>]/.test(c.model));
   if (placeholder) throw new Error(`参赛配置 ${placeholder.id} 的模型还是占位符（${placeholder.model}），先在配置里填上真实模型再运行`);
   const mapped = new Set(Object.keys(cfg.workspaces ?? {}));
