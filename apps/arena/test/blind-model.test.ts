@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Vote } from '@arena/eval';
-import { allPairs, exportVotes, importVotes, loadVotes, nextPair, pairCount, progress, saveVotes } from '../src/blind-model';
+import { allPairs, exportVotes, importVotes, loadGate, loadVotes, nextPair, pairCount, progress, saveVotes } from '../src/blind-model';
 
 const v = (a: string, b: string, at = '2026-11-29T00:00:00Z'): Vote => ({ a, b, looks: 'a', read: 'tie', at });
 const ids = ['p', 'q', 'r'];
@@ -51,5 +51,23 @@ describe('存取与导入导出', () => {
     expect(() => importVotes('c1', '{bad', cur)).toThrow(/不是合法的 JSON/);
     expect(() => importVotes('c1', '{"version":1,"campaign":"c1","votes":[{"a":"p"}]}', cur)).toThrow(/格式不对/);
     expect(cur).toHaveLength(1);
+  });
+});
+
+describe('loadGate', () => {
+  it('只有最近一次开始的加载算数：先开始的加载完成时已过期', () => {
+    const g = loadGate();
+    const t1 = g.start();
+    const t2 = g.start();
+    expect(g.current(t1)).toBe(false);
+    expect(g.current(t2)).toBe(true);
+  });
+});
+
+describe('存储里有坏票', () => {
+  it('只丢掉坏的那条，其余投票保留', () => {
+    const m = new Map<string, string>();
+    m.set('arena-blind-c1', JSON.stringify([v('p', 'q'), { a: 'p' }, v('q', 'r', 't2')]));
+    expect(loadVotes({ getItem: (k: string) => m.get(k) ?? null }, 'c1')).toHaveLength(2);
   });
 });

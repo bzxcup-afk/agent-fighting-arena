@@ -48,10 +48,18 @@ export function loadVotes(store: Pick<Storage, 'getItem'>, campaign: string): Vo
   const raw = store.getItem(KEY(campaign));
   if (!raw) return [];
   try {
-    return parseVotesFile({ version: 1, campaign, votes: JSON.parse(raw) }).votes;
+    const arr: unknown = JSON.parse(raw);
+    // 只丢掉坏的那条：整份清空会在下次提交时把已投的票一起覆盖掉
+    return Array.isArray(arr) ? arr.filter(isVote) : [];
   } catch {
     return [];
   }
+}
+
+/** 加载令牌：只有最近一次开始的加载算数，先开始、后完成的加载应当丢弃 */
+export function loadGate(): { start(): number; current(t: number): boolean } {
+  let n = 0;
+  return { start: () => ++n, current: t => t === n };
 }
 
 export function saveVotes(store: Pick<Storage, 'setItem'>, campaign: string, votes: Vote[]): void {

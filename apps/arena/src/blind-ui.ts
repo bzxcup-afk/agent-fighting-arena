@@ -1,8 +1,8 @@
-import { Engine, Scene, Vector3 } from '@babylonjs/core';
+import { Engine, Scene, Vector3, type AssetContainer } from '@babylonjs/core';
 import type { Vote } from '@arena/eval';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import { ALL_SLOTS } from '@arena/spec';
-import { exportVotes, importVotes, loadVotes, nextPair, progress, saveVotes } from './blind-model';
+import { exportVotes, importVotes, loadGate, loadVotes, nextPair, progress, saveVotes } from './blind-model';
 import { blindIndex, loadFighter, type FighterEntry } from './load';
 
 type Choice = Vote['looks'];
@@ -40,7 +40,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
       const k = row.dataset.q as 'looks' | 'read';
       for (const b of row.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('cur', b.dataset.v === answer[k]);
     }
-    ($('blind-submit') as HTMLButtonElement).disabled = !(answer.looks && answer.read);
+    ($('blind-submit') as HTMLButtonElement).disabled = !(pair && answer.looks && answer.read);
   };
 
   /** 两边各自当前要显示的动画：外形 = 待机；招式 = 选中的槽（没有就待机并提示） */
@@ -66,20 +66,33 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
     for (const fv of views) fv.root.rotation.y = mode === 'looks' ? angle : 0;
   };
 
+  const gate = loadGate();
+  let containers: AssetContainer[] = [];
+
+  /** 换下一对：加载期间 pair 为空（不能投票）；先开始、后完成的旧加载直接丢弃，保证画面与要记票的那一对一致 */
   async function show(p: { a: string; b: string }): Promise<void> {
-    pair = p;
+    const t = gate.start();
+    pair = null;
     answer.looks = null;
     answer.read = null;
+    (document.activeElement as HTMLElement | null)?.blur();
     refreshButtons();
     const [fa, fb] = await Promise.all([loadFighter(entry(p.a)), loadFighter(entry(p.b))]);
-    scene?.dispose();
-    scene = new Scene(engine);
-    scene.useRightHandedSystem = true;
-    const { camera, shadow } = createStage(scene, { shadows: true });
+    if (!gate.current(t)) return;
+    const s = new Scene(engine);
+    s.useRightHandedSystem = true;
+    const { camera, shadow } = createStage(s, { shadows: true });
     camera.position.set(0, 1.3, 5.2);
     camera.setTarget(new Vector3(0, 1.0, 0));
-    const [aa, ab] = await Promise.all([loadFighterAsset(scene, fa.glbUrl), loadFighterAsset(scene, fb.glbUrl)]);
-    views = [new FighterView(scene, aa, 'a_'), new FighterView(scene, ab, 'b_')];
+    const [aa, ab] = await Promise.all([loadFighterAsset(s, fa.glbUrl), loadFighterAsset(s, fb.glbUrl)]);
+    if (!gate.current(t)) { aa.dispose(); ab.dispose(); s.dispose(); return; }
+    for (const c of containers) c.dispose();
+    scene?.dispose();
+    scene = s;
+    containers = [aa, ab];
+    views = [new FighterView(s, aa, 'a_'), new FighterView(s, ab, 'b_')];
+    pair = p;
+    refreshButtons();
     if (shadow) for (const fv of views) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
     const slots = ALL_SLOTS.filter(s => fa.def.moves[s] || fb.def.moves[s]);
     const sel = $('blind-move') as HTMLSelectElement;
@@ -119,9 +132,11 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
     refreshProgress();
     await next();
   };
-  $('blind-submit').addEventListener('click', () => void submit());
-  $('blind-skip').addEventListener('click', () => void next());
-  addEventListener('keydown', e => { if (e.key === 'Enter') void submit(); });
+  const fail = (e: unknown) => { const el = $('error'); el.hidden = false; el.textContent = (e as Error).message; };
+  $('blind-submit').addEventListener('click', () => void submit().catch(fail));
+  $('blind-skip').addEventListener('click', () => void next().catch(fail));
+  // 阻止默认动作：否则 Enter 还会"点击"当前聚焦的答案按钮，把答案预填到下一对上
+  addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); void submit().catch(fail); } });
   $('blind-export').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([exportVotes(name, votes)], { type: 'application/json' }));
