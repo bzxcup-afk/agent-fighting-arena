@@ -60,3 +60,12 @@ body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="boa
 #board .old { background: #4a3a12; color: #f3d98b; padding: 6px 10px; border-radius: 4px; }
 #board .old a { color: #ffe9a8; }
 #board code { font: 12px/1.4 ui-monospace, monospace; color: #bbb; }
+#board .work-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: #aaa; margin: 0 0 10px; }
+#board .work-cols { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 24px; align-items: start; }
+#board .design { background: #1a1a1a; padding: 4px 16px 12px; border-radius: 6px; overflow-wrap: anywhere; }
+#board .design pre { white-space: pre-wrap; background: #111; padding: 8px; }
+#board .design table td, #board .design table th { font-size: 13px; }
+#board .moves td, #board .moves th { padding: 3px 6px; font-variant-numeric: tabular-nums; }
+#board .moves tr.unused td { color: #777; }
+#board .flag { display: inline-block; background: #4a3a12; color: #f3d98b; border-radius: 3px; padding: 0 5px; margin-right: 4px; font-size: 12px; }
+@media (max-width: 900px) { #board .work-cols { grid-template-columns: 1fr; } }

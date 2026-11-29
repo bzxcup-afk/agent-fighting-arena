@@ -1,6 +1,7 @@
 import type { Board, BoardMode, BoardWork, TournamentProvenance, VersionEntry } from '@arena/eval';
 import { boardHref, engineLabel, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions, type CampaignRef } from './board-model';
 import { campaignList, campaignVersions, loadBoard, pickVersion } from './load';
+import { workHref } from './work-model';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const heat = (r: number) => `hsl(${Math.round(r * 120)}, 55%, 55%)`;
@@ -23,7 +24,7 @@ function cards(board: Board, set: BoardMode, ref: CampaignRef): string {
     <div>${who(w)}${w.attempt ? ` · 第 ${w.attempt} 次` : ''}</div>
     <div>自带 AI ${set === 'own' ? `<b>${pct(w.own.rate)}</b>` : pct(w.own.rate)} · 通用 AI ${set === 'generic' ? `<b>${pct(w.generic?.rate)}</b>` : pct(w.generic?.rate)}</div>
     <div class="hash">${w.hash ? `哈希 ${esc(w.hash.slice(0, 12))}` : ''}</div>
-    <a href="${previewHref(ref, w.entryId)}">看外形</a>
+    <a href="${workHref(ref, w.entryId, set)}">作品页</a> · <a href="${previewHref(ref, w.entryId)}">看外形</a>
   </div>`).join('')}</div>`;
 }
 
