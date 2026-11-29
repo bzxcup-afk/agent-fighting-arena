@@ -8,6 +8,8 @@ import { writeRoster } from './fixtures';
 import { isFresh } from '../src/check';
 import { submit, submissionHash } from '../src/submit';
 import { writeFileSync as wf } from 'node:fs';
+import { writeAcceptanceFiles } from '../src/acceptance';
+import { resolve } from 'node:path';
 
 export function aiWs() {
   const root = mkdtempSync(join(tmpdir(), 'aiws-'));
@@ -102,5 +104,19 @@ describe('AI 报名', () => {
   it('id 不是 mirror：拒绝', async () => {
     const { ws, fightersRoot } = aiWs();
     await expect(submit(ws, 'other', { fightersRoot })).rejects.toThrow(/mirror/);
+  });
+});
+
+describe('AI 题的说明文件', () => {
+  it('TASK.md 写明只写 AI、限额 1 小时与 50 场；SKILL.md 换成 SKILL-ai.md 的内容', () => {
+    const { ws } = aiWs();
+    const repo = resolve(import.meta.dirname, '../../..');
+    writeAcceptanceFiles(ws.root, repo, '题目正文', {}, { ai: { fighter: 'paper-crane' } });
+    const task = readFileSync(join(ws.root, 'TASK.md'), 'utf8');
+    expect(task).toContain('题目正文');
+    expect(task).toContain('只写 AI');
+    expect(task).toContain('fighters/mirror');
+    expect(task).not.toContain('blender_');
+    expect(readFileSync(join(ws.root, 'SKILL.md'), 'utf8')).toBe(readFileSync(join(repo, 'packages/agent-kit/SKILL-ai.md'), 'utf8'));
   });
 });

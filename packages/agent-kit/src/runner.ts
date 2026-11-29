@@ -32,6 +32,10 @@ export interface RunAttemptOpts {
   effort?: string;
   maxTurns?: number;
   wallMs?: number;
+  /** 对练限额（缺省 50） */
+  spar?: number;
+  /** 只写 AI 的题：公共角色 id */
+  ai?: { fighter: string };
   command?: string;
   spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
 }
@@ -99,7 +103,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   }
   const wallMs = o.wallMs ?? DEFAULT_LIMITS.wallMs;
   const maxTurns = o.maxTurns ?? 300;
-  const ws = initWorkspace(wsDir, { limits: { wallMs } });
+  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}) });
   const runId = `arena-${o.host}-a${o.attempt}-${randomUUID().slice(0, 6)}`;
   const mcpEnv = {
     ARENA_BUILD_MODE: 'container',
@@ -107,7 +111,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     ARENA_BLENDER_MODE: 'container',
     ARENA_RUN_ID: runId,
   };
-  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId });
+  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId }, o.ai ? { ai: o.ai } : {});
   if (o.host === 'grok') {
     const mcpCfg = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as {
       mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } };
