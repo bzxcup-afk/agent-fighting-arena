@@ -279,4 +279,42 @@ describe('publishCampaign', () => {
     const c = await campaign();
     await expect(publishCampaign({ ...(c.cfg as object), name: 'index.json' } as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ledgerDir: c.ledgerDir, ...OPTS })).rejects.toThrow(/\.json/);
   });
+
+  it('本机版本目录的赛果 id 与账本不一致：拒绝，不报"没有变化"', async () => {
+    const c = await campaign();
+    await publish(c);
+    const f = join(c.pub, 'v1', 'board.json');
+    const b = read<Board>(f);
+    writeFileSync(f, JSON.stringify({ ...b, snapshot: { ...b.snapshot, id: 'c'.repeat(64) } }));
+    await expect(publish(c)).rejects.toThrow(/v1.*不一致/);
+  });
+
+  it('账本与 versions.json 对同一版本号记了不同的赛果 id：拒绝', async () => {
+    const c = await campaign();
+    await publish(c);
+    const f = join(c.pub, 'versions.json');
+    writeFileSync(f, JSON.stringify(read<{ id: string }[]>(f).map(e => ({ ...e, id: 'f'.repeat(64) }))));
+    await expect(publish(c)).rejects.toThrow(/v1.*不一致/);
+  });
+
+  it('账本漏记了已发布的版本（写账本前中断）：再发布时补上', async () => {
+    const c = await campaign();
+    const r1 = await publish(c);
+    writeFileSync(join(c.ledgerDir, 'c1.json'), JSON.stringify({ name: 'c1', versions: [] }));
+    const r = await publish(c);
+    expect(r).toMatchObject({ v: 1, status: 'unchanged' });
+    expect(read<{ versions: { v: number; id: string }[] }>(join(c.ledgerDir, 'c1.json')).versions.map(e => [e.v, e.id])).toEqual([[1, r1.board.snapshot.id]]);
+  });
+
+  it('版本目录已改名但清单与账本都没写成：复用这个版本号，不跳号', async () => {
+    const c = await campaign();
+    const r1 = await publish(c);
+    rmSync(join(c.pub, 'versions.json'));
+    rmSync(join(c.ledgerDir, 'c1.json'));
+    const r = await publish(c);
+    expect(r).toMatchObject({ v: 1, status: 'unchanged' });
+    expect(readdirSync(c.pub).sort()).toEqual(['v1', 'versions.json']);
+    expect(read<{ v: number; id: string }[]>(join(c.pub, 'versions.json')).map(e => [e.v, e.id])).toEqual([[1, r1.board.snapshot.id]]);
+    expect(read<{ versions: { v: number }[] }>(join(c.ledgerDir, 'c1.json')).versions.map(e => e.v)).toEqual([1]);
+  });
 });

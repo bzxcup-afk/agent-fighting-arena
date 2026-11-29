@@ -331,13 +331,45 @@ export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Prom
   const ledger: Ledger = existsSync(ledgerFile) ? readJson<Ledger>(ledgerFile) : { name: cfg.name, versions: [] };
   const versionsFile = join(root, 'versions.json');
   const versions: VersionEntry[] = existsSync(versionsFile) ? readJson<VersionEntry[]>(versionsFile) : [];
-  const hit = ledger.versions.find(e => e.id === id) ?? versions.find(e => e.id === id);
-  if (hit && existsSync(join(root, `v${hit.v}`, 'board.json'))) {
-    return { board: readJson<Board>(join(root, `v${hit.v}`, 'board.json')), v: hit.v, status: 'unchanged' };
+
+  // 同一版本号在账本、versions.json、本机版本目录三处记的赛果 id 必须一致，否则不猜哪个对
+  const onDisk = readdirSync(root).filter(f => /^v\d+$/.test(f) && existsSync(join(root, f, 'board.json'))).map(f => Number(f.slice(1)));
+  const diskBoard = (n: number) => readJson<Board>(join(root, `v${n}`, 'board.json'));
+  const known = new Map<number, { id: string; from: string }>();
+  const note = (n: number, vid: string, from: string) => {
+    const k = known.get(n);
+    if (k && k.id !== vid) throw new Error(`版本 v${n} 的赛果 id 不一致：${k.from}记为 ${k.id.slice(0, 12)}，${from}记为 ${vid.slice(0, 12)}。先核对账本 eval/results/${cfg.name}.json，删掉或修正不对的一方再发布`);
+    if (!k) known.set(n, { id: vid, from });
+  };
+  for (const e of ledger.versions) note(e.v, e.id, '账本');
+  for (const e of versions) note(e.v, e.id, 'versions.json ');
+  for (const n of onDisk) note(n, diskBoard(n).snapshot.id, '本机版本目录 ');
+
+  const listFile = join(o.publicDir, 'campaigns', 'index.json');
+  /** 补齐 versions.json、战役列表与账本里缺的这一版（发布中途中断后再跑也能补上） */
+  const record = (b: Board) => {
+    const s = b.snapshot;
+    if (!versions.some(e => e.v === s.v)) {
+      const entry: VersionEntry = { v: s.v, id: s.id, publishedAt: s.publishedAt, publisher: s.publisher };
+      writeAtomic(versionsFile, JSON.stringify([...versions, entry].sort((x, y) => x.v - y.v)));
+    }
+    const list = existsSync(listFile) ? readJson<string[]>(listFile) : [];
+    if (!list.includes(cfg.name)) writeAtomic(listFile, JSON.stringify([...list, cfg.name].sort()));
+    if (!ledger.versions.some(e => e.id === s.id)) {
+      mkdirSync(o.ledgerDir, { recursive: true });
+      writeAtomic(ledgerFile, JSON.stringify({ ...ledger, versions: [...ledger.versions, ledgerEntry(b)].sort((x, y) => x.v - y.v) }, null, 2) + '\n');
+    }
+  };
+
+  const same = [...known].find(([, k]) => k.id === id)?.[0];
+  if (same !== undefined && onDisk.includes(same)) {
+    const board = diskBoard(same);
+    record(board);
+    return { board, v: same, status: 'unchanged' };
   }
-  const onDisk = readdirSync(root).filter(f => /^v\d+$/.test(f)).map(f => Number(f.slice(1)));
-  const v = hit?.v ?? Math.max(0, ...ledger.versions.map(e => e.v), ...versions.map(e => e.v), ...onDisk) + 1;
-  plan.board.snapshot = { ...plan.board.snapshot, v, ...(hit ? { publishedAt: hit.publishedAt, publisher: hit.publisher } : {}) };
+  const prev = same === undefined ? undefined : (ledger.versions.find(e => e.v === same) ?? versions.find(e => e.v === same));
+  const v = same ?? Math.max(0, ...known.keys()) + 1;
+  plan.board.snapshot = { ...plan.board.snapshot, v, ...(prev ? { publishedAt: prev.publishedAt, publisher: prev.publisher } : {}) };
 
   const tmp = join(root, `.tmp-${process.pid}-${randomUUID().slice(0, 8)}`);
   try {
@@ -346,16 +378,6 @@ export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Prom
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
-
-  const s = plan.board.snapshot;
-  const entry: VersionEntry = { v, id, publishedAt: s.publishedAt, publisher: s.publisher };
-  writeAtomic(versionsFile, JSON.stringify([...versions.filter(e => e.v !== v), entry].sort((a, b) => a.v - b.v)));
-  const listFile = join(o.publicDir, 'campaigns', 'index.json');
-  const list = existsSync(listFile) ? readJson<string[]>(listFile) : [];
-  writeAtomic(listFile, JSON.stringify([...new Set([...list, cfg.name])].sort()));
-  if (!ledger.versions.some(e => e.v === v)) {
-    mkdirSync(o.ledgerDir, { recursive: true });
-    writeAtomic(ledgerFile, JSON.stringify({ ...ledger, versions: [...ledger.versions, ledgerEntry(plan.board)] }, null, 2) + '\n');
-  }
-  return { board: plan.board, v, status: hit ? 'regenerated' : 'new' };
+  record(plan.board);
+  return { board: plan.board, v, status: same !== undefined ? 'regenerated' : 'new' };
 }
