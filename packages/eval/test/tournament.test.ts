@@ -43,4 +43,12 @@ describe('循环赛', () => {
     await expect(runTournament([works[0]!, broken], { mode: 'own', repeats: 1, startXs: [1500], seed: 1, workers: 0, outDir })).rejects.toThrow(/STOP-B/);
     expect(JSON.parse(readFileSync(join(outDir, 'summary.json'), 'utf8')).results).toHaveLength(2);
   });
+  it('summary.json 记下跑循环赛时的引擎状态；不给时为 null', async () => {
+    const { cfg, anchors, root } = setup();
+    const works = (await collectWorks(cfg as never, { anchorsDir: anchors })).slice(0, 2);
+    await runTournament(works, { mode: 'own', repeats: 1, startXs: [1500], seed: 1, workers: 0, outDir: join(root, 'e1'), engine: { commit: 'abc', dirty: true } });
+    expect(JSON.parse(readFileSync(join(root, 'e1', 'summary.json'), 'utf8')).engine).toEqual({ commit: 'abc', dirty: true });
+    await runTournament(works, { mode: 'own', repeats: 1, startXs: [1500], seed: 1, workers: 0, outDir: join(root, 'e2') });
+    expect(JSON.parse(readFileSync(join(root, 'e2', 'summary.json'), 'utf8')).engine).toBeNull();
+  }, 120_000);
 });

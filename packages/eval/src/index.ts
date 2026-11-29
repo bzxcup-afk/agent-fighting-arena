@@ -5,3 +5,4 @@ export * from './tournament';
 export * from './score';
 export * from './report';
 export * from './publish';
+export * from './provenance';

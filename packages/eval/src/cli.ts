@@ -6,6 +6,7 @@ import { REPO_ROOT } from './anchors';
 import { loadCampaign } from './campaign-config';
 import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
 import { reportMarkdown } from './report';
+import { engineState } from './provenance';
 import { publishCampaign } from './publish';
 import { modelScores, subScores, workScores, type Pricing } from './score';
 import { collectWorks, runTournament, type Work } from './tournament';
@@ -53,7 +54,7 @@ async function main(): Promise<number> {
     const cfg = loadCampaign(file);
     const works = await collectWorks(cfg);
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
-    const { results } = await runTournament(works, { mode, repeats, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir });
+    const { results } = await runTournament(works, { mode, repeats, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
     return 0;
   }

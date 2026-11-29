@@ -5,6 +5,7 @@ import { runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
 import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, sourceFiles } from './anchors';
 import type { CampaignConfig } from './campaign-config';
 import { planCampaign } from './campaign';
+import type { EngineState } from './provenance';
 
 /** 循环赛里的一件作品。键不用角色 id——不同尝试的角色 id 可能相同 */
 export interface Work {
@@ -45,14 +46,17 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
   return [...entries.map(({ v2: _v2, ...w }) => w), ...anchors];
 }
 
-export interface TournamentOpts { mode: 'own' | 'generic'; repeats: number; startXs: number[]; seed: number; workers: number; outDir: string }
+/** 通用 AI 循环赛统一使用的 AI */
+export const GENERIC_BRAIN = 'generic:balanced';
+
+export interface TournamentOpts { mode: 'own' | 'generic'; repeats: number; startXs: number[]; seed: number; workers: number; outDir: string; /** 跑循环赛时的引擎状态，写进 summary.json */ engine?: EngineState | null }
 
 /** 全员对全员（有序对，两边都打）× 每个起始距离 × repeats 个种子；有出错场次就抛错（STOP-B） */
 export async function runTournament(works: Work[], o: TournamentOpts): Promise<{ results: MatchSummary[]; entrants: BatchEntrant[] }> {
-  const entrants: BatchEntrant[] = works.map(w => ({ key: w.key, dir: w.dir, ...(o.mode === 'generic' ? { brain: 'generic:balanced' } : {}) }));
+  const entrants: BatchEntrant[] = works.map(w => ({ key: w.key, dir: w.dir, ...(o.mode === 'generic' ? { brain: GENERIC_BRAIN } : {}) }));
   mkdirSync(o.outDir, { recursive: true });
   const { results, standings } = await runBatch({ entrants, startXs: o.startXs, repeats: o.repeats, seed: o.seed }, { workers: o.workers, outDir: o.outDir });
-  writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ mode: o.mode, startXs: o.startXs, repeats: o.repeats, seed: o.seed, works, results, standings }, null, 2) + '\n');
+  writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ mode: o.mode, startXs: o.startXs, repeats: o.repeats, seed: o.seed, engine: o.engine ?? null, works, results, standings }, null, 2) + '\n');
   const bad = results.filter(r => r.error !== null);
   if (bad.length) throw new Error(`循环赛有 ${bad.length} 场出错（STOP-B，停下汇报，不要剔除后出分）：第 ${bad[0]!.index} 场 ${bad[0]!.p1} vs ${bad[0]!.p2}：${bad[0]!.error}`);
   return { results, entrants };
