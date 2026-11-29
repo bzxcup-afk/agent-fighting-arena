@@ -14,6 +14,7 @@
 - `?mode=replay`：把 `pnpm fight` 或 F6 导出的 `.json` 拖进页面；开发时也可以 `?mode=replay&src=/@fs/<绝对路径>`
 - `?mode=board&campaign=p2-first[&v=1]`：战役排名页（需先 `pnpm eval publish eval/campaigns/p2-first.json`）。不带 `v` 打开最新版本；页面顶部可以切换版本，旧版本有提示；页面里的回放、外形、Esc 菜单链接都留在当前版本。`set=generic` 切到通用 AI 成绩。只发布了一个战役时，`?mode=board` 直接打开它。
 - `?mode=work&campaign=p2-first&v=2&entry=<entryId>[&set=generic]`：作品页。左边是作品的 `DESIGN.md`，右边是帧数据、成本和它在循环赛里实际的招式使用统计，下面是逐个对手的战绩和回放。排名页的作品卡上有入口。回放页下方常驻帧面板（双方当前招式所处帧段、帧数优势、血量与能量）和可点击的血量曲线。
+- `?mode=blind&campaign=p2-first`：美术盲评页（需先 `pnpm eval blind eval/campaigns/p2-first.json`）。左右两件匿名作品，"外形"视图同步转台，"招式"视图同步慢放同一个招式；回答两个问题后 Enter 提交。投票存在浏览器里，可导出 / 导入。
 - `?mode=replay&campaign=<名>&set=own|generic&match=<index>`：战役里的一场回放，两边按作品键对上角色（不同作品的角色 id 可能相同）。
 - `?mode=preview&campaign=<名>&p1=<entryId>&view=side`：看战役作品的外形。
 

@@ -484,7 +484,7 @@ export function decide(obs, memory, strategy, rng) {
 
 P2 分四步（2026-11-27 定）：**P2a** agent 接入（`agent-kit`：MCP + 同名 CLI + `SKILL.md`，工作区限额与调用日志，本机干净目录的报名重建）→ **P2b** Blender 桥与预览（`blender_exec`、`blender_view`、`arena_render_preview`）→ **P2c** 构建确定性（GLB 索引规范化 + 固定 `PYTHONHASHSEED`）→ **P2d** 统一评测与排名页。P2d 拆为 P2d-1（运行器与隔离）、P2d-2（题目集与循环赛评分）、P2d-3（排名页）。P2d-3（2026-11-29）：排名页 `?mode=board`，数据由 `pnpm eval publish` 导出；P2 的通过条件已全部满足（首次战役见 `docs/eval/p2-first.md`）。
 
-P3 分五步（2026-11-29 定）：**P3a** 版本化赛果（发布为不可变的版本目录，赛果 id 与进 git 的账本 `eval/results/<名>.json`，见 `docs/plans/2026-11-29-p3a-versioned-results.md`；P3 的通过条件由它满足）→ **P3b** 观战页（作品卡、逐帧分析、设计说明对照）→ **P3c** 盲评页 → **P3d** "谁更会打"赛制 → **P3e** 回合间教练赛道。P3d、P3e 需要新的付费战役，开跑前单独确认。 P3b（2026-11-29）：作品页（设计说明与实际使用统计对照）与回放的帧面板、血量曲线，见 `docs/plans/2026-11-29-p3b-spectator.md`。
+P3 分五步（2026-11-29 定）：**P3a** 版本化赛果（发布为不可变的版本目录，赛果 id 与进 git 的账本 `eval/results/<名>.json`，见 `docs/plans/2026-11-29-p3a-versioned-results.md`；P3 的通过条件由它满足）→ **P3b** 观战页（作品卡、逐帧分析、设计说明对照）→ **P3c** 盲评页 → **P3d** "谁更会打"赛制 → **P3e** 回合间教练赛道。P3d、P3e 需要新的付费战役，开跑前单独确认。 P3b（2026-11-29）：作品页（设计说明与实际使用统计对照）与回放的帧面板、血量曲线，见 `docs/plans/2026-11-29-p3b-spectator.md`。 P3c（2026-11-29）：人工单人盲评（盲评集、盲评页、Bradley–Terry 出分），见 `docs/plans/2026-11-29-p3c-blind-review.md`。
 
 P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 加 Blender 模板 → 示例角色 → 渲染。实现计划**只覆盖 P0**。
 
@@ -495,6 +495,6 @@ P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 
 1. ~~反应延迟 D 取 8 到 12 帧之间的哪个值~~（2026-11-27 已定）：赛季 0 取 **D = 10**（约 167 ms），由用户依据 `docs/balance/p1d3-report.md` 第 3 节的对空/确反曲线决定。赛季内冻结，赛季间可按 `docs/balance/PROCESS.md` 调整。
 2. ~~最小帧数公式和预算的系数~~（2026-11-27 已定）：赛季 0 使用 **`bal-0`**。只调成本的校准对两个"飞行道具 + 控距"离群候选无效（预算不构成约束），用户裁定不追求绝对平衡，离群打法记为已知问题，赛季间按 `docs/balance/PROCESS.md` 处理。详见 `docs/balance/p1d3-report.md`。
 3. Blender 版本固定为 **4.5 LTS**。本机目前有 4.5.9、4.5.10（`E:\webgame\tools\blender-4.5.10-windows-x64`）和 5.1.2 三个版本，P0b 使用 4.5.10。构建产物逐字节确定（GLB 三角形索引规范化 + 固定 `PYTHONHASHSEED`，见 `docs/plans/2026-11-28-p2c-determinism.md`）；容器镜像固定为 `arena-build:4.5.10`（Node 24 + Blender 4.5.10 Linux），正式评测在断网容器中构建与运行 Blender 会话（见 `docs/plans/2026-11-28-p2d1-runner-isolation.md`）。
-4. 美术评审方式（人工盲评、VLM 评审，或者两者都用）：P3 前确定。
+4. ~~美术评审方式~~（2026-11-29 已定）：先做**人工盲评、单人评审**（P3c）；VLM 评审以后单独一步，需要付费，届时再确认。
 5. 受击延伸框的窗口长度和放大比例（初值是前 4 帧和 120%）：P0 试打时调整。
 6. QuickJS 的性能：需要实测千局级批量对战；必要时用多进程并行。
