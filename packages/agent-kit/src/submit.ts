@@ -20,6 +20,8 @@ export interface Submission {
   hashVersion?: 1 | 2;
   builder?: 'local' | 'container';
   image?: string | null;
+  /** 构建镜像的内容 id（容器构建时记录）；旧记录与本地构建没有 */
+  imageId?: string | null;
 }
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
@@ -44,7 +46,7 @@ export function submissionHash(files: string[], dir: string, version: 1 | 2): st
 // 进程内守卫：并行的 arena_submit 在第一个 await 之前就要被挡住，否则两个调用都会通过 submitted 检查并同时重建同一目录
 const inFlight = new Set<string>();
 
-export async function submit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; builderKind?: 'local' | 'container'; image?: string | null; author?: { model: string; host: string } }): Promise<Submission> {
+export async function submit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; builderKind?: 'local' | 'container'; image?: string | null; imageId?: string | null; author?: { model: string; host: string } }): Promise<Submission> {
   if (ws.state().submitted) throw new KitError('submitted', `这个工作区已经报过名（${ws.state().submitted!.id}），不能再报`);
   if (ws.status().remainingMs <= 0) throw new KitError('quota', '已超过墙钟时间，不能再报名');
   if (inFlight.has(ws.root)) throw new KitError('submitted', '正在报名，请等上一次报名调用返回');
@@ -52,7 +54,7 @@ export async function submit(ws: Workspace, id: string, o: { fightersRoot: strin
   try { return await doSubmit(ws, id, o); } finally { inFlight.delete(ws.root); }
 }
 
-async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; builderKind?: 'local' | 'container'; image?: string | null; author?: { model: string; host: string } }): Promise<Submission> {
+async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; builderKind?: 'local' | 'container'; image?: string | null; imageId?: string | null; author?: { model: string; host: string } }): Promise<Submission> {
   const dir = ws.fighterDir(id, { mustExist: true });
   const entries = readdirSync(dir, { withFileTypes: true });
   const extra = entries.filter(e => !(e.isDirectory() && e.name === 'out') && !(e.isFile() && ALLOWED_FILES.includes(e.name))).map(e => e.name + (e.isDirectory() ? '/' : ''));
@@ -86,7 +88,7 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
     defaultBody: r.defaultBody, defaults: r.defaults,
     smoke: { timeouts: st.timeouts, errors: st.errors, invalid: st.invalid, firstProblem: st.firstProblem ?? null },
     author, dir: clean, warnings,
-    builder: o.builderKind ?? 'local', image: o.image ?? null,
+    builder: o.builderKind ?? 'local', image: o.image ?? null, imageId: o.imageId ?? null,
   };
   const s = ws.state();
   s.submitted = sub;

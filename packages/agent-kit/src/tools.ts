@@ -4,7 +4,7 @@ import { BlenderSession, blenderSpawn, containerSpawn } from './blender-session'
 import { blenderExec, blenderView, VIEWS } from './blender-tools';
 import { build, type Builder } from './build';
 import { validate } from './check';
-import { containerBuilder, ensureDockerImage, IMAGE } from './container';
+import { containerBuilder, dockerImageId, ensureDockerImage, IMAGE } from './container';
 import { KitError } from './errors';
 import { listFiles, readFile, READABLE_EXTRA, writeFile } from './files';
 import { renderPreview, type Shooter } from './preview';
@@ -21,16 +21,18 @@ export interface Ctx {
   fightersRoot: string;
   builder?: Builder;
   containerBuilder?: Builder;
+  /** 取构建镜像的内容 id；测试注入，缺省调用 docker image inspect */
+  imageId?: () => string | null;
   blender?: () => BlenderSession;
   shooter?: Shooter;
   dist?: string;
 }
 
-function resolveBuilder(c: Ctx, mode: string | undefined): { builder: Builder; kind: 'local' | 'container'; image: string | null } {
+function resolveBuilder(c: Ctx, mode: string | undefined): { builder: Builder; kind: 'local' | 'container'; image: string | null; imageId: string | null } {
   if (mode === 'container') {
-    return { builder: c.containerBuilder ?? containerBuilder(), kind: 'container', image: IMAGE };
+    return { builder: c.containerBuilder ?? containerBuilder(), kind: 'container', image: IMAGE, imageId: (c.imageId ?? (() => dockerImageId()))() };
   }
-  return { builder: c.builder ?? buildFighter, kind: 'local', image: null };
+  return { builder: c.builder ?? buildFighter, kind: 'local', image: null, imageId: null };
 }
 export interface ToolDef { name: string; description: string; input: z.ZodRawShape; run(ctx: Ctx, args: any): Promise<unknown> | unknown }
 
@@ -82,7 +84,7 @@ export const TOOLS: ToolDef[] = [
     input: { id, author: z.object({ model: z.string(), host: z.string() }).optional() },
     run: (c, a) => {
       const b = resolveBuilder(c, process.env.ARENA_SUBMIT_MODE);
-      return submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: b.builder, builderKind: b.kind, image: b.image, author: a.author });
+      return submit(c.ws, a.id, { fightersRoot: c.fightersRoot, builder: b.builder, builderKind: b.kind, image: b.image, imageId: b.imageId, author: a.author });
     } },
   { name: 'blender_exec', description: '在常驻的 Blender 会话里执行 bpy 代码（环境与 build.py 相同：有 kit、bpy 和标准骨架）；reset=true 先清空，load=<角色 id> 先执行该角色的 build.py；所有代码都会留档；会话里的改动不会进入正式构建，试好的代码要写进 build.py',
     input: { code: z.string(), reset: z.boolean().optional(), load: id.optional() },

@@ -27,6 +27,19 @@ export function ensureDockerImage(docker = 'docker', image = IMAGE): void {
   }
 }
 
+/** 镜像的内容 id（`docker image inspect` 的 Id，形如 sha256:…）。标签可以被重新指向，id 不会。取不到返回 null */
+export function dockerImageId(docker = 'docker', image = IMAGE): string | null {
+  const { cmd, prefix } = parseDockerBin(docker);
+  try {
+    const out = execFileSync(cmd, [...prefix, 'image', 'inspect', '--format', '{{.Id}}', image], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10_000, windowsHide: true,
+    }).trim();
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
 export function dockerRunArgs(o: { image: string; src: string; out: string; name: string }): string[] {
   return [
     'run', '--rm', '--name', o.name, '--network', 'none', '--memory', '4g', '--cpus', '2',

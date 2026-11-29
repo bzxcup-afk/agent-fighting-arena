@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { containerBuilder, dockerRunArgs } from '../src/container';
+import { containerBuilder, dockerImageId, dockerRunArgs } from '../src/container';
 
 const docker = `${process.execPath}|${resolve(import.meta.dirname, 'fake-docker.mjs')}`;
 afterEach(() => { for (const k of ['FAKE_DOCKER_DOWN', 'FAKE_DOCKER_NOIMAGE', 'FAKE_DOCKER_HANG', 'FAKE_DOCKER_LOG']) delete process.env[k]; });
@@ -35,5 +35,16 @@ describe('containerBuilder', () => {
     const r = await containerBuilder({ docker })(src);
     expect(r.ok).toBe(true);
     expect(r.outDir).toBe(join(src, 'out'));
+  });
+});
+
+describe('dockerImageId', () => {
+  it('返回 docker image inspect 的 Id', () => {
+    expect(dockerImageId(docker, 'img')).toBe('sha256:fake');
+  });
+  it('镜像不存在或 Docker 不可用：返回 null，不抛错', () => {
+    process.env.FAKE_DOCKER_NOIMAGE = '1';
+    expect(dockerImageId(docker, 'img')).toBeNull();
+    expect(dockerImageId('definitely-not-a-docker-binary', 'img')).toBeNull();
   });
 });

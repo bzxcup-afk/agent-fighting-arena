@@ -87,16 +87,24 @@ describe('工具表', () => {
     expect(r.stale).toBe(true);
     expect(logs(c)[0]).toMatchObject({ tool: 'arena_validate', ok: true, result: 'stale' });
   });
-  it('ARENA_SUBMIT_MODE=container 时报名使用 containerBuilder 并记录 builder 与 image', async () => {
+  it('ARENA_SUBMIT_MODE=container 时报名使用 containerBuilder，并记录 builder、image 与镜像 id', async () => {
     const c = ctx();
     writeBuilt(c.ws.fighterDir('aa'));
     process.env.ARENA_SUBMIT_MODE = 'container';
     try {
-      const s = await callTool({ ...c, containerBuilder: fakeBuilder }, 'arena_submit', { id: 'aa' }) as { builder: string; image: string | null };
+      const s = await callTool({ ...c, containerBuilder: fakeBuilder, imageId: () => 'sha256:abc' }, 'arena_submit', { id: 'aa' }) as { builder: string; image: string | null; imageId: string | null };
       expect(s.builder).toBe('container');
       expect(s.image).toBeTruthy();
+      expect(s.imageId).toBe('sha256:abc');
     } finally {
       delete process.env.ARENA_SUBMIT_MODE;
     }
+  });
+  it('本地构建报名：imageId 为 null', async () => {
+    const c = ctx();
+    writeBuilt(c.ws.fighterDir('aa'));
+    const s = await callTool({ ...c, imageId: () => 'sha256:abc' }, 'arena_submit', { id: 'aa' }) as { builder: string; imageId: string | null };
+    expect(s.builder).toBe('local');
+    expect(s.imageId).toBeNull();
   });
 });
