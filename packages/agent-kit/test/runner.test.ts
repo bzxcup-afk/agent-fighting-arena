@@ -86,3 +86,28 @@ describe('runAttempt（假宿主）', () => {
     await expect(runAttempt({ host: 'claude', task: '题目', outRoot, attempt: 1, spawn: fakeSpawn })).rejects.toMatchObject({ code: 'bad_input' });
   });
 });
+
+describe('runAttempt：opencode 宿主', () => {
+  it('写 opencode.json（只开 arena 工具、MCP 带 ARENA_RUN_ID）；关掉 Claude Code 兼容；不给标准输入；arena_arena_* 不算越界', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-oc-'));
+    let seen: SpawnOptions | null = null;
+    const lines = [
+      { type: 'tool_use', part: { tool: 'arena_arena_status' } },
+      { type: 'tool_use', part: { tool: 'bash' } },
+      { type: 'step_finish', part: { tokens: { input: 10, output: 2, reasoning: 1 }, cost: 0.001 } },
+    ].map(x => JSON.stringify(x)).join('\n');
+    const ocSpawn = (_cmd: string, _args: string[], opts: SpawnOptions) => {
+      seen = opts;
+      return spawn(process.execPath, ['-e', `process.stdout.write(${JSON.stringify(lines + '\n')})`], opts);
+    };
+    const r = await runAttempt({ host: 'opencode', task: '测试题目', outRoot, attempt: 1, model: 'opencode-go/deepseek-v4.1-flash', spawn: ocSpawn });
+    const cfg = JSON.parse(readFileSync(join(r.workspace, 'opencode.json'), 'utf8'));
+    expect(cfg.tools).toEqual({ '*': false, 'arena_*': true });
+    expect(cfg.mcp.arena.command.join(' ')).toMatch(/tsx.*cli\.mjs .*agent-kit.*cli\.ts mcp --workspace/);
+    expect(cfg.mcp.arena.environment.ARENA_RUN_ID).toMatch(/^arena-opencode-a1-/);
+    expect(seen!.env!.OPENCODE_DISABLE_CLAUDE_CODE).toBe('1');
+    expect((seen!.stdio as unknown[])[0]).toBe('ignore');
+    expect(r.nonArenaToolCalls).toEqual(['bash']);
+    expect(r.usage).toMatchObject({ inputTokens: 10, outputTokens: 3, costUsd: 0.001, turns: 1 });
+  });
+});

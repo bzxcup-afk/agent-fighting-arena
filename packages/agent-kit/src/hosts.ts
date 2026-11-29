@@ -16,7 +16,7 @@ export interface HostArgs {
 }
 
 export interface HostSpec {
-  id: 'claude' | 'grok';
+  id: 'claude' | 'grok' | 'opencode';
   command: string;
   stdinPrompt?: boolean;
   args(o: HostArgs): string[];
@@ -127,7 +127,42 @@ function extractUsage(transcript: string): Usage {
   return { inputTokens, outputTokens, costUsd, model, turns };
 }
 
-export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
+/** opencode 工作区配置：只开放 arena MCP 工具（内置工具全关）；关自动更新与分享；限制步数 */
+export function opencodeConfig(o: { ws: string; mcp: { command: string; args: string[]; env: Record<string, string> }; maxTurns: number }): object {
+  return {
+    $schema: 'https://opencode.ai/config.json',
+    autoupdate: false,
+    share: 'disabled',
+    mcp: { arena: { type: 'local', command: [o.mcp.command, ...o.mcp.args], environment: o.mcp.env, enabled: true } },
+    tools: { '*': false, 'arena_*': true },
+    agent: { build: { steps: o.maxTurns } },
+  };
+}
+
+type OcEvent = { type?: unknown; part?: { tool?: unknown; tokens?: { input?: unknown; output?: unknown; reasoning?: unknown }; cost?: unknown } };
+
+/** opencode `run --format json`：工具调用在 tool_use 事件的 part.tool（MCP 工具带服务器名前缀，如 arena_arena_spar） */
+function opencodeToolCalls(transcript: string): string[] {
+  return (parseJsonLines(transcript) as OcEvent[])
+    .filter(o => o.type === 'tool_use' && typeof o.part?.tool === 'string')
+    .map(o => o.part!.tool as string);
+}
+
+/** opencode 的用量：每个 step_finish 带本步 tokens 与 cost，逐步累加；输入不含缓存命中（与 claude 的 input_tokens 同口径），输出含推理 */
+function opencodeUsage(transcript: string): Usage {
+  let input = 0, output = 0, cost = 0, steps = 0, sawCost = false;
+  for (const o of parseJsonLines(transcript) as OcEvent[]) {
+    if (o.type !== 'step_finish') continue;
+    steps++;
+    input += num(o.part?.tokens?.input) ?? 0;
+    output += (num(o.part?.tokens?.output) ?? 0) + (num(o.part?.tokens?.reasoning) ?? 0);
+    const c = num(o.part?.cost);
+    if (c !== null) { cost += c; sawCost = true; }
+  }
+  return { inputTokens: steps ? input : null, outputTokens: steps ? output : null, costUsd: sawCost ? cost : null, model: null, turns: steps || null };
+}
+
+export const HOSTS: Record<'claude' | 'grok' | 'opencode', HostSpec> = {
   claude: {
     id: 'claude',
     command: 'claude',
@@ -171,5 +206,20 @@ export const HOSTS: Record<'claude' | 'grok', HostSpec> = {
     ],
     parseUsage: extractUsage,
     toolCalls: collectToolCalls,
+  },
+  opencode: {
+    id: 'opencode',
+    command: 'opencode',
+    // 消息必须紧跟 run：-f 是数组参数，放在它后面的消息会被当成文件名。标准输入不给（run 在非终端标准输入上会一直等待读入）
+    args: o => [
+      'run', '按附件里的任务说明完成任务：先读 SKILL.md 的流程，只用 arena 工具，最后报名并总结。',
+      '--format', 'json', '--pure',
+      ...(o.model ? ['-m', o.model] : []),
+      ...(o.effort ? ['--variant', o.effort] : []),
+      '--dir', o.ws,
+      '-f', o.promptFile,
+    ],
+    parseUsage: opencodeUsage,
+    toolCalls: opencodeToolCalls,
   },
 };

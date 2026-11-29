@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
-import { HOSTS, type Usage } from './hosts';
+import { HOSTS, opencodeConfig, type Usage } from './hosts';
 import type { Submission } from './submit';
 import { DEFAULT_LIMITS, initWorkspace } from './workspace';
 
@@ -24,7 +24,7 @@ export interface AttemptResult {
 }
 
 export interface RunAttemptOpts {
-  host: 'claude' | 'grok';
+  host: 'claude' | 'grok' | 'opencode';
   task: string;
   outRoot: string;
   attempt: number;
@@ -112,6 +112,14 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     ARENA_RUN_ID: runId,
   };
   writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId }, o.ai ? { ai: o.ai } : {});
+  if (o.host === 'opencode') {
+    // 组织方文件，与 .mcp.json 同类：模型没有任何文件读写工具，看不到也改不了
+    const mcpCfg = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as {
+      mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } };
+    };
+    const a = mcpCfg.mcpServers.arena;
+    writeFileSync(join(ws.root, 'opencode.json'), JSON.stringify(opencodeConfig({ ws: ws.root, mcp: { command: a.command, args: a.args, env: { ...mcpEnv, ...a.env } }, maxTurns }), null, 2) + '\n');
+  }
   if (o.host === 'grok') {
     const mcpCfg = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as {
       mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } };
@@ -165,7 +173,8 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const exitCode = await new Promise<number | null>((ok, fail) => {
     const proc = spawnFn(cmd, args, {
       cwd: ws.root,
-      env: hostEnv(process.env),
+      // opencode：不读 Claude Code 的全局说明与技能
+      env: { ...hostEnv(process.env), ...(o.host === 'opencode' ? { OPENCODE_DISABLE_CLAUDE_CODE: '1' } : {}) },
       stdio: [spec.stdinPrompt ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
       windowsHide: true,
@@ -195,7 +204,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const transcript = existsSync(transcriptPath) ? readFileSync(transcriptPath, 'utf8') : '';
   const usage = spec.parseUsage(transcript);
   const isAllowedCall = (name: string) =>
-    name.startsWith('mcp__arena__') || name.startsWith('arena__') || (o.host === 'grok' && name === 'search_tool');
+    name.startsWith('mcp__arena__') || name.startsWith('arena__') || (o.host === 'grok' && name === 'search_tool') || (o.host === 'opencode' && name.startsWith('arena_arena_'));
   const nonArenaToolCalls = spec.toolCalls(transcript).filter(name => !isAllowedCall(name));
   const submission = ws.state().submitted;
   const status: AttemptResult['status'] = timedOut
