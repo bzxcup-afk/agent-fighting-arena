@@ -8,7 +8,8 @@ import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campa
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
 import { publishCampaign } from './publish';
-import { prepareBlind } from './blind';
+import { artScores, parseVotes, type ArtResult } from './art';
+import { blindWorks, latestBoard, prepareBlind } from './blind';
 import { modelScores, subScores, workScores, type Pricing } from './score';
 import { collectWorks, runTournament, type Work } from './tournament';
 
@@ -17,7 +18,8 @@ const USAGE = `用法：
   pnpm eval tournament <配置文件> [--mode own|generic] [--repeats 3] [--workers 6]
   pnpm eval score <配置文件>
   pnpm eval publish <配置文件> [--out apps/arena/public]
-  pnpm eval blind <配置文件> [--out apps/arena/public]`;
+  pnpm eval blind <配置文件> [--out apps/arena/public]
+  pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--out apps/arena/public]`;
 
 /** 自助法：2000 次，固定种子 */
 export const BOOTSTRAP_ITERATIONS = 2000;
@@ -30,7 +32,7 @@ export const TOURNAMENT_SEED = 1;
 const [cmd, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
   'dry-run': { type: 'boolean' }, only: { type: 'string' },
-  mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' }, out: { type: 'string' },
+  mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' }, out: { type: 'string' }, votes: { type: 'string' },
 } });
 
 const table = (rows: AttemptRow[]) => rows.map(r => `  ${r.contestant}  ${r.task}  a${r.attempt}  ${r.status}`).join('\n');
@@ -108,6 +110,26 @@ ${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回�
     const r = prepareBlind(publicDir, cfg.name);
     console.log(`盲评集：${cfg.name} v${r.v}，${r.entries.length} 件作品${r.excluded.length ? `；不参加：${r.excluded.map(e => `${e.key}（${e.reason}）`).join('、')}` : ''}
 打开 http://127.0.0.1:5190/?mode=blind&campaign=${encodeURIComponent(cfg.name)}`);
+    return 0;
+  }
+  if (cmd === 'art' && file) {
+    const cfg = loadCampaign(file);
+    const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
+    const votesFile = values.votes ?? join(REPO_ROOT, 'eval', 'art', `${cfg.name}.json`);
+    if (!existsSync(votesFile)) throw new Error(`没有投票文件 ${votesFile}：在盲评页导出投票后放到这里`);
+    const votes = parseVotes(JSON.parse(readFileSync(votesFile, 'utf8')));
+    if (votes.campaign !== cfg.name) throw new Error(`投票文件属于战役 ${votes.campaign}，不是 ${cfg.name}`);
+    const { v, board } = latestBoard(publicDir, cfg.name);
+    const { picked, excluded } = blindWorks(board);
+    const works = picked.map(p => ({ alias: p.alias, key: p.work.key, name: p.work.name, contestant: p.work.contestant }));
+    const criteria = artScores(works, votes.votes, { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED });
+    const result: ArtResult = { version: 1, campaign: cfg.name, boardVersion: v, votes: votes.votes.length, rater: 'single', criteria, excluded };
+    writeFileSync(join(publicDir, 'campaigns', cfg.name, 'art.json'), JSON.stringify(result));
+    const line = (w: ArtResult['criteria']['looks']['works'][number]) => `  ${w.rating.toFixed(0).padStart(5)}  ${w.ci ? `[${w.ci[0].toFixed(0)}–${w.ci[1].toFixed(0)}]` : '未被比较'}  ${w.wins}胜${w.losses}负${w.ties}平  ${w.name}（${w.key}）`;
+    console.log(`美术盲评：${cfg.name}（v${v}），${votes.votes.length} 票，单人评审
+外形：\n${criteria.looks.works.map(line).join('\n')}
+好读：\n${criteria.read.works.map(line).join('\n')}
+结果写在 ${join(publicDir, 'campaigns', cfg.name, 'art.json')}`);
     return 0;
   }
   console.error(USAGE);
