@@ -41,3 +41,7 @@
 3. `pnpm eval art <配置文件> [--votes <文件>]`：按 Bradley–Terry 出分（平局各半胜；1000 = 虚拟平均对手），自助法给 95% 区间，按模型取平均（锚点不计）。结果写到 `campaigns/<名>/art.json`，排名页"美术盲评"一节显示。盲评不计入主分。
 
 盲评集换了作品（例如新版本多了作品）后，旧投票里不认识的别名会让 `pnpm eval art` 报错：旧票需要重新评。
+
+## AI 战役（只写 AI，镜像战）
+
+题目配置里写 `"kind": "ai", "fighter": "<公共角色 id>"`（例如 `eval/campaigns/p3d-mirror.json`）。每次尝试的工作区预置公共角色（`fighters/mirror/`），模型只能写 `brain.js`、`manifest.json`、`DESIGN.md`，建角色、构建、Blender、预览工具关闭；报名时角色文件取组织方的原件，只带走模型写的 AI。循环赛作品 = 各次报名 + 4 个基线（通用 AI 的 balanced / pressure / zoner / counter 驾驶同一个角色）；只跑 `--mode own`。发布、版本、账本、排名页与造角色战役相同。

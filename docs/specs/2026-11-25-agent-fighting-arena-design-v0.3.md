@@ -484,7 +484,7 @@ export function decide(obs, memory, strategy, rng) {
 
 P2 分四步（2026-11-27 定）：**P2a** agent 接入（`agent-kit`：MCP + 同名 CLI + `SKILL.md`，工作区限额与调用日志，本机干净目录的报名重建）→ **P2b** Blender 桥与预览（`blender_exec`、`blender_view`、`arena_render_preview`）→ **P2c** 构建确定性（GLB 索引规范化 + 固定 `PYTHONHASHSEED`）→ **P2d** 统一评测与排名页。P2d 拆为 P2d-1（运行器与隔离）、P2d-2（题目集与循环赛评分）、P2d-3（排名页）。P2d-3（2026-11-29）：排名页 `?mode=board`，数据由 `pnpm eval publish` 导出；P2 的通过条件已全部满足（首次战役见 `docs/eval/p2-first.md`）。
 
-P3 分五步（2026-11-29 定）：**P3a** 版本化赛果（发布为不可变的版本目录，赛果 id 与进 git 的账本 `eval/results/<名>.json`，见 `docs/plans/2026-11-29-p3a-versioned-results.md`；P3 的通过条件由它满足）→ **P3b** 观战页（作品卡、逐帧分析、设计说明对照）→ **P3c** 盲评页 → **P3d** "谁更会打"赛制 → **P3e** 回合间教练赛道。P3d、P3e 需要新的付费战役，开跑前单独确认。 P3b（2026-11-29）：作品页（设计说明与实际使用统计对照）与回放的帧面板、血量曲线，见 `docs/plans/2026-11-29-p3b-spectator.md`。 P3c（2026-11-29）：人工单人盲评（盲评集、盲评页、Bradley–Terry 出分），见 `docs/plans/2026-11-29-p3c-blind-review.md`。
+P3 分五步（2026-11-29 定）：**P3a** 版本化赛果（发布为不可变的版本目录，赛果 id 与进 git 的账本 `eval/results/<名>.json`，见 `docs/plans/2026-11-29-p3a-versioned-results.md`；P3 的通过条件由它满足）→ **P3b** 观战页（作品卡、逐帧分析、设计说明对照）→ **P3c** 盲评页 → **P3d** "谁更会打"赛制 → **P3e** 回合间教练赛道。P3d、P3e 需要新的付费战役，开跑前单独确认。 P3b（2026-11-29）：作品页（设计说明与实际使用统计对照）与回放的帧面板、血量曲线，见 `docs/plans/2026-11-29-p3b-spectator.md`。 P3c（2026-11-29）：人工单人盲评（盲评集、盲评页、Bradley–Terry 出分），见 `docs/plans/2026-11-29-p3c-blind-review.md`。 P3d（2026-11-29）："谁更会打"——公共角色 paper-crane 镜像战，只写 AI，4 种通用 AI 风格作基线，见 `docs/plans/2026-11-29-p3d-ai-mirror.md`（付费战役单独确认后运行）。
 
 P0 内部的建议顺序：`sim` 和 `spec` 先用合成帧表跑通 → `bake` 加 Blender 模板 → 示例角色 → 渲染。实现计划**只覆盖 P0**。
 
