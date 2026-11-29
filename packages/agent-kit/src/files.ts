@@ -40,8 +40,14 @@ export function readFile(ws: Workspace, a: { id?: string; path: string }): { pat
   return { path: a.path, content: truncated ? raw.slice(0, MAX_BYTES) : raw, truncated };
 }
 
+/** AI 题（只写 AI）里能写的文件 */
+export const AI_WRITABLE = ['brain.js', 'manifest.json', 'DESIGN.md'];
+
 export function writeFile(ws: Workspace, a: { id: string; path: string; content: string }): { path: string; bytes: number } {
   const dir = ws.fighterDir(a.id, { mustExist: true });
+  if (ws.state().task?.kind === 'ai' && !AI_WRITABLE.includes(a.path)) {
+    throw new KitError('bad_input', `本题只写 AI：只能写 ${AI_WRITABLE.join('、')}；角色的招式、外形和构建产物是公共的，不能改`);
+  }
   if (!ALLOWED_FILES.includes(a.path)) {
     throw new KitError('bad_input', `不允许写入 "${a.path}"；只允许角色根目录白名单文件：${ALLOWED_FILES.join('、')}`);
   }

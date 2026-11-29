@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { KitError } from './errors';
 import { ROSTER } from './roster';
@@ -8,18 +8,34 @@ export const DEFAULT_LIMITS: Limits = { spar: 50, preview: 40, build: 30, wallMs
 import type { Submission } from './submit';
 export type { Submission } from './submit';
 type Kind = 'spar' | 'preview' | 'build';
-export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null }
+/** 只写 AI 的题（P3d）：工作区预置公共角色 */
+export interface AiTask { kind: 'ai'; fighter: string; id: string }
+/** AI 题里工作区角色的 id（不能与陪练、示例角色重名） */
+export const AI_FIGHTER_ID = 'mirror';
+/** AI 题里锁定的角色源文件；out/ 整个目录也锁定 */
+export const LOCKED_FILES = ['build.py', 'moves.json', 'fx.json'];
+export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask }
 export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limits; used: Record<Kind, number>; remaining: Record<Kind, number>; submitted: Submission | null }
 
 const ID = /^[a-z][a-z0-9-]{1,31}$/;
 const statePath = (root: string) => join(root, '.arena', 'state.json');
 
-export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number } = {}): Workspace {
+export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string } } = {}): Workspace {
   const root = resolve(dir);
   if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
   mkdirSync(join(root, '.arena'), { recursive: true });
   mkdirSync(join(root, 'fighters'), { recursive: true });
-  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null };
+  let task: AiTask | undefined;
+  if (o.ai) {
+    const src = join(o.ai.fightersRoot, o.ai.fighter);
+    if (!existsSync(join(src, 'out', 'frames.json'))) throw new KitError('bad_input', `公共角色 ${o.ai.fighter} 不存在或没有构建产物：${src}`);
+    const dst = join(root, 'fighters', AI_FIGHTER_ID);
+    mkdirSync(dst, { recursive: true });
+    for (const f of LOCKED_FILES) if (existsSync(join(src, f))) cpSync(join(src, f), join(dst, f), { preserveTimestamps: true });
+    cpSync(join(src, 'out'), join(dst, 'out'), { recursive: true, preserveTimestamps: true });
+    task = { kind: 'ai', fighter: o.ai.fighter, id: AI_FIGHTER_ID };
+  }
+  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, ...(task ? { task } : {}) };
   writeFileSync(statePath(root), JSON.stringify(s, null, 2));
   return new Workspace(root);
 }

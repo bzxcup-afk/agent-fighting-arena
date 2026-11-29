@@ -4,14 +4,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';
 import { KitError } from './errors';
-import { callTool, closeDefaultSession, TOOLS, type Ctx } from './tools';
+import { callTool, closeDefaultSession, toolsFor, type Ctx } from './tools';
 
 // 我们自己的处理函数收到过的请求 id（按 ctx 区分）。没出现在这里的 tools/call 说明被 SDK 在到达处理函数之前就拒绝了
 const handled = new WeakMap<Ctx, Set<string | number>>();
 
 export function createServer(ctx: Ctx): McpServer {
   const server = new McpServer({ name: 'agent-fighting-arena', version: '0.3.0' });
-  for (const t of TOOLS) {
+  for (const t of toolsFor(ctx.ws)) {
     server.registerTool(t.name, { description: t.description, inputSchema: t.input }, async (args: unknown, extra: { requestId: string | number }) => {
       let set = handled.get(ctx); if (!set) handled.set(ctx, set = new Set());
       set.add(extra.requestId);

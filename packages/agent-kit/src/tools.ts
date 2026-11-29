@@ -119,12 +119,21 @@ const sanitizeArgs = (name: string, args: unknown) => {
   return args;
 };
 
+/** AI 题（只写 AI）里关闭的工具：建角色、构建、Blender、预览 */
+export const AI_DISABLED_TOOLS: readonly string[] = ['arena_scaffold_fighter', 'arena_build', 'blender_exec', 'blender_view', 'arena_render_preview'];
+const isAi = (ws: Workspace) => ws.state().task?.kind === 'ai';
+/** 这个工作区可用的工具 */
+export function toolsFor(ws: Workspace): ToolDef[] {
+  return isAi(ws) ? TOOLS.filter(t => !AI_DISABLED_TOOLS.includes(t.name)) : TOOLS;
+}
+
 export async function callTool(ctx: Ctx, name: string, args: unknown): Promise<unknown> {
   const t = TOOLS.find(x => x.name === name);
   const logArgs = sanitizeArgs(name, args);
   let r: unknown;
   try {
     if (!t) throw new KitError('not_found', `没有工具 ${name}`);
+    if (isAi(ctx.ws) && AI_DISABLED_TOOLS.includes(name)) throw new KitError('bad_input', `本题只写 AI：${name} 不可用。角色是公共的，只能写 brain.js、manifest.json（策略旋钮、作者）和 DESIGN.md`);
     const p = z.object(t.input).strict().safeParse(args ?? {});
     if (!p.success) throw new KitError('bad_input', p.error.issues.map(i => `${i.path.join('.') || '参数'}: ${i.message}`).join('；'));
     r = await t.run(ctx, p.data);
