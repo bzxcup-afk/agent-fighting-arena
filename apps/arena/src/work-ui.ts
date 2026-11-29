@@ -52,7 +52,7 @@ export async function startWork(q: URLSearchParams): Promise<void> {
     </div>
     <div class="tabs">${tab('own', '自带 AI')}${tab('generic', '通用 AI')}</div>
     <div class="work-cols">
-      <section class="design"><h2>设计说明</h2>${design === null ? '<p class="note">没有提交设计说明（DESIGN.md）。</p>' : mdToHtml(design)}</section>
+      <section class="design"><h2>设计说明</h2>${design !== null ? mdToHtml(design) : `<p class="note">${w.usage ? '没有提交设计说明（DESIGN.md）。' : '此版本（P3b 之前发布）没有附带设计说明。'}</p>`}</section>
       <section class="actual"><h2>实际打法</h2>
         ${sum ? `<p>${sum.matches} 场、${sum.rounds} 局；每局造成伤害 ${num(sum.dealtPerRound)}、承受 ${num(sum.takenPerRound)}；每场在收招中被打 ${num(sum.punishedPerMatch, 1)} 次。</p>`
           : `<p class="note">${w.usage ? '通用 AI 循环赛未运行。' : '此版本（P3b 之前发布）没有使用统计，只显示帧数据。'}</p>`}

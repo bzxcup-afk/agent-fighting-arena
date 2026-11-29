@@ -34,8 +34,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1119; col
 #timeline { position: fixed; right: 12px; top: 300px; bottom: 70px; width: 320px; overflow-y: auto; margin: 0; padding: 6px 6px 6px 28px; background: rgba(0, 0, 0, .45); font-size: 12px; }
 #timeline li { cursor: pointer; }
 #timeline li.cur { color: #fd4; }
-body[data-mode="board"] { overflow: auto; background: #111; }
-body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="board"] #help, body[data-mode="board"] #seed { display: none; }
+body[data-mode="board"], body[data-mode="work"] { overflow: auto; background: #111; }
+body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="board"] #help, body[data-mode="board"] #seed,
+body[data-mode="work"] #view, body[data-mode="work"] #hud, body[data-mode="work"] #help, body[data-mode="work"] #seed { display: none; }
 #board { max-width: 1200px; margin: 0 auto; padding: 24px; color: #ddd; font: 14px/1.5 system-ui, sans-serif; }
 #board h1 { font-size: 22px; margin: 0 0 8px; }
 #board h2 { font-size: 16px; margin: 28px 0 8px; }
@@ -52,7 +53,7 @@ body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="boa
 #board .matrix td.self { background: #222; cursor: default; }
 #board .matrix th.col { writing-mode: vertical-rl; font-weight: normal; }
 #board a { color: #9cf; }
-#board-back { display: inline-block; margin-bottom: 6px; color: #9cf; }
+#board-back { position: fixed; left: 16px; bottom: 176px; color: #9cf; }
 #board .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 #board .pair th, #board .pair td { white-space: nowrap; }
 #board .ver { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: #aaa; margin: 0 0 10px; }
@@ -65,12 +66,14 @@ body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="boa
 #board .design { background: #1a1a1a; padding: 4px 16px 12px; border-radius: 6px; overflow-wrap: anywhere; }
 #board .design pre { white-space: pre-wrap; background: #111; padding: 8px; }
 #board .design table td, #board .design table th { font-size: 13px; }
+#board .actual { overflow-x: auto; min-width: 0; }
+#board .moves th { white-space: nowrap; }
 #board .moves td, #board .moves th { padding: 3px 6px; font-variant-numeric: tabular-nums; }
 #board .moves tr.unused td { color: #777; }
 #board .flag { display: inline-block; background: #4a3a12; color: #f3d98b; border-radius: 3px; padding: 0 5px; margin-right: 4px; font-size: 12px; }
 @media (max-width: 900px) { #board .work-cols { grid-template-columns: 1fr; } }
-#frame-panel { margin: 4px 0; font: 12px/1.5 ui-monospace, monospace; color: #ccc; white-space: pre-wrap; }
-#hp-curve { width: 100%; height: 60px; background: #151515; cursor: pointer; display: block; }
+#frame-panel { position: fixed; left: 16px; right: 348px; bottom: 124px; margin: 0; padding: 4px 8px; background: rgba(0, 0, 0, .55); font: 12px/1.5 ui-monospace, monospace; color: #ccc; white-space: pre-wrap; }
+#hp-curve { position: fixed; left: 16px; right: 348px; bottom: 64px; width: auto; height: 56px; background: rgba(21, 21, 21, .85); cursor: pointer; display: block; }
 #hp-curve path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #hp-curve path.p1 { stroke: #e66; }
 #hp-curve path.p2 { stroke: #6ae; }
