@@ -55,6 +55,11 @@ describe('artScores', () => {
     expect(a.works).toBe(2);
     expect(a.mean).toBeCloseTo((ws[0]!.rating + ws[1]!.rating) / 2, 6);
   });
+  it('模型的作品一件都没被比较：模型区间为 null，而不是 [1000, 1000]', () => {
+    const r = artScores(W, [v('y1', 'z', 'a')], O);
+    expect(r.looks.models.find(m => m.contestant === 'A')).toMatchObject({ mean: 1000, ci: null });
+    expect(r.looks.models.find(m => m.contestant === 'B')!.ci).not.toBeNull();
+  });
   it('同一种子结果相同；区间包含点估计', () => {
     const r1 = artScores(W, votes, O);
     expect(artScores(W, votes, O)).toEqual(r1);

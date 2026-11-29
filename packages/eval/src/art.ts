@@ -104,7 +104,7 @@ export function artScores(works: { alias: string; key: string; name: string; con
     const models: ArtModel[] = contestants.map(c => {
       const mine = ws.filter(w => w.contestant === c);
       const s = modelSamples.get(c)!;
-      return { contestant: c, works: mine.length, mean: mean(mine.map(w => w.rating)), ci: s.length ? [pctl(s, 0.025), pctl(s, 0.975)] as [number, number] : null };
+      return { contestant: c, works: mine.length, mean: mean(mine.map(w => w.rating)), ci: s.length && mine.some(w => w.ci !== null) ? [pctl(s, 0.025), pctl(s, 0.975)] as [number, number] : null };
     });
     out[crit] = { works: ws, models };
   }

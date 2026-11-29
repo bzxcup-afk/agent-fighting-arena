@@ -20,7 +20,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   let votes = loadVotes(localStorage, name);
 
   const canvas = $('view') as HTMLCanvasElement;
-  const engine = new Engine(canvas, true, { stencil: true });
+  const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
   addEventListener('resize', () => engine.resize());
   let scene: Scene | null = null;
   let views: [FighterView, FighterView] | null = null;
@@ -61,8 +61,8 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
 
   const layout = () => {
     if (!views) return;
-    views[0].place(-900, 0, 1);
-    views[1].place(900, 0, 1);
+    views[0].place(-1600, 0, 1);
+    views[1].place(1600, 0, 1);
     for (const fv of views) fv.root.rotation.y = mode === 'looks' ? angle : 0;
   };
 
