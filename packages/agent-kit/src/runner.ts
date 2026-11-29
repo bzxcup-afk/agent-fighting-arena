@@ -64,6 +64,21 @@ export function hostEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([k]) => !INHERITED_SESSION_VAR.test(k)));
 }
 
+/**
+ * 各宿主的进程级开关（只作用于本次子进程，不写任何全局配置）。
+ * grok：评测工作区在仓库外、不在信任列表里，grok 不会启动工作区 .grok/config.toml 里的 arena MCP（p3d-mirror 首跑三次全因此空跑）；
+ * GROK_FOLDER_TRUST=0 取消信任门（工作区里只有组织方写的文件）。同时关掉对 ~/.claude、~/.cursor 的兼容扫描（技能、规则、说明、MCP、钩子）。
+ */
+export function hostSwitches(host: RunAttemptOpts['host']): Record<string, string> {
+  if (host === 'opencode') return { OPENCODE_DISABLE_CLAUDE_CODE: '1' };
+  if (host === 'grok') {
+    const env: Record<string, string> = { GROK_FOLDER_TRUST: '0' };
+    for (const v of ['CLAUDE', 'CURSOR']) for (const c of ['AGENTS', 'HOOKS', 'MCPS', 'RULES', 'SKILLS']) env[`GROK_${v}_${c}_ENABLED`] = 'false';
+    return env;
+  }
+  return {};
+}
+
 function resolveHostCommand(cmd: string): string {
   const res = spawnSync('where.exe', [cmd], { encoding: 'utf8', windowsHide: true });
   if (res.status !== 0 || !res.stdout) return cmd;
@@ -174,8 +189,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const exitCode = await new Promise<number | null>((ok, fail) => {
     const proc = spawnFn(cmd, args, {
       cwd: ws.root,
-      // opencode：不读 Claude Code 的全局说明与技能
-      env: { ...hostEnv(process.env), ...(o.host === 'opencode' ? { OPENCODE_DISABLE_CLAUDE_CODE: '1' } : {}) },
+      env: { ...hostEnv(process.env), ...hostSwitches(o.host) },
       stdio: [spec.stdinPrompt ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
       windowsHide: true,

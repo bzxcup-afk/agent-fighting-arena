@@ -118,3 +118,26 @@ describe('runAttempt：opencode 宿主', () => {
     expect(r.usage).toMatchObject({ inputTokens: 10, outputTokens: 3, costUsd: 0.001, turns: 1 });
   });
 });
+
+describe('runAttempt：grok 宿主的环境', () => {
+  it('评测工作区不在信任列表里：用 GROK_FOLDER_TRUST=0 让工作区的 arena MCP 能启动；关掉 Claude / Cursor 兼容扫描；不写全局配置', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-gk-'));
+    let seen: SpawnOptions | null = null;
+    const gkSpawn = (_cmd: string, _args: string[], opts: SpawnOptions) => {
+      seen = opts;
+      return spawn(process.execPath, ['-e', ''], opts);
+    };
+    await runAttempt({ host: 'grok', task: '测试题目', outRoot, attempt: 1, spawn: gkSpawn });
+    const env = seen!.env!;
+    expect(env.GROK_FOLDER_TRUST).toBe('0');
+    for (const v of ['CLAUDE', 'CURSOR']) for (const c of ['AGENTS', 'HOOKS', 'MCPS', 'RULES', 'SKILLS']) expect(env[`GROK_${v}_${c}_ENABLED`]).toBe('false');
+    expect(env.OPENCODE_DISABLE_CLAUDE_CODE).toBeUndefined();
+  });
+  it('其他宿主不带 grok 的开关', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-gk2-'));
+    let seen: SpawnOptions | null = null;
+    const sp = (_cmd: string, _args: string[], opts: SpawnOptions) => { seen = opts; return spawn(process.execPath, ['-e', ''], opts); };
+    await runAttempt({ host: 'opencode', task: '测试题目', outRoot, attempt: 1, spawn: sp });
+    expect(seen!.env!.GROK_FOLDER_TRUST).toBeUndefined();
+  });
+});

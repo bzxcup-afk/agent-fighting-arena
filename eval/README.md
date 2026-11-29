@@ -50,4 +50,6 @@
 
 参赛配置的 `host` 可选 `claude`、`grok`、`opencode`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前（只在真的要启动宿主时）检查工作区各级父目录里有没有宿主会读的说明文件——`AGENTS.md`、`AGENT.md`、`CLAUDE.md`、`CLAUDE.local.md`、`GROK.md`、`CONTEXT.md`、`.claude/CLAUDE*.md`、`.claude` / `.cursor` / `.grok` 的 `rules/`——以及 `.git`、opencode 配置，有就拒绝运行。有 opencode 参赛者时还检查 opencode 全局配置（`~/.config/opencode/AGENTS.md`，全局配置里的 `instructions` / `agent` / `mode`），并去掉调用方的 `OPENCODE_*` 环境变量。
 
-已知未覆盖：grok CLI 自己的全局设置（`~/.grok/` 下的技能会作为命令出现，已启用的插件可能带会话钩子）不在检查范围内，p2-first 的对话记录里没有发现注入的钩子文本；需要时单独处理。
+grok 宿主：grok 只在"已信任"的文件夹里启动工作区 `.grok/config.toml` 里的 MCP 服务器，而信任只在同一个 git 仓库内向下继承；仓库外的评测工作区默认不受信任，arena 工具一个都不会加载（p3d-mirror 首跑 grok 三次都因此空跑）。运行器给 grok 子进程设 `GROK_FOLDER_TRUST=0`（取消信任门，工作区里只有组织方写的文件），并设 `GROK_CLAUDE_*_ENABLED=false`、`GROK_CURSOR_*_ENABLED=false`（`AGENTS` / `HOOKS` / `MCPS` / `RULES` / `SKILLS`）关掉对 `~/.claude`、`~/.cursor` 的兼容扫描。这些只作用于子进程，不写 `~/.grok/trusted_folders.toml` 或任何全局配置。
+
+已知未覆盖：grok 无头运行时总会把"你自己的"钩子当作已信任——实测关掉兼容扫描后，`~/.claude/settings.json` 里的钩子仍会加载，grok 用户插件（`~/.grok` 下启用的插件）的钩子、`~/.grok/skills`、`~/.agents/skills` 的技能也仍在（技能只作为可用命令列出，模型不调用就不进上下文）。`grok inspect`（在工作区里、带上述环境变量）可以列出实际加载的内容。彻底隔离需要换一个干净的 `GROK_HOME`，会牵涉登录凭据，暂不处理。
