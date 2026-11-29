@@ -1,5 +1,5 @@
 import { beforeAll, describe, it, expect } from 'vitest';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { campaignDir } from '../src/campaign';
@@ -37,9 +37,14 @@ async function campaign(modes: ('own' | 'generic')[] = ['own']) {
   const a1 = { sub: join(root, 'old', 'a1', '.arena', 'submission', 'fox'), hash: s.a1.hash };
   const anchors = join(root, 'anchors');
   const publicDir = mkdtempSync(join(tmpdir(), 'pub-'));
-  return { root, cfg, anchors, a1, publicDir, pub: join(publicDir, 'campaigns', 'c1') };
+  const ledgerDir = mkdtempSync(join(tmpdir(), 'ledger-'));
+  return { root, cfg, anchors, a1, publicDir, ledgerDir, pub: join(publicDir, 'campaigns', 'c1') };
 }
 const read = <T>(f: string) => JSON.parse(readFileSync(f, 'utf8')) as T;
+type C = Awaited<ReturnType<typeof campaign>>;
+const publish = (c: C, extra: object = {}) =>
+  publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ledgerDir: c.ledgerDir, ...OPTS, ...extra });
+const boardOf = async (c: C, extra: object = {}) => (await publish(c, extra)).board;
 
 describe('entryId', () => {
   it('作品键转成 URL 与文件名都安全的 id，且不同键不同 id', () => {
@@ -55,27 +60,27 @@ describe('publishCampaign', () => {
 
   it('同名角色的两件作品各有自己的条目和产物目录', async () => {
     const c = await campaign();
-    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const board = await boardOf(c);
     const fox = board.works.filter(w => w.fighterId === 'fox');
     expect(fox.map(w => w.entryId).sort()).toEqual(['A-t-a1', 'B-t-a1']);
-    const idx = read<{ id: string; files: string[]; base: string }[]>(join(c.pub, 'fighters.json'));
+    const idx = read<{ id: string; files: string[]; base: string }[]>(join(c.pub, 'v1', 'fighters.json'));
     expect(idx.map(e => e.id).sort()).toEqual(['A-t-a1', 'B-t-a1', 'anchor-anc']);
     for (const e of idx) {
-      expect(e.base).toBe(`/campaigns/c1/fighters/${e.id}/`);
-      for (const f of ['fighter.glb', 'frames.json', 'anim.json', 'moves.json']) expect(existsSync(join(c.pub, 'fighters', e.id, f)), `${e.id}/${f}`).toBe(true);
+      expect(e.base).toBe(`/campaigns/c1/v1/fighters/${e.id}/`);
+      for (const f of ['fighter.glb', 'frames.json', 'anim.json', 'moves.json']) expect(existsSync(join(c.pub, 'v1', 'fighters', e.id, f)), `${e.id}/${f}`).toBe(true);
     }
-    expect(readFileSync(join(c.pub, 'fighters', 'A-t-a1', 'fighter.glb'), 'utf8')).toBe('glb a');
-    expect(readFileSync(join(c.pub, 'fighters', 'B-t-a1', 'fighter.glb'), 'utf8')).toBe('glb b');
+    expect(readFileSync(join(c.pub, 'v1', 'fighters', 'A-t-a1', 'fighter.glb'), 'utf8')).toBe('glb a');
+    expect(readFileSync(join(c.pub, 'v1', 'fighters', 'B-t-a1', 'fighter.glb'), 'utf8')).toBe('glb b');
   });
 
   it('每场对局都有摘要（含起始距离、种子）和拷贝的回放', async () => {
     const c = await campaign();
-    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const board = await boardOf(c);
     // 3 件作品，有序对 6 组 × 2 个起始距离 × 1 个种子
     expect(board.matches.own).toHaveLength(12);
     expect(new Set(board.matches.own.map(m => m.startX))).toEqual(new Set([1500, 2500]));
     for (const m of board.matches.own) {
-      const rep = read<{ job: { index: number; seed: number }; record: unknown }>(join(c.pub, 'own', `${m.index}.json`));
+      const rep = read<{ job: { index: number; seed: number }; record: unknown }>(join(c.pub, 'v1', 'own', `${m.index}.json`));
       expect(rep.job.index).toBe(m.index);
       expect(rep.job.seed).toBe(m.seed);
     }
@@ -86,7 +91,7 @@ describe('publishCampaign', () => {
 
   it('分数与 score 命令同口径：模型分、作品分、哈希', async () => {
     const c = await campaign(['own', 'generic']);
-    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const board = await boardOf(c);
     const own = read<{ works: never[]; results: never[] }>(join(campaignDir(c.cfg as never), 'tournament-own', 'summary.json'));
     expect(board.models.own).toEqual(modelScores(own.works, own.results, { ...OPTS, contestants: ['A', 'B'] }));
     expect(board.works.find(w => w.key === 'A/t/a1')!.own).toEqual(workScores(own.works, own.results).find(w => w.key === 'A/t/a1'));
@@ -102,7 +107,7 @@ describe('publishCampaign', () => {
     const s = read<{ results: { error: string | null }[] }>(f);
     s.results[0]!.error = 'boom';
     writeFileSync(f, JSON.stringify(s));
-    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/出错/);
+    await expect(publish(c)).rejects.toThrow(/出错/);
   });
 
   it('循环赛的作品集合与当前战役不一致：拒绝发布', async () => {
@@ -111,30 +116,20 @@ describe('publishCampaign', () => {
     const s = read<{ works: { key: string }[] }>(f);
     s.works = s.works.filter(w => w.key !== 'B/t/a1');
     writeFileSync(f, JSON.stringify(s));
-    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/不一致/);
+    await expect(publish(c)).rejects.toThrow(/不一致/);
   });
 
   it('没跑自带 AI 循环赛：拒绝发布', async () => {
     const c = await campaign([]);
-    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/自带 AI/);
-  });
-
-  it('重复发布清掉上一次的残留；战役列表去重', async () => {
-    const c = await campaign();
-    await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
-    writeFileSync(join(c.pub, 'stale.txt'), 'x');
-    await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
-    expect(existsSync(join(c.pub, 'stale.txt'))).toBe(false);
-    expect(read<string[]>(join(c.publicDir, 'campaigns', 'index.json'))).toEqual(['c1']);
-    expect(read<Board>(join(c.pub, 'board.json')).version).toBe(2);
+    await expect(publish(c)).rejects.toThrow(/自带 AI/);
   });
 
   it('回放去掉本机路径：job 两边只留作品键（和 AI），board 与回放里都没有本机目录', async () => {
     const c = await campaign(['own', 'generic']);
-    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const board = await boardOf(c);
     for (const mode of ['own', 'generic'] as const) {
-      for (const f of readdirSync(join(c.pub, mode))) {
-        const text = readFileSync(join(c.pub, mode, f), 'utf8');
+      for (const f of readdirSync(join(c.pub, 'v1', mode))) {
+        const text = readFileSync(join(c.pub, 'v1', mode, f), 'utf8');
         expect(text).not.toContain(jsonPath(tmpdir()));
         const rep = JSON.parse(text) as { job: { p1: Record<string, unknown> } };
         expect(Object.keys(rep.job.p1).sort()).toEqual(mode === 'own' ? ['key'] : ['brain', 'key']);
@@ -145,7 +140,7 @@ describe('publishCampaign', () => {
 
   it('溯源：规则、平衡版本、D、循环赛参数、引擎状态、作品的内容哈希与构建环境', async () => {
     const c = await campaign(['own', 'generic']);
-    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const board = await boardOf(c);
     const t = board.snapshot.tournament;
     expect(t.own).toMatchObject({ rules: 'rules-0.3', balance: 'bal-0', delay: 10, startXs: [1500, 2500], repeats: 1, seed: 1, engine: null, matches: 12 });
     expect(t.own.replayDigest).toMatch(/^[0-9a-f]{64}$/);
@@ -153,7 +148,7 @@ describe('publishCampaign', () => {
     expect(board.snapshot).toMatchObject({ publishedAt: '2026-11-29T00:00:00.000Z', publisher: { commit: 'pub', dirty: false }, bootstrap: { iterations: 200, seed: 7 } });
     const a1 = board.works.find(w => w.key === 'A/t/a1')!;
     const m = board.matches.own.find(x => x.p1 === 'A/t/a1')!;
-    const rep = read<{ record: { p1: { packHash: string; brainHash: string } } }>(join(c.pub, 'own', `${m.index}.json`));
+    const rep = read<{ record: { p1: { packHash: string; brainHash: string } } }>(join(c.pub, 'v1', 'own', `${m.index}.json`));
     expect(a1.prov).toMatchObject({ packHash: rep.record.p1.packHash, brainHash: rep.record.p1.brainHash });
     // 合成夹具的 attempt.json 没有 builder / image 字段
     expect(a1.prov).toMatchObject({ hashVersion: 2, builder: null, image: null, imageId: null });
@@ -164,7 +159,7 @@ describe('publishCampaign', () => {
     const c = await campaign();
     const f = join(campaignDir(c.cfg as never), 'tournament-own', 'summary.json');
     writeFileSync(f, JSON.stringify({ ...read<object>(f), engine: { commit: 'eng', dirty: true } }));
-    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const board = await boardOf(c);
     expect(board.snapshot.tournament.own.engine).toEqual({ commit: 'eng', dirty: true });
   });
 
@@ -174,14 +169,14 @@ describe('publishCampaign', () => {
     const rep = read<{ record: { p1: { packHash: string } } }>(f);
     rep.record.p1.packHash = '0'.repeat(64);
     writeFileSync(f, JSON.stringify(rep));
-    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/帧表内容哈希.*不一致/);
+    await expect(publish(c)).rejects.toThrow(/帧表内容哈希.*不一致/);
 
     const d = await campaign(['own', 'generic']);
     const g = replayFile(d, 'generic', 0);
     const rg = read<{ record: { p2: { brainHash: string } } }>(g);
     rg.record.p2.brainHash = 'f'.repeat(64);
     writeFileSync(g, JSON.stringify(rg));
-    await expect(publishCampaign(d.cfg as never, { publicDir: d.publicDir, anchorsDir: d.anchors, ...OPTS })).rejects.toThrow(/AI 哈希.*不一致/);
+    await expect(publish(d)).rejects.toThrow(/AI 哈希.*不一致/);
   });
 
   it('各场对局的规则 / 平衡版本 / D 不一致：拒绝发布', async () => {
@@ -190,17 +185,98 @@ describe('publishCampaign', () => {
     const rep = read<{ record: { delay: number } }>(f);
     rep.record.delay = 8;
     writeFileSync(f, JSON.stringify(rep));
-    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/delay 不一致/);
+    await expect(publish(c)).rejects.toThrow(/delay 不一致/);
   });
 
   it('赛果 id：与发布时间、发布者无关；对局结果一变就变', async () => {
     const c = await campaign();
-    const a = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
-    const b = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS, now: () => new Date('2030-01-01T00:00:00Z'), publisher: null });
+    const a = await boardOf(c);
+    const b = await boardOf(c, { now: () => new Date('2030-01-01T00:00:00Z'), publisher: null });
     expect(a.snapshot.id).toMatch(/^[0-9a-f]{64}$/);
     expect(b.snapshot.id).toBe(a.snapshot.id);
     expect(resultId(a)).toBe(a.snapshot.id);
     const changed: Board = { ...a, matches: { ...a.matches, own: a.matches.own.map((m, i) => (i === 0 ? { ...m, frames: m.frames + 1 } : m)) } };
     expect(resultId(changed)).not.toBe(a.snapshot.id);
+  });
+
+  it('第一次发布是 v1：版本目录、versions.json、战役列表、账本', async () => {
+    const c = await campaign();
+    const r = await publish(c);
+    expect(r).toMatchObject({ v: 1, status: 'new' });
+    expect(r.board.snapshot.v).toBe(1);
+    expect(read<Board>(join(c.pub, 'v1', 'board.json')).snapshot.id).toBe(r.board.snapshot.id);
+    expect(read<{ v: number; id: string }[]>(join(c.pub, 'versions.json'))).toEqual([
+      { v: 1, id: r.board.snapshot.id, publishedAt: '2026-11-29T00:00:00.000Z', publisher: { commit: 'pub', dirty: false } },
+    ]);
+    expect(read<string[]>(join(c.publicDir, 'campaigns', 'index.json'))).toEqual(['c1']);
+    const ledger = read<{ name: string; versions: { v: number; id: string; works: { key: string; packHash: string }[]; tournament: { own: { replayDigest: string } } }[] }>(join(c.ledgerDir, 'c1.json'));
+    expect(ledger.name).toBe('c1');
+    expect(ledger.versions).toHaveLength(1);
+    expect(ledger.versions[0]).toMatchObject({ v: 1, id: r.board.snapshot.id });
+    expect(ledger.versions[0]!.works.map(w => w.key).sort()).toEqual(['A/t/a1', 'B/t/a1', 'anchor/anc']);
+    expect(ledger.versions[0]!.tournament.own.replayDigest).toBe(r.board.snapshot.tournament.own.replayDigest);
+  });
+
+  it('赛果没变：不生成新版本，返回已有的 v1', async () => {
+    const c = await campaign();
+    await publish(c);
+    const r = await publish(c, { now: () => new Date('2030-01-01T00:00:00Z') });
+    expect(r).toMatchObject({ v: 1, status: 'unchanged' });
+    expect(r.board.snapshot.publishedAt).toBe('2026-11-29T00:00:00.000Z');
+    expect(readdirSync(c.pub).sort()).toEqual(['v1', 'versions.json']);
+  });
+
+  it('赛果变了：生成 v2，v1 原封不动；账本追加一条', async () => {
+    const c = await campaign();
+    const r1 = await publish(c);
+    const before = readFileSync(join(c.pub, 'v1', 'board.json'), 'utf8');
+    const r2 = await publish(c, { pricingSource: 'other' });
+    expect(r2).toMatchObject({ v: 2, status: 'new' });
+    expect(r2.board.snapshot.id).not.toBe(r1.board.snapshot.id);
+    expect(readFileSync(join(c.pub, 'v1', 'board.json'), 'utf8')).toBe(before);
+    expect(read<{ base: string }[]>(join(c.pub, 'v2', 'fighters.json'))[0]!.base).toMatch(/^\/campaigns\/c1\/v2\/fighters\//);
+    expect(read<{ v: number }[]>(join(c.pub, 'versions.json')).map(e => e.v)).toEqual([1, 2]);
+    expect(read<{ versions: { v: number }[] }>(join(c.ledgerDir, 'c1.json')).versions.map(e => e.v)).toEqual([1, 2]);
+  });
+
+  it('账本里已有同一赛果：重新生成同一个版本号（新机器、空的 public）', async () => {
+    const c = await campaign();
+    const r1 = await publish(c);
+    const fresh = mkdtempSync(join(tmpdir(), 'pub2-'));
+    const r = await publishCampaign(c.cfg as never, { publicDir: fresh, anchorsDir: c.anchors, ledgerDir: c.ledgerDir, ...OPTS, now: () => new Date('2030-01-01T00:00:00Z'), publisher: null });
+    expect(r).toMatchObject({ v: 1, status: 'regenerated' });
+    expect(r.board.snapshot).toMatchObject({ id: r1.board.snapshot.id, publishedAt: '2026-11-29T00:00:00.000Z', publisher: { commit: 'pub', dirty: false } });
+    expect(readFileSync(join(fresh, 'campaigns', 'c1', 'v1', 'board.json'), 'utf8')).toBe(readFileSync(join(c.pub, 'v1', 'board.json'), 'utf8'));
+    expect(read<{ versions: unknown[] }>(join(c.ledgerDir, 'c1.json')).versions).toHaveLength(1);
+  });
+
+  it('写到一半失败：旧版本与清单不变、不留临时目录', async () => {
+    const c = await campaign();
+    await publish(c);
+    const versions = readFileSync(join(c.pub, 'versions.json'), 'utf8');
+    const ledger = readFileSync(join(c.ledgerDir, 'c1.json'), 'utf8');
+    rmSync(join(c.a1.sub, 'out', 'anim.json'));
+    await expect(publish(c, { pricingSource: 'other' })).rejects.toThrow(/anim\.json/);
+    expect(readdirSync(c.pub).sort()).toEqual(['v1', 'versions.json']);
+    expect(readFileSync(join(c.pub, 'versions.json'), 'utf8')).toBe(versions);
+    expect(readFileSync(join(c.ledgerDir, 'c1.json'), 'utf8')).toBe(ledger);
+  });
+
+  it('清掉 P2d-3 的旧布局；不动其他战役；清掉上次崩溃留下的临时目录', async () => {
+    const c = await campaign();
+    for (const f of ['fighters/x', 'own', 'generic', '.tmp-1-dead']) mkdirSync(join(c.pub, f), { recursive: true });
+    writeFileSync(join(c.pub, 'board.json'), '{"version":1}');
+    writeFileSync(join(c.pub, 'fighters.json'), '[]');
+    mkdirSync(join(c.publicDir, 'campaigns', 'other'), { recursive: true });
+    writeFileSync(join(c.publicDir, 'campaigns', 'index.json'), '["other"]');
+    await publish(c);
+    expect(readdirSync(c.pub).sort()).toEqual(['v1', 'versions.json']);
+    expect(existsSync(join(c.publicDir, 'campaigns', 'other'))).toBe(true);
+    expect(read<string[]>(join(c.publicDir, 'campaigns', 'index.json'))).toEqual(['c1', 'other']);
+  });
+
+  it('战役名以 .json 结尾：拒绝（会与 campaigns/index.json 冲突）', async () => {
+    const c = await campaign();
+    await expect(publishCampaign({ ...(c.cfg as object), name: 'index.json' } as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ledgerDir: c.ledgerDir, ...OPTS })).rejects.toThrow(/\.json/);
   });
 });

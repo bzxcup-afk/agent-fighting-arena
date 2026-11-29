@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadPack, resolveBrain, type MatchSummary } from '@arena/harness';
 import { ANCHORS_DIR, loadAnchors } from './anchors';
@@ -47,6 +47,8 @@ export interface TournamentProvenance {
   replayDigest: string;
 }
 export interface Snapshot {
+  /** 版本号：同一战役从 1 递增；不进赛果 id */
+  v: number;
   /** 赛果 id，见 resultId */
   id: string;
   publishedAt: string;
@@ -71,7 +73,25 @@ export interface PublishOpts {
   now?: () => Date;
   /** 发布时的代码版本；CLI 传 engineState(REPO_ROOT) */
   publisher?: EngineState | null;
+  /** 账本目录（进 git）；CLI 传 eval/results，测试传临时目录 */
+  ledgerDir: string;
 }
+/** versions.json 的一条 */
+export interface VersionEntry { v: number; id: string; publishedAt: string; publisher: EngineState | null }
+/** 账本的一条：足以复核这个版本的全部输入，但不含回放本身 */
+export interface LedgerEntry extends VersionEntry {
+  bootstrap: Snapshot['bootstrap'];
+  tournament: Snapshot['tournament'];
+  works: { key: string; hash: string | null; packHash: string; imageId: string | null }[];
+  models: Board['models'];
+}
+export interface Ledger { name: string; versions: LedgerEntry[] }
+export interface PublishResult {
+  board: Board; v: number;
+  /** new：新版本；regenerated：账本里已有、本机缺文件，按账本重新生成；unchanged：本机已有同一赛果 */
+  status: 'new' | 'regenerated' | 'unchanged';
+}
+
 
 interface Summary { works: Work[]; results: MatchSummary[]; startXs: number[]; repeats: number; seed: number; engine?: EngineState | null }
 interface ReplaySide { key: string; dir?: string; brain?: string }
@@ -177,7 +197,7 @@ function boardMatches(s: Summary, reps: Replay[]): BoardMatch[] {
 /** 赛果 id：board 去掉发布时间、发布者（和版本号）后的 sha256。同一份赛果在任何机器上重新发布得到同一个 id */
 export function resultId(board: Board): string {
   const { snapshot, ...rest } = board;
-  const { id: _id, publishedAt: _at, publisher: _by, ...stable } = snapshot;
+  const { v: _v, id: _id, publishedAt: _at, publisher: _by, ...stable } = snapshot;
   return sha(JSON.stringify({ ...rest, snapshot: stable }));
 }
 
@@ -240,6 +260,7 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
     matches: { own: boardMatches(own, ownReps), generic: generic && genReps ? boardMatches(generic, genReps) : null },
     pricingSource: o.pricingSource ?? null,
     snapshot: {
+      v: 0,
       id: '',
       publishedAt: (o.now ?? (() => new Date()))().toISOString(),
       publisher: o.publisher ?? null,
@@ -272,14 +293,69 @@ export function writeVersion(dst: string, base: string, plan: BoardPlan): void {
   writeFileSync(join(dst, 'board.json'), JSON.stringify(plan.board));
 }
 
-/** 把已跑完循环赛的战役导出成排名页用的静态数据（见 docs/plans/2026-11-29-p3a-versioned-results.md 的磁盘布局） */
-export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Promise<Board> {
+/** 先写临时文件再改名：读者要么看到旧内容，要么看到完整的新内容 */
+function writeAtomic(f: string, data: string): void {
+  const t = `${f}.tmp-${process.pid}-${randomUUID().slice(0, 8)}`;
+  writeFileSync(t, data);
+  renameSync(t, f);
+}
+
+/** P2d-3 的扁平布局（没有版本目录）与上次崩溃留下的临时目录 */
+function cleanStale(root: string): void {
+  if (existsSync(join(root, 'board.json'))) {
+    for (const f of ['board.json', 'fighters.json', 'fighters', 'own', 'generic']) rmSync(join(root, f), { recursive: true, force: true });
+  }
+  for (const f of readdirSync(root)) if (f.startsWith('.tmp-')) rmSync(join(root, f), { recursive: true, force: true });
+}
+
+const ledgerEntry = (b: Board): LedgerEntry => ({
+  v: b.snapshot.v, id: b.snapshot.id, publishedAt: b.snapshot.publishedAt, publisher: b.snapshot.publisher,
+  bootstrap: b.snapshot.bootstrap, tournament: b.snapshot.tournament,
+  works: b.works.map(w => ({ key: w.key, hash: w.hash, packHash: w.prov.packHash, imageId: w.prov.imageId })),
+  models: b.models,
+});
+
+/**
+ * 把已跑完循环赛的战役发布成一个不可变的版本 public/campaigns/<名>/v<N>/（布局见 docs/plans/2026-11-29-p3a-versioned-results.md）。
+ * 同一赛果 id 已发布过就不生成新版本；账本里有、本机没有时按账本的版本号重新生成。
+ */
+export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Promise<PublishResult> {
+  if (cfg.name.endsWith('.json')) throw new Error(`战役名不能以 .json 结尾（会与 campaigns/index.json 冲突）：${cfg.name}`);
   const plan = await planBoard(cfg, o);
-  const pub = join(o.publicDir, 'campaigns', cfg.name);
-  rmSync(pub, { recursive: true, force: true });
-  writeVersion(pub, `/campaigns/${cfg.name}/`, plan);
+  const id = plan.board.snapshot.id;
+  const root = join(o.publicDir, 'campaigns', cfg.name);
+  mkdirSync(root, { recursive: true });
+  cleanStale(root);
+
+  const ledgerFile = join(o.ledgerDir, `${cfg.name}.json`);
+  const ledger: Ledger = existsSync(ledgerFile) ? readJson<Ledger>(ledgerFile) : { name: cfg.name, versions: [] };
+  const versionsFile = join(root, 'versions.json');
+  const versions: VersionEntry[] = existsSync(versionsFile) ? readJson<VersionEntry[]>(versionsFile) : [];
+  const hit = ledger.versions.find(e => e.id === id) ?? versions.find(e => e.id === id);
+  if (hit && existsSync(join(root, `v${hit.v}`, 'board.json'))) {
+    return { board: readJson<Board>(join(root, `v${hit.v}`, 'board.json')), v: hit.v, status: 'unchanged' };
+  }
+  const onDisk = readdirSync(root).filter(f => /^v\d+$/.test(f)).map(f => Number(f.slice(1)));
+  const v = hit?.v ?? Math.max(0, ...ledger.versions.map(e => e.v), ...versions.map(e => e.v), ...onDisk) + 1;
+  plan.board.snapshot = { ...plan.board.snapshot, v, ...(hit ? { publishedAt: hit.publishedAt, publisher: hit.publisher } : {}) };
+
+  const tmp = join(root, `.tmp-${process.pid}-${randomUUID().slice(0, 8)}`);
+  try {
+    writeVersion(tmp, `/campaigns/${cfg.name}/v${v}/`, plan);
+    renameSync(tmp, join(root, `v${v}`));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  const s = plan.board.snapshot;
+  const entry: VersionEntry = { v, id, publishedAt: s.publishedAt, publisher: s.publisher };
+  writeAtomic(versionsFile, JSON.stringify([...versions.filter(e => e.v !== v), entry].sort((a, b) => a.v - b.v)));
   const listFile = join(o.publicDir, 'campaigns', 'index.json');
   const list = existsSync(listFile) ? readJson<string[]>(listFile) : [];
-  writeFileSync(listFile, JSON.stringify([...new Set([...list, cfg.name])].sort()));
-  return plan.board;
+  writeAtomic(listFile, JSON.stringify([...new Set([...list, cfg.name])].sort()));
+  if (!ledger.versions.some(e => e.v === v)) {
+    mkdirSync(o.ledgerDir, { recursive: true });
+    writeAtomic(ledgerFile, JSON.stringify({ ...ledger, versions: [...ledger.versions, ledgerEntry(plan.board)] }, null, 2) + '\n');
+  }
+  return { board: plan.board, v, status: hit ? 'regenerated' : 'new' };
 }

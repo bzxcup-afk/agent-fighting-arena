@@ -88,12 +88,16 @@ async function main(): Promise<number> {
     const pricingFile = join(REPO_ROOT, 'eval', 'pricing.json');
     const pricing = existsSync(pricingFile) ? (JSON.parse(readFileSync(pricingFile, 'utf8')) as Pricing) : undefined;
     const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
-    const board = await publishCampaign(cfg, {
-      publicDir, pricing, pricingSource: pricing ? 'eval/pricing.json' : null,
-      iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED,
+    const { board, v, status } = await publishCampaign(cfg, {
+      publicDir, ledgerDir: join(REPO_ROOT, 'eval', 'results'), pricing, pricingSource: pricing ? 'eval/pricing.json' : null,
+      iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED, publisher: engineState(REPO_ROOT),
     });
-    console.log(`已发布 ${cfg.name}：${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回放${board.matches.generic ? `、${board.matches.generic.length} 场通用 AI 回放` : ''}
-打开 http://127.0.0.1:5190/?mode=board&campaign=${encodeURIComponent(cfg.name)}`);
+    const what = status === 'new' ? `新版本 v${v}（已追加到 eval/results/${cfg.name}.json，记得提交）`
+      : status === 'regenerated' ? `按账本重新生成 v${v}（赛果 id 与账本一致）`
+      : `赛果没有变化，仍是 v${v}`;
+    console.log(`已发布 ${cfg.name}：${what}
+${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回放${board.matches.generic ? `、${board.matches.generic.length} 场通用 AI 回放` : ''}，赛果 id ${board.snapshot.id.slice(0, 12)}
+打开 http://127.0.0.1:5190/?mode=board&campaign=${encodeURIComponent(cfg.name)}&v=${v}`);
     return 0;
   }
   console.error(USAGE);
