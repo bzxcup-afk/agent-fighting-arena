@@ -317,4 +317,61 @@ describe('publishCampaign', () => {
     expect(read<{ v: number; id: string }[]>(join(c.pub, 'versions.json')).map(e => [e.v, e.id])).toEqual([[1, r1.board.snapshot.id]]);
     expect(read<{ versions: { v: number }[] }>(join(c.ledgerDir, 'c1.json')).versions.map(e => e.v)).toEqual([1]);
   });
+it('使用统计：逐场汇总每件作品的招式使用、伤害与被确反次数；没跑通用 AI 时 generic 为 null', async () => {
+  const c = await campaign();
+  const board = await boardOf(c);
+  for (const w of board.works) {
+    const mine = board.matches.own.filter(m => m.p1 === w.key || m.p2 === w.key);
+    let uses = 0, dealt = 0, rounds = 0;
+    for (const m of mine) {
+      const rep = read<{ job: { p1: { key: string } }; record: { telemetry: { sides: { slots: Record<string, { uses: number }>; damageDealt: number }[] }[] } }>(join(c.pub, 'v1', 'own', `${m.index}.json`));
+      const side = rep.job.p1.key === w.key ? 0 : 1;
+      for (const t of rep.record.telemetry) {
+        rounds++;
+        dealt += t.sides[side]!.damageDealt;
+        for (const s of Object.values(t.sides[side]!.slots)) uses += s.uses;
+      }
+    }
+    const u = w.usage!.own;
+    expect(u.matches).toBe(mine.length);
+    expect(u.rounds).toBe(rounds);
+    expect(u.damageDealt).toBe(dealt);
+    expect(Object.values(u.slots).reduce((a, s) => a + s.uses, 0)).toBe(uses);
+    expect(w.usage!.generic).toBeNull();
+  }
+});
+
+it('统计按作品键分开：同名角色的两件作品各有自己的统计；两种循环赛各算各的', async () => {
+  const c = await campaign(['own', 'generic']);
+  const board = await boardOf(c);
+  const a = board.works.find(w => w.key === 'A/t/a1')!;
+  const b = board.works.find(w => w.key === 'B/t/a1')!;
+  expect(a.usage!.own.matches).toBe(board.matches.own.filter(m => m.p1 === a.key || m.p2 === a.key).length);
+  expect(b.usage!.own.matches).toBe(board.matches.own.filter(m => m.p1 === b.key || m.p2 === b.key).length);
+  expect(a.usage!.generic!.matches).toBe(board.matches.generic!.filter(m => m.p1 === a.key || m.p2 === a.key).length);
+});
+
+it('成本明细与默认人偶取自报名记录；锚点没有报名记录时为 null', async () => {
+  const c = await campaign();
+  const f = join(c.root, 'old', 'a1', '.arena', 'attempt.json');
+  const a = read<{ submission: Record<string, unknown> }>(f);
+  a.submission.cost = { total: 900, budget: 1000, costs: { '5L': 80 } };
+  a.submission.defaultBody = false;
+  writeFileSync(f, JSON.stringify(a));
+  const board = await boardOf(c);
+  const w = board.works.find(x => x.key === 'A/t/a1')!;
+  expect(w.cost).toEqual({ total: 900, budget: 1000, costs: { '5L': 80 } });
+  expect(w.defaultBody).toBe(false);
+  expect(board.works.find(x => x.key === 'anchor/anc')!.cost).toBeNull();
+});
+
+it('DESIGN.md 随作品发布，并列在 fighters.json 的 files 里', async () => {
+  const c = await campaign();
+  writeFileSync(join(c.a1.sub, 'DESIGN.md'), '# 设计\n诱敌。\n');
+  await publish(c);
+  const idx = read<{ id: string; files: string[] }[]>(join(c.pub, 'v1', 'fighters.json'));
+  expect(idx.find(e => e.id === 'A-t-a1')!.files).toContain('DESIGN.md');
+  expect(idx.find(e => e.id === 'B-t-a1')!.files).not.toContain('DESIGN.md');
+  expect(readFileSync(join(c.pub, 'v1', 'fighters', 'A-t-a1', 'DESIGN.md'), 'utf8')).toBe('# 设计\n诱敌。\n');
+});
 });

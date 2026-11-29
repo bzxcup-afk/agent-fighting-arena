@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { loadPack, resolveBrain, type MatchSummary } from '@arena/harness';
+import { loadPack, resolveBrain, type MatchSummary, type RoundTelemetry, type SlotStats } from '@arena/harness';
 import { ANCHORS_DIR, loadAnchors } from './anchors';
 import type { CampaignConfig } from './campaign-config';
 import { campaignDir, planCampaign } from './campaign';
@@ -12,6 +12,17 @@ import { collectWorks, GENERIC_BRAIN, type Work } from './tournament';
 /** 作品键 → 前端条目 id（URL 与文件名安全）。不用角色 id：不同作品的角色 id 可能相同 */
 export const entryId = (key: string) => key.replace(/[^A-Za-z0-9.-]+/g, '-');
 
+/** 一件作品在一种循环赛里实际怎么打：逐局战报的累计 */
+export interface WorkUsage {
+  matches: number; rounds: number;
+  /** 键是招式槽（5L、super 等）或 throw */
+  slots: Record<string, SlotStats>;
+  damageDealt: number; damageTaken: number;
+  /** 在收招中被打的次数 */
+  punished: number;
+}
+/** 报名时的成本明细 */
+export interface WorkCost { total: number; budget: number; costs: Record<string, number> }
 /** 作品的溯源字段：对局里实际用到的内容哈希，以及报名时的构建环境 */
 export interface WorkProvenance {
   /** moves.json + frames.json 的哈希，与回放记录里的 packHash 同口径 */
@@ -30,6 +41,12 @@ export interface BoardWork {
   contestant: string | null; attempt: number | null; fighterId: string;
   name: string; author: { model: string; host: string } | null; hash: string | null;
   prov: WorkProvenance;
+/** P3b 起：两种循环赛里的使用统计；更早发布的版本没有 */
+usage?: { own: WorkUsage; generic: WorkUsage | null };
+/** P3b 起：报名时的成本明细（锚点为 null） */
+cost?: WorkCost | null;
+/** P3b 起：是否用了默认人偶（锚点为 null） */
+defaultBody?: boolean | null;
   own: WorkScore; generic: WorkScore | null;
 }
 export interface BoardMatch {
@@ -98,14 +115,14 @@ interface ReplaySide { key: string; dir?: string; brain?: string }
 interface SideRecord { packHash: string; brainHash: string }
 interface Replay {
   job: { index: number; p1: ReplaySide; p2: ReplaySide; seed: number; startX: number };
-  record: { rules: string; balance: string; delay: number; p1: SideRecord; p2: SideRecord };
+  record: { rules: string; balance: string; delay: number; p1: SideRecord; p2: SideRecord; telemetry: RoundTelemetry[] };
 }
 interface FighterCopy { id: string; dir: string; files: string[] }
 /** 读取、核对完、还没写盘的一次发布 */
 export interface BoardPlan { board: Board; fighters: FighterCopy[]; replays: { own: Replay[]; generic: Replay[] | null } }
 
 const RENDER_FILES = ['fighter.glb', 'frames.json', 'anim.json'];
-const OPTIONAL_FILES = ['manifest.json', 'fx.json', 'brain.js'];
+const OPTIONAL_FILES = ['manifest.json', 'fx.json', 'brain.js', 'DESIGN.md'];
 const RULE_FIELDS = ['rules', 'balance', 'delay'] as const;
 const readJson = <T>(f: string) => JSON.parse(readFileSync(f, 'utf8')) as T;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -125,7 +142,7 @@ function sameKeys(a: Work[], b: Work[]): boolean {
   return x.length === y.length && x.every((k, i) => k === y[i]);
 }
 
-interface SubmissionRecord { hash?: string; hashVersion?: 1 | 2; builder?: 'local' | 'container'; image?: string | null; imageId?: string | null }
+interface SubmissionRecord { hash?: string; hashVersion?: 1 | 2; builder?: 'local' | 'container'; image?: string | null; imageId?: string | null; cost?: WorkCost | null; defaultBody?: boolean }
 /** 参赛作品的报名记录（attempt.json）；锚点没有 */
 function submissionOf(w: Work): SubmissionRecord | null {
   if (w.kind === 'anchor') return null;
@@ -186,6 +203,34 @@ function tournamentProvenance(s: Summary, reps: Replay[]): TournamentProvenance 
   };
 }
 
+const emptyUsage = (): WorkUsage => ({ matches: 0, rounds: 0, slots: {}, damageDealt: 0, damageTaken: 0, punished: 0 });
+
+/** 从回放的逐局战报汇总每件作品实际怎么打（按作品键，不按角色 id） */
+export function usageOf(reps: Replay[]): Map<string, WorkUsage> {
+  const out = new Map<string, WorkUsage>();
+  for (const r of reps) {
+    for (const side of [0, 1] as const) {
+      const key = r.job[side === 0 ? 'p1' : 'p2'].key;
+      let u = out.get(key);
+      if (!u) out.set(key, (u = emptyUsage()));
+      u.matches++;
+      for (const t of r.record.telemetry) {
+        const s = t.sides[side];
+        u.rounds++;
+        u.damageDealt += s.damageDealt;
+        u.damageTaken += s.damageTaken;
+        u.punished += s.punished.length;
+        for (const [k, v] of Object.entries(s.slots)) {
+          if (!v) continue;
+          const a = (u.slots[k] ??= { uses: 0, hit: 0, block: 0, whiff: 0, damage: 0 });
+          a.uses += v.uses; a.hit += v.hit; a.block += v.block; a.whiff += v.whiff; a.damage += v.damage;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function boardMatches(s: Summary, reps: Replay[]): BoardMatch[] {
   const job = new Map(reps.map(r => [r.job.index, r.job]));
   return s.results.map(r => ({
@@ -226,6 +271,8 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
   const ownScores = workScores(own.works, own.results);
   const genericScores = generic ? workScores(generic.works, generic.results) : null;
   const ownWant = want();
+  const ownUsage = usageOf(ownReps);
+  const genUsage = genReps ? usageOf(genReps) : null;
   const fighters: FighterCopy[] = [];
   const boardWorks: BoardWork[] = works.map(w => {
     const id = entryId(w.key);
@@ -241,6 +288,9 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
         builder: sub?.builder ?? null, image: sub?.image ?? null, imageId: sub?.imageId ?? null,
         hashVersion: sub ? (sub.hashVersion ?? 1) : null,
       },
+      usage: { own: ownUsage.get(w.key) ?? emptyUsage(), generic: genUsage ? (genUsage.get(w.key) ?? emptyUsage()) : null },
+      cost: sub?.cost ?? null,
+      defaultBody: sub ? (sub.defaultBody ?? null) : null,
       own: ownScores.find(s => s.key === w.key)!,
       generic: genericScores?.find(s => s.key === w.key) ?? null,
     };
