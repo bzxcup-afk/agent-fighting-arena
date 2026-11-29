@@ -97,3 +97,4 @@ grok a3（绛纱狐）的 id 与 P2d-1 的锚点丝影狐同为 silk-fox，但�
 6. **作废了 3 次 deepseek 尝试。** 第一次运行时宿主继承了调用方桌面会话的 `ANTHROPIC_*` 变量，3 次全部 401、0 token，工作区移到 `runs/campaigns/p2-first/_void-401/` 保留。修复（`hostEnv` 去掉会话变量）后重跑的 3 次计入本报告。
 7. **grok a1 是在环境变量修复之前跑的**（grok CLI 不读 `ANTHROPIC_*`，结果没有受影响的迹象，但运行条件与 a2、a3 不完全相同）。
 8. **宿主命令解析修复来自主检出里未提交的 P2d-1 改动**（Windows 上通过 `where.exe` 解析 shim、claude 走 stdin 传提示），在本分支以 cf3153b 单独提交。
+9. **宿主读到了仓库的说明文件。** 工作区建在仓库的 `runs/` 下，两个宿主都会沿目录向上读取 `AGENTS.md` / `CLAUDE.md`（内容是中文回复约定与项目记忆规则），claude CLI 还挂上了组织方 Claude Code 在该项目的自动记忆目录。对话记录里 deepseek a1、a3 与 grok a2 的思考提到了这些内容，三者都选择遵守任务的工具限制。内容与格斗设计无关，预计对比分影响很小，但违反了隔离要求。2026-11-29 起战役工作区放在仓库之外，开跑前检查各级父目录（见 `docs/plans/2026-11-29-p3d-opencode-host.md`）。

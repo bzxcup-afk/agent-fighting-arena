@@ -45,3 +45,7 @@
 ## AI 战役（只写 AI，镜像战）
 
 题目配置里写 `"kind": "ai", "fighter": "<公共角色 id>"`（例如 `eval/campaigns/p3d-mirror.json`）。每次尝试的工作区预置公共角色（`fighters/mirror/`），模型只能写 `brain.js`、`manifest.json`、`DESIGN.md`，建角色、构建、Blender、预览工具关闭；报名时角色文件取组织方的原件，只带走模型写的 AI。循环赛作品 = 各次报名 + 4 个基线（通用 AI 的 balanced / pressure / zoner / counter 驾驶同一个角色）；只跑 `--mode own`。发布、版本、账本、排名页与造角色战役相同。
+
+## 宿主与隔离
+
+参赛配置的 `host` 可选 `claude`、`grok`、`opencode`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前检查工作区各级父目录里有没有 `AGENTS.md`、`CLAUDE.md`、`GROK.md`、`.git`、opencode 配置，有就拒绝运行。
