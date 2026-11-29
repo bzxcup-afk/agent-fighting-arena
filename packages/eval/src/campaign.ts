@@ -56,6 +56,7 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
   const placeholder = cfg.contestants.find(c => (!o.only || c.id === o.only) && /[<>]/.test(c.model));
   if (placeholder) throw new Error(`参赛配置 ${placeholder.id} 的模型还是占位符（${placeholder.model}），先在配置里填上真实模型再运行`);
   const mapped = new Set(Object.keys(cfg.workspaces ?? {}));
+  const taskOf = (id: string) => cfg.tasks.find(t => t.id === id);
   const taskText = new Map(cfg.tasks.map(t => [t.id, readFileSync(join(REPO_ROOT, t.file), 'utf8').trim()]));
   save(cfg, rows);
   for (const r of rows) {
@@ -66,6 +67,7 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
       const res = await run({
         host: c.host, task: taskText.get(r.task)!, outRoot: outRootOf(cfg, c.id, r.task), attempt: r.attempt,
         model: c.model, effort: c.effort, maxTurns: cfg.maxTurns, wallMs: Math.round(cfg.hours * 3_600_000),
+        ...(taskOf(r.task)?.kind === 'ai' ? { ai: { fighter: taskOf(r.task)!.fighter! } } : {}), ...(cfg.spar ? { spar: cfg.spar } : {}),
       });
       r.status = res.status;
     } catch (e) {

@@ -11,7 +11,7 @@ import { publishCampaign } from './publish';
 import { artScores, parseVotes, type ArtResult } from './art';
 import { blindWorks, latestBoard, prepareBlind } from './blind';
 import { modelScores, subScores, workScores, type Pricing } from './score';
-import { collectWorks, runTournament, type Work } from './tournament';
+import { assertTournamentMode, collectWorks, runTournament, type Work } from './tournament';
 
 const USAGE = `用法：
   pnpm eval campaign <配置文件> [--dry-run] [--only <参赛 id>]
@@ -56,6 +56,7 @@ async function main(): Promise<number> {
     const repeats = posInt(values.repeats, 'repeats');
     if (repeats < 1) throw new Error('--repeats 至少为 1');
     const cfg = loadCampaign(file);
+    assertTournamentMode(cfg, mode);
     const works = await collectWorks(cfg);
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
     const { results } = await runTournament(works, { mode, repeats, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });

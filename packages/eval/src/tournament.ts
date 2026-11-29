@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { submissionHash, type AttemptResult } from '@arena/agent-kit';
 import { runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
-import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, sourceFiles } from './anchors';
-import type { CampaignConfig } from './campaign-config';
+import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, REPO_ROOT, sourceFiles } from './anchors';
+import { isAiCampaign, type CampaignConfig } from './campaign-config';
 import { planCampaign } from './campaign';
 import type { EngineState } from './provenance';
 
@@ -17,12 +17,16 @@ export interface Work {
   /** 报名时的干净重建目录（`.arena/submission/<id>`）或锚点目录 */
   dir: string;
   fighterId: string;
+  /** 自带 AI 循环赛里用的 AI（BatchEntrant.brain 的写法）；缺省 = 作品自带的 brain.js */
+  brain?: string;
+  /** 显示名（基线用；参赛作品用 manifest 的名字） */
+  label?: string;
 }
 
 export const workKey = (contestant: string, task: string, attempt: number) => `${contestant}/${task}/a${attempt}`;
 
 /** 收集战役里全部报名作品（校验哈希）+ 锚点；与某个参赛作品完全相同的锚点不再出场 */
-export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string } = {}): Promise<Work[]> {
+export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string; fightersRoot?: string } = {}): Promise<Work[]> {
   const entries: (Work & { v2: string })[] = [];
   for (const r of planCampaign(cfg)) {
     if (r.status !== 'submitted') continue;
@@ -37,6 +41,13 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
     if (submissionHash(files, dir, v) !== sub.hash) throw new Error(`${key} 的报名目录与报名哈希不一致（v${v}）：${dir}`);
     entries.push({ key, kind: 'entry', contestant: r.contestant, task: r.task, attempt: r.attempt, dir, fighterId: sub.id, v2: submissionHash(files, dir, 2) });
   }
+  const fighter = isAiCampaign(cfg);
+  if (fighter) {
+    const dir = join(o.fightersRoot ?? join(REPO_ROOT, 'fighters'), fighter);
+    if (!existsSync(join(dir, 'out', 'frames.json'))) throw new Error(`公共角色 ${fighter} 没有构建产物：${dir}`);
+    const baselines: Work[] = GENERIC_STYLES.map(s => ({ key: `baseline/${s}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir, fighterId: fighter, brain: `generic:${s}`, label: `通用 AI（${s}）` }));
+    return [...entries.map(({ v2: _v2, ...w }) => w), ...baselines];
+  }
   const anchorsDir = o.anchorsDir ?? ANCHORS_DIR;
   const built = await ensureAnchorsBuilt(anchorsDir);
   const taken = new Set(entries.map(e => e.v2));
@@ -49,11 +60,19 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
 /** 通用 AI 循环赛统一使用的 AI */
 export const GENERIC_BRAIN = 'generic:balanced';
 
+/** AI 战役的基线：通用 AI 的四种风格驾驶公共角色 */
+export const GENERIC_STYLES = ['balanced', 'pressure', 'zoner', 'counter'] as const;
+
+/** AI 战役（镜像战）里所有作品驾驶同一个角色，通用 AI 循环赛没有意义 */
+export function assertTournamentMode(cfg: Pick<CampaignConfig, 'tasks'>, mode: 'own' | 'generic'): void {
+  if (mode === 'generic' && isAiCampaign(cfg)) throw new Error('这是 AI 战役（镜像战）：所有作品驾驶同一个角色，通用 AI 循环赛里大家用同一个通用 AI，没有意义；只跑 --mode own');
+}
+
 export interface TournamentOpts { mode: 'own' | 'generic'; repeats: number; startXs: number[]; seed: number; workers: number; outDir: string; /** 跑循环赛时的引擎状态，写进 summary.json */ engine?: EngineState | null }
 
 /** 全员对全员（有序对，两边都打）× 每个起始距离 × repeats 个种子；有出错场次就抛错（STOP-B） */
 export async function runTournament(works: Work[], o: TournamentOpts): Promise<{ results: MatchSummary[]; entrants: BatchEntrant[] }> {
-  const entrants: BatchEntrant[] = works.map(w => ({ key: w.key, dir: w.dir, ...(o.mode === 'generic' ? { brain: GENERIC_BRAIN } : {}) }));
+  const entrants: BatchEntrant[] = works.map(w => ({ key: w.key, dir: w.dir, ...(o.mode === 'generic' ? { brain: GENERIC_BRAIN } : w.brain ? { brain: w.brain } : {}) }));
   mkdirSync(o.outDir, { recursive: true });
   const { results, standings } = await runBatch({ entrants, startXs: o.startXs, repeats: o.repeats, seed: o.seed }, { workers: o.workers, outDir: o.outDir });
   writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ mode: o.mode, startXs: o.startXs, repeats: o.repeats, seed: o.seed, engine: o.engine ?? null, works, results, standings }, null, 2) + '\n');

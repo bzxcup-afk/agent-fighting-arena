@@ -7,7 +7,9 @@ export interface Contestant { id: string; host: 'claude' | 'grok'; model: string
 export interface CampaignConfig {
   name: string;
   contestants: Contestant[];
-  tasks: { id: string; file: string }[];
+  tasks: { id: string; file: string; kind?: 'fighter' | 'ai'; fighter?: string }[];
+  /** 每次尝试的对练限额（缺省 50） */
+  spar?: number;
   attempts: number;
   maxTurns: number;
   hours: number;
@@ -24,7 +26,8 @@ const schema = z.object({
   contestants: z.array(z.object({
     id, host: z.enum(['claude', 'grok']), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
   }).strict()).min(1),
-  tasks: z.array(z.object({ id, file: z.string().min(1) }).strict()).min(1),
+  tasks: z.array(z.object({ id, file: z.string().min(1), kind: z.enum(['fighter', 'ai']).optional(), fighter: id.optional() }).strict()).min(1),
+  spar: z.number().int().min(1).max(200).optional(),
   attempts: z.number().int().min(1).max(10),
   maxTurns: z.number().int().min(1),
   hours: z.number().min(0.1).max(3),
@@ -43,6 +46,8 @@ export function loadCampaign(file: string): CampaignConfig {
   const dt = dup(c.tasks.map(x => x.id));
   if (dt) throw new Error(`题目 id 重复：${dt}`);
   for (const t of c.tasks) if (!existsSync(join(REPO_ROOT, t.file))) throw new Error(`题目文件不存在：${t.file}`);
+  for (const t of c.tasks) if (t.kind === 'ai' && !t.fighter) throw new Error(`战役配置 ${file}：题目 ${t.id} 是 ai 题，必须给 fighter（公共角色 id）`);
+  if (new Set(c.tasks.map(t => t.kind ?? 'fighter')).size > 1) throw new Error(`战役配置 ${file}：一个战役里不能混合造角色题和 ai 题`);
   for (const k of Object.keys(c.workspaces ?? {})) {
     const [cid, tid] = k.split('/');
     if (!c.contestants.some(x => x.id === cid) || !c.tasks.some(x => x.id === tid) || k.split('/').length !== 2) {
@@ -51,3 +56,6 @@ export function loadCampaign(file: string): CampaignConfig {
   }
   return { ...c, root };
 }
+
+/** AI 战役返回公共角色 id，普通战役返回 null */
+export const isAiCampaign = (cfg: Pick<CampaignConfig, 'tasks'>): string | null => (cfg.tasks[0]?.kind === 'ai' ? cfg.tasks[0].fighter ?? null : null);

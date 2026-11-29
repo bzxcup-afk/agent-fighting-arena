@@ -90,6 +90,8 @@ export interface PublishOpts {
   now?: () => Date;
   /** 发布时的代码版本；CLI 传 engineState(REPO_ROOT) */
   publisher?: EngineState | null;
+  /** AI 战役的公共角色所在目录（测试注入；缺省为仓库 fighters/） */
+  fightersRoot?: string;
   /** 账本目录（进 git）；CLI 传 eval/results，测试传临时目录 */
   ledgerDir: string;
 }
@@ -112,7 +114,7 @@ export interface PublishResult {
 
 interface Summary { works: Work[]; results: MatchSummary[]; startXs: number[]; repeats: number; seed: number; engine?: EngineState | null }
 interface ReplaySide { key: string; dir?: string; brain?: string }
-interface SideRecord { packHash: string; brainHash: string }
+interface SideRecord { packHash: string; brainHash: string; brain: string; strategy: Record<string, number> }
 interface Replay {
   job: { index: number; p1: ReplaySide; p2: ReplaySide; seed: number; startX: number };
   record: { rules: string; balance: string; delay: number; p1: SideRecord; p2: SideRecord; telemetry: RoundTelemetry[] };
@@ -180,6 +182,8 @@ function verifyReplays(mode: BoardMode, reps: Replay[], want: Map<string, SideRe
       if (!w) throw new Error(`${mode} 第 ${r.job.index} 场的作品 ${key} 不在当前战役里：先重跑循环赛再发布`);
       if (got.packHash !== w.packHash) throw new Error(`${mode} 第 ${r.job.index} 场里 ${key} 的帧表内容哈希与当前作品不一致（回放 ${got.packHash.slice(0, 12)}，当前 ${w.packHash.slice(0, 12)}）：先重跑循环赛再发布`);
       if (got.brainHash !== w.brainHash) throw new Error(`${mode} 第 ${r.job.index} 场里 ${key} 的 AI 哈希与当前作品不一致（回放 ${got.brainHash.slice(0, 12)}，当前 ${w.brainHash.slice(0, 12)}）：先重跑循环赛再发布`);
+      // 通用 AI 的各风格共用一份源码，只靠名称和策略旋钮区分；manifest 里的旋钮也不在帧表哈希里：两项都要核对
+      if (got.brain !== w.brain || JSON.stringify(got.strategy) !== JSON.stringify(w.strategy)) throw new Error(`${mode} 第 ${r.job.index} 场里 ${key} 的 AI（名称或策略旋钮）与当前作品不一致（回放 ${got.brain}，当前 ${w.brain}）：先重跑循环赛再发布`);
     }
   }
 }
@@ -253,7 +257,7 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
   if (!own) throw new Error('还没有自带 AI 循环赛结果，先运行 pnpm eval tournament');
   const generic = readSummary(dir, 'generic');
   const anchorsDir = o.anchorsDir ?? ANCHORS_DIR;
-  const works = await collectWorks(cfg, { anchorsDir });
+  const works = await collectWorks(cfg, { anchorsDir, fightersRoot: o.fightersRoot });
   for (const [mode, s] of [['own', own], ['generic', generic]] as const) {
     if (s && !sameKeys(s.works, works)) throw new Error(`${mode} 循环赛的作品与当前战役不一致：先重跑循环赛再发布`);
   }
@@ -261,16 +265,20 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
   if (new Set(ids).size !== ids.length) throw new Error(`作品键转成条目 id 后重复：${ids.join('、')}`);
 
   const packs = new Map(works.map(w => [w.key, loadPack(w.dir)]));
-  const want = (brain?: string) => new Map([...packs].map(([k, p]) => [k, { packHash: p.packHash, brainHash: resolveBrain(p, brain).hash }]));
+  const want = (mode: BoardMode) => new Map(works.map(w => {
+    const p = packs.get(w.key)!;
+    const b = resolveBrain(p, mode === 'generic' ? GENERIC_BRAIN : w.brain);
+    return [w.key, { packHash: p.packHash, brainHash: b.hash, brain: b.name, strategy: b.strategy }];
+  }));
   const ownReps = readReplays(dir, 'own', own);
   const genReps = generic ? readReplays(dir, 'generic', generic) : null;
-  verifyReplays('own', ownReps, want());
-  if (genReps) verifyReplays('generic', genReps, want(GENERIC_BRAIN));
+  verifyReplays('own', ownReps, want('own'));
+  if (genReps) verifyReplays('generic', genReps, want('generic'));
   sameRules([...ownReps, ...(genReps ?? [])]);
 
   const ownScores = workScores(own.works, own.results);
   const genericScores = generic ? workScores(generic.works, generic.results) : null;
-  const ownWant = want();
+  const ownWant = want('own');
   const ownUsage = usageOf(ownReps);
   const genUsage = genReps ? usageOf(genReps) : null;
   const fighters: FighterCopy[] = [];
@@ -282,7 +290,7 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
     const sub = submissionOf(w);
     return {
       key: w.key, entryId: id, kind: w.kind, contestant: w.contestant, attempt: w.attempt, fighterId: w.fighterId,
-      name: manifest.name ?? w.fighterId, author: manifest.author ?? null, hash: workHash(w, anchorsDir),
+      name: w.label ?? manifest.name ?? w.fighterId, author: manifest.author ?? null, hash: workHash(w, anchorsDir),
       prov: {
         packHash: ownWant.get(w.key)!.packHash, brainHash: ownWant.get(w.key)!.brainHash,
         builder: sub?.builder ?? null, image: sub?.image ?? null, imageId: sub?.imageId ?? null,
