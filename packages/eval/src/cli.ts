@@ -8,6 +8,7 @@ import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campa
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
 import { publishCampaign } from './publish';
+import { prepareBlind } from './blind';
 import { modelScores, subScores, workScores, type Pricing } from './score';
 import { collectWorks, runTournament, type Work } from './tournament';
 
@@ -15,7 +16,8 @@ const USAGE = `用法：
   pnpm eval campaign <配置文件> [--dry-run] [--only <参赛 id>]
   pnpm eval tournament <配置文件> [--mode own|generic] [--repeats 3] [--workers 6]
   pnpm eval score <配置文件>
-  pnpm eval publish <配置文件> [--out apps/arena/public]`;
+  pnpm eval publish <配置文件> [--out apps/arena/public]
+  pnpm eval blind <配置文件> [--out apps/arena/public]`;
 
 /** 自助法：2000 次，固定种子 */
 export const BOOTSTRAP_ITERATIONS = 2000;
@@ -98,6 +100,14 @@ async function main(): Promise<number> {
     console.log(`已发布 ${cfg.name}：${what}
 ${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回放${board.matches.generic ? `、${board.matches.generic.length} 场通用 AI 回放` : ''}，赛果 id ${board.snapshot.id.slice(0, 12)}
 打开 http://127.0.0.1:5190/?mode=board&campaign=${encodeURIComponent(cfg.name)}&v=${v}`);
+    return 0;
+  }
+  if (cmd === 'blind' && file) {
+    const cfg = loadCampaign(file);
+    const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
+    const r = prepareBlind(publicDir, cfg.name);
+    console.log(`盲评集：${cfg.name} v${r.v}，${r.entries.length} 件作品${r.excluded.length ? `；不参加：${r.excluded.map(e => `${e.key}（${e.reason}）`).join('、')}` : ''}
+打开 http://127.0.0.1:5190/?mode=blind&campaign=${encodeURIComponent(cfg.name)}`);
     return 0;
   }
   console.error(USAGE);

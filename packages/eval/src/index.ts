@@ -6,3 +6,4 @@ export * from './score';
 export * from './report';
 export * from './publish';
 export * from './provenance';
+export * from './blind';
