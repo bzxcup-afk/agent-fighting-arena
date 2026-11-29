@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { submissionHash, type AttemptResult } from '@arena/agent-kit';
-import { runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
+import { loadPack, runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
 import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, REPO_ROOT, sourceFiles } from './anchors';
 import { isAiCampaign, type CampaignConfig } from './campaign-config';
 import { planCampaign } from './campaign';
@@ -28,12 +28,14 @@ export const workKey = (contestant: string, task: string, attempt: number) => `$
 /** 收集战役里全部报名作品（校验哈希）+ 锚点；与某个参赛作品完全相同的锚点不再出场 */
 export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string; fightersRoot?: string } = {}): Promise<Work[]> {
   const entries: (Work & { v2: string })[] = [];
+  const fighter = isAiCampaign(cfg);
   for (const r of planCampaign(cfg)) {
     if (r.status !== 'submitted') continue;
     const a = JSON.parse(readFileSync(join(r.workspace, '.arena', 'attempt.json'), 'utf8')) as AttemptResult;
     const sub = a.submission;
     const key = workKey(r.contestant, r.task, r.attempt);
     if (!sub) throw new Error(`${key} 状态为已报名，但 attempt.json 里没有报名记录`);
+    if (fighter && sub.kind !== 'ai') throw new Error(`${key} 不是 AI 题的报名（kind=${sub.kind ?? '造角色'}）：AI 战役只收只写 AI 的报名`);
     const dir = join(r.workspace, '.arena', 'submission', sub.id);
     if (!existsSync(join(dir, 'out', 'frames.json'))) throw new Error(`${key} 的报名目录缺少构建产物：${dir}`);
     const files = sub.files?.length ? sub.files : sourceFiles(dir);
@@ -41,10 +43,14 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
     if (submissionHash(files, dir, v) !== sub.hash) throw new Error(`${key} 的报名目录与报名哈希不一致（v${v}）：${dir}`);
     entries.push({ key, kind: 'entry', contestant: r.contestant, task: r.task, attempt: r.attempt, dir, fighterId: sub.id, v2: submissionHash(files, dir, 2) });
   }
-  const fighter = isAiCampaign(cfg);
   if (fighter) {
     const dir = join(o.fightersRoot ?? join(REPO_ROOT, 'fighters'), fighter);
     if (!existsSync(join(dir, 'out', 'frames.json'))) throw new Error(`公共角色 ${fighter} 没有构建产物：${dir}`);
+    // 镜像战：每件报名驾驶的角色必须与基线用的公共角色完全相同（帧表哈希一致），否则不是镜像对局
+    const pub = loadPack(dir).packHash;
+    for (const e of entries) {
+      if (loadPack(e.dir).packHash !== pub) throw new Error(`${e.key} 驾驶的角色与公共角色 ${fighter} 不是同一个角色（帧表哈希不同）：公共角色可能在报名之后改过或重建过，不跑非镜像的对局`);
+    }
     const baselines: Work[] = GENERIC_STYLES.map(s => ({ key: `baseline/${s}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir, fighterId: fighter, brain: `generic:${s}`, label: `通用 AI（${s}）` }));
     return [...entries.map(({ v2: _v2, ...w }) => w), ...baselines];
   }

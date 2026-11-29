@@ -81,4 +81,21 @@ describe('AI 战役', () => {
     expect(() => assertTournamentMode({ tasks: [{ kind: 'ai', fighter: 'paper-crane' }] } as never, 'own')).not.toThrow();
     expect(() => assertTournamentMode({ tasks: [{}] } as never, 'generic')).not.toThrow();
   });
+
+  it('报名不是 AI 题（例如映射到了普通造角色的工作区）：拒绝', async () => {
+    const { cfg, fightersRoot, root } = await aiCampaign();
+    const f = join(root, 'old', 'A', '.arena', 'attempt.json');
+    const a = JSON.parse(readFileSync(f, 'utf8'));
+    delete a.submission.kind;
+    writeFileSync(f, JSON.stringify(a));
+    await expect(collectWorks(cfg as never, { fightersRoot })).rejects.toThrow(/不是 AI 题的报名/);
+  });
+
+  it('公共角色在报名之后被改过（不再是同一个角色）：拒绝，不跑非镜像的对局', async () => {
+    const { cfg, fightersRoot } = await aiCampaign();
+    const m = join(fightersRoot, 'paper-crane', 'moves.json');
+    // 内容合法、只换了排版：帧表哈希（按原文计算）就变了，相当于公共角色被重建过
+    writeFileSync(m, JSON.stringify(JSON.parse(readFileSync(m, 'utf8')), null, 2));
+    await expect(collectWorks(cfg as never, { fightersRoot })).rejects.toThrow(/不是同一个角色/);
+  });
 });
