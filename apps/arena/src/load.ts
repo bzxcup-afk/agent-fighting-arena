@@ -1,6 +1,7 @@
 import { compileFighter, strategyDefaults, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
 import { sha256Hex } from '@arena/render';
-import type { Board } from '@arena/eval';
+import type { Board, VersionEntry } from '@arena/eval';
+import type { CampaignRef } from './board-model';
 
 export interface FighterEntry { id: string; files: string[]; /** 产物目录 URL（战役作品）；缺省为 /fighters/<id>/ */ base?: string }
 export interface LoadedFighter {
@@ -55,20 +56,36 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   }
 }
 
-const campaignPath = (name: string) => `/campaigns/${encodeURIComponent(name)}/`;
+const campaignRoot = (name: string) => `/campaigns/${encodeURIComponent(name)}/`;
+export const campaignBase = (r: CampaignRef) => `${campaignRoot(r.name)}v${r.v}/`;
 
+/** 从已发布的版本里挑一个：不指定取最新；指定的版本不存在时报错并列出现有版本 */
+export function pickVersion(versions: VersionEntry[], want: string | null): number {
+  const have = versions.map(e => e.v).sort((a, b) => a - b);
+  if (!have.length) throw new Error('这个战役还没有发布过版本。请先运行：pnpm eval publish <配置文件>');
+  if (want === null || want === '') return have[have.length - 1]!;
+  const n = Number(want.replace(/^v/, ''));
+  if (!have.includes(n)) throw new Error(`没有版本 ${want}（现有 ${have.map(v => `v${v}`).join('、')}）`);
+  return n;
+}
+export async function campaignVersions(name: string): Promise<VersionEntry[]> {
+  const raw = await text(campaignRoot(name) + 'versions.json').catch(() => { throw new Error(`没有找到战役 "${name}"。请先运行：pnpm eval publish eval/campaigns/${name}.json`); });
+  return JSON.parse(raw) as VersionEntry[];
+}
+export async function resolveCampaign(name: string, want: string | null): Promise<CampaignRef> {
+  return { name, v: pickVersion(await campaignVersions(name), want) };
+}
+export async function campaignIndex(r: CampaignRef): Promise<FighterEntry[]> {
+  return JSON.parse(await text(campaignBase(r) + 'fighters.json')) as FighterEntry[];
+}
+export async function loadBoard(r: CampaignRef): Promise<Board> {
+  const b = JSON.parse(await text(campaignBase(r) + 'board.json')) as Board;
+  if (b.version !== 2) throw new Error(`战役 ${r.name} v${r.v} 的 board.json 版本不受支持：${String(b.version)}。请重新运行 pnpm eval publish`);
+  return b;
+}
 export async function campaignList(): Promise<string[]> {
   const raw = await text('/campaigns/index.json').catch(() => { throw new Error('还没有发布任何战役。请先运行：pnpm eval publish <配置文件>'); });
   return JSON.parse(raw) as string[];
-}
-export async function campaignIndex(name: string): Promise<FighterEntry[]> {
-  const raw = await text(campaignPath(name) + 'fighters.json').catch(() => { throw new Error(`没有找到战役 "${name}"。请先运行：pnpm eval publish eval/campaigns/${name}.json`); });
-  return JSON.parse(raw) as FighterEntry[];
-}
-export async function loadBoard(name: string): Promise<Board> {
-  const b = JSON.parse(await text(campaignPath(name) + 'board.json')) as Board;
-  if (b.version !== 1) throw new Error(`战役 ${name} 的 board.json 版本不受支持：${String(b.version)}`);
-  return b;
 }
 
 export const ownStrategy = (f: LoadedFighter) => strategyDefaults(f.manifest);

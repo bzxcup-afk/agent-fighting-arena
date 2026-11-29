@@ -1,4 +1,7 @@
-import type { Board, BoardMatch, BoardMode, BoardWork } from '@arena/eval';
+import type { Board, BoardMatch, BoardMode, BoardWork, EngineState, VersionEntry } from '@arena/eval';
+
+/** 一个战役的一个已发布版本 */
+export interface CampaignRef { name: string; v: number }
 
 export interface Cell { score: number; played: number }
 
@@ -38,10 +41,23 @@ export function pairGames(board: Board, mode: BoardMode, a: string, b: string): 
   };
 }
 
-export const replayHref = (campaign: string, mode: BoardMode, index: number) =>
-  `?${new URLSearchParams({ mode: 'replay', campaign, set: mode, match: String(index) })}`;
-export const previewHref = (campaign: string, entry: string) =>
-  `?${new URLSearchParams({ mode: 'preview', campaign, p1: entry, view: 'side' })}`;
+const refQuery = (r: CampaignRef) => ({ campaign: r.name, v: String(r.v) });
+export const boardHref = (r: CampaignRef, set?: BoardMode) =>
+  `?${new URLSearchParams({ mode: 'board', ...refQuery(r), ...(set ? { set } : {}) })}`;
+export const replayHref = (r: CampaignRef, mode: BoardMode, index: number) =>
+  `?${new URLSearchParams({ mode: 'replay', ...refQuery(r), set: mode, match: String(index) })}`;
+export const previewHref = (r: CampaignRef, entry: string) =>
+  `?${new URLSearchParams({ mode: 'preview', ...refQuery(r), p1: entry, view: 'side' })}`;
+
+export const engineLabel = (e: EngineState | null) => (e ? `${e.commit.slice(0, 7)}${e.dirty ? '（有未提交改动）' : ''}` : '未记录');
+
+/** 版本下拉框：新版本在前 */
+export function versionOptions(versions: VersionEntry[], cur: number): { v: number; label: string; selected: boolean }[] {
+  const latest = Math.max(...versions.map(e => e.v));
+  return [...versions].sort((a, b) => b.v - a.v).map(e => ({
+    v: e.v, label: `v${e.v} · ${e.publishedAt.slice(0, 10)}${e.v === latest ? ' · 最新' : ''}`, selected: e.v === cur,
+  }));
+}
 
 interface RawReplay { job?: { p1?: { key?: string }; p2?: { key?: string } }; record?: { p1?: { id?: string }; p2?: { id?: string } }; p1?: { id?: string }; p2?: { id?: string } }
 

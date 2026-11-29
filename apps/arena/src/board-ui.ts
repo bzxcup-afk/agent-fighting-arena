@@ -1,6 +1,6 @@
 import type { Board, BoardMode, BoardWork } from '@arena/eval';
-import { pairCell, pairGames, pct, previewHref, ranked, replayHref } from './board-model';
-import { campaignList, loadBoard } from './load';
+import { boardHref, pairCell, pairGames, pct, previewHref, ranked, replayHref, type CampaignRef } from './board-model';
+import { campaignList, loadBoard, resolveCampaign } from './load';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const heat = (r: number) => `hsl(${Math.round(r * 120)}, 55%, 55%)`;
@@ -16,14 +16,14 @@ function modelTable(board: Board, set: BoardMode): string {
   }</table><p class="note">区间以作品为单位重抽（两层自助法）；作品数少时区间很宽，这是如实反映。</p>`;
 }
 
-function cards(board: Board, set: BoardMode, campaign: string): string {
+function cards(board: Board, set: BoardMode, ref: CampaignRef): string {
   return `<div class="cards">${ranked(board, set).map((w, i) => `<div class="card">
     <div><span class="rank">#${i + 1}</span><b>${esc(w.name)}</b></div>
     <div class="key">${esc(w.key)}</div>
     <div>${who(w)}${w.attempt ? ` · 第 ${w.attempt} 次` : ''}</div>
     <div>自带 AI ${set === 'own' ? `<b>${pct(w.own.rate)}</b>` : pct(w.own.rate)} · 通用 AI ${set === 'generic' ? `<b>${pct(w.generic?.rate)}</b>` : pct(w.generic?.rate)}</div>
     <div class="hash">${w.hash ? `哈希 ${esc(w.hash.slice(0, 12))}` : ''}</div>
-    <a href="${previewHref(campaign, w.entryId)}">看外形</a>
+    <a href="${previewHref(ref, w.entryId)}">看外形</a>
   </div>`).join('')}</div>`;
 }
 
@@ -39,11 +39,11 @@ function matrix(board: Board, set: BoardMode): string {
   return `<table class="matrix">${head}${body}</table><p class="note">格子 = 行作品对列作品的得分率（两边各打，胜 1、平 0.5）。点格子看换边对局。</p><div id="pair"></div>`;
 }
 
-function pairPanel(board: Board, set: BoardMode, campaign: string, a: string, b: string): string {
+function pairPanel(board: Board, set: BoardMode, ref: CampaignRef, a: string, b: string): string {
   const name = (k: string) => board.works.find(w => w.key === k)?.name ?? k;
   const g = pairGames(board, set, a, b);
   const list = (ms: typeof g.aAsP1) => `<table><tr><th>起始距离</th><th>种子</th><th>胜者</th><th>局分</th><th></th></tr>${ms.map(m =>
-    `<tr><td>${m.startX}</td><td>${m.seed}</td><td>${m.winner === null ? '平局' : esc(name(m.winner === 0 ? m.p1 : m.p2))}</td><td>${m.wins[0]} : ${m.wins[1]}</td><td><a href="${replayHref(campaign, set, m.index)}">看回放</a></td></tr>`).join('')}</table>`;
+    `<tr><td>${m.startX}</td><td>${m.seed}</td><td>${m.winner === null ? '平局' : esc(name(m.winner === 0 ? m.p1 : m.p2))}</td><td>${m.wins[0]} : ${m.wins[1]}</td><td><a href="${replayHref(ref, set, m.index)}">看回放</a></td></tr>`).join('')}</table>`;
   return `<h2>${esc(name(a))} vs ${esc(name(b))}</h2><div class="pair"><div><h3>${esc(name(a))} 当 P1</h3>${list(g.aAsP1)}</div><div><h3>${esc(name(b))} 当 P1</h3>${list(g.bAsP1)}</div></div>`;
 }
 
@@ -66,18 +66,19 @@ export async function startBoard(q: URLSearchParams): Promise<void> {
     }
     campaign = list[0]!;
   }
-  const board = await loadBoard(campaign);
+  const ref = await resolveCampaign(campaign, q.get('v'));
+  const board = await loadBoard(ref);
   const set: BoardMode = q.get('set') === 'generic' ? 'generic' : 'own';
-  const tab = (s: BoardMode, label: string) => `<a class="${s === set ? 'cur' : ''}" href="?${new URLSearchParams({ mode: 'board', campaign: campaign!, set: s })}">${label}</a>`;
+  const tab = (s: BoardMode, label: string) => `<a class="${s === set ? 'cur' : ''}" href="${boardHref(ref, s)}">${label}</a>`;
   root.innerHTML = `<h1>${esc(board.name)}</h1>
     <div class="tabs">${tab('own', '自带 AI（主分）')}${tab('generic', '通用 AI（只比招式）')}</div>
     <h2>主分</h2>${modelTable(board, set)}
-    <h2>作品</h2>${cards(board, set, campaign)}
+    <h2>作品</h2>${cards(board, set, ref)}
     <h2>对阵</h2>${board.matches[set] ? matrix(board, set) : '<p>通用 AI 循环赛未运行。</p>'}
     <h2>分项分</h2>${subTable(board)}`;
   root.querySelector('.matrix')?.addEventListener('click', e => {
     const td = (e.target as HTMLElement).closest('td[data-a]') as HTMLElement | null;
     if (!td) return;
-    root.querySelector('#pair')!.innerHTML = pairPanel(board, set, campaign!, td.dataset.a!, td.dataset.b!);
+    root.querySelector('#pair')!.innerHTML = pairPanel(board, set, ref, td.dataset.a!, td.dataset.b!);
   });
 }

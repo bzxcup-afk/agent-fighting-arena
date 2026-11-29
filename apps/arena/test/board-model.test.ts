@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { Board, BoardMatch, BoardWork } from '@arena/eval';
-import { entriesForReplay, pairCell, pairGames, pct, previewHref, ranked, replayHref } from '../src/board-model';
+import { boardHref, engineLabel, entriesForReplay, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions } from '../src/board-model';
 
 const ws = (key: string, fighterId: string, rate: number, grate: number | null): BoardWork => ({
   key, entryId: key.replace(/[^A-Za-z0-9.-]+/g, '-'), kind: key.startsWith('anchor/') ? 'anchor' : 'entry',
   contestant: key.startsWith('anchor/') ? null : key.split('/')[0]!, attempt: 1, fighterId, name: fighterId, author: null, hash: null,
+  prov: { packHash: 'p'.repeat(64), brainHash: 'b'.repeat(64), builder: null, image: null, imageId: null, hashVersion: null },
   own: { key, played: 4, score: rate * 4, rate, vsCrossModel: { played: 0, rate: 0 } },
   generic: grate === null ? null : { key, played: 4, score: grate * 4, rate: grate, vsCrossModel: { played: 0, rate: 0 } },
 });
@@ -12,12 +13,16 @@ const m = (index: number, p1: string, p2: string, winner: 0 | 1 | null, startX =
   ({ index, p1, p2, winner, reason: 'match', wins: [0, 0], frames: 100, startX, seed });
 
 const board: Board = {
-  version: 1, name: 'c1', contestants: [],
+  version: 2, name: 'c1', contestants: [],
   works: [ws('G/t/a3', 'silk-fox', 0.4, 0.7), ws('anchor/silk-fox', 'silk-fox', 0.6, 0.3)],
   models: { own: [], generic: null }, sub: [], pricingSource: null,
   matches: {
     own: [m(0, 'G/t/a3', 'anchor/silk-fox', 0, 2500), m(1, 'G/t/a3', 'anchor/silk-fox', null, 1500), m(2, 'anchor/silk-fox', 'G/t/a3', 0), m(3, 'anchor/silk-fox', 'G/t/a3', 1)],
     generic: null,
+  },
+  snapshot: {
+    v: 1, id: 'i'.repeat(64), publishedAt: '2026-11-29T00:00:00.000Z', publisher: null, bootstrap: { iterations: 1, seed: 1 },
+    tournament: { own: { rules: 'rules-0.3', balance: 'bal-0', delay: 10, startXs: [1500], repeats: 1, seed: 1, engine: null, matches: 4, replayDigest: 'd'.repeat(64) }, generic: null },
   },
 };
 
@@ -37,11 +42,38 @@ describe('排名与对阵', () => {
     expect(g.aAsP1.map(x => x.index)).toEqual([1, 0]);
     expect(g.bAsP1.map(x => x.index)).toEqual([2, 3]);
   });
-  it('链接', () => {
-    expect(replayHref('p2 first', 'own', 12)).toBe('?mode=replay&campaign=p2+first&set=own&match=12');
-    expect(previewHref('c1', 'G-t-a3')).toBe('?mode=preview&campaign=c1&p1=G-t-a3&view=side');
+  it('百分比', () => {
     expect(pct(0.4123)).toBe('41.2%');
     expect(pct(null)).toBe('—');
+  });
+});
+
+describe('链接都带上版本号', () => {
+  const ref = { name: 'p2 first', v: 2 };
+  const q = (href: string) => Object.fromEntries(new URLSearchParams(href.slice(1)));
+  it('回放、预览、排名页链接都钉住当前版本', () => {
+    expect(q(replayHref(ref, 'own', 12))).toEqual({ mode: 'replay', campaign: 'p2 first', v: '2', set: 'own', match: '12' });
+    expect(q(previewHref(ref, 'G-t-a3'))).toEqual({ mode: 'preview', campaign: 'p2 first', v: '2', p1: 'G-t-a3', view: 'side' });
+    expect(q(boardHref(ref))).toEqual({ mode: 'board', campaign: 'p2 first', v: '2' });
+    expect(q(boardHref(ref, 'generic'))).toEqual({ mode: 'board', campaign: 'p2 first', v: '2', set: 'generic' });
+  });
+});
+
+describe('版本显示', () => {
+  it('engineLabel：短提交号；有未提交改动时注明；没有记录时写"未记录"', () => {
+    expect(engineLabel({ commit: 'abcdef1234', dirty: false })).toBe('abcdef1');
+    expect(engineLabel({ commit: 'abcdef1234', dirty: true })).toBe('abcdef1（有未提交改动）');
+    expect(engineLabel(null)).toBe('未记录');
+  });
+  it('versionOptions：新版本在前，标出最新与当前', () => {
+    const vs = [
+      { v: 1, id: 'a', publishedAt: '2026-11-29T01:00:00.000Z', publisher: null },
+      { v: 2, id: 'b', publishedAt: '2026-12-01T01:00:00.000Z', publisher: null },
+    ];
+    expect(versionOptions(vs, 1)).toEqual([
+      { v: 2, label: 'v2 · 2026-12-01 · 最新', selected: false },
+      { v: 1, label: 'v1 · 2026-11-29', selected: true },
+    ]);
   });
 });
 

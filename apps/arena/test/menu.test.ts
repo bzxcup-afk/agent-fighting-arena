@@ -10,4 +10,12 @@ describe('menuUrl', () => {
   it('普通页面：不带 campaign', () => {
     expect(new URLSearchParams(menuUrl(base)).has('campaign')).toBe(false);
   });
+  it('菜单保留版本号：从旧版本打开菜单开局，角色仍取该版本', () => {
+    const q = new URLSearchParams(menuUrl({ ...base, campaign: 'p2-first', v: '1' }));
+    expect(q.get('campaign')).toBe('p2-first');
+    expect(q.get('v')).toBe('1');
+  });
+  it('没有战役时忽略版本号', () => {
+    expect(new URLSearchParams(menuUrl({ ...base, v: '1' })).has('v')).toBe(false);
+  });
 });

@@ -3,9 +3,9 @@ import type { MatchRecord } from '@arena/harness';
 import { ArenaRenderer, explain, FixedStep, loadFighterAsset, ReplayPlayer, type TimelineEntry } from '@arena/render';
 import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
-import { entriesForReplay } from './board-model';
+import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
 import { HudDom } from './hud-dom';
-import { loadFighter, type FighterEntry } from './load';
+import { campaignBase, loadFighter, type FighterEntry } from './load';
 
 const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'throw_tech', 'round_end', 'match_end'];
 const $ = (id: string) => document.getElementById(id)!;
@@ -17,7 +17,7 @@ function asRecord(raw: unknown): MatchRecord {
   return r;
 }
 
-export async function startReplay(q: URLSearchParams, index: FighterEntry[], board: Board | null = null): Promise<void> {
+export async function startReplay(q: URLSearchParams, index: FighterEntry[], campaign: { ref: CampaignRef; board: Board } | null = null): Promise<void> {
   document.body.dataset.mode = 'replay';
   $('replay').hidden = false;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -50,7 +50,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], boa
 
   async function load(raw: unknown): Promise<void> {
     const rec = asRecord(raw);
-    const entries = entriesForReplay(raw, index, board);
+    const entries = entriesForReplay(raw, index, campaign?.board ?? null);
     const fighters = await Promise.all(entries.map(loadFighter));
     packOk = [fighters[0]!.packHash === rec.p1.packHash, fighters[1]!.packHash === rec.p2.packHash];
     names = [fighters[0]!.name, fighters[1]!.name];
@@ -131,16 +131,15 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], boa
     status: () => ({ verified: player?.mismatch === null && packOk[0] && packOk[1], mismatch: player?.mismatch ?? null, packOk }),
   };
 
-  const campaign = q.get('campaign');
   const match = q.get('match');
   const src = campaign && match !== null
-    ? `/campaigns/${encodeURIComponent(campaign)}/${q.get('set') === 'generic' ? 'generic' : 'own'}/${encodeURIComponent(match)}.json`
+    ? `${campaignBase(campaign.ref)}${q.get('set') === 'generic' ? 'generic' : 'own'}/${encodeURIComponent(match)}.json`
     : q.get('src');
   if (campaign) {
     const back = document.createElement('a');
     back.id = 'board-back';
-    back.href = `?${new URLSearchParams({ mode: 'board', campaign })}`;
-    back.textContent = `← 返回 ${campaign} 排名`;
+    back.href = boardHref(campaign.ref);
+    back.textContent = `← 返回 ${campaign.ref.name} v${campaign.ref.v} 排名`;
     $('replay').prepend(back);
   }
   if (src) {

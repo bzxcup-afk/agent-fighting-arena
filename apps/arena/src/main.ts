@@ -1,5 +1,5 @@
 import { startBoard } from './board-ui';
-import { campaignIndex, fighterIndex, loadBoard } from './load';
+import { campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
 import { mountMenu } from './menu';
 import { startPlay } from './play';
 import { startPreview } from './preview-mode';
@@ -13,10 +13,11 @@ async function main(): Promise<void> {
   const mode = q.get('mode') ?? 'local';
   const campaign = q.get('campaign');
   if (mode === 'board') return startBoard(q);
-  const index = campaign ? await campaignIndex(campaign) : await fighterIndex();
+  const ref = campaign ? await resolveCampaign(campaign, q.get('v')) : null;
+  const index = ref ? await campaignIndex(ref) : await fighterIndex();
   if (mode === 'preview') return startPreview(q, index);
   mountMenu(index, q);
-  if (mode === 'replay') return startReplay(q, index, campaign ? await loadBoard(campaign) : null);
+  if (mode === 'replay') return startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null);
   if (mode !== 'local' && mode !== 'cpu' && mode !== 'watch') throw new Error(`未知模式 "${mode}"：可用 local、cpu、watch、replay、preview、board`);
   document.body.dataset.mode = mode;
   return startPlay(mode, q, index);
