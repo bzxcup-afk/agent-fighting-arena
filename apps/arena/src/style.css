@@ -79,3 +79,12 @@ body[data-mode="work"] #view, body[data-mode="work"] #hud, body[data-mode="work"
 #hp-curve path.p2 { stroke: #6ae; }
 #hp-curve line.round { stroke: #555; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 #hp-curve #hp-cur { stroke: #fff; vector-effect: non-scaling-stroke; }
+#blind-labels { position: fixed; top: 18%; left: 0; right: 0; display: flex; justify-content: space-around; font: bold 42px/1 system-ui, sans-serif; color: rgba(255, 255, 255, .75); pointer-events: none; }
+#blind-panel { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, 96vw); padding: 10px 14px; background: rgba(0, 0, 0, .7); border-radius: 8px; font-size: 14px; }
+#blind-panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; }
+#blind-panel .q b { width: 9em; }
+#blind-panel button { background: #2a2a2a; color: #ddd; border: 1px solid #555; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+#blind-panel button.cur { background: #3d5a80; border-color: #8ab; color: #fff; }
+#blind-panel button:disabled { opacity: .45; cursor: default; }
+#blind-panel .file { cursor: pointer; color: #9cf; }
+#blind-missing { color: #f3d98b; }

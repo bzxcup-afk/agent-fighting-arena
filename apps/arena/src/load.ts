@@ -78,6 +78,11 @@ export async function resolveCampaign(name: string, want: string | null): Promis
 export async function campaignIndex(r: CampaignRef): Promise<FighterEntry[]> {
   return JSON.parse(await text(campaignBase(r) + 'fighters.json')) as FighterEntry[];
 }
+/** 盲评集（pnpm eval blind 生成）：条目 id 是别名 */
+export async function blindIndex(name: string): Promise<FighterEntry[]> {
+  const raw = await text(`/campaigns/${encodeURIComponent(name)}/blind/index.json`).catch(() => { throw new Error(`战役 "${name}" 还没有盲评集。请先运行：pnpm eval blind eval/campaigns/${name}.json`); });
+  return JSON.parse(raw) as FighterEntry[];
+}
 export async function loadBoard(r: CampaignRef): Promise<Board> {
   const b = JSON.parse(await text(campaignBase(r) + 'board.json')) as Board;
   if (b.version !== 2) throw new Error(`战役 ${r.name} v${r.v} 的 board.json 版本不受支持：${String(b.version)}。请重新运行 pnpm eval publish`);

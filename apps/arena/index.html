@@ -16,6 +16,26 @@
   <div id="flash"></div>
   <div id="menu" hidden></div>
   <main id="board" hidden></main>
+  <div id="blind" hidden>
+    <div id="blind-labels"><span>A</span><span>B</span></div>
+    <div id="blind-panel">
+      <div class="row">
+        <button data-view="looks" class="cur">外形（转台）</button>
+        <button data-view="move">招式</button>
+        <select id="blind-move"></select>
+        <span id="blind-missing"></span>
+      </div>
+      <div class="row q" data-q="looks"><b>外形更好看？</b><button data-v="a">A</button><button data-v="tie">差不多</button><button data-v="b">B</button></div>
+      <div class="row q" data-q="read"><b>招式更好读？</b><button data-v="a">A</button><button data-v="tie">差不多</button><button data-v="b">B</button></div>
+      <div class="row">
+        <button id="blind-submit" disabled>提交，下一对（Enter）</button>
+        <button id="blind-skip">跳过</button>
+        <span id="blind-progress"></span>
+        <button id="blind-export">导出投票</button>
+        <label class="file">导入<input id="blind-import" type="file" accept=".json" hidden></label>
+      </div>
+    </div>
+  </div>
   <div id="replay" hidden>
     <div id="replay-drop">把对局记录（.json）拖到这里，或 <input type="file" accept=".json"></div>
     <div id="replay-status"></div>
