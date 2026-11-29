@@ -1,6 +1,6 @@
-import type { Board, BoardMode, BoardWork, TournamentProvenance, VersionEntry } from '@arena/eval';
-import { boardHref, engineLabel, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions, type CampaignRef } from './board-model';
-import { campaignList, campaignVersions, loadBoard, pickVersion } from './load';
+import type { ArtResult, Board, BoardMode, BoardWork, TournamentProvenance, VersionEntry } from '@arena/eval';
+import { artLabel, boardHref, engineLabel, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions, type CampaignRef } from './board-model';
+import { campaignList, campaignVersions, loadArt, loadBoard, pickVersion } from './load';
 import { workHref } from './work-model';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -79,6 +79,15 @@ function provenance(board: Board): string {
     <table><tr><th>作品</th><th>报名哈希</th><th>帧表哈希</th><th>AI 哈希</th><th>构建</th><th>镜像</th><th>镜像 id</th></tr>${works}</table>`;
 }
 
+function artSection(art: ArtResult | null, name: string): string {
+  if (!art) return `<p class="note">还没有盲评结果。生成盲评集：<code>pnpm eval blind eval/campaigns/${esc(name)}.json</code>，在 <a href="?${new URLSearchParams({ mode: 'blind', campaign: name })}">盲评页</a> 评完、导出到 <code>eval/art/${esc(name)}.json</code>，再运行 <code>pnpm eval art eval/campaigns/${esc(name)}.json</code>。</p>`;
+  const table = (title: string, c: ArtResult['criteria']['looks']) => `<h3>${title}</h3>
+    <table><tr><th>作品</th><th>参赛配置</th><th>评分（95% 区间）</th><th>胜 / 负 / 平</th></tr>${c.works.map(w => `<tr><td>${esc(w.name)}</td><td>${w.contestant ? esc(w.contestant) : '锚点'}</td><td>${artLabel(w.rating, w.ci)}</td><td>${w.wins} / ${w.losses} / ${w.ties}</td></tr>`).join('')}</table>
+    <table><tr><th>参赛配置</th><th>作品数</th><th>平均评分（95% 区间）</th></tr>${c.models.map(m => `<tr><td>${esc(m.contestant)}</td><td>${m.works}</td><td>${artLabel(m.mean, m.ci)}</td></tr>`).join('')}</table>`;
+  return `<p class="note">单人盲评，${art.votes} 票，基于 v${art.boardVersion} 的作品；不计入主分。评分 1000 = 虚拟平均对手，高 400 分约等于 10 倍的"被选中"强度。${art.excluded.length ? `不参加：${art.excluded.map(e => `${esc(e.key)}（${esc(e.reason)}）`).join('、')}。` : ''}<a href="?${new URLSearchParams({ mode: 'blind', campaign: name })}">继续盲评</a></p>
+    ${table('外形更好看', art.criteria.looks)}${table('招式更好读', art.criteria.read)}`;
+}
+
 export async function startBoard(q: URLSearchParams): Promise<void> {
   document.body.dataset.mode = 'board';
   const root = document.getElementById('board')!;
@@ -94,7 +103,7 @@ export async function startBoard(q: URLSearchParams): Promise<void> {
   }
   const versions = await campaignVersions(campaign);
   const ref: CampaignRef = { name: campaign, v: pickVersion(versions, q.get('v')) };
-  const board = await loadBoard(ref);
+  const [board, art] = await Promise.all([loadBoard(ref), loadArt(ref.name)]);
   const set: BoardMode = q.get('set') === 'generic' ? 'generic' : 'own';
   const tab = (s: BoardMode, label: string) => `<a class="${s === set ? 'cur' : ''}" href="${boardHref(ref, s)}">${label}</a>`;
   root.innerHTML = `<h1>${esc(board.name)}</h1>
@@ -104,6 +113,7 @@ export async function startBoard(q: URLSearchParams): Promise<void> {
     <h2>作品</h2>${cards(board, set, ref)}
     <h2>对阵</h2>${board.matches[set] ? matrix(board, set) : '<p>通用 AI 循环赛未运行。</p>'}
     <h2>分项分</h2>${subTable(board)}
+    <h2>美术盲评</h2>${artSection(art, ref.name)}
     <h2>溯源</h2>${provenance(board)}`;
   root.querySelector('#ver')!.addEventListener('change', e => {
     location.search = boardHref({ name: ref.name, v: Number((e.target as HTMLSelectElement).value) }, set);

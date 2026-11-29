@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Board, BoardMatch, BoardWork } from '@arena/eval';
-import { boardHref, engineLabel, entriesForReplay, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions } from '../src/board-model';
+import { artLabel, boardHref, engineLabel, entriesForReplay, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions } from '../src/board-model';
 
 const ws = (key: string, fighterId: string, rate: number, grate: number | null): BoardWork => ({
   key, entryId: key.replace(/[^A-Za-z0-9.-]+/g, '-'), kind: key.startsWith('anchor/') ? 'anchor' : 'entry',
@@ -95,5 +95,12 @@ describe('entriesForReplay', () => {
   });
   it('角色 id 不在列表：报错', () => {
     expect(() => entriesForReplay(rec('nope', 'silk-fox'), index, null)).toThrow(/nope/);
+  });
+});
+
+describe('artLabel', () => {
+  it('评分取整，附区间；没被比较时写"未被比较"', () => {
+    expect(artLabel(1043.6, [990.2, 1101.9])).toBe('1044（990–1102）');
+    expect(artLabel(1000, null)).toBe('1000（未被比较）');
   });
 });

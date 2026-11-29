@@ -1,6 +1,6 @@
 import { compileFighter, strategyDefaults, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
 import { sha256Hex } from '@arena/render';
-import type { Board, VersionEntry } from '@arena/eval';
+import type { ArtResult, Board, VersionEntry } from '@arena/eval';
 import type { CampaignRef } from './board-model';
 
 export interface FighterEntry { id: string; files: string[]; /** 产物目录 URL（战役作品）；缺省为 /fighters/<id>/ */ base?: string }
@@ -87,6 +87,17 @@ export async function loadBoard(r: CampaignRef): Promise<Board> {
   const b = JSON.parse(await text(campaignBase(r) + 'board.json')) as Board;
   if (b.version !== 2) throw new Error(`战役 ${r.name} v${r.v} 的 board.json 版本不受支持：${String(b.version)}。请重新运行 pnpm eval publish`);
   return b;
+}
+/** 美术盲评结果（pnpm eval art 生成）；还没有时返回 null */
+export async function loadArt(name: string): Promise<ArtResult | null> {
+  const r = await fetch(`/campaigns/${encodeURIComponent(name)}/art.json`);
+  if (!r.ok) return null;
+  try {
+    const a = JSON.parse(await r.text()) as ArtResult;
+    return a.version === 1 ? a : null;
+  } catch {
+    return null;
+  }
 }
 export async function campaignList(): Promise<string[]> {
   const raw = await text('/campaigns/index.json').catch(() => { throw new Error('还没有发布任何战役。请先运行：pnpm eval publish <配置文件>'); });

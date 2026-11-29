@@ -84,3 +84,6 @@ export function entriesForReplay<E extends { id: string }>(raw: unknown, index: 
   const rec = r.record ?? r;
   return [find(rec.p1?.id ?? '', '角色'), find(rec.p2?.id ?? '', '角色')];
 }
+
+export const artLabel = (rating: number, ci: [number, number] | null) =>
+  `${Math.round(rating)}（${ci ? `${Math.round(ci[0])}–${Math.round(ci[1])}` : '未被比较'}）`;
