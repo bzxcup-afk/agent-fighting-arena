@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { initWorkspace, AI_FIGHTER_ID } from '../src/workspace';
 import { callTool, toolsFor, AI_DISABLED_TOOLS } from '../src/tools';
 import { writeRoster } from './fixtures';
+import { isFresh } from '../src/check';
 
 export function aiWs() {
   const root = mkdtempSync(join(tmpdir(), 'aiws-'));
@@ -20,7 +21,9 @@ describe('AI 工作区', () => {
     for (const f of ['build.py', 'moves.json', 'out/frames.json', 'out/report.json']) {
       expect(readFileSync(join(d, f), 'utf8')).toBe(readFileSync(join(fightersRoot, 'paper-crane', f), 'utf8'));
     }
-    expect(statSync(join(d, 'out/frames.json')).mtimeMs).toBe(statSync(join(fightersRoot, 'paper-crane', 'out/frames.json')).mtimeMs);
+    // 构建产物必须算"新鲜"：对练不会要求先构建
+    expect(isFresh(d)).toBe(true);
+    expect(statSync(join(d, 'out/frames.json')).mtimeMs).toBeGreaterThanOrEqual(statSync(join(d, 'moves.json')).mtimeMs);
     expect(existsSync(join(d, 'DESIGN.md'))).toBe(false);
     expect(ws.state().task).toEqual({ kind: 'ai', fighter: 'paper-crane', id: AI_FIGHTER_ID });
   });

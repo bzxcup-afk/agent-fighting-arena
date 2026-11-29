@@ -1,4 +1,4 @@
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { KitError } from './errors';
 import { ROSTER } from './roster';
@@ -33,6 +33,9 @@ export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: 
     mkdirSync(dst, { recursive: true });
     for (const f of LOCKED_FILES) if (existsSync(join(src, f))) cpSync(join(src, f), join(dst, f), { preserveTimestamps: true });
     cpSync(join(src, 'out'), join(dst, 'out'), { recursive: true, preserveTimestamps: true });
+    // 产物来自已构建的原件：把产物时间统一设为现在，保证它比锁定的源文件新（对练前的"产物新鲜"检查不会误报过期）
+    const now = new Date();
+    for (const f of readdirSync(join(dst, 'out'), { recursive: true, withFileTypes: true })) if (f.isFile()) utimesSync(join(f.parentPath, f.name), now, now);
     task = { kind: 'ai', fighter: o.ai.fighter, id: AI_FIGHTER_ID };
   }
   const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, ...(task ? { task } : {}) };
