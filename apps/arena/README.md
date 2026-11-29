@@ -12,7 +12,7 @@
 - `?mode=cpu&p1=paper-crane&p2=spar-pressure`：P1 键盘，P2 由 AI 操控；`p2brain=generic:zoner` 换通用 AI 风格
 - `?mode=watch&p1=spar-zoner&p2=spar-counter&seed=7`：AI 对 AI；同一个 `seed` 与 `pnpm fight match … --seed 7` 的对局完全相同
 - `?mode=replay`：把 `pnpm fight` 或 F6 导出的 `.json` 拖进页面；开发时也可以 `?mode=replay&src=/@fs/<绝对路径>`
-- `?mode=board&campaign=p2-first`：战役排名页（需先 `pnpm eval publish eval/campaigns/p2-first.json`）。`set=generic` 切到通用 AI 成绩。只发布了一个战役时，`?mode=board` 直接打开它。
+- `?mode=board&campaign=p2-first[&v=1]`：战役排名页（需先 `pnpm eval publish eval/campaigns/p2-first.json`）。不带 `v` 打开最新版本；页面顶部可以切换版本，旧版本有提示；页面里的回放、外形、Esc 菜单链接都留在当前版本。`set=generic` 切到通用 AI 成绩。只发布了一个战役时，`?mode=board` 直接打开它。
 - `?mode=replay&campaign=<名>&set=own|generic&match=<index>`：战役里的一场回放，两边按作品键对上角色（不同作品的角色 id 可能相同）。
 - `?mode=preview&campaign=<名>&p1=<entryId>&view=side`：看战役作品的外形。
 

@@ -1,0 +1,162 @@
+{
+  "name": "p2-first",
+  "versions": [
+    {
+      "v": 1,
+      "id": "81a488466d284e4b033dc67012d2e3c1648eec20e8ae1b62a4f076f73db30bcc",
+      "publishedAt": "2026-11-29T04:04:58.157Z",
+      "publisher": {
+        "commit": "a3129d2219dad6eafb34b06a2913d067ce10f9ed",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.3",
+          "balance": "bal-0",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": null,
+          "matches": 660,
+          "replayDigest": "d047011c864dff79a8eadc80ea7df155872c453bbd6fb61f177539f7d01f29ba"
+        },
+        "generic": {
+          "rules": "rules-0.3",
+          "balance": "bal-0",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": null,
+          "matches": 660,
+          "replayDigest": "b5bcb2da8680681ee266d9705e7fda8008372d98d791521d39157ca5b034d81f"
+        }
+      },
+      "works": [
+        {
+          "key": "deepseek@claude/lure-and-punish/a1",
+          "hash": "940f3e91b1087c127f541f4e4abbae8df2152c15fc7be3af4ad8d288083d5a55",
+          "packHash": "d4e46ca43478007b4c751729e5b0e676217e58e598aa85b8e427d11ff9800563",
+          "imageId": null
+        },
+        {
+          "key": "deepseek@claude/lure-and-punish/a2",
+          "hash": "74cf0a71fc747d5a4169a28ff700c8fec8040e03dab47c634677a85dbe250508",
+          "packHash": "785da14647935ac99935a24c70e4a1ee6d48241b650972ba9064d968eb1d401d",
+          "imageId": null
+        },
+        {
+          "key": "deepseek@claude/lure-and-punish/a3",
+          "hash": "bbf1dee04b92e94cbe25d7aef753ce5426c1dfe1412d2722304bc55cd5c84375",
+          "packHash": "81a146c89b725d2a044f15ceddf74a4963a1daa678196f1a514f0d1969bd7f95",
+          "imageId": null
+        },
+        {
+          "key": "grok-4.6@grok/lure-and-punish/a1",
+          "hash": "ccbe7bedf3245eb162dda4ce54848683818e4df78b062dda971825ed5d7c1c07",
+          "packHash": "b97ff86399243b65286949832a2814ce899f566e1e5986713de1869ae8088cd7",
+          "imageId": null
+        },
+        {
+          "key": "grok-4.6@grok/lure-and-punish/a2",
+          "hash": "410f85a4f8566c43843d5db1953bcb6c5d6402bbae688ad55f764f3142430011",
+          "packHash": "e3474d0f4e3dfb0e02bd0ce5f5f044ce586037b557583bd6e513dde907e50555",
+          "imageId": null
+        },
+        {
+          "key": "grok-4.6@grok/lure-and-punish/a3",
+          "hash": "28f44459754eb9406abb74bffd175be5671971b10773c0c2f4fe4d5b55074ae2",
+          "packHash": "1c4fd148669145472e72dd807d9df5632f7bb78691a23054355bfdc354129b05",
+          "imageId": null
+        },
+        {
+          "key": "anchor/utsusemi",
+          "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277",
+          "packHash": "3f5e6bca0d3f08e4d13726b32504d4312bd147080952012e9fa9aa41d6437352",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-hook",
+          "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7",
+          "packHash": "c70d688d99472fdba5da1151758bcb61ad87ee2f681f8c89d469eb85bbe2e5fa",
+          "imageId": null
+        },
+        {
+          "key": "anchor/silk-fox",
+          "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b",
+          "packHash": "3c41da52c2a0938656af78dc1e245ed01b0f1dfaa4990b7cbb08403ad188d820",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-moth",
+          "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f",
+          "packHash": "4e3a4d06442007f11da8e926d5870401b5380903d182eb94e1f06371fe22cea1",
+          "imageId": null
+        },
+        {
+          "key": "anchor/white-fox",
+          "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed",
+          "packHash": "daedb8d652f7adeeab94952a1711067498b03cb90599424c0634061660180902",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek@claude",
+            "works": 3,
+            "mean": 0.41111111111111115,
+            "ci": [
+              0.2388888888888889,
+              0.6749999999999999
+            ],
+            "crossModelMean": 0.6296296296296297
+          },
+          {
+            "contestant": "grok-4.6@grok",
+            "works": 3,
+            "mean": 0.38611111111111107,
+            "ci": [
+              0.20555555555555557,
+              0.6111805555555552
+            ],
+            "crossModelMean": 0.3703703703703704
+          }
+        ],
+        "generic": [
+          {
+            "contestant": "deepseek@claude",
+            "works": 3,
+            "mean": 0.4583333333333333,
+            "ci": [
+              0.3361111111111111,
+              0.5611111111111111
+            ],
+            "crossModelMean": 0.2407407407407407
+          },
+          {
+            "contestant": "grok-4.6@grok",
+            "works": 3,
+            "mean": 0.6527777777777778,
+            "ci": [
+              0.5777777777777778,
+              0.7416666666666667
+            ],
+            "crossModelMean": 0.7592592592592592
+          }
+        ]
+      }
+    }
+  ]
+}

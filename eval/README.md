@@ -2,12 +2,15 @@
 
 `pnpm eval campaign|tournament|score <配置文件>`：批量运行尝试、循环赛、评分。代码在 `packages/eval/`。
 
-`pnpm eval publish <配置文件> [--out <目录>]`：把已跑完循环赛的战役导出给排名页（默认 `apps/arena/public`，不进 git），有出错场次或循环赛作品与当前战役不一致时拒绝。输出：
+`pnpm eval publish <配置文件> [--out <目录>]`：把已跑完循环赛的战役发布成一个**不可变的版本**（默认 `apps/arena/public`，不进 git）。发布前逐场核对回放里的帧表哈希、AI 哈希与当前作品一致，全部对局的规则、平衡版本、D 一致；有出错场次、作品集合不一致或哈希对不上时拒绝。输出：
 
-- `campaigns/<名>/board.json`：排名、作品、分项分、每场对局摘要（与 `score` 同口径）；
-- `campaigns/<名>/fighters.json` 与 `fighters/<entryId>/`：每件作品的渲染产物，`entryId` 由作品键得出；
-- `campaigns/<名>/own|generic/<index>.json`：每场回放；
-- `campaigns/index.json`：已发布的战役名。
+- `campaigns/<名>/v<N>/board.json`：排名、作品（含溯源字段）、分项分、每场对局摘要（与 `score` 同口径），以及 `snapshot`（版本号、赛果 id、规则 / 平衡版本 / D、循环赛参数、引擎提交、回放摘要、自助法参数）；
+- `campaigns/<名>/v<N>/fighters.json` 与 `fighters/<entryId>/`：每件作品的渲染产物；
+- `campaigns/<名>/v<N>/own|generic/<index>.json`：每场回放（去掉了本机路径）；
+- `campaigns/<名>/versions.json`、`campaigns/index.json`：版本列表与战役列表；
+- **`eval/results/<名>.json`（进 git）**：账本，每个版本一条。
+
+赛果 id 是 board 去掉发布时间、发布者和版本号后的 sha256：同一份赛果在任何机器上重新发布得到同一个 id，不会生成新版本；账本里已有、本机缺文件时按账本的版本号重新生成。新版本生成后要提交账本。版本目录先写到临时目录再整体改名，失败不留半成品，旧版本永不改动。
 
 然后 `pnpm arena`，打开 `http://127.0.0.1:5190/?mode=board&campaign=<名>`。
 

@@ -78,6 +78,14 @@ grok a3（绛纱狐）的 id 与 P2d-1 的锚点丝影狐同为 silk-fox，但�
 - 战役前后 `icacls E:\fightinggame`、`E:\fightinggame-p2d2`、`E:\` 完全一致（基线在 `runs/campaigns/p2-first/acl-before-*.txt`）。
 - 战役结束后 `docker ps -a` 没有残留的 arena 容器（只有与本项目无关的 open-tag-pg / open-tag-redis）。
 
+## 版本与溯源
+
+排名页发布为 **v1**，赛果 id `81a488466d28`，账本见 `eval/results/p2-first.json`。
+
+- 规则 `rules-0.3`、平衡 `bal-0`、D = 10，取自回放记录本身；发布前逐场核对了回放里的帧表哈希与 AI 哈希等于当前作品。
+- 循环赛的引擎提交"未记录"：循环赛在 P3a 之前跑，那时还不记引擎提交。之后的战役会记录。
+- 镜像 id"未记录"：报名在 P3a 之前，那时只记标签 `arena-build:4.5.10`，而这个标签在战役中途被重新指向过（见已知局限 5）。之后的报名会记 `docker image inspect` 的内容 id。
+
 ## 已知局限
 
 1. **两个宿主的系统提示不同。** claude CLI 与 grok CLI 各带自己的系统提示和工具描述，比的是"模型 + 宿主"组合，不是纯模型。
