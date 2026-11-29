@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildFighter } from '@arena/bake';
 import { loadPack, runBrainMatch } from '@arena/harness';
@@ -7,7 +7,7 @@ import type { Builder } from './build';
 import { filledAuthor, type Cost } from './check';
 import { KitError } from './errors';
 import { rosterDir } from './roster';
-import type { Workspace } from './workspace';
+import { AI_FIGHTER_ID, LOCKED_FILES, type AiTask, type Workspace } from './workspace';
 
 export const ALLOWED_FILES = ['build.py', 'moves.json', 'fx.json', 'manifest.json', 'brain.js', 'DESIGN.md'];
 export interface Submission {
@@ -22,6 +22,8 @@ export interface Submission {
   image?: string | null;
   /** 构建镜像的内容 id（容器构建时记录）；旧记录与本地构建没有 */
   imageId?: string | null;
+  /** 题型：造角色（缺省）或只写 AI */
+  kind?: 'fighter' | 'ai';
 }
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
@@ -51,7 +53,8 @@ export async function submit(ws: Workspace, id: string, o: { fightersRoot: strin
   if (ws.status().remainingMs <= 0) throw new KitError('quota', '已超过墙钟时间，不能再报名');
   if (inFlight.has(ws.root)) throw new KitError('submitted', '正在报名，请等上一次报名调用返回');
   inFlight.add(ws.root);
-  try { return await doSubmit(ws, id, o); } finally { inFlight.delete(ws.root); }
+  const task = ws.state().task;
+  try { return await (task?.kind === 'ai' ? doSubmitAi(ws, id, task, o) : doSubmit(ws, id, o)); } finally { inFlight.delete(ws.root); }
 }
 
 async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; builderKind?: 'local' | 'container'; image?: string | null; imageId?: string | null; author?: { model: string; host: string } }): Promise<Submission> {
@@ -89,6 +92,41 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
     smoke: { timeouts: st.timeouts, errors: st.errors, invalid: st.invalid, firstProblem: st.firstProblem ?? null },
     author, dir: clean, warnings,
     builder: o.builderKind ?? 'local', image: o.image ?? null, imageId: o.imageId ?? null,
+  };
+  const s = ws.state();
+  s.submitted = sub;
+  ws.save(s);
+  writeFileSync(join(ws.root, '.arena', 'submission.json'), JSON.stringify(sub, null, 2));
+  return sub;
+}
+
+/** AI 题报名：角色文件一律取公共角色原件（不信任工作区副本），只取工作区的 brain.js / manifest.json / DESIGN.md；不重建 */
+async function doSubmitAi(ws: Workspace, id: string, task: AiTask, o: { fightersRoot: string; author?: { model: string; host: string } }): Promise<Submission> {
+  if (id !== AI_FIGHTER_ID) throw new KitError('bad_input', `本题只有一个角色：用 id "${AI_FIGHTER_ID}" 报名`);
+  const dir = ws.fighterDir(id, { mustExist: true });
+  if (!existsSync(join(dir, 'brain.js'))) throw new KitError('bad_input', '还没有 brain.js：本题只写 AI，先写好 brain.js 再报名');
+  const src = join(o.fightersRoot, task.fighter);
+  const clean = join(ws.root, '.arena', 'submission', id);
+  rmSync(clean, { recursive: true, force: true });
+  mkdirSync(clean, { recursive: true });
+  for (const f of LOCKED_FILES) if (existsSync(join(src, f))) copyFileSync(join(src, f), join(clean, f));
+  cpSync(join(src, 'out'), join(clean, 'out'), { recursive: true });
+  for (const f of ['brain.js', 'manifest.json', 'DESIGN.md']) if (existsSync(join(dir, f))) copyFileSync(join(dir, f), join(clean, f));
+  const files = readdirSync(clean, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name).sort();
+
+  const pack = loadPack(clean);
+  const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'));
+  const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1 });
+  if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
+  const st = rec.stats[0];
+  const author = filledAuthor(o.author) ?? filledAuthor(pack.manifest?.author);
+  const sub: Submission = {
+    id, hash: submissionHash(files, clean, 2), hashVersion: 2, at: Date.now(), files,
+    cost: null, defaultBody: false, defaults: [],
+    smoke: { timeouts: st.timeouts, errors: st.errors, invalid: st.invalid, firstProblem: st.firstProblem ?? null },
+    author, dir: clean,
+    warnings: author ? [] : ['没有填写 author（模型与宿主）：在 manifest.json 的 author 里写明 model 和 host，或报名时传 author 参数'],
+    builder: 'local', image: null, imageId: null, kind: 'ai',
   };
   const s = ws.state();
   s.submitted = sub;

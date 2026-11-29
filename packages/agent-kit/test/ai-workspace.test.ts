@@ -6,6 +6,8 @@ import { initWorkspace, AI_FIGHTER_ID } from '../src/workspace';
 import { callTool, toolsFor, AI_DISABLED_TOOLS } from '../src/tools';
 import { writeRoster } from './fixtures';
 import { isFresh } from '../src/check';
+import { submit, submissionHash } from '../src/submit';
+import { writeFileSync as wf } from 'node:fs';
 
 export function aiWs() {
   const root = mkdtempSync(join(tmpdir(), 'aiws-'));
@@ -53,5 +55,52 @@ describe('AI 工作区', () => {
     const root = mkdtempSync(join(tmpdir(), 'ws-'));
     const ws = initWorkspace(join(root, 'ws'));
     expect(toolsFor(ws).map(t => t.name)).toEqual(expect.arrayContaining([...AI_DISABLED_TOOLS]));
+  });
+});
+
+const BRAIN = 'export function init() {} export function decide() { return { dir: 5 }; }';
+
+describe('AI 报名', () => {
+  it('报名目录的角色文件来自公共角色原件，brain.js 等来自工作区；不重建；记 kind=ai', async () => {
+    const { ws, fightersRoot } = aiWs();
+    const d = join(ws.root, 'fighters', AI_FIGHTER_ID);
+    wf(join(d, 'brain.js'), BRAIN);
+    wf(join(d, 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: '纸鹤·试', author: { model: 'm', host: 'h' } }));
+    const s = await submit(ws, AI_FIGHTER_ID, { fightersRoot, builder: async () => { throw new Error('不应构建'); } });
+    expect(s.kind).toBe('ai');
+    // 合成公共角色只有 build.py、moves.json（没有 fx.json）；公共角色的 DESIGN.md 不拷进工作区与报名
+    expect(s.files).toEqual(['brain.js', 'build.py', 'manifest.json', 'moves.json']);
+    expect(readFileSync(join(s.dir, 'out', 'frames.json'), 'utf8')).toBe(readFileSync(join(fightersRoot, 'paper-crane', 'out', 'frames.json'), 'utf8'));
+    expect(s.hash).toBe(submissionHash(s.files, s.dir, 2));
+    expect(ws.state().submitted?.hash).toBe(s.hash);
+  });
+
+  it('报名不信任工作区里的角色文件：改过的 moves.json / out 不会进报名目录', async () => {
+    const { ws, fightersRoot } = aiWs();
+    const d = join(ws.root, 'fighters', AI_FIGHTER_ID);
+    wf(join(d, 'brain.js'), BRAIN);
+    wf(join(d, 'moves.json'), '{"tampered":true}');
+    wf(join(d, 'out', 'frames.json'), '{"tampered":true}');
+    const s = await submit(ws, AI_FIGHTER_ID, { fightersRoot });
+    expect(readFileSync(join(s.dir, 'moves.json'), 'utf8')).toBe(readFileSync(join(fightersRoot, 'paper-crane', 'moves.json'), 'utf8'));
+    expect(readFileSync(join(s.dir, 'out', 'frames.json'), 'utf8')).not.toContain('tampered');
+  });
+
+  it('没写 brain.js：拒绝，不冻结', async () => {
+    const { ws, fightersRoot } = aiWs();
+    await expect(submit(ws, AI_FIGHTER_ID, { fightersRoot })).rejects.toThrow(/brain\.js/);
+    expect(ws.state().submitted).toBeNull();
+  });
+
+  it('brain.js 的 init 出错：拒绝，不冻结', async () => {
+    const { ws, fightersRoot } = aiWs();
+    wf(join(ws.root, 'fighters', AI_FIGHTER_ID, 'brain.js'), 'export function init() { throw new Error("boom"); } export function decide() { return { dir: 5 }; }');
+    await expect(submit(ws, AI_FIGHTER_ID, { fightersRoot })).rejects.toThrow(/init 出错/);
+    expect(ws.state().submitted).toBeNull();
+  });
+
+  it('id 不是 mirror：拒绝', async () => {
+    const { ws, fightersRoot } = aiWs();
+    await expect(submit(ws, 'other', { fightersRoot })).rejects.toThrow(/mirror/);
   });
 });
