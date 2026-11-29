@@ -48,4 +48,6 @@
 
 ## 宿主与隔离
 
-参赛配置的 `host` 可选 `claude`、`grok`、`opencode`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前检查工作区各级父目录里有没有 `AGENTS.md`、`CLAUDE.md`、`GROK.md`、`.git`、opencode 配置，有就拒绝运行。
+参赛配置的 `host` 可选 `claude`、`grok`、`opencode`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前（只在真的要启动宿主时）检查工作区各级父目录里有没有宿主会读的说明文件——`AGENTS.md`、`AGENT.md`、`CLAUDE.md`、`CLAUDE.local.md`、`GROK.md`、`CONTEXT.md`、`.claude/CLAUDE*.md`、`.claude` / `.cursor` / `.grok` 的 `rules/`——以及 `.git`、opencode 配置，有就拒绝运行。有 opencode 参赛者时还检查 opencode 全局配置（`~/.config/opencode/AGENTS.md`，全局配置里的 `instructions` / `agent` / `mode`），并去掉调用方的 `OPENCODE_*` 环境变量。
+
+已知未覆盖：grok CLI 自己的全局设置（`~/.grok/` 下的技能会作为命令出现，已启用的插件可能带会话钩子）不在检查范围内，p2-first 的对话记录里没有发现注入的钩子文本；需要时单独处理。

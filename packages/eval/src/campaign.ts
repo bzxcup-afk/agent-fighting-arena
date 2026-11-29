@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { runAttempt, type AttemptResult } from '@arena/agent-kit';
 import { REPO_ROOT } from './anchors';
@@ -49,7 +50,27 @@ function save(cfg: CampaignConfig, rows: AttemptRow[]): void {
  * 中断过的尝试（工作区在、没有 attempt.json）记为 interrupted，绝不重跑或覆盖——按 spec §8.3 那个工作区已经用过了。
  */
 /** 宿主会沿目录向上读取的说明文件与仓库标记：评测工作区的任何一级父目录都不能有 */
-const INSTRUCTION_MARKERS = ['AGENTS.md', 'CLAUDE.md', 'GROK.md', '.git', 'opencode.json', 'opencode.jsonc', '.opencode'];
+// opencode 还读 CONTEXT.md；grok 还读 CLAUDE.local.md、AGENT.md、.claude/CLAUDE*.md 与 .grok / .claude / .cursor 的 rules/ 目录。
+// 只列具体文件与 rules 目录，不列整个 .claude/：用户主目录下的 ~/.claude 是 Claude Code 的配置目录，本身不是说明来源
+const INSTRUCTION_MARKERS = [
+  'AGENTS.md', 'AGENT.md', 'CLAUDE.md', 'CLAUDE.local.md', 'GROK.md', 'CONTEXT.md', '.git', 'opencode.json', 'opencode.jsonc', '.opencode',
+  join('.claude', 'CLAUDE.md'), join('.claude', 'CLAUDE.local.md'), join('.claude', 'rules'), join('.cursor', 'rules'), join('.grok', 'rules'),
+];
+
+/** opencode 的全局说明来源：全局 AGENTS.md，以及全局配置里的 instructions / agent / mode（会与工作区配置合并，工作区无法抵消） */
+export function opencodeGlobalLeaks(configDir: string): string[] {
+  const found: string[] = [];
+  if (existsSync(join(configDir, 'AGENTS.md'))) found.push(join(configDir, 'AGENTS.md'));
+  for (const f of ['config.json', 'opencode.json', 'opencode.jsonc']) {
+    const p = join(configDir, f);
+    if (!existsSync(p)) continue;
+    const text = readFileSync(p, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1');
+    let cfg: Record<string, unknown>;
+    try { cfg = JSON.parse(text) as Record<string, unknown>; } catch { found.push(`${p}（无法解析）`); continue; }
+    for (const k of ['instructions', 'agent', 'mode']) if (k in cfg) found.push(`${p} 的 ${k}`);
+  }
+  return found;
+}
 
 export function instructionFilesAbove(dir: string): string[] {
   const found: string[] = [];
@@ -63,13 +84,23 @@ export function instructionFilesAbove(dir: string): string[] {
   return found;
 }
 
-export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean } = {}): Promise<AttemptRow[]> {
+export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean; /** opencode 全局配置目录（测试注入；缺省 ~/.config/opencode） */ opencodeConfigDir?: string } = {}): Promise<AttemptRow[]> {
   const run = o.run ?? runAttempt;
   const rows = planCampaign(cfg);
   if (o.only && !cfg.contestants.some(c => c.id === o.only)) throw new Error(`没有参赛配置 ${o.only}`);
   if (o.dryRun) return rows;
-  const leaks = instructionFilesAbove(campaignDir(cfg));
-  if (leaks.length) throw new Error(`战役工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把配置的 root 改到仓库之外的干净目录（例如 E:/arena-runs）`);
+  // 只在真的要启动宿主时检查隔离：只读已有工作区的演练战役可以留在仓库里
+  const mappedKeys = new Set(Object.keys(cfg.workspaces ?? {}));
+  const toRun = rows.filter(r => r.status === 'pending' && !mappedKeys.has(`${r.contestant}/${r.task}`) && (!o.only || r.contestant === o.only));
+  if (toRun.length) {
+    const leaks = instructionFilesAbove(campaignDir(cfg));
+    if (leaks.length) throw new Error(`战役工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把配置的 root 改到仓库之外的干净目录（例如 E:/arena-runs）`);
+    const hosts = new Set(toRun.map(r => cfg.contestants.find(c => c.id === r.contestant)!.host));
+    if (hosts.has('opencode')) {
+      const g = opencodeGlobalLeaks(o.opencodeConfigDir ?? join(homedir(), '.config', 'opencode'));
+      if (g.length) throw new Error(`opencode 全局配置里有会注入参赛宿主的说明：${g.join('、')}。先移走或删掉这些设置再运行`);
+    }
+  }
   const placeholder = cfg.contestants.find(c => (!o.only || c.id === o.only) && /[<>]/.test(c.model));
   if (placeholder) throw new Error(`参赛配置 ${placeholder.id} 的模型还是占位符（${placeholder.model}），先在配置里填上真实模型再运行`);
   const mapped = new Set(Object.keys(cfg.workspaces ?? {}));

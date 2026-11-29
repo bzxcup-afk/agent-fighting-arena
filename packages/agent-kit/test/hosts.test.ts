@@ -56,6 +56,8 @@ describe('opencode 宿主', () => {
     expect(c.autoupdate).toBe(false);
     expect(c.share).toBe('disabled');
     expect(c.agent.build.steps).toBe(300);
+    // 防循环询问在无头模式下会被自动拒绝并中止整次尝试：放行
+    expect(c.permission).toEqual({ doom_loop: 'allow' });
   });
   it('工具调用：arena_arena_* 记成 arena 调用；用量按 step_finish 汇总', () => {
     const calls = HOSTS.opencode.toolCalls(sample);

@@ -3,7 +3,14 @@ import { spawn, type SpawnOptions } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { runAttempt } from '../src/runner';
+import { hostEnv, runAttempt } from '../src/runner';
+
+describe('hostEnv', () => {
+  it('去掉调用方的 OPENCODE_* 变量（否则可以把别的配置、说明注入参赛宿主）', () => {
+    const e = hostEnv({ PATH: 'p', OPENCODE_CONFIG: 'x', OPENCODE_CONFIG_CONTENT: '{}', OPENCODE_CONFIG_DIR: 'd' });
+    expect(e).toEqual({ PATH: 'p' });
+  });
+});
 
 const FAKE = resolve(import.meta.dirname, 'fake-host.mjs');
 const fakeSpawn = (cmd: string, args: string[], opts: SpawnOptions) => spawn(process.execPath, [FAKE, ...args], opts);

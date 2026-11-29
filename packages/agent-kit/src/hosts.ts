@@ -135,6 +135,8 @@ export function opencodeConfig(o: { ws: string; mcp: { command: string; args: st
     share: 'disabled',
     mcp: { arena: { type: 'local', command: [o.mcp.command, ...o.mcp.args], environment: o.mcp.env, enabled: true } },
     tools: { '*': false, 'arena_*': true },
+    // 同一工具同一输入连续 3 次会触发防循环询问；无头模式下询问被自动拒绝并中止整次尝试，所以放行
+    permission: { doom_loop: 'allow' },
     agent: { build: { steps: o.maxTurns } },
   };
 }

@@ -58,7 +58,8 @@ function killTree(pid: number): void {
  * 宿主 CLI 的环境：去掉调用方（例如正在运行的 Claude Code / 桌面会话）的会话变量与凭据。
  * 否则 claude CLI 会用调用方的 ANTHROPIC_* 覆盖它自己的配置（实测 401），会话令牌也不该交给参评的宿主。
  */
-const INHERITED_SESSION_VAR = /^(ANTHROPIC_|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|CLAUDECODE$|CLAUDE_PID$|CLAUDE_EFFORT$|CLAUDE_PREVIEW_)/;
+// OPENCODE_*：调用方的 OPENCODE_CONFIG / _CONTENT / _CONFIG_DIR 等会把别的配置、说明注入 opencode 宿主；运行器需要的开关另行设置
+const INHERITED_SESSION_VAR = /^(ANTHROPIC_|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|CLAUDECODE$|CLAUDE_PID$|CLAUDE_EFFORT$|CLAUDE_PREVIEW_|OPENCODE_)/;
 export function hostEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([k]) => !INHERITED_SESSION_VAR.test(k)));
 }
