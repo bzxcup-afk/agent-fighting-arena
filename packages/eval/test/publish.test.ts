@@ -1,14 +1,17 @@
 import { beforeAll, describe, it, expect } from 'vitest';
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { campaignDir } from '../src/campaign';
 import { collectWorks, runTournament } from '../src/tournament';
 import { modelScores, workScores } from '../src/score';
-import { entryId, publishCampaign, type Board } from '../src/publish';
+import { entryId, publishCampaign, resultId, type Board } from '../src/publish';
 import { setup } from './fixtures';
 
-const OPTS = { iterations: 200, seed: 7 };
+const OPTS = { iterations: 200, seed: 7, now: () => new Date('2026-11-29T00:00:00Z'), publisher: { commit: 'pub', dirty: false } };
+/** 路径在 JSON 里的写法（Windows 反斜杠会被转义） */
+const jsonPath = (p: string) => JSON.stringify(p).slice(1, -1);
+const replayFile = (c: { cfg: unknown }, mode: string, i: number) => join(campaignDir(c.cfg as never), `tournament-${mode}`, 'matches', `${i}.json`);
 
 /** 循环赛只真跑一次（每种模式组合各一份模板），每个测试拷一份独立的战役根目录再改 */
 const templates = new Map<string, Promise<string>>();
@@ -123,6 +126,81 @@ describe('publishCampaign', () => {
     await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
     expect(existsSync(join(c.pub, 'stale.txt'))).toBe(false);
     expect(read<string[]>(join(c.publicDir, 'campaigns', 'index.json'))).toEqual(['c1']);
-    expect(read<Board>(join(c.pub, 'board.json')).version).toBe(1);
+    expect(read<Board>(join(c.pub, 'board.json')).version).toBe(2);
+  });
+
+  it('回放去掉本机路径：job 两边只留作品键（和 AI），board 与回放里都没有本机目录', async () => {
+    const c = await campaign(['own', 'generic']);
+    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    for (const mode of ['own', 'generic'] as const) {
+      for (const f of readdirSync(join(c.pub, mode))) {
+        const text = readFileSync(join(c.pub, mode, f), 'utf8');
+        expect(text).not.toContain(jsonPath(tmpdir()));
+        const rep = JSON.parse(text) as { job: { p1: Record<string, unknown> } };
+        expect(Object.keys(rep.job.p1).sort()).toEqual(mode === 'own' ? ['key'] : ['brain', 'key']);
+      }
+    }
+    expect(JSON.stringify(board)).not.toContain(jsonPath(tmpdir()));
+  });
+
+  it('溯源：规则、平衡版本、D、循环赛参数、引擎状态、作品的内容哈希与构建环境', async () => {
+    const c = await campaign(['own', 'generic']);
+    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const t = board.snapshot.tournament;
+    expect(t.own).toMatchObject({ rules: 'rules-0.3', balance: 'bal-0', delay: 10, startXs: [1500, 2500], repeats: 1, seed: 1, engine: null, matches: 12 });
+    expect(t.own.replayDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(t.generic!.replayDigest).not.toBe(t.own.replayDigest);
+    expect(board.snapshot).toMatchObject({ publishedAt: '2026-11-29T00:00:00.000Z', publisher: { commit: 'pub', dirty: false }, bootstrap: { iterations: 200, seed: 7 } });
+    const a1 = board.works.find(w => w.key === 'A/t/a1')!;
+    const m = board.matches.own.find(x => x.p1 === 'A/t/a1')!;
+    const rep = read<{ record: { p1: { packHash: string; brainHash: string } } }>(join(c.pub, 'own', `${m.index}.json`));
+    expect(a1.prov).toMatchObject({ packHash: rep.record.p1.packHash, brainHash: rep.record.p1.brainHash });
+    // 合成夹具的 attempt.json 没有 builder / image 字段
+    expect(a1.prov).toMatchObject({ hashVersion: 2, builder: null, image: null, imageId: null });
+    expect(board.works.find(w => w.key === 'anchor/anc')!.prov.hashVersion).toBeNull();
+  });
+
+  it('summary.json 里有引擎状态时原样记进溯源', async () => {
+    const c = await campaign();
+    const f = join(campaignDir(c.cfg as never), 'tournament-own', 'summary.json');
+    writeFileSync(f, JSON.stringify({ ...read<object>(f), engine: { commit: 'eng', dirty: true } }));
+    const board = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    expect(board.snapshot.tournament.own.engine).toEqual({ commit: 'eng', dirty: true });
+  });
+
+  it('回放里的内容哈希与当前作品不一致：拒绝发布', async () => {
+    const c = await campaign();
+    const f = replayFile(c, 'own', 3);
+    const rep = read<{ record: { p1: { packHash: string } } }>(f);
+    rep.record.p1.packHash = '0'.repeat(64);
+    writeFileSync(f, JSON.stringify(rep));
+    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/帧表内容哈希.*不一致/);
+
+    const d = await campaign(['own', 'generic']);
+    const g = replayFile(d, 'generic', 0);
+    const rg = read<{ record: { p2: { brainHash: string } } }>(g);
+    rg.record.p2.brainHash = 'f'.repeat(64);
+    writeFileSync(g, JSON.stringify(rg));
+    await expect(publishCampaign(d.cfg as never, { publicDir: d.publicDir, anchorsDir: d.anchors, ...OPTS })).rejects.toThrow(/AI 哈希.*不一致/);
+  });
+
+  it('各场对局的规则 / 平衡版本 / D 不一致：拒绝发布', async () => {
+    const c = await campaign();
+    const f = replayFile(c, 'own', 5);
+    const rep = read<{ record: { delay: number } }>(f);
+    rep.record.delay = 8;
+    writeFileSync(f, JSON.stringify(rep));
+    await expect(publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS })).rejects.toThrow(/delay 不一致/);
+  });
+
+  it('赛果 id：与发布时间、发布者无关；对局结果一变就变', async () => {
+    const c = await campaign();
+    const a = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS });
+    const b = await publishCampaign(c.cfg as never, { publicDir: c.publicDir, anchorsDir: c.anchors, ...OPTS, now: () => new Date('2030-01-01T00:00:00Z'), publisher: null });
+    expect(a.snapshot.id).toMatch(/^[0-9a-f]{64}$/);
+    expect(b.snapshot.id).toBe(a.snapshot.id);
+    expect(resultId(a)).toBe(a.snapshot.id);
+    const changed: Board = { ...a, matches: { ...a.matches, own: a.matches.own.map((m, i) => (i === 0 ? { ...m, frames: m.frames + 1 } : m)) } };
+    expect(resultId(changed)).not.toBe(a.snapshot.id);
   });
 });

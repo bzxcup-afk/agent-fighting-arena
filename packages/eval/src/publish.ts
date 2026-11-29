@@ -1,19 +1,35 @@
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { MatchSummary } from '@arena/harness';
+import { loadPack, resolveBrain, type MatchSummary } from '@arena/harness';
 import { ANCHORS_DIR, loadAnchors } from './anchors';
 import type { CampaignConfig } from './campaign-config';
 import { campaignDir, planCampaign } from './campaign';
+import type { EngineState } from './provenance';
 import { modelScores, subScores, workScores, type ModelScore, type Pricing, type SubScore, type WorkScore } from './score';
-import { collectWorks, type Work } from './tournament';
+import { collectWorks, GENERIC_BRAIN, type Work } from './tournament';
 
 /** 作品键 → 前端条目 id（URL 与文件名安全）。不用角色 id：不同作品的角色 id 可能相同 */
 export const entryId = (key: string) => key.replace(/[^A-Za-z0-9.-]+/g, '-');
 
+/** 作品的溯源字段：对局里实际用到的内容哈希，以及报名时的构建环境 */
+export interface WorkProvenance {
+  /** moves.json + frames.json 的哈希，与回放记录里的 packHash 同口径 */
+  packHash: string;
+  /** 自带 AI 循环赛里这件作品用的 AI 源码哈希 */
+  brainHash: string;
+  builder: 'local' | 'container' | null;
+  /** 构建镜像标签；标签可能被重新指向，以 imageId 为准 */
+  image: string | null;
+  imageId: string | null;
+  /** 报名哈希的口径；锚点为 null */
+  hashVersion: 1 | 2 | null;
+}
 export interface BoardWork {
   key: string; entryId: string; kind: 'entry' | 'anchor';
   contestant: string | null; attempt: number | null; fighterId: string;
   name: string; author: { model: string; host: string } | null; hash: string | null;
+  prov: WorkProvenance;
   own: WorkScore; generic: WorkScore | null;
 }
 export interface BoardMatch {
@@ -21,21 +37,58 @@ export interface BoardMatch {
   wins: [number, number]; frames: number; startX: number; seed: number;
 }
 export type BoardMode = 'own' | 'generic';
+export interface TournamentProvenance {
+  rules: string; balance: string; delay: number;
+  startXs: number[]; repeats: number; seed: number;
+  /** 跑循环赛时的引擎提交；P3a 之前跑的循环赛没有记录，为 null */
+  engine: EngineState | null;
+  matches: number;
+  /** 全部回放（去掉本机路径后）按场次顺序拼起来的 sha256 */
+  replayDigest: string;
+}
+export interface Snapshot {
+  /** 赛果 id，见 resultId */
+  id: string;
+  publishedAt: string;
+  /** 发布时的代码版本（不进赛果 id） */
+  publisher: EngineState | null;
+  bootstrap: { iterations: number; seed: number };
+  tournament: { own: TournamentProvenance; generic: TournamentProvenance | null };
+}
 export interface Board {
-  version: 1; name: string;
+  version: 2; name: string;
   contestants: { id: string; host: string; model: string; effort?: string }[];
   works: BoardWork[];
   models: { own: ModelScore[]; generic: ModelScore[] | null };
   sub: SubScore[];
   matches: { own: BoardMatch[]; generic: BoardMatch[] | null };
   pricingSource: string | null;
+  snapshot: Snapshot;
 }
-export interface PublishOpts { publicDir: string; anchorsDir?: string; pricing?: Pricing; pricingSource?: string | null; iterations: number; seed: number }
+export interface PublishOpts {
+  publicDir: string; anchorsDir?: string; pricing?: Pricing; pricingSource?: string | null; iterations: number; seed: number;
+  /** 发布时间（测试注入） */
+  now?: () => Date;
+  /** 发布时的代码版本；CLI 传 engineState(REPO_ROOT) */
+  publisher?: EngineState | null;
+}
 
-interface Summary { works: Work[]; results: MatchSummary[] }
+interface Summary { works: Work[]; results: MatchSummary[]; startXs: number[]; repeats: number; seed: number; engine?: EngineState | null }
+interface ReplaySide { key: string; dir?: string; brain?: string }
+interface SideRecord { packHash: string; brainHash: string }
+interface Replay {
+  job: { index: number; p1: ReplaySide; p2: ReplaySide; seed: number; startX: number };
+  record: { rules: string; balance: string; delay: number; p1: SideRecord; p2: SideRecord };
+}
+interface FighterCopy { id: string; dir: string; files: string[] }
+/** 读取、核对完、还没写盘的一次发布 */
+export interface BoardPlan { board: Board; fighters: FighterCopy[]; replays: { own: Replay[]; generic: Replay[] | null } }
+
 const RENDER_FILES = ['fighter.glb', 'frames.json', 'anim.json'];
 const OPTIONAL_FILES = ['manifest.json', 'fx.json', 'brain.js'];
+const RULE_FIELDS = ['rules', 'balance', 'delay'] as const;
 const readJson = <T>(f: string) => JSON.parse(readFileSync(f, 'utf8')) as T;
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 function readSummary(dir: string, mode: BoardMode): Summary | null {
   const f = join(dir, `tournament-${mode}`, 'summary.json');
@@ -52,26 +105,84 @@ function sameKeys(a: Work[], b: Work[]): boolean {
   return x.length === y.length && x.every((k, i) => k === y[i]);
 }
 
+interface SubmissionRecord { hash?: string; hashVersion?: 1 | 2; builder?: 'local' | 'container'; image?: string | null; imageId?: string | null }
+/** 参赛作品的报名记录（attempt.json）；锚点没有 */
+function submissionOf(w: Work): SubmissionRecord | null {
+  if (w.kind === 'anchor') return null;
+  const f = join(dirname(dirname(w.dir)), 'attempt.json');
+  return existsSync(f) ? (readJson<{ submission?: SubmissionRecord }>(f).submission ?? null) : null;
+}
+
 /** 作品的报名哈希：参赛作品读 attempt.json，锚点读 anchors.json */
 function workHash(w: Work, anchorsDir: string): string | null {
   if (w.kind === 'anchor') return loadAnchors(anchorsDir).find(a => `anchor/${a.id}` === w.key)?.hash ?? null;
-  const f = join(dirname(dirname(w.dir)), 'attempt.json');
-  return existsSync(f) ? (readJson<{ submission?: { hash?: string } }>(f).submission?.hash ?? null) : null;
+  return submissionOf(w)?.hash ?? null;
 }
 
-function matchesOf(dir: string, mode: BoardMode, s: Summary, outDir: string): BoardMatch[] {
-  mkdirSync(outDir, { recursive: true });
-  return s.results.map(r => {
-    const src = join(dir, `tournament-${mode}`, 'matches', `${r.index}.json`);
-    if (!existsSync(src)) throw new Error(`缺少回放文件：${src}`);
-    const { job } = readJson<{ job: { startX: number; seed: number } }>(src);
-    copyFileSync(src, join(outDir, `${r.index}.json`));
-    return { index: r.index, p1: r.p1, p2: r.p2, winner: r.winner, reason: r.reason, wins: r.wins, frames: r.frames, startX: job.startX, seed: job.seed };
-  }).sort((a, b) => a.index - b.index);
+/** 去掉回放里的本机路径（job.p1/p2.dir），其余原样保留 */
+function stripReplay(r: Replay): Replay {
+  const side = ({ dir: _dir, ...s }: ReplaySide): ReplaySide => s;
+  return { ...r, job: { ...r.job, p1: side(r.job.p1), p2: side(r.job.p2) } };
 }
 
-/** 把已跑完循环赛的战役导出成排名页用的静态数据（见 docs/plans/2026-11-29-p2d3-leaderboard.md 的磁盘布局） */
-export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Promise<Board> {
+function readReplays(dir: string, mode: BoardMode, s: Summary): Replay[] {
+  return s.results.map(r => r.index).sort((a, b) => a - b).map(i => {
+    const f = join(dir, `tournament-${mode}`, 'matches', `${i}.json`);
+    if (!existsSync(f)) throw new Error(`缺少回放文件：${f}`);
+    return stripReplay(readJson<Replay>(f));
+  });
+}
+
+/** 逐场核对：回放里记录的帧表哈希、AI 哈希必须等于当前作品的实际内容 */
+function verifyReplays(mode: BoardMode, reps: Replay[], want: Map<string, SideRecord>): void {
+  for (const r of reps) {
+    for (const side of ['p1', 'p2'] as const) {
+      const key = r.job[side].key;
+      const w = want.get(key);
+      const got = r.record[side];
+      if (!w) throw new Error(`${mode} 第 ${r.job.index} 场的作品 ${key} 不在当前战役里：先重跑循环赛再发布`);
+      if (got.packHash !== w.packHash) throw new Error(`${mode} 第 ${r.job.index} 场里 ${key} 的帧表内容哈希与当前作品不一致（回放 ${got.packHash.slice(0, 12)}，当前 ${w.packHash.slice(0, 12)}）：先重跑循环赛再发布`);
+      if (got.brainHash !== w.brainHash) throw new Error(`${mode} 第 ${r.job.index} 场里 ${key} 的 AI 哈希与当前作品不一致（回放 ${got.brainHash.slice(0, 12)}，当前 ${w.brainHash.slice(0, 12)}）：先重跑循环赛再发布`);
+    }
+  }
+}
+
+/** 全部对局（两种模式合在一起）的规则、平衡版本、D 必须一致 */
+function sameRules(reps: Replay[]): void {
+  const first = reps[0];
+  if (!first) throw new Error('循环赛没有任何对局，不发布');
+  for (const r of reps) {
+    for (const k of RULE_FIELDS) {
+      if (r.record[k] !== first.record[k]) throw new Error(`循环赛里各场的 ${k} 不一致（第 ${r.job.index} 场为 ${String(r.record[k])}，第 ${first.job.index} 场为 ${String(first.record[k])}）：不发布`);
+    }
+  }
+}
+
+function tournamentProvenance(s: Summary, reps: Replay[]): TournamentProvenance {
+  const { rules, balance, delay } = reps[0]!.record;
+  return {
+    rules, balance, delay, startXs: s.startXs, repeats: s.repeats, seed: s.seed, engine: s.engine ?? null,
+    matches: reps.length, replayDigest: sha(reps.map(r => JSON.stringify(r)).join('\n')),
+  };
+}
+
+function boardMatches(s: Summary, reps: Replay[]): BoardMatch[] {
+  const job = new Map(reps.map(r => [r.job.index, r.job]));
+  return s.results.map(r => ({
+    index: r.index, p1: r.p1, p2: r.p2, winner: r.winner, reason: r.reason, wins: r.wins, frames: r.frames,
+    startX: job.get(r.index)!.startX, seed: job.get(r.index)!.seed,
+  })).sort((a, b) => a.index - b.index);
+}
+
+/** 赛果 id：board 去掉发布时间、发布者（和版本号）后的 sha256。同一份赛果在任何机器上重新发布得到同一个 id */
+export function resultId(board: Board): string {
+  const { snapshot, ...rest } = board;
+  const { id: _id, publishedAt: _at, publisher: _by, ...stable } = snapshot;
+  return sha(JSON.stringify({ ...rest, snapshot: stable }));
+}
+
+/** 读取并核对一个已跑完循环赛的战役，算出 board；不写任何文件 */
+export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<BoardPlan> {
   const dir = campaignDir(cfg);
   const own = readSummary(dir, 'own');
   if (!own) throw new Error('还没有自带 AI 循环赛结果，先运行 pnpm eval tournament');
@@ -84,35 +195,40 @@ export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Prom
   const ids = works.map(w => entryId(w.key));
   if (new Set(ids).size !== ids.length) throw new Error(`作品键转成条目 id 后重复：${ids.join('、')}`);
 
-  const pub = join(o.publicDir, 'campaigns', cfg.name);
-  rmSync(pub, { recursive: true, force: true });
-  mkdirSync(join(pub, 'fighters'), { recursive: true });
+  const packs = new Map(works.map(w => [w.key, loadPack(w.dir)]));
+  const want = (brain?: string) => new Map([...packs].map(([k, p]) => [k, { packHash: p.packHash, brainHash: resolveBrain(p, brain).hash }]));
+  const ownReps = readReplays(dir, 'own', own);
+  const genReps = generic ? readReplays(dir, 'generic', generic) : null;
+  verifyReplays('own', ownReps, want());
+  if (genReps) verifyReplays('generic', genReps, want(GENERIC_BRAIN));
+  sameRules([...ownReps, ...(genReps ?? [])]);
 
   const ownScores = workScores(own.works, own.results);
   const genericScores = generic ? workScores(generic.works, generic.results) : null;
-  const index: { id: string; files: string[]; base: string }[] = [];
+  const ownWant = want();
+  const fighters: FighterCopy[] = [];
   const boardWorks: BoardWork[] = works.map(w => {
     const id = entryId(w.key);
-    const dst = join(pub, 'fighters', id);
-    mkdirSync(dst, { recursive: true });
-    for (const f of RENDER_FILES) copyFileSync(join(w.dir, 'out', f), join(dst, f));
-    copyFileSync(join(w.dir, 'moves.json'), join(dst, 'moves.json'));
     const files = OPTIONAL_FILES.filter(f => existsSync(join(w.dir, f)));
-    for (const f of files) copyFileSync(join(w.dir, f), join(dst, f));
-    index.push({ id, files, base: `/campaigns/${cfg.name}/fighters/${id}/` });
+    fighters.push({ id, dir: w.dir, files });
     const manifest = files.includes('manifest.json') ? readJson<{ name?: string; author?: { model: string; host: string } }>(join(w.dir, 'manifest.json')) : {};
+    const sub = submissionOf(w);
     return {
       key: w.key, entryId: id, kind: w.kind, contestant: w.contestant, attempt: w.attempt, fighterId: w.fighterId,
       name: manifest.name ?? w.fighterId, author: manifest.author ?? null, hash: workHash(w, anchorsDir),
+      prov: {
+        packHash: ownWant.get(w.key)!.packHash, brainHash: ownWant.get(w.key)!.brainHash,
+        builder: sub?.builder ?? null, image: sub?.image ?? null, imageId: sub?.imageId ?? null,
+        hashVersion: sub ? (sub.hashVersion ?? 1) : null,
+      },
       own: ownScores.find(s => s.key === w.key)!,
       generic: genericScores?.find(s => s.key === w.key) ?? null,
     };
   });
-  writeFileSync(join(pub, 'fighters.json'), JSON.stringify(index));
 
   const contestants = cfg.contestants.map(c => c.id);
   const board: Board = {
-    version: 1,
+    version: 2,
     name: cfg.name,
     contestants: cfg.contestants.map(c => ({ id: c.id, host: c.host, model: c.model, ...(c.effort ? { effort: c.effort } : {}) })),
     works: boardWorks,
@@ -121,16 +237,49 @@ export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Prom
       generic: generic ? modelScores(generic.works, generic.results, { iterations: o.iterations, seed: o.seed, contestants }) : null,
     },
     sub: subScores(planCampaign(cfg), cfg, { pricing: o.pricing }),
-    matches: {
-      own: matchesOf(dir, 'own', own, join(pub, 'own')),
-      generic: generic ? matchesOf(dir, 'generic', generic, join(pub, 'generic')) : null,
-    },
+    matches: { own: boardMatches(own, ownReps), generic: generic && genReps ? boardMatches(generic, genReps) : null },
     pricingSource: o.pricingSource ?? null,
+    snapshot: {
+      id: '',
+      publishedAt: (o.now ?? (() => new Date()))().toISOString(),
+      publisher: o.publisher ?? null,
+      bootstrap: { iterations: o.iterations, seed: o.seed },
+      tournament: { own: tournamentProvenance(own, ownReps), generic: generic && genReps ? tournamentProvenance(generic, genReps) : null },
+    },
   };
-  writeFileSync(join(pub, 'board.json'), JSON.stringify(board));
+  board.snapshot.id = resultId(board);
+  return { board, fighters, replays: { own: ownReps, generic: genReps } };
+}
 
+/** 把一次发布写进目录 dst；base 是该目录对应的 URL 前缀（以 / 结尾） */
+export function writeVersion(dst: string, base: string, plan: BoardPlan): void {
+  mkdirSync(join(dst, 'fighters'), { recursive: true });
+  const index = plan.fighters.map(f => {
+    const out = join(dst, 'fighters', f.id);
+    mkdirSync(out, { recursive: true });
+    for (const n of RENDER_FILES) copyFileSync(join(f.dir, 'out', n), join(out, n));
+    copyFileSync(join(f.dir, 'moves.json'), join(out, 'moves.json'));
+    for (const n of f.files) copyFileSync(join(f.dir, n), join(out, n));
+    return { id: f.id, files: f.files, base: `${base}fighters/${f.id}/` };
+  });
+  writeFileSync(join(dst, 'fighters.json'), JSON.stringify(index));
+  for (const mode of ['own', 'generic'] as const) {
+    const reps = plan.replays[mode];
+    if (!reps) continue;
+    mkdirSync(join(dst, mode), { recursive: true });
+    for (const r of reps) writeFileSync(join(dst, mode, `${r.job.index}.json`), JSON.stringify(r));
+  }
+  writeFileSync(join(dst, 'board.json'), JSON.stringify(plan.board));
+}
+
+/** 把已跑完循环赛的战役导出成排名页用的静态数据（见 docs/plans/2026-11-29-p3a-versioned-results.md 的磁盘布局） */
+export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Promise<Board> {
+  const plan = await planBoard(cfg, o);
+  const pub = join(o.publicDir, 'campaigns', cfg.name);
+  rmSync(pub, { recursive: true, force: true });
+  writeVersion(pub, `/campaigns/${cfg.name}/`, plan);
   const listFile = join(o.publicDir, 'campaigns', 'index.json');
   const list = existsSync(listFile) ? readJson<string[]>(listFile) : [];
   writeFileSync(listFile, JSON.stringify([...new Set([...list, cfg.name])].sort()));
-  return board;
+  return plan.board;
 }
