@@ -9,6 +9,10 @@ type Kind = SimEvent['type'];
 export class ReplayPlayer {
   readonly length: number;
   readonly timeline: TimelineEntry[] = [];
+  /** hp[i] = 第 i+1 帧之后双方血量（画血量曲线用） */
+  readonly hp: [number, number][] = [];
+  /** 每局结束的帧号 */
+  readonly roundEnds: number[] = [];
   readonly mismatch: number | null;
   w!: World;
   hud!: HudTracker;
@@ -23,7 +27,11 @@ export class ReplayPlayer {
     for (let i = 0; i < this.length; i++) {
       this.apply(w, i);
       hud.observe(w);
-      for (const e of w.events) this.timeline.push({ frame: i + 1, event: e });
+      for (const e of w.events) {
+        this.timeline.push({ frame: i + 1, event: e });
+        if (e.type === 'round_end') this.roundEnds.push(i + 1);
+      }
+      this.hp.push([w.fighters[0].hp, w.fighters[1].hp]);
       if (w.frame % CHECKPOINT_EVERY === 0) cps.push(hashWorld(w));
       if ((i + 1) % snapshotEvery === 0) this.snaps.push({ at: i + 1, w: cloneWorld(w), hud: hud.clone() });
     }

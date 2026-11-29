@@ -60,4 +60,13 @@ describe('ReplayPlayer', () => {
     const bad = { ...replay, checkpoints: replay.checkpoints.map((c, i) => (i === 3 ? 'deadbeef' : c)) };
     expect(new ReplayPlayer(A, B, bad).mismatch).toBe(3);
   });
+  it('记下每帧双方血量与每局结束的帧号', () => {
+    const p = new ReplayPlayer(A, B, replay);
+    expect(p.hp).toHaveLength(p.length);
+    p.seek(p.length);
+    expect(p.hp.at(-1)).toEqual([p.w.fighters[0].hp, p.w.fighters[1].hp]);
+    p.seek(1);
+    expect(p.hp[0]).toEqual([p.w.fighters[0].hp, p.w.fighters[1].hp]);
+    expect(p.roundEnds).toEqual(p.timeline.filter(t => t.event.type === 'round_end').map(t => t.frame));
+  });
 });

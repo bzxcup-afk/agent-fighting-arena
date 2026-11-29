@@ -1,6 +1,6 @@
 import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
 import type { MatchRecord } from '@arena/harness';
-import { ArenaRenderer, explain, FixedStep, loadFighterAsset, ReplayPlayer, type TimelineEntry } from '@arena/render';
+import { ArenaRenderer, explain, FixedStep, hpPath, loadFighterAsset, ReplayPlayer, sideRows, type TimelineEntry } from '@arena/render';
 import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
@@ -37,6 +37,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
   const describe = (t: TimelineEntry) => explain(t.event, t.frame, player!.w, names);
   const refreshPanel = () => {
     if (!player) return;
+    $('frame-panel').textContent = sideRows(player.w).join('\n');
     $('replay-frame').textContent = `帧 ${player.pos} / ${player.length}`;
     slider.value = String(player.pos);
     const last = player.eventsUpTo(player.pos, KINDS).at(-1);
@@ -45,6 +46,8 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
       $('explain').textContent = `第 ${x.frame} 帧　${x.title}\n${x.lines.join('\n')}`;
     } else $('explain').textContent = '';
     for (const li of $('timeline').querySelectorAll('li')) li.classList.toggle('cur', Number((li as HTMLElement).dataset.frame) === last?.frame);
+    const cur = document.getElementById('hp-cur');
+    if (cur) { const x = (600 * player.pos) / Math.max(1, player.length); cur.setAttribute('x1', String(x)); cur.setAttribute('x2', String(x)); }
   };
   const seek = (n: number) => { if (!player) return; player.seek(n); renderer!.reset(player.w); refreshPanel(); };
 
@@ -77,6 +80,15 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
       li.addEventListener('click', () => seek(t.frame));
       $('timeline').appendChild(li);
     }
+    const svg = $('hp-curve');
+    const W = 600, H = 60;
+    svg.innerHTML = `${player.roundEnds.map(f => `<line class="round" x1="${(W * f) / player!.length}" x2="${(W * f) / player!.length}" y1="0" y2="${H}"/>`).join('')}
+      <path class="p1" d="${hpPath(player.hp, 0, W, H)}"/><path class="p2" d="${hpPath(player.hp, 1, W, H)}"/>
+      <line id="hp-cur" x1="0" x2="0" y1="0" y2="${H}"/>`;
+    svg.onclick = ev => {
+      const r = svg.getBoundingClientRect();
+      seek(Math.round(((ev.clientX - r.left) / r.width) * player!.length));
+    };
     refreshPanel();
   }
 

@@ -69,3 +69,10 @@ body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="boa
 #board .moves tr.unused td { color: #777; }
 #board .flag { display: inline-block; background: #4a3a12; color: #f3d98b; border-radius: 3px; padding: 0 5px; margin-right: 4px; font-size: 12px; }
 @media (max-width: 900px) { #board .work-cols { grid-template-columns: 1fr; } }
+#frame-panel { margin: 4px 0; font: 12px/1.5 ui-monospace, monospace; color: #ccc; white-space: pre-wrap; }
+#hp-curve { width: 100%; height: 60px; background: #151515; cursor: pointer; display: block; }
+#hp-curve path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#hp-curve path.p1 { stroke: #e66; }
+#hp-curve path.p2 { stroke: #6ae; }
+#hp-curve line.round { stroke: #555; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+#hp-curve #hp-cur { stroke: #fff; vector-effect: non-scaling-stroke; }
