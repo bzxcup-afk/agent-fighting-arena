@@ -55,3 +55,8 @@ body[data-mode="board"] #view, body[data-mode="board"] #hud, body[data-mode="boa
 #board-back { display: inline-block; margin-bottom: 6px; color: #9cf; }
 #board .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 #board .pair th, #board .pair td { white-space: nowrap; }
+#board .ver { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: #aaa; margin: 0 0 10px; }
+#board .ver select { background: #222; color: #ddd; border: 1px solid #444; padding: 2px 4px; }
+#board .old { background: #4a3a12; color: #f3d98b; padding: 6px 10px; border-radius: 4px; }
+#board .old a { color: #ffe9a8; }
+#board code { font: 12px/1.4 ui-monospace, monospace; color: #bbb; }

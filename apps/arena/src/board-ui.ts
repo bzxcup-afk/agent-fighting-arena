@@ -1,6 +1,6 @@
-import type { Board, BoardMode, BoardWork } from '@arena/eval';
-import { boardHref, pairCell, pairGames, pct, previewHref, ranked, replayHref, type CampaignRef } from './board-model';
-import { campaignList, loadBoard, resolveCampaign } from './load';
+import type { Board, BoardMode, BoardWork, TournamentProvenance, VersionEntry } from '@arena/eval';
+import { boardHref, engineLabel, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions, type CampaignRef } from './board-model';
+import { campaignList, campaignVersions, loadBoard, pickVersion } from './load';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const heat = (r: number) => `hsl(${Math.round(r * 120)}, 55%, 55%)`;
@@ -53,6 +53,31 @@ function subTable(board: Board): string {
   }</table>`;
 }
 
+const short = (h: string | null) => (h ? `<code>${esc(h.replace(/^sha256:/, '').slice(0, 12))}</code>` : '未记录');
+
+function versionBar(board: Board, versions: VersionEntry[], ref: CampaignRef, set: BoardMode): string {
+  const s = board.snapshot;
+  const t = s.tournament.own;
+  const latest = Math.max(...versions.map(e => e.v));
+  const opts = versionOptions(versions, ref.v).map(o => `<option value="${o.v}"${o.selected ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  return `<div class="ver"><label>版本 <select id="ver">${opts}</select></label>
+    <span>发布于 ${esc(s.publishedAt.slice(0, 16).replace('T', ' '))} UTC</span>
+    <span>规则 ${esc(t.rules)} · 平衡 ${esc(t.balance)} · D = ${t.delay}</span>
+    <span>赛果 id ${short(s.id)}</span></div>
+    ${ref.v !== latest ? `<p class="old">这是旧版本 v${ref.v}。<a href="${boardHref({ name: ref.name, v: latest }, set)}">看最新的 v${latest}</a></p>` : ''}`;
+}
+
+function provenance(board: Board): string {
+  const s = board.snapshot;
+  const row = (label: string, t: TournamentProvenance | null) => (t
+    ? `<tr><td>${label}</td><td>${t.matches}</td><td>${t.startXs.join('、')}</td><td>${t.repeats}</td><td>${t.seed}</td><td>${esc(engineLabel(t.engine))}</td><td>${short(t.replayDigest)}</td></tr>`
+    : `<tr><td>${label}</td><td colspan="6">未运行</td></tr>`);
+  const works = board.works.map(w => `<tr><td>${esc(w.key)}</td><td>${short(w.hash)}</td><td>${short(w.prov.packHash)}</td><td>${short(w.prov.brainHash)}</td><td>${esc(w.prov.builder ?? '—')}</td><td>${esc(w.prov.image ?? '—')}</td><td>${short(w.prov.imageId)}</td></tr>`).join('');
+  return `<table><tr><th>循环赛</th><th>场数</th><th>起始距离</th><th>每组种子数</th><th>种子</th><th>引擎提交</th><th>回放摘要</th></tr>${row('自带 AI', s.tournament.own)}${row('通用 AI', s.tournament.generic)}</table>
+    <p class="note">发布时的代码 ${esc(engineLabel(s.publisher))}；区间用自助法 ${s.bootstrap.iterations} 次、种子 ${s.bootstrap.seed}。每个版本的完整记录在仓库的 <code>eval/results/${esc(board.name)}.json</code>，同一份赛果在任何机器上重新发布得到同一个赛果 id。</p>
+    <table><tr><th>作品</th><th>报名哈希</th><th>帧表哈希</th><th>AI 哈希</th><th>构建</th><th>镜像</th><th>镜像 id</th></tr>${works}</table>`;
+}
+
 export async function startBoard(q: URLSearchParams): Promise<void> {
   document.body.dataset.mode = 'board';
   const root = document.getElementById('board')!;
@@ -66,16 +91,22 @@ export async function startBoard(q: URLSearchParams): Promise<void> {
     }
     campaign = list[0]!;
   }
-  const ref = await resolveCampaign(campaign, q.get('v'));
+  const versions = await campaignVersions(campaign);
+  const ref: CampaignRef = { name: campaign, v: pickVersion(versions, q.get('v')) };
   const board = await loadBoard(ref);
   const set: BoardMode = q.get('set') === 'generic' ? 'generic' : 'own';
   const tab = (s: BoardMode, label: string) => `<a class="${s === set ? 'cur' : ''}" href="${boardHref(ref, s)}">${label}</a>`;
   root.innerHTML = `<h1>${esc(board.name)}</h1>
+    ${versionBar(board, versions, ref, set)}
     <div class="tabs">${tab('own', '自带 AI（主分）')}${tab('generic', '通用 AI（只比招式）')}</div>
     <h2>主分</h2>${modelTable(board, set)}
     <h2>作品</h2>${cards(board, set, ref)}
     <h2>对阵</h2>${board.matches[set] ? matrix(board, set) : '<p>通用 AI 循环赛未运行。</p>'}
-    <h2>分项分</h2>${subTable(board)}`;
+    <h2>分项分</h2>${subTable(board)}
+    <h2>溯源</h2>${provenance(board)}`;
+  root.querySelector('#ver')!.addEventListener('change', e => {
+    location.search = boardHref({ name: ref.name, v: Number((e.target as HTMLSelectElement).value) }, set);
+  });
   root.querySelector('.matrix')?.addEventListener('click', e => {
     const td = (e.target as HTMLElement).closest('td[data-a]') as HTMLElement | null;
     if (!td) return;
