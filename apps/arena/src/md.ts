@@ -14,7 +14,8 @@ const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').m
 const isSep = (line: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 
 export function mdToHtml(src: string): string {
-  const lines = src.replace(/\r\n?/g, '\n').split('\n');
+  // U+2028 / U+2029 也是行结束符：不先换成 \n，标题正则的 . 匹配不到它们，段落循环会原地打转
+  const lines = src.replace(/\r\n?|[\u2028\u2029]/g, '\n').split('\n');
   const out: string[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -61,6 +62,7 @@ export function mdToHtml(src: string): string {
     if (!line.trim()) { i++; continue; }
     const para: string[] = [];
     while (i < lines.length && lines[i]!.trim() && !/^(```|#{1,6}\s|\s*\||\s*[-*]\s+|\s*\d+\.\s+)/.test(lines[i]!)) para.push(lines[i++]!);
+    if (!para.length) para.push(lines[i++]!); // 兜底：每轮至少消费一行，任何输入都不会卡死
     out.push(`<p>${inline(para.join(' '))}</p>`);
   }
   return out.join('');

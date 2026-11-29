@@ -72,8 +72,8 @@ body[data-mode="work"] #view, body[data-mode="work"] #hud, body[data-mode="work"
 #board .moves tr.unused td { color: #777; }
 #board .flag { display: inline-block; background: #4a3a12; color: #f3d98b; border-radius: 3px; padding: 0 5px; margin-right: 4px; font-size: 12px; }
 @media (max-width: 900px) { #board .work-cols { grid-template-columns: 1fr; } }
-#frame-panel { position: fixed; left: 16px; right: 348px; bottom: 124px; margin: 0; padding: 4px 8px; background: rgba(0, 0, 0, .55); font: 12px/1.5 ui-monospace, monospace; color: #ccc; white-space: pre-wrap; }
-#hp-curve { position: fixed; left: 16px; right: 348px; bottom: 64px; width: auto; height: 56px; background: rgba(21, 21, 21, .85); cursor: pointer; display: block; }
+#frame-panel { position: fixed; left: 16px; right: 370px; bottom: 124px; margin: 0; padding: 4px 8px; background: rgba(0, 0, 0, .55); font: 12px/1.5 ui-monospace, monospace; color: #ccc; white-space: pre-wrap; }
+#hp-curve { position: fixed; left: 16px; right: 370px; bottom: 64px; width: calc(100vw - 386px); height: 56px; background: rgba(21, 21, 21, .85); cursor: pointer; display: block; }
 #hp-curve path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #hp-curve path.p1 { stroke: #e66; }
 #hp-curve path.p2 { stroke: #6ae; }

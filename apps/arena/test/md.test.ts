@@ -29,4 +29,8 @@ describe('mdToHtml', () => {
   it('粗体标记里的转义字符不会拼出标签', () => {
     expect(mdToHtml('**<b>**')).toBe('<p><b>&lt;b&gt;</b></p>');
   });
+  it('行分隔符 U+2028 / U+2029 当作换行处理，不会卡死', () => {
+    expect(mdToHtml('# title\u2029rest')).toBe('<h3>title</h3><p>rest</p>');
+    expect(mdToHtml('a\u2028# b')).toBe('<p>a</p><h3>b</h3>');
+  });
 });
