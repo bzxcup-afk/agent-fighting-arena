@@ -1,3 +1,4 @@
+import type { BodyCostCoeffs } from './body';
 import { isNormal, type Slot } from './slots';
 import { NON_STRIKING, type BakedMove, type MoveDef } from './types';
 
@@ -32,6 +33,7 @@ export interface TagCoeffs {
 
 /** 成本系数。带 W 的是千分比权重：项 = ⌊x × W / 1000⌋；其余为直接加的点数 */
 export interface CostCoeffs {
+  body?: BodyCostCoeffs;
   dmgW: number; lEffW: number; activeW: number;
   blockAdvW: number; blockAdvOffset: number; hitAdvW: number; softAdv: number; hardAdv: number;
   startupW: number; startupRef: number;
@@ -77,7 +79,12 @@ export const BAL_0: BalanceParams = {
   },
 };
 
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0 };
+export const BAL_2: BalanceParams = {
+  ...BAL_0,
+  version: 'bal-2',
+  cost: { ...BAL_0.cost, body: { heightUp: 8, heightDown: 8, armUp: 8, armDown: 8, legUp: 8, legDown: 8 } },
+};
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2 };
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];

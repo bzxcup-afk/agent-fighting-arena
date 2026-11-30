@@ -1,3 +1,4 @@
+import { bodyCost, bodyStats, isStandardShape, STANDARD_BODY } from './body';
 import { ACTIVE_BALANCE, minFrames, moveCost, slotClass, type BalanceParams, type Limits } from './balance';
 import { findInfiniteCombo } from './combo';
 import { compileMoves } from './compile';
@@ -7,6 +8,7 @@ import { NON_STRIKING, type BakedMove, type CompiledFighter, type FramesFile, ty
 
 export interface ValidationError { path: string; actual: unknown; allowed: string; hint?: string }
 export interface ValidationReport {
+  bodyCost: number;
   ok: boolean;
   errors: ValidationError[];
   costs: Partial<Record<Slot, number>>;
@@ -112,7 +114,8 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: Bala
   const costs: Partial<Record<Slot, number>> = {};
   const mins: Partial<Record<Slot, { startup: number; recovery: number }>> = {};
   let total = 0;
-  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, budget: bal.limits.budget, minFrames: mins, balanceVersion: bal.version });
+  let bodyCostV = 0;
+  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, bodyCost: bodyCostV, budget: bal.limits.budget, minFrames: mins, balanceVersion: bal.version });
 
   const mp = movesFileSchema.safeParse(movesRaw);
   const fp = framesFileSchema.safeParse(framesRaw);
@@ -135,7 +138,12 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: Bala
     costs[s] = moveCost(s, m!, b!, bal);
     total += costs[s]!;
   }
-  if (total > bal.limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${bal.limits.budget}`, hint: '降低伤害或臂展，或者留空某个必杀槽位' });
+  const body = fp.data.body ?? STANDARD_BODY;
+  if (!isStandardShape(body)) {
+    if (!bal.cost.body) errors.push({ path: 'frames.json#body', actual: body, allowed: `平衡版本 ${bal.version} 不支持改体型（height / arm / leg 都必须是 1）` });
+    else { bodyCostV = bodyCost(body, bal.cost.body); total += bodyCostV; }
+  }
+  if (total > bal.limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${bal.limits.budget}`, hint: bodyCostV ? `其中体型 ${bodyCostV} 点：降低伤害或臂展、留空某个必杀槽位，或缩小体型偏离` : '降低伤害或臂展，或者留空某个必杀槽位' });
   if (errors.length === 0) {
     const cyc = findInfiniteCombo(compileMoves(moves, frames));
     if (cyc) errors.push({ path: 'combo', actual: cyc.join(' → '), allowed: '不允许存在无限连' });
@@ -151,5 +159,6 @@ export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown
   // 用解析后的数据编译：非打击积木省略的打击字段由 Schema 默认值补齐
   const mv = movesFileSchema.parse(movesRaw) as MovesFile;
   const fr = framesFileSchema.parse(framesRaw) as FramesFile;
-  return { id, moves: compileMoves(mv.moves, fr.moves) };
+  const body = fr.body ?? STANDARD_BODY;
+  return { id, moves: compileMoves(mv.moves, fr.moves), body, stats: bodyStats(body) };
 }

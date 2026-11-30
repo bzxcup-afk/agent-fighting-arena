@@ -1,3 +1,4 @@
+import type { Body, BodyStats } from './body';
 import type { Slot } from './slots';
 
 export type Guard = 'high' | 'mid' | 'low';
@@ -66,7 +67,7 @@ export interface BakedMove {
   /** 飞行道具：在第 frame 帧于 (x, y) 生成 */
   spawn?: { frame: number; x: number; y: number };
 }
-export interface FramesFile { specVersion: '0.3'; glbHash: string; moves: Partial<Record<Slot, BakedMove>> }
+export interface FramesFile { body?: Body; specVersion: '0.3'; glbHash: string; moves: Partial<Record<Slot, BakedMove>> }
 
 export type CompiledMove = MoveDef & BakedMove & { slot: Slot };
-export interface CompiledFighter { id: string; moves: Partial<Record<Slot, CompiledMove>> }
+export interface CompiledFighter { body?: Body; stats?: BodyStats; id: string; moves: Partial<Record<Slot, CompiledMove>> }

@@ -1,3 +1,4 @@
+import { bodyInputSchema } from './body';
 import { z } from 'zod';
 import type { ValidationError } from './validate';
 
@@ -11,6 +12,7 @@ export const knobSchema = z.object({
 }).strict().refine(k => k.min <= k.value && k.value <= k.max, { message: '需要 min ≤ value ≤ max' });
 
 export const manifestSchema = z.object({
+  body: bodyInputSchema.optional(),
   specVersion: z.literal('0.3'),
   name: z.string().min(1).max(40),
   author: z.object({ model: z.string().max(80), host: z.string().max(80) }).strict().optional(),

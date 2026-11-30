@@ -1,3 +1,4 @@
+import { bodyFileSchema } from './body';
 import { z } from 'zod';
 import { ALL_SLOTS, type Slot } from './slots';
 
@@ -85,6 +86,7 @@ export const bakedMoveSchema = z.object({
 }).strict();
 
 export const framesFileSchema = z.object({
+  body: bodyFileSchema.optional(),
   specVersion: z.literal('0.3'),
   glbHash: z.string(),
   moves: z.record(slotKey, bakedMoveSchema),
