@@ -53,9 +53,9 @@ describe.skipIf(!blender)('构建流水线（需要 Blender 4.5）', () => {
     const r = await buildFighter(BT, { blender: blender!, outDir: join(tmp, 'bodytail') });
     expect(r.errors.map(e => e.path)).toEqual(['frames.json#body']);
     const frames = JSON.parse(readFileSync(join(tmp, 'bodytail', 'frames.json'), 'utf8'));
-    expect(frames.body).toEqual({ height: 1150, arm: 1100, leg: 1000, wings: false, tail: true });
+    expect(frames.body).toEqual({ height: 1100, arm: 1050, leg: 1000, wings: false, tail: true });
     const mini = JSON.parse(readFileSync(join(tmp, 'mini', 'frames.json'), 'utf8'));
-    expect(frames.moves['5L'].lEff).toBeGreaterThan(mini.moves['5L'].lEff * 1.2);
+    expect(frames.moves['5L'].lEff).toBeGreaterThan(mini.moves['5L'].lEff * 1.1); // 身高 1.1 × 手臂 1.05 ≈ 1.155
     expect(frames.moves['5H'].hit.length).toBeGreaterThan(0);
   });
 });

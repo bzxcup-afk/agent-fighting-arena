@@ -1,6 +1,6 @@
 // packages/spec/test/body.test.ts
 import { describe, it, expect } from 'vitest';
-import { bodyCost, bodyStats, isStandardBody, isStandardShape, STANDARD_BODY, STANDARD_STATS, toBody, validateManifest } from '../src';
+import { bodyCost, bodyFileSchema, bodyStats, isStandardBody, isStandardShape, STANDARD_BODY, STANDARD_STATS, toBody, validateManifest } from '../src';
 
 describe('体型', () => {
   it('缺省是标准体型；小数换成千分整数（容忍浮点误差）', () => {
@@ -56,11 +56,25 @@ describe('体型', () => {
   });
   it('manifest：越界、不在步长上、未知字段都报错', () => {
     const base = { specVersion: '0.3', name: 'x' };
-    expect(validateManifest({ ...base, body: { height: 1.2, arm: 1.15, leg: 0.85, wings: true, tail: false } }).ok).toBe(true);
+    expect(validateManifest({ ...base, body: { height: 1.2, arm: 1, leg: 0.85, wings: true, tail: false } }).ok).toBe(true);
     for (const body of [{ height: 1.25 }, { arm: 0.8 }, { leg: 1.149 }, { height: 1.12 }, { size: 1 }]) {
       const r = validateManifest({ ...base, body });
       expect(r.ok, JSON.stringify(body)).toBe(false);
       expect(r.errors[0]!.path).toMatch(/^manifest\.json#body/);
     }
+  });
+  it('乘积限制：身高×手臂、身高×腿都要在 0.85–1.20（排除"又矮又短臂""又高又长臂"这类极端组合）', () => {
+    const base = { specVersion: '0.3', name: 'x' };
+    for (const body of [{ height: 0.85 }, { height: 1.2 }, { arm: 0.85 }, { arm: 1.15 }, { height: 0.85, arm: 1.15, leg: 1.15 }, { height: 1.2, arm: 0.85, leg: 0.85 }]) {
+      expect(validateManifest({ ...base, body }).ok, JSON.stringify(body)).toBe(true);
+    }
+    for (const body of [{ height: 0.85, arm: 0.95 }, { height: 1.2, arm: 1.05 }, { height: 0.85, leg: 0.85 }, { height: 1.15, leg: 1.1 }]) {
+      const r = validateManifest({ ...base, body });
+      expect(r.ok, JSON.stringify(body)).toBe(false);
+      expect(r.errors[0]!.path).toBe('manifest.json#body');
+      expect(r.errors[0]!.allowed).toMatch(/身高 × (手臂|腿长).*0\.85–1\.2/);
+    }
+    expect(bodyFileSchema.safeParse({ height: 1200, arm: 1150, leg: 1000, wings: false, tail: false }).success).toBe(false);
+    expect(bodyFileSchema.safeParse({ height: 1200, arm: 1000, leg: 1000, wings: false, tail: false }).success).toBe(true);
   });
 });

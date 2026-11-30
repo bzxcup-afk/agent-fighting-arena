@@ -1,1 +1,1 @@
-{ "specVersion": "0.3", "name": "尾巴测试", "body": { "height": 1.15, "arm": 1.1, "tail": true } }
+{ "specVersion": "0.3", "name": "尾巴测试", "body": { "height": 1.1, "arm": 1.05, "tail": true } }

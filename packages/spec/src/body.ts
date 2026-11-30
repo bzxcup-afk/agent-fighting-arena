@@ -22,15 +22,36 @@ const knob = (k: keyof typeof BODY_RANGE) => z.number().finite().refine(v => {
   return Math.abs(p - r) < 1e-6 && r % BODY_STEP === 0 && r >= BODY_RANGE[k][0] && r <= BODY_RANGE[k][1];
 }, { message: `${BODY_RANGE[k][0] / 1000}–${BODY_RANGE[k][1] / 1000}，步长 0.05` });
 
+/**
+ * 有效攻击距离是乘积（身高 × 手臂、身高 × 腿），单个旋钮的线性成本表达不了两者叠加；
+ * 所以两个乘积都限制在这个范围内，排除"又矮又短臂"（0.72）、"又高又长臂"（1.38）这类极端组合。
+ * 上限取 1.20 而不是 1.15，是为了让身高 1.20 配标准四肢仍然合法。
+ */
+export const BODY_PRODUCT = [850, 1200] as const;
+/** 千分整数的体型违反乘积限制时返回说明，否则 null */
+export function bodyProductError(h: number, a: number, l: number): string | null {
+  const [lo, hi] = BODY_PRODUCT;
+  const bad = (p: number) => p < lo * 1000 || p > hi * 1000;
+  const fmt = (p: number) => (p / 1_000_000).toFixed(2);
+  if (bad(h * a)) return `身高 × 手臂 = ${fmt(h * a)}，必须在 ${lo / 1000}–${hi / 1000}（太矮就不能再短臂，太高就不能再长臂）`;
+  if (bad(h * l)) return `身高 × 腿长 = ${fmt(h * l)}，必须在 ${lo / 1000}–${hi / 1000}（太矮就不能再短腿，太高就不能再长腿）`;
+  return null;
+}
+const productCheck = (b: { height: number; arm: number; leg: number }, ctx: z.RefinementCtx) => {
+  const e = bodyProductError(b.height, b.arm, b.leg);
+  if (e) ctx.addIssue({ code: z.ZodIssueCode.custom, message: e });
+};
+const pm = (v: number | undefined) => (v === undefined ? 1000 : Math.round(v * 1000));
+
 /** manifest.json 里的写法（小数） */
 export const bodyInputSchema = z.object({
   height: knob('height').optional(), arm: knob('arm').optional(), leg: knob('leg').optional(),
   wings: z.boolean().optional(), tail: z.boolean().optional(),
-}).strict();
+}).strict().superRefine((b, ctx) => productCheck({ height: pm(b.height), arm: pm(b.arm), leg: pm(b.leg) }, ctx));
 
 const permille = (k: keyof typeof BODY_RANGE) => z.number().int().refine(v => v % BODY_STEP === 0 && v >= BODY_RANGE[k][0] && v <= BODY_RANGE[k][1], { message: `${BODY_RANGE[k][0]}–${BODY_RANGE[k][1]}（千分），步长 ${BODY_STEP}` });
 /** frames.json 里的写法（千分整数，由烘焙器写入） */
-export const bodyFileSchema = z.object({ height: permille('height'), arm: permille('arm'), leg: permille('leg'), wings: z.boolean(), tail: z.boolean() }).strict();
+export const bodyFileSchema = z.object({ height: permille('height'), arm: permille('arm'), leg: permille('leg'), wings: z.boolean(), tail: z.boolean() }).strict().superRefine(productCheck);
 
 export function toBody(raw: z.infer<typeof bodyInputSchema> | undefined): Body {
   const k = (v: number | undefined) => (v === undefined ? 1000 : Math.round(v * 1000));
