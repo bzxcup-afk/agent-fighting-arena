@@ -22,7 +22,7 @@ def main():
     if tuple(bpy.app.version[:2]) != (4, 5):
         raise SystemExit('需要 Blender 4.5 LTS，当前为 ' + bpy.app.version_string)
     kit.reset()
-    kit.new_fighter()
+    kit.new_fighter(kit.body_from_dir(fighter_dir))
     runpy.run_path(os.path.join(fighter_dir, 'build.py'), init_globals={'kit': kit}, run_name='__arena_build__')
     meta = kit.export(out_dir)
     print('ARENA_BUILD_OK ' + json.dumps({'defaults': meta['defaults'], 'defaultBody': meta['defaultBody']}))

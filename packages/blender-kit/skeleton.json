@@ -30,6 +30,14 @@
     { "name": "thigh_R", "parent": "pelvis", "head": [0, -0.1, 0.95], "tail": [0, -0.1, 0.52], "deform": true },
     { "name": "shin_R", "parent": "thigh_R", "head": [0, -0.1, 0.52], "tail": [0, -0.1, 0.1], "deform": true },
     { "name": "foot_R", "parent": "shin_R", "head": [0, -0.1, 0.1], "tail": [0.12, -0.1, 0.02], "deform": true },
-    { "name": "foot_R_tip", "parent": "foot_R", "head": [0.12, -0.1, 0.02], "tail": [0.16, -0.1, 0.02], "deform": false }
+    { "name": "foot_R_tip", "parent": "foot_R", "head": [0.12, -0.1, 0.02], "tail": [0.16, -0.1, 0.02], "deform": false },
+    { "name": "wing_L", "parent": "chest", "head": [-0.08, 0.10, 1.40], "tail": [-0.20, 0.50, 1.60], "deform": true, "group": "wings" },
+    { "name": "wing_L_tip", "parent": "wing_L", "head": [-0.20, 0.50, 1.60], "tail": [-0.22, 0.54, 1.62], "deform": false, "group": "wings" },
+    { "name": "wing_R", "parent": "chest", "head": [-0.08, -0.10, 1.40], "tail": [-0.20, -0.50, 1.60], "deform": true, "group": "wings" },
+    { "name": "wing_R_tip", "parent": "wing_R", "head": [-0.20, -0.50, 1.60], "tail": [-0.22, -0.54, 1.62], "deform": false, "group": "wings" },
+    { "name": "tail_1", "parent": "pelvis", "head": [-0.10, 0, 0.98], "tail": [-0.28, 0, 0.90], "deform": true, "group": "tail" },
+    { "name": "tail_2", "parent": "tail_1", "head": [-0.28, 0, 0.90], "tail": [-0.46, 0, 0.80], "deform": true, "group": "tail" },
+    { "name": "tail_3", "parent": "tail_2", "head": [-0.46, 0, 0.80], "tail": [-0.62, 0, 0.72], "deform": true, "group": "tail" },
+    { "name": "tail_tip", "parent": "tail_3", "head": [-0.62, 0, 0.72], "tail": [-0.66, 0, 0.71], "deform": false, "group": "tail" }
   ]
 }

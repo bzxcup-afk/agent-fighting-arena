@@ -1,0 +1,73 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "block": "strike",
+      "attackParts": [
+        {
+          "from": "foreArm_R",
+          "to": "hand_R_tip",
+          "radius": 100
+        }
+      ],
+      "damage": 30,
+      "hitstun": 15,
+      "blockstun": 10,
+      "guard": "mid",
+      "knockdown": "none",
+      "pushback": 300,
+      "juggle": 1
+    },
+    "5H": {
+      "block": "strike",
+      "attackParts": [
+        {
+          "from": "tail_3",
+          "to": "tail_tip",
+          "radius": 100
+        }
+      ],
+      "damage": 30,
+      "hitstun": 15,
+      "blockstun": 10,
+      "guard": "mid",
+      "knockdown": "none",
+      "pushback": 300,
+      "juggle": 1
+    },
+    "2L": {
+      "block": "strike",
+      "attackParts": [
+        {
+          "from": "foreArm_R",
+          "to": "hand_R_tip",
+          "radius": 100
+        }
+      ],
+      "damage": 30,
+      "hitstun": 15,
+      "blockstun": 10,
+      "guard": "low",
+      "knockdown": "none",
+      "pushback": 300,
+      "juggle": 1
+    },
+    "j.H": {
+      "block": "strike",
+      "attackParts": [
+        {
+          "from": "foreArm_R",
+          "to": "hand_R_tip",
+          "radius": 100
+        }
+      ],
+      "damage": 30,
+      "hitstun": 15,
+      "blockstun": 10,
+      "guard": "high",
+      "knockdown": "none",
+      "pushback": 300,
+      "juggle": 1
+    }
+  }
+}

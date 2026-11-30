@@ -1,3 +1,5 @@
+import { bodyStats, STANDARD_BODY, type Body } from '@arena/spec';
+import { scaleSkeleton } from './body-skeleton';
 import { getBounds, type Node } from '@gltf-transform/core';
 import type { ValidationError } from '@arena/spec';
 import { COMMON_ACTIONS, type AnimMeta } from './anim';
@@ -40,22 +42,27 @@ function volume(n: Node): number {
   return v;
 }
 
-export function checkVisual(rig: Rig, meta: AnimMeta, limits = VISUAL_LIMITS): ValidationError[] {
+export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY, limits = VISUAL_LIMITS): ValidationError[] {
   const errors: ValidationError[] = [];
   const add = (path: string, actual: unknown, allowed: string, hint?: string) => errors.push(hint ? { path, actual, allowed, hint } : { path, actual, allowed });
 
   // 1. 标准骨架：骨骼齐全；除武器末端外，静止位置不可改
   for (const name of rig.duplicates) add(`fighter.glb#nodes.${name}`, '重复', '节点名不能重复（不能用同名节点冒充标准骨骼）');
   const rest = sampleWorld(rig, null, 0);
+  const want = new Map(scaleSkeleton(body).map(b => [b.name, b]));
   for (const b of SKELETON.bones) {
     const p = rest.pos.get(b.name);
-    if (!p) { add(`fighter.glb#nodes.${b.name}`, undefined, '缺少标准骨骼'); continue; }
+    if (b.group && !want.has(b.name)) {
+      if (p) add(`fighter.glb#nodes.${b.name}`, '存在', `manifest.json 的 body.${b.group} 为 false 时不能有这根骨骼`, `要用${b.group === 'wings' ? '翅膀' : '尾巴'}就在 manifest.json 的 body 里写 "${b.group}": true`);
+      continue;
+    }
+    if (!p) { add(`fighter.glb#nodes.${b.name}`, undefined, b.group ? `body.${b.group} 为 true 时必须有整组骨骼` : '缺少标准骨骼'); continue; }
     const parent = rig.nodes.get(b.name)!.getParentNode()?.getName() ?? null;
     if (parent !== (b.parent ?? 'Armature')) add(`fighter.glb#nodes.${b.name}`, parent, `父节点必须是 ${b.parent ?? 'Armature'}`);
     if (b.movable) continue;
-    const want = toGltf(b.head);
-    const d = Math.hypot(p[0] - want[0], p[1] - want[1], p[2] - want[2]);
-    if (d > limits.restTolerance) add(`fighter.glb#nodes.${b.name}`, `偏离 ${(d * 1000).toFixed(1)} mm`, '标准骨架的静止姿态不可修改（武器末端除外）', '用 kit.set_weapon_tip 调整武器长度，不要改骨骼');
+    const head = toGltf(want.get(b.name)!.head.map(v => v / 1000));
+    const d = Math.hypot(p[0] - head[0], p[1] - head[1], p[2] - head[2]);
+    if (d > limits.restTolerance) add(`fighter.glb#nodes.${b.name}`, `偏离 ${(d * 1000).toFixed(1)} mm`, '骨架静止姿态必须等于按 manifest.json 的 body 缩放后的骨架（武器末端除外）', '体型只能通过 manifest.json 的 body 改，不要直接改骨骼');
   }
 
   // 2. 三角面与贴图
@@ -77,8 +84,9 @@ export function checkVisual(rig: Rig, meta: AnimMeta, limits = VISUAL_LIMITS): V
     const h = Math.round((b.max[1] - b.min[1]) * 1000);
     const w = Math.round((b.max[0] - b.min[0]) * 1000);
     const [lo, hi] = limits.heightRatio;
-    if (h < lo * 1700 || h > hi * 1700) add('fighter.glb#bounds.height', h, `${lo * 1700}–${hi * 1700} mm（站立受击区 1700 的 ${lo}–${hi} 倍）`);
-    if (w > limits.maxWidthRatio * 600) add('fighter.glb#bounds.width', w, `≤ ${limits.maxWidthRatio * 600} mm`);
+    const hs = bodyStats(body).hurt.stand;
+    if (h < lo * hs.h || h > hi * hs.h) add('fighter.glb#bounds.height', h, `${lo * hs.h}–${hi * hs.h} mm（站立受击区 ${hs.h} 的 ${lo}–${hi} 倍）`);
+    if (w > limits.maxWidthRatio * hs.w) add('fighter.glb#bounds.width', w, `≤ ${limits.maxWidthRatio * hs.w} mm`);
   }
 
   // 4. 躯干主体：pelvis/spine/chest 上包围体积最大的部件，alpha ≥ 0.7

@@ -1,7 +1,9 @@
+import { scaleSkeleton, type ScaledBone } from '../src/body-skeleton';
+import { STANDARD_BODY } from '@arena/spec';
 import { Document, NodeIO, type Node } from '@gltf-transform/core';
 import type { AnimMeta } from '../src/anim';
 import { qAxisAngle, qslerp, IDENTITY_Q, type Q, type V3 } from '../src/math';
-import { SKELETON, toGltf } from '../src/skeleton';
+import { toGltf } from '../src/skeleton';
 
 export interface SynthAction {
   name: string;
@@ -12,6 +14,7 @@ export interface SynthAction {
   loc?: Record<string, (f: number) => V3>;
 }
 export interface SynthOpts {
+  bones?: ScaledBone[];
   actions?: SynthAction[];
   skipBones?: string[];
   moveBone?: { name: string; by: V3 };
@@ -42,9 +45,10 @@ export async function makeRigGlb(o: SynthOpts = {}): Promise<Uint8Array> {
   doc.getRoot().setDefaultScene(scene);
   const root = doc.createNode('Armature');
   scene.addChild(root);
-  const heads = new Map(SKELETON.bones.map(b => [b.name, toGltf(b.head)] as const));
+  const bones = o.bones ?? scaleSkeleton(STANDARD_BODY);
+  const heads = new Map(bones.map(b => [b.name, toGltf(b.head.map(v => v / 1000))] as const));
   const nodes = new Map<string, Node>();
-  for (const b of SKELETON.bones) {
+  for (const b of bones) {
     if (o.skipBones?.includes(b.name)) continue;
     const h = heads.get(b.name)!;
     const ph: V3 = b.parent ? heads.get(b.parent)! : [0, 0, 0];

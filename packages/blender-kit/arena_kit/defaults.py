@@ -1,3 +1,4 @@
+from .body import STANDARD, scale_skeleton
 from .parts import make_part, material
 from .state import STATE
 
@@ -81,9 +82,24 @@ for _s in ('L', 'R'):
     ]
 
 
+def _ratios():
+    body = STATE.get('body') or STANDARD
+    std = {b['name']: b for b in scale_skeleton(STANDARD)}
+    cur = {b['name']: b for b in scale_skeleton(body)}
+    def length(b):
+        return max(1, sum((b['tail'][i] - b['head'][i]) ** 2 for i in range(3)) ** 0.5)
+    return {n: length(cur[n]) / length(std[n]) for n in std}
+
+
 def use_default_body():
     """套上默认人偶（灰色几何体），并标记"未自制外形"。"""
     grey = material('default_body', color=(0.55, 0.56, 0.6), roughness=0.7)
+    ratios = _ratios()
+    h = (STATE['body'] or STANDARD)['height'] / 1000
     for bone, shape, size, offset in _BODY:
+        k = ratios[bone]
+        axis = 1 if shape in ('capsule', 'cylinder') else 2
+        size = tuple(v * (k if i == axis else h) for i, v in enumerate(size))
+        offset = (offset[0] * h, offset[1] * h, offset[2] * k)
         make_part(bone, shape, size, offset=offset, material=grey, name='default_%s' % bone)
     STATE['default_body'] = True

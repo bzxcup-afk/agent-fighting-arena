@@ -8,6 +8,7 @@ export interface BoneSpec {
   tail: number[];
   deform: boolean;
   movable?: boolean;
+  group?: 'wings' | 'tail';
 }
 export const SKELETON = raw as { id: string; bones: BoneSpec[] };
 

@@ -1,14 +1,9 @@
-import json
-import os
-
 import bpy
 from mathutils import Vector
 
-from .state import reset_state
+from .state import STATE, reset_state
+from .skeleton_data import SKELETON
 
-KIT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-with open(os.path.join(KIT_DIR, 'skeleton.json'), encoding='utf-8') as fh:
-    SKELETON = json.load(fh)
 ARMATURE = 'Armature'
 BONE_NAMES = [b['name'] for b in SKELETON['bones']]
 
@@ -23,20 +18,24 @@ def reset():
     reset_state()
 
 
-def new_fighter():
-    """按 skeleton.json 创建锁定的标准骨架，返回骨架物体。"""
+def new_fighter(body=None):
+    """按体型（千分整数，None = 标准）创建锁定的骨架，返回骨架物体。"""
+    from .body import STANDARD, scale_skeleton
+    body = dict(body or STANDARD)
+    STATE['body'] = body
     arm = bpy.data.armatures.new(ARMATURE)
     obj = bpy.data.objects.new(ARMATURE, arm)
     bpy.context.scene.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
-    for b in SKELETON['bones']:
+    deform = {b['name']: b['deform'] for b in SKELETON['bones']}
+    for b in scale_skeleton(body):
         eb = arm.edit_bones.new(b['name'])
-        eb.head = Vector(b['head'])
-        eb.tail = Vector(b['tail'])
+        eb.head = Vector([v / 1000.0 for v in b['head']])
+        eb.tail = Vector([v / 1000.0 for v in b['tail']])
         eb.roll = 0.0
-        eb.use_deform = b['deform']
+        eb.use_deform = deform[b['name']]
         if b['parent']:
             eb.parent = arm.edit_bones[b['parent']]
             eb.use_connect = False

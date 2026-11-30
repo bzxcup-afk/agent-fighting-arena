@@ -28,9 +28,9 @@ def send(obj):
     OUT.flush()
 
 
-def fresh():
+def fresh(fighter_dir=None):
     kit.reset()
-    kit.new_fighter()
+    kit.new_fighter(kit.body_from_dir(fighter_dir) if fighter_dir else None)
     G.clear()
     G.update({'kit': kit, 'bpy': bpy, '__name__': '__arena_session__'})
 
@@ -107,9 +107,9 @@ def main():
         if op == 'exec':
             res = run(lambda: exec(compile(req['code'], '<blender_exec>', 'exec'), G))
         elif op == 'reset':
-            res = run(fresh)
+            res = run(lambda: fresh(req.get('dir')))
         elif op == 'load':
-            res = run(lambda: (fresh(), runpy.run_path(os.path.join(req['dir'], 'build.py'), init_globals={'kit': kit}, run_name='__arena_build__'), None)[-1])
+            res = run(lambda: (fresh(req['dir']), runpy.run_path(os.path.join(req['dir'], 'build.py'), init_globals={'kit': kit}, run_name='__arena_build__'), None)[-1])
         elif op == 'render':
             res = run(lambda: render(req['path'], req.get('view', 'three_quarter'), req.get('action'), req.get('frame', 1), req.get('size', 640)))
         else:

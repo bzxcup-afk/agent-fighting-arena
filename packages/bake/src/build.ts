@@ -1,3 +1,4 @@
+import { isStandardBody, STANDARD_BODY, toBody, validateManifest } from '@arena/spec';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -57,12 +58,23 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
     return fail(errs.length ? errs : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]);
   }
 
+  // manifest.json 的体型：先校验，坏了不必启动 Blender
+  let body = STANDARD_BODY;
+  const manPath = join(fighterDir, 'manifest.json');
+  if (existsSync(manPath)) {
+    let manRaw: unknown;
+    try { manRaw = JSON.parse(readFileSync(manPath, 'utf8')); } catch (e) { return fail([{ path: 'manifest.json', actual: String(e), allowed: 'manifest.json 必须是合法的 JSON' }]); }
+    const mr = validateManifest(manRaw);
+    if (!mr.ok) return fail(mr.errors);
+    body = toBody(mr.manifest!.body);
+  }
+
   // fx.json 只影响画面，但写错了同样不能上场；在启动 Blender 之前先校验
   const fxPath = join(fighterDir, 'fx.json');
   if (existsSync(fxPath)) {
     let fxRaw: unknown;
     try { fxRaw = JSON.parse(readFileSync(fxPath, 'utf8')); } catch (e) { return fail([{ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }]); }
-    const fx = validateFx(fxRaw, parsed.data as MovesFile, new Set(SKELETON.bones.map(b => b.name)));
+    const fx = validateFx(fxRaw, parsed.data as MovesFile, new Set(SKELETON.bones.filter(b => !b.group || body[b.group]).map(b => b.name)));
     if (!fx.ok) return fail(fx.errors);
   }
 
@@ -92,8 +104,9 @@ ${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常�
     const meta = metaParsed.data;
     const rig = await readRig(new Uint8Array(glb));
     const glbHash = createHash('sha256').update(glb).digest('hex');
-    const visual = checkVisual(rig, meta);
+    const visual = checkVisual(rig, meta, body);
     const { frames, errors: bakeErrors } = bakeFrames(parsed.data as MovesFile, rig, meta, glbHash);
+    if (!isStandardBody(body)) frames.body = body;
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify(frames));
     const validation = validateFighter(movesRaw, frames);
     const errors = [...visual, ...bakeErrors, ...validation.errors];

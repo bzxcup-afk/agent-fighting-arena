@@ -48,4 +48,14 @@ describe.skipIf(!blender)('构建流水线（需要 Blender 4.5）', () => {
     const r = await buildFighter(dir, { blender: blender!, outDir: join(tmp, 'nomoves-out') });
     expect(r.errors[0]!.path).toBe('moves.json');
   });
+  it('体型角色：缩放骨架通过校验，frames.json 带 body，手长了 5L 打得更远，尾巴能作攻击部位', async () => {
+    const BT = fileURLToPath(new URL('./bodytail/', import.meta.url));
+    const r = await buildFighter(BT, { blender: blender!, outDir: join(tmp, 'bodytail') });
+    expect(r.errors.map(e => e.path)).toEqual(['frames.json#body']);
+    const frames = JSON.parse(readFileSync(join(tmp, 'bodytail', 'frames.json'), 'utf8'));
+    expect(frames.body).toEqual({ height: 1150, arm: 1100, leg: 1000, wings: false, tail: true });
+    const mini = JSON.parse(readFileSync(join(tmp, 'mini', 'frames.json'), 'utf8'));
+    expect(frames.moves['5L'].lEff).toBeGreaterThan(mini.moves['5L'].lEff * 1.2);
+    expect(frames.moves['5H'].hit.length).toBeGreaterThan(0);
+  });
 });

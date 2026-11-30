@@ -11,7 +11,7 @@ class SkeletonTest(unittest.TestCase):
 
     def test_all_bones_created_with_parents_and_heads(self):
         bones = self.obj.data.bones
-        self.assertEqual(sorted(b.name for b in bones), sorted(kit.BONE_NAMES))
+        self.assertEqual(sorted(b.name for b in bones), sorted(b['name'] for b in kit.SKELETON['bones'] if not b.get('group')))
         for spec in kit.SKELETON['bones']:
             b = bones[spec['name']]
             self.assertEqual(b.parent.name if b.parent else None, spec['parent'])

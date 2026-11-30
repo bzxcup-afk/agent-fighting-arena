@@ -5,7 +5,7 @@ import { findBlender } from '../src/blender';
 describe('标准骨架', () => {
   it('26 根骨骼，父骨骼总是先于子骨骼出现', () => {
     expect(SKELETON.id).toBe('arena-humanoid-1');
-    expect(SKELETON.bones).toHaveLength(26);
+    expect(SKELETON.bones).toHaveLength(34);
     const seen = new Set<string>();
     for (const b of SKELETON.bones) {
       if (b.parent) expect(seen.has(b.parent)).toBe(true);
