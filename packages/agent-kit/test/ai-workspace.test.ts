@@ -63,6 +63,15 @@ describe('AI 工作区', () => {
 const BRAIN = 'export function init() {} export function decide() { return { dir: 5 }; }';
 
 describe('AI 报名', () => {
+  it.each([{ height: 1.2 }, { tail: true }])('拒绝修改公共角色的体型 %j', async body => {
+    const { ws, fightersRoot } = aiWs();
+    const d = join(ws.root, 'fighters', AI_FIGHTER_ID);
+    wf(join(d, 'brain.js'), BRAIN);
+    wf(join(d, 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: '纸鹤', body }));
+    await expect(submit(ws, AI_FIGHTER_ID, { fightersRoot })).rejects.toThrow(/不能改体型/);
+    expect(ws.state().submitted).toBeNull();
+  });
+
   it('报名目录的角色文件来自公共角色原件，brain.js 等来自工作区；不重建；记 kind=ai', async () => {
     const { ws, fightersRoot } = aiWs();
     const d = join(ws.root, 'fighters', AI_FIGHTER_ID);

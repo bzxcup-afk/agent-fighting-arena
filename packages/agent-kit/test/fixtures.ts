@@ -8,7 +8,7 @@ import { initWorkspace, type Limits, type Workspace } from '../src/workspace';
 import { ROSTER } from '../src/roster';
 
 const validation = (): NonNullable<BuildReport['validation']> => ({
-  ok: true, errors: [], costs: {}, total: 300, budget: ACTIVE_BALANCE.limits.budget, minFrames: {}, balanceVersion: ACTIVE_BALANCE.version,
+  ok: true, errors: [], costs: {}, bodyCost: 0, total: 300, budget: ACTIVE_BALANCE.limits.budget, minFrames: {}, balanceVersion: ACTIVE_BALANCE.version,
 });
 
 /** 写一个"已构建"的合成角色：moves.json + build.py + out/frames.json + out/report.json */

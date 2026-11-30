@@ -1,3 +1,4 @@
+import { isStandardBody, toBody, validateManifest } from '@arena/spec';
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -105,6 +106,17 @@ async function doSubmitAi(ws: Workspace, id: string, task: AiTask, o: { fighters
   if (id !== AI_FIGHTER_ID) throw new KitError('bad_input', `本题只有一个角色：用 id "${AI_FIGHTER_ID}" 报名`);
   const dir = ws.fighterDir(id, { mustExist: true });
   if (!existsSync(join(dir, 'brain.js'))) throw new KitError('bad_input', '还没有 brain.js：本题只写 AI，先写好 brain.js 再报名');
+  const manifestPath = join(dir, 'manifest.json');
+  if (existsSync(manifestPath)) {
+    let raw: unknown;
+    try { raw = JSON.parse(readFileSync(manifestPath, 'utf8')); }
+    catch { throw new KitError('bad_input', 'manifest.json 必须是合法的 JSON'); }
+    const report = validateManifest(raw);
+    if (!report.ok) throw new KitError('bad_input', report.errors.map(e => e.path + ' ' + e.allowed).join('；'));
+    if (!isStandardBody(toBody(report.manifest?.body))) {
+      throw new KitError('bad_input', '本题角色是公共的：manifest.json 里不能改体型（body）。删掉 body 或把它改回标准值再报名');
+    }
+  }
   const src = join(o.fightersRoot, task.fighter);
   const clean = join(ws.root, '.arena', 'submission', id);
   rmSync(clean, { recursive: true, force: true });

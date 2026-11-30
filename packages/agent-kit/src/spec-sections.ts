@@ -10,14 +10,14 @@ const SPEC = 'docs/specs/2026-11-25-agent-fighting-arena-design-v0.3.md';
 type Source = { headings: string[] } | { gen: (repo: string) => string };
 const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'rules', title: '擂台规则：时间与坐标、输入、公共动作、帧结构与判定、防御、命中、能量槽', src: { headings: ['## 3.'] } },
-  { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4'] } },
+  { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4', '### 4.8'] } },
   { id: 'blocks', title: '机制积木：每种积木的 JSON 字段、取值范围和最小示例', src: { gen: () => blocksText() } },
   { id: 'blender', title: '外形与动作（Blender）的要求', src: { gen: blenderDoc } },
   { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（paper-crane/fx.json）：\n\n```json\n' + readFileSync(join(repo, 'fighters/paper-crane/fx.json'), 'utf8').trim() + '\n```' } },
   { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },
   { id: 'balance', title: '平衡：最小帧数公式、预算、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
   { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { gen: ai } },
-  { id: 'skeleton', title: '标准骨架：26 根骨骼、父子关系、坐标约定', src: { gen: skeleton } },
+  { id: 'skeleton', title: '标准骨架：26 根骨骼 + 8 根可选骨骼、父子关系、坐标约定', src: { gen: skeleton } },
   { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
   { id: 'examples', title: '示例角色 paper-crane 的全部源文件', src: { gen: examples } },
 ];
@@ -40,9 +40,9 @@ export function extract(md: string, heading: string): string {
 }
 
 function skeleton(repo: string): string {
-  const s = JSON.parse(readFileSync(join(repo, 'packages/blender-kit/skeleton.json'), 'utf8')) as { id: string; units: string; up: string; forward: string; left: string; bones: { name: string; parent: string | null; head: number[]; tail: number[] }[] };
-  const rows = s.bones.map(b => `| ${b.name} | ${b.parent ?? '—'} | ${b.head.join(', ')} | ${b.tail.join(', ')} |`);
-  return [`骨架 ${s.id}，单位 ${s.units}；上 ${s.up}，前 ${s.forward}，左 ${s.left}。骨架是锁定的：不能增删骨骼、不能改骨骼位置。`, '', '| 骨骼 | 父骨骼 | 头部 | 尾部 |', '|---|---|---|---|', ...rows].join('\n');
+  const s = JSON.parse(readFileSync(join(repo, 'packages/blender-kit/skeleton.json'), 'utf8')) as { id: string; units: string; up: string; forward: string; left: string; bones: { name: string; parent: string | null; head: number[]; tail: number[]; group?: string }[] };
+  const rows = s.bones.map(b => `| ${b.name} | ${b.parent ?? '—'} | ${b.head.join(', ')} | ${b.tail.join(', ')} | ${b.group ? `可选（${b.group}）` : ''} |`);
+  return [`骨架 ${s.id}，单位 ${s.units}；上 ${s.up}，前 ${s.forward}，左 ${s.left}。骨架是锁定的：不能增删骨骼、不能直接改骨骼位置；体型只能通过 manifest.json 的 body 改（见 pack 节 4.8），下表是标准体型。标"可选"的骨骼只在 body.wings / body.tail 为 true 时出现，且必须整组出现。`, '', '| 骨骼 | 父骨骼 | 头部 | 尾部 | 可选 |', '|---|---|---|---|---|', ...rows].join('\n');
 }
 
 function kitApi(repo: string): string {
