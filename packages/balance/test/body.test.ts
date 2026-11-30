@@ -1,8 +1,8 @@
 // packages/balance/test/body.test.ts
 import { describe, it, expect } from 'vitest';
-import { BAL_2, STANDARD_BODY, toBody } from '@arena/spec';
-import { BODY_CASES, scaleGenome } from '../src/body';
-import { randomGenome } from '../src/genome';
+import { BAL_2, slotClass, STANDARD_BODY, toBody, type Slot } from '@arena/spec';
+import { BODY_CASES, fillToBudget, scaleGenome } from '../src/body';
+import { evaluate, randomGenome } from '../src/genome';
 
 describe('体型标定', () => {
   it('14 种体型：6 个单旋钮极端 + 8 个三旋钮角', () => {
@@ -16,5 +16,35 @@ describe('体型标定', () => {
     const s = scaleGenome(g, toBody({ height: 1.2, arm: 1.15 }));
     const hi = Object.keys(g).find(k => g[k as keyof typeof g]!.geo.y >= 600) as keyof typeof g;
     expect(s[hi]!.geo.reach).toBe(Math.trunc(g[hi]!.geo.reach * 1380 / 1000));
+  });
+  it('长腿把上身抬高：高位招的高度先加抬升量再乘身高；低位招按腿长再乘身高', () => {
+    const g = randomGenome(7, BAL_2);
+    const s = scaleGenome(g, toBody({ height: 1.2, leg: 1.15 }));
+    for (const k of Object.keys(g) as (keyof typeof g)[]) {
+      const y = g[k]!.geo.y;
+      const want = y >= 600 ? Math.trunc((y + 127) * 1200 / 1000) : Math.trunc(Math.trunc(y * 1150 / 1000) * 1200 / 1000);
+      expect(s[k]!.geo.y, String(k)).toBe(want);
+    }
+  });
+  it('压满预算：放大伤害直到刚好不超预算；返点的孪生能多拿伤害', () => {
+    const rebate = { ...BAL_2, cost: { ...BAL_2.cost, body: { heightUp: 0, heightDown: 0, armUp: 0, armDown: -30, legUp: 0, legDown: 0 } } };
+    const SHORT = toBody({ arm: 0.85 });
+    const dmg = (g: ReturnType<typeof randomGenome>) => Object.values(g).reduce((a, s) => a + s!.def.damage, 0);
+    let tested = 0;
+    for (let i = 0; i < 8; i++) {
+      const g = randomGenome(100 + i, rebate);
+      const std = fillToBudget(g, rebate, STANDARD_BODY);
+      if (!std) continue; // 与伤害无关的校验错误（标定时同样跳过）
+      tested++;
+      const r = evaluate(std, rebate).report;
+      expect(r.ok, `基因 ${i}`).toBe(true);
+      // 要么用到预算的 97% 以上，要么所有带伤害的招都已到伤害上限（再多点数也花不出去）
+      const capped = Object.entries(std).every(([s, m]) => m!.def.damage === 0 || m!.def.damage === rebate.limits.maxDamage[slotClass(s as Slot)]);
+      expect(capped || r.total > rebate.limits.budget * 0.97, `基因 ${i}：${r.total}`).toBe(true);
+      const short = fillToBudget(scaleGenome(g, SHORT), rebate, SHORT)!;
+      expect(evaluate(short, rebate, SHORT).report.ok).toBe(true);
+      if (!capped) expect(dmg(short), `基因 ${i}`).toBeGreaterThan(dmg(std));
+    }
+    expect(tested).toBeGreaterThanOrEqual(3);
   });
 });

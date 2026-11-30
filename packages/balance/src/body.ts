@@ -1,8 +1,8 @@
 // packages/balance/src/body.ts
 import { mixSeed } from '@arena/ai-runtime';
 import { planPairs, runJobs, type BatchEntrant } from '@arena/harness';
-import { compileMoves, toBody, type BalanceParams, type Body, type CompiledFighter, bodyStats } from '@arena/spec';
-import { fitBudget, packOf, randomGenome, type Genome } from './genome';
+import { compileMoves, slotClass, toBody, type BalanceParams, type Body, type CompiledFighter, type Slot, bodyStats } from '@arena/spec';
+import { evaluate, packOf, randomGenome, type Genome } from './genome';
 import { scoreFor } from './probe';
 
 const K = [850, 1200] as const;
@@ -16,22 +16,45 @@ export const BODY_CASES: { id: string; body: Body }[] = (() => {
 })();
 
 const t = (v: number, k: number) => Math.trunc((v * k) / 1000);
+/** 合成几何按体型缩放（与 bake 的缩放骨架一致）：低位招（y < 600，腿脚）按腿长；高位招按手臂，且随腿长抬高上身 */
 export function scaleGenome(g: Genome, b: Body): Genome {
   const out = structuredClone(g);
+  const lift = Math.trunc((850 * (b.leg - 1000)) / 1000);
+  const hiY = (y: number) => t(y + lift, b.height);
   for (const src of Object.values(out)) {
     if (!src) continue;
-    const limb = src.geo.y < 600 ? b.leg : b.arm;
-    const k = t(b.height, limb);
+    const low = src.geo.y < 600;
+    const k = t(b.height, low ? b.leg : b.arm);
     src.geo.reach = t(src.geo.reach, k);
-    src.geo.y = t(src.geo.y, b.height);
-    if (src.geo.spawn) src.geo.spawn = { x: t(src.geo.spawn.x, k), y: t(src.geo.spawn.y, b.height) };
+    src.geo.y = low ? t(t(src.geo.y, b.leg), b.height) : hiY(src.geo.y);
+    if (src.geo.spawn) src.geo.spawn = { x: t(src.geo.spawn.x, k), y: hiY(src.geo.spawn.y) };
   }
   return out;
 }
 
-/** 先按体型放大几何，再在 bal 下（含体型成本）压进预算 */
+const CAP = (bal: BalanceParams, s: string) => bal.limits.maxDamage[slotClass(s as Slot)];
+const withDamage = (g: Genome, base: Genome, k: number, bal: BalanceParams): Genome => {
+  const out = structuredClone(g);
+  for (const [s, src] of Object.entries(out)) if (src && base[s as Slot]!.def.damage > 0) src.def.damage = Math.min(CAP(bal, s), Math.max(10, Math.round((base[s as Slot]!.def.damage * k) / 1000)));
+  return out;
+};
+
+/**
+ * 把招式伤害按同一比例放大或缩小，直到刚好不超预算（参赛模型都会把预算用满）。
+ * 这样体型的扣点 / 返点才会变成实打实的伤害差；否则随机角色大多用不满预算，体型成本根本不起作用。
+ * 比例 k（千分）二分查找；k 越大伤害越高、成本越高（最小帧数也随伤害增长）。
+ */
+export function fillToBudget(g: Genome, bal: BalanceParams, body: Body): Genome | null {
+  const ok = (k: number) => evaluate(withDamage(g, g, k, bal), bal, body).report.ok;
+  let lo = 100, hi = 40000; // 低伤害招（最低 10）要放大很多倍才碰到上限
+  if (!ok(lo)) return null;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; }
+  return withDamage(g, g, lo, bal);
+}
+
+/** 先按体型放大几何，再把伤害压满预算（含体型扣点 / 返点） */
 function fighterWith(id: string, g: Genome, body: Body, bal: BalanceParams): CompiledFighter | null {
-  const fit = fitBudget(g, bal, body);
+  const fit = fillToBudget(g, bal, body);
   if (!fit) return null;
   const { moves, frames } = packOf(fit, bal);
   return { id, moves: compileMoves(moves.moves, frames.moves), body, stats: bodyStats(body) };
