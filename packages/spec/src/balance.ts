@@ -82,7 +82,7 @@ export const BAL_0: BalanceParams = {
 export const BAL_2: BalanceParams = {
   ...BAL_0,
   version: 'bal-2',
-  cost: { ...BAL_0.cost, body: { heightUp: 8, heightDown: 8, armUp: 8, armDown: 8, legUp: 8, legDown: 8 } },
+  cost: { ...BAL_0.cost, body: { heightUp: -20, heightDown: 30, armUp: 0, armDown: -20, legUp: 10, legDown: 0 } },
 };
 export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2 };
 

@@ -10,7 +10,7 @@ describe('体型进校验', () => {
   it('bal-2 = bal-0 + 体型系数', () => {
     expect(BAL_2.version).toBe('bal-2');
     expect({ ...BAL_2, version: 'bal-0', cost: { ...BAL_2.cost, body: undefined } }).toEqual({ ...BAL_0, cost: { ...BAL_0.cost, body: undefined } });
-    expect(BAL_2.cost.body).toEqual({ heightUp: 8, heightDown: 8, armUp: 8, armDown: 8, legUp: 8, legDown: 8 });
+    expect(BAL_2.cost.body).toEqual({ heightUp: -20, heightDown: 30, armUp: 0, armDown: -20, legUp: 10, legDown: 0 });
   });
   it('bal-0 不支持改体型：非标准旋钮报错；只带尾巴可以', () => {
     const r = validateFighter(withBody(BIG).moves, withBody(BIG).frames, BAL_0);
@@ -22,8 +22,8 @@ describe('体型进校验', () => {
     const std = makeTestPack();
     const base = validateFighter(std.moves, std.frames, BAL_2);
     const big = validateFighter(withBody(BIG).moves, withBody(BIG).frames, BAL_2);
-    expect(big.bodyCost).toBe(4 * 8);
-    expect(big.total).toBe(base.total + 32);
+    expect(big.bodyCost).toBe(4 * -20); // 身高 1.2：每档返 20 点
+    expect(big.total).toBe(base.total - 80);
     expect(base.bodyCost).toBe(0);
   });
   it('负的体型成本是返点：降低总成本，让超预算的招式重新合法；超预算提示说明返点', () => {
