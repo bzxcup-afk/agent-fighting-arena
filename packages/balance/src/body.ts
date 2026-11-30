@@ -39,17 +39,36 @@ const withDamage = (g: Genome, base: Genome, k: number, bal: BalanceParams): Gen
   return out;
 };
 
-/**
- * 把招式伤害按同一比例放大或缩小，直到刚好不超预算（参赛模型都会把预算用满）。
- * 这样体型的扣点 / 返点才会变成实打实的伤害差；否则随机角色大多用不满预算，体型成本根本不起作用。
- * 比例 k（千分）二分查找；k 越大伤害越高、成本越高（最小帧数也随伤害增长）。
- */
-export function fillToBudget(g: Genome, bal: BalanceParams, body: Body): Genome | null {
-  const ok = (k: number) => evaluate(withDamage(g, g, k, bal), bal, body).report.ok;
-  let lo = 100, hi = 40000; // 低伤害招（最低 10）要放大很多倍才碰到上限
+/** 打击招的硬直（命中 / 被防）按比例放大，上限与 Schema 一致；非打击积木的硬直固定为 1，不动 */
+const STUN_CAP = { hitstun: 60, blockstun: 40 } as const;
+const withStun = (g: Genome, k: number): Genome => {
+  const out = structuredClone(g);
+  for (const src of Object.values(out)) {
+    if (!src) continue;
+    for (const f of ['hitstun', 'blockstun'] as const) if (src.def[f] > 1) src.def[f] = Math.min(STUN_CAP[f], Math.max(1, Math.round((src.def[f] * k) / 1000)));
+  }
+  return out;
+};
+
+/** 在 [lo, hi) 里找使 ok 成立的最大 k（假定单调）；lo 本身不成立时返回 null */
+function maxK(ok: (k: number) => boolean, lo: number, hi: number): number | null {
   if (!ok(lo)) return null;
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; }
-  return withDamage(g, g, lo, bal);
+  return lo;
+}
+
+/**
+ * 把预算用满（参赛模型都会这样做：p2-first 的锚点用到预算的 79%–96%，伤害没有一个到顶）。
+ * 不用满时体型的扣点 / 返点根本不起作用。分两步：
+ * 1. 所有招式伤害按同一比例放大或缩小（k 千分，二分查找）；
+ * 2. 伤害到顶后预算还有剩：再按同一比例放大打击招的硬直（帧优势），直到刚好不超预算。
+ */
+export function fillToBudget(g: Genome, bal: BalanceParams, body: Body): Genome | null {
+  const k1 = maxK(k => evaluate(withDamage(g, g, k, bal), bal, body).report.ok, 100, 40000); // 低伤害招（最低 10）要放大很多倍才碰到上限
+  if (k1 === null) return null;
+  const dmg = withDamage(g, g, k1, bal);
+  const k2 = maxK(k => evaluate(withStun(dmg, k), bal, body).report.ok, 1000, 20000);
+  return k2 === null ? dmg : withStun(dmg, k2);
 }
 
 /** 先按体型放大几何，再把伤害压满预算（含体型扣点 / 返点） */

@@ -26,10 +26,10 @@ describe('体型标定', () => {
       expect(s[k]!.geo.y, String(k)).toBe(want);
     }
   });
-  it('压满预算：放大伤害直到刚好不超预算；返点的孪生能多拿伤害', () => {
+  it('压满预算：先放大伤害，伤害到顶后再放大硬直（帧优势）；返点的孪生能多拿伤害或硬直', () => {
     const rebate = { ...BAL_2, cost: { ...BAL_2.cost, body: { heightUp: 0, heightDown: 0, armUp: 0, armDown: -30, legUp: 0, legDown: 0 } } };
     const SHORT = toBody({ arm: 0.85 });
-    const dmg = (g: ReturnType<typeof randomGenome>) => Object.values(g).reduce((a, s) => a + s!.def.damage, 0);
+    const dmg = (g: ReturnType<typeof randomGenome>) => Object.values(g).reduce((a, s) => a + s!.def.damage + s!.def.hitstun + s!.def.blockstun, 0);
     let tested = 0;
     for (let i = 0; i < 8; i++) {
       const g = randomGenome(100 + i, rebate);
@@ -38,8 +38,9 @@ describe('体型标定', () => {
       tested++;
       const r = evaluate(std, rebate).report;
       expect(r.ok, `基因 ${i}`).toBe(true);
-      // 要么用到预算的 97% 以上，要么所有带伤害的招都已到伤害上限（再多点数也花不出去）
-      const capped = Object.entries(std).every(([s, m]) => m!.def.damage === 0 || m!.def.damage === rebate.limits.maxDamage[slotClass(s as Slot)]);
+      // 要么用到预算的 97% 以上，要么伤害和硬直都已到上限（再多点数也花不出去）
+      const capped = Object.entries(std).every(([s, m]) => (m!.def.damage === 0 || m!.def.damage === rebate.limits.maxDamage[slotClass(s as Slot)])
+        && (m!.def.hitstun <= 1 || m!.def.hitstun === 60) && (m!.def.blockstun <= 1 || m!.def.blockstun === 40));
       expect(capped || r.total > rebate.limits.budget * 0.97, `基因 ${i}：${r.total}`).toBe(true);
       const short = fillToBudget(scaleGenome(g, SHORT), rebate, SHORT)!;
       expect(evaluate(short, rebate, SHORT).report.ok).toBe(true);
