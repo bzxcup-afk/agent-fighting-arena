@@ -48,7 +48,8 @@ export function bodyStats(b: Body): BodyStats {
   const sz = (v: number, k: number) => div(v * k, 1000);
   const w = sz(600, h);
   return {
-    hurt: { stand: { w, h: sz(1700, hr) }, crouch: { w, h: sz(1100, hr) }, air: { w, h: sz(1400, hr) } },
+    // 站立框按头顶高度（含腿长）；蹲下、空中时腿是折叠的，只随身高缩放
+    hurt: { stand: { w, h: sz(1700, hr) }, crouch: { w, h: sz(1100, h) }, air: { w, h: sz(1400, h) } },
     pushHalf: sz(250, h),
     walkF: sz(40, speed), walkB: sz(32, speed), dashF: sz(1500, speed), dashB: sz(1200, speed),
     throwRange: div(900 * h * a, 1_000_000),

@@ -24,6 +24,21 @@ describe('体型', () => {
     expect(legs.walkF).toBe(43); // 速度系数 1000+75 = 1075
     expect(legs.hurt.stand.h).toBe(1819); // 头顶 1800+127=1927，比例 1070
   });
+  it('蹲下、空中受击框只随身高缩放，不随腿长变化（腿是折叠的）', () => {
+    const legs = bodyStats(toBody({ leg: 1.15 }));
+    expect(legs.hurt.crouch).toEqual({ w: 600, h: 1100 });
+    expect(legs.hurt.air).toEqual({ w: 600, h: 1400 });
+    const short = bodyStats(toBody({ leg: 0.85 }));
+    expect(short.hurt.crouch.h).toBe(1100);
+    const big = bodyStats(toBody({ height: 1.2, leg: 1.15 }));
+    expect(big.hurt.crouch).toEqual({ w: 720, h: 1320 });
+    expect(big.hurt.air).toEqual({ w: 720, h: 1680 });
+  });
+  it('体型成本可以为负：变弱的方向返点', () => {
+    const c = { heightUp: 8, heightDown: 0, armUp: -4, armDown: -5, legUp: 3, legDown: 0 };
+    expect(bodyCost(toBody({ arm: 0.85 }), c)).toBe(-15);
+    expect(bodyCost(toBody({ height: 1.1, arm: 1.1 }), c)).toBe(2 * 8 + 2 * -4);
+  });
   it('短腿：负数整除向零截断', () => {
     const s = bodyStats(toBody({ leg: 0.85 }));
     expect(s.hurt.stand.h).toBe(1579); // 头顶 1800−127=1673，比例 929
