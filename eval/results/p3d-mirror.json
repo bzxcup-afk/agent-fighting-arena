@@ -1,0 +1,125 @@
+{
+  "name": "p3d-mirror",
+  "versions": [
+    {
+      "v": 1,
+      "id": "e72cdeb0b26249e4c40e4fa666ae14681e36f22ce7976c35daa484ba561d5074",
+      "publishedAt": "2026-11-30T01:57:25.166Z",
+      "publisher": {
+        "commit": "32f520a84ad5b9a7eda4c52c525b399d6a63b80e",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.3",
+          "balance": "bal-0",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": {
+            "commit": "32f520a84ad5b9a7eda4c52c525b399d6a63b80e",
+            "dirty": false
+          },
+          "matches": 540,
+          "replayDigest": "b896c1e9c4a4ad4ea6d00170132f9c53790ca070bab2d92d3289840a61b19c5f"
+        },
+        "generic": null
+      },
+      "works": [
+        {
+          "key": "deepseek-v4.1-flash@opencode/mirror-crane/a1",
+          "hash": "03a7ecd1f6afa41ef52b3d828a0c988a5e9ee89d2ca543dcb9f148c068e017ff",
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "deepseek-v4.1-flash@opencode/mirror-crane/a2",
+          "hash": "1703ef2dcc965e3497b2bb4b1d3b329efde08b1355b2970234123d9f057ff2f3",
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "deepseek-v4.1-flash@opencode/mirror-crane/a3",
+          "hash": "68771b74f7e797fa273f97b948cb9fd3f22e3c9fe42a49036009af65c7a797ca",
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "grok-4.6@grok/mirror-crane/a1",
+          "hash": "5fdf3ec26f1b57ebd6b978922cddefa1a43b69a62d4af735a7c867f51d6dc6e8",
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "grok-4.6@grok/mirror-crane/a2",
+          "hash": "70080e5c2337e8ab261999854f73a62dc2c6df9ba11695897f941e01289de256",
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "grok-4.6@grok/mirror-crane/a3",
+          "hash": "cdb95be2ee49a59f14d65404cafb70ed63a6a5b1f826e7ca222a68fc789e3a08",
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "baseline/balanced",
+          "hash": null,
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "baseline/pressure",
+          "hash": null,
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "baseline/zoner",
+          "hash": null,
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        },
+        {
+          "key": "baseline/counter",
+          "hash": null,
+          "packHash": "0335ece1578cc59eb885f4d9af4a7d2c168e7f272f36fd56587e11b96958c193",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek-v4.1-flash@opencode",
+            "works": 3,
+            "mean": 0.6944444444444445,
+            "ci": [
+              0.49375,
+              0.9104938271604938
+            ],
+            "crossModelMean": 0.425925925925926
+          },
+          {
+            "contestant": "grok-4.6@grok",
+            "works": 3,
+            "mean": 0.7160493827160493,
+            "ci": [
+              0.6327160493827161,
+              0.8055555555555557
+            ],
+            "crossModelMean": 0.5740740740740741
+          }
+        ],
+        "generic": null
+      }
+    }
+  ]
+}
