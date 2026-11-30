@@ -1,17 +1,16 @@
-import { FACE_MODES, moveOf, setMode } from './fighter';
+import { statsOf, wallOf, FACE_MODES, moveOf, setMode } from './fighter';
 import { clamp, idiv, share } from './math';
 import { RULES } from './rules';
 import type { Fighter, Side, World } from './types';
 
-export const wallLimit = RULES.stageHalf - RULES.pushHalf;
-
 export function physics(w: World, i: Side): void {
   const f = w.fighters[i];
+  const st = statsOf(f);
   switch (f.mode) {
-    case 'walk_f': f.x += f.facing * RULES.walkF; break;
-    case 'walk_b': f.x -= f.facing * RULES.walkB; break;
-    case 'dash_f': f.x += f.facing * share(RULES.dashF.distance, RULES.dashF.frames, f.t + 1); break;
-    case 'dash_b': f.x -= f.facing * share(RULES.dashB.distance, RULES.dashB.frames, f.t + 1); break;
+    case 'walk_f': f.x += f.facing * st.walkF; break;
+    case 'walk_b': f.x -= f.facing * st.walkB; break;
+    case 'dash_f': f.x += f.facing * share(st.dashF, RULES.dashF.frames, f.t + 1); break;
+    case 'dash_b': f.x -= f.facing * share(st.dashB, RULES.dashB.frames, f.t + 1); break;
     case 'attack': {
       const m = moveOf(f)!;
       if (m.block === 'rush' && f.mf >= m.rush.fromFrame && f.mf <= m.rush.toFrame) {
@@ -47,15 +46,16 @@ export function land(f: Fighter): void {
  */
 export function separate(w: World, order?: number): void {
   const [a, b] = w.fighters;
-  const min = 2 * RULES.pushHalf;
+  const pa = statsOf(a).pushHalf, pb = statsOf(b).pushHalf;
+  const min = pa + pb;
   const heightOverlap = () => Math.abs(a.y - b.y) < RULES.pushMaxDy;
   const overlapping = () => heightOverlap() && Math.abs(b.x - a.x) < min;
   const dirAB = () => (order ? order : b.x !== a.x ? Math.sign(b.x - a.x) : a.facing);
   const crossed = !!order && heightOverlap() && b.x !== a.x && Math.sign(b.x - a.x) !== order;
   if (crossed) {
     const mid = idiv(a.x + b.x, 2);
-    a.x = mid - order! * RULES.pushHalf;
-    b.x = mid + order! * RULES.pushHalf;
+    a.x = mid - order! * pa;
+    b.x = mid + order! * pb;
   } else if (overlapping()) {
     const dir = dirAB();
     const ov = min - Math.abs(b.x - a.x);
@@ -63,12 +63,12 @@ export function separate(w: World, order?: number): void {
     a.x -= dir * half;
     b.x += dir * (ov - half);
   }
-  a.x = clamp(a.x, -wallLimit, wallLimit);
-  b.x = clamp(b.x, -wallLimit, wallLimit);
+  a.x = clamp(a.x, -wallOf(a), wallOf(a));
+  b.x = clamp(b.x, -wallOf(b), wallOf(b));
   if (overlapping()) {
     // 有一方贴墙时，另一方一律放到场内一侧，避免被推出墙外
-    if (Math.abs(a.x) === wallLimit) b.x = a.x - Math.sign(a.x) * min;
-    else if (Math.abs(b.x) === wallLimit) a.x = b.x - Math.sign(b.x) * min;
+    if (Math.abs(a.x) === wallOf(a)) b.x = a.x - Math.sign(a.x) * min;
+    else if (Math.abs(b.x) === wallOf(b)) a.x = b.x - Math.sign(b.x) * min;
     else a.x = b.x - dirAB() * min;
   }
 }

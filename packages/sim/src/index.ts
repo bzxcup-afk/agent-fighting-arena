@@ -1,7 +1,7 @@
 export { RULES } from './rules';
 export { BTN, NEUTRAL, relDir, sanitizeInput, type Button, type FrameInput } from './input';
 export { MODES, PHASES, type Fighter, type HitDetail, type Mode, type Phase, type Projectile, type Side, type SimEvent, type World } from './types';
-export { buffed, moveOf, startMove, totalFrames } from './fighter';
+export { buffed, moveOf, startMove, statsOf, totalFrames, wallOf } from './fighter';
 export { cloneWorld, createWorld, startRound, type WorldOptions } from './world';
 export { hurtBox, hurtExt, touchVia, toWorld, type Box, type C } from './geometry';
 export { step } from './step';

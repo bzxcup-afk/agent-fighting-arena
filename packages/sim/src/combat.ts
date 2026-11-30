@@ -1,8 +1,7 @@
 import { isNormal, type Guard, type Slot } from '@arena/spec';
-import { buffed, gain, moveOf, setMode } from './fighter';
+import { wallOf, statsOf, buffed, gain, moveOf, setMode } from './fighter';
 import { touchVia, toWorld } from './geometry';
 import { clamp, idiv } from './math';
-import { wallLimit } from './motion';
 import { RULES } from './rules';
 import { canBeThrown, commandGrab, grab, techThrow } from './throw';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
@@ -53,7 +52,7 @@ export function collectHits(w: World): HitCheck[] {
     const f = w.fighters[i];
     const o = w.fighters[1 - i]!;
     if (f.mode === 'throw' && !f.contact && f.mf > RULES.throw.startup && f.mf <= RULES.throw.startup + RULES.throw.active
-      && canBeThrown(o) && Math.abs(o.x - f.x) <= RULES.throw.range) {
+      && canBeThrown(o) && Math.abs(o.x - f.x) <= statsOf(f).throwRange) {
       out.push({ kind: 'grab', attacker: i });
     }
     if (f.mode !== 'attack' || f.contact) continue;
@@ -125,9 +124,9 @@ function markContact(A: Fighter, p: Projectile | undefined): void {
 /** 防守方被推 dx；若被墙挡住，近身攻击时把剩余距离反推给攻方 */
 function push(A: Fighter, D: Fighter, dx: number, melee: boolean): void {
   const want = D.x + dx;
-  D.x = clamp(want, -wallLimit, wallLimit);
+  D.x = clamp(want, -wallOf(D), wallOf(D));
   const over = want - D.x;
-  if (melee && over !== 0) A.x = clamp(A.x - over, -wallLimit, wallLimit);
+  if (melee && over !== 0) A.x = clamp(A.x - over, -wallOf(A), wallOf(A));
 }
 
 function launch(D: Fighter, already: boolean, dirX: 1 | -1): void {

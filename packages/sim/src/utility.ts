@@ -1,6 +1,5 @@
 import { clamp } from './math';
-import { moveOf } from './fighter';
-import { wallLimit } from './motion';
+import { wallOf, moveOf } from './fighter';
 import type { Side, World } from './types';
 
 /**
@@ -19,7 +18,7 @@ export function utility(w: World, i: Side): void {
     const t = m.teleport;
     const dir = o.x !== f.x ? Math.sign(o.x - f.x) : f.facing;
     const x = t.anchor === 'self' ? f.x + f.facing * t.offset : o.x + dir * t.offset;
-    f.x = clamp(x, -wallLimit, wallLimit);
+    f.x = clamp(x, -wallOf(f), wallOf(f));
   }
   if (m.block === 'buff') f.buff = { kind: m.buff.kind, pct: m.buff.pct, left: m.buff.duration };
 }

@@ -2,20 +2,22 @@ import { describe, it, expect } from 'vitest';
 import { DUMMY_MOVES, makeTestFighter } from '@arena/spec/testing';
 import type { MoveDef } from '@arena/spec';
 import { IN, N, duel, run, until, hitEvent } from './helpers';
-import { separate, wallLimit } from '../src/motion';
+import { separate } from '../src/motion';
+import { wallOf } from '../src/fighter';
 import { setMode } from '../src/fighter';
 import { runMatch, playReplay, type InputSource } from '../src/index';
 
 describe('终审修复', () => {
   it('推挤：两人重叠在墙边时都留在场内，且不重叠', () => {
     const w = duel();
-    w.fighters[0].x = wallLimit + 550;
+    const wall = wallOf(w.fighters[0]);
+    w.fighters[0].x = wall + 550;
     w.fighters[0].facing = 1;
-    w.fighters[1].x = wallLimit;
+    w.fighters[1].x = wall;
     separate(w);
     const [a, b] = w.fighters;
-    expect(Math.abs(a.x)).toBeLessThanOrEqual(wallLimit);
-    expect(Math.abs(b.x)).toBeLessThanOrEqual(wallLimit);
+    expect(Math.abs(a.x)).toBeLessThanOrEqual(wall);
+    expect(Math.abs(b.x)).toBeLessThanOrEqual(wall);
     expect(Math.abs(b.x - a.x)).toBe(500);
   });
   it('对空技上升中不能取消，结束后回到地面', () => {

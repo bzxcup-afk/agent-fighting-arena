@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { EXTRA_MOVES, makeTestFighter } from '@arena/spec/testing';
 import { IN, N, duel, hitEvent, run, until } from './helpers';
 import { hashWorld } from '../src/hash';
-import { wallLimit } from '../src/motion';
+import { wallOf } from '../src/fighter';
 
 const withMoves = (id: string, o: Parameters<typeof makeTestFighter>[1]) => makeTestFighter(id, o);
 
@@ -78,7 +78,7 @@ describe('瞬移 teleport', () => {
     v.fighters[0].x = -4000;
     run(v, 1, IN(6, 'SP'));
     run(v, m.startup);
-    expect(v.fighters[0].x).toBe(-wallLimit);
+    expect(v.fighters[0].x).toBe(-wallOf(v.fighters[0]));
   });
   it('瞬移没有攻击判定', () => {
     const w = duel(350, withMoves('p1', { '6SP': EXTRA_MOVES.teleportBehind }));

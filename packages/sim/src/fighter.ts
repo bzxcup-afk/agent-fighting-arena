@@ -1,3 +1,4 @@
+import { STANDARD_STATS, type BodyStats } from '@arena/spec';
 import type { CompiledMove, Slot } from '@arena/spec';
 import { idiv } from './math';
 import { RULES } from './rules';
@@ -40,3 +41,8 @@ export function buffed(dmg: number, A: Fighter, D: Fighter): number {
   if (D.buff?.kind === 'defense') d = idiv(d * 100, D.buff.pct);
   return d;
 }
+
+/** 这个角色由体型推出的公共属性；旧的角色定义没有 stats，按标准体型 */
+export const statsOf = (f: Fighter): BodyStats => f.def.stats ?? STANDARD_STATS;
+/** 这个角色能到的墙边位置 */
+export const wallOf = (f: Fighter): number => RULES.stageHalf - statsOf(f).pushHalf;

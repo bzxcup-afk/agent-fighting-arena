@@ -1,8 +1,7 @@
 import type { Slot } from '@arena/spec';
-import { buffed, gain, moveOf, setMode, toNeutral } from './fighter';
+import { wallOf, buffed, gain, moveOf, setMode, toNeutral } from './fighter';
 import { available, consume } from './input';
 import { clamp, idiv } from './math';
-import { wallLimit } from './motion';
 import { RULES } from './rules';
 import type { Fighter, Mode, Side, World } from './types';
 
@@ -28,8 +27,8 @@ export function techThrow(w: World): void {
   const [a, b] = w.fighters;
   const dir = b.x !== a.x ? Math.sign(b.x - a.x) : a.facing;
   const half = idiv(RULES.throw.techPush, 2);
-  a.x = clamp(a.x - dir * half, -wallLimit, wallLimit);
-  b.x = clamp(b.x + dir * half, -wallLimit, wallLimit);
+  a.x = clamp(a.x - dir * half, -wallOf(a), wallOf(a));
+  b.x = clamp(b.x + dir * half, -wallOf(b), wallOf(b));
   setMode(a, 'tech', RULES.throw.techRecovery);
   setMode(b, 'tech', RULES.throw.techRecovery);
   w.events.push({ type: 'throw_tech' });

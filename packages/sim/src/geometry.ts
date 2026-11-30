@@ -1,6 +1,5 @@
-import { moveOf } from './fighter';
+import { statsOf, moveOf } from './fighter';
 import { clamp } from './math';
-import { RULES } from './rules';
 import type { Fighter } from './types';
 
 export interface Box { x0: number; x1: number; y0: number; y1: number }
@@ -10,7 +9,8 @@ export function hurtBox(f: Fighter): Box | null {
   if (f.mode === 'knockdown') return null;
   const air = f.y > 0 || f.air;
   const crouch = !air && (f.mode === 'crouch' || f.crouching);
-  const d = air ? RULES.hurt.air : crouch ? RULES.hurt.crouch : RULES.hurt.stand;
+  const hurt = statsOf(f).hurt;
+  const d = air ? hurt.air : crouch ? hurt.crouch : hurt.stand;
   return { x0: f.x - d.w / 2, x1: f.x + d.w / 2, y0: f.y, y1: f.y + d.h };
 }
 
