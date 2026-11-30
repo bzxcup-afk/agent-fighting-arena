@@ -4,6 +4,8 @@ import type { BlockType, Guard, Knockdown, Slot } from '@arena/spec';
 export type Phase = 'startup' | 'active' | 'recovery';
 
 export interface FighterObs {
+  /** 体型（千分）与由它推出的属性（u）：受击框宽高（站立）、前走速度、投技距离 */
+  body: { height: number; arm: number; leg: number; wings: boolean; tail: boolean; hurtW: number; hurtH: number; walkF: number; throwRange: number };
   x: number; y: number; vx: number; vy: number;
   facing: 1 | -1;
   hp: number; meter: number;

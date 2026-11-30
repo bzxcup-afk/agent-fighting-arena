@@ -1,3 +1,4 @@
+import { bodyStats, toBody } from '@arena/spec';
 import { describe, it, expect } from 'vitest';
 import { createWorld, RULES, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
@@ -7,6 +8,13 @@ const world = (): World => createWorld(makeTestFighter('a'), makeTestFighter('b'
 const kinds = (w: World, side: 0 | 1) => debugShapes(w).filter(s => s.side === side).map(s => s.kind);
 
 describe('debugShapes', () => {
+  it('体型改变推挤框宽度', () => {
+    const body = toBody({ height: 1.2 });
+    const w = createWorld({ ...makeTestFighter('a'), body, stats: bodyStats(body) }, makeTestFighter('b'));
+    const push = debugShapes(w).find(s => s.kind === 'push' && s.side === 0);
+    expect(push).toMatchObject({ box: { x0: w.fighters[0].x - 300, x1: w.fighters[0].x + 300 } });
+  });
+
   it('站立时每人一个受击框和一个推挤框', () => {
     const w = world();
     expect(kinds(w, 0).sort()).toEqual(['hurt', 'push']);

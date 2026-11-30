@@ -1,4 +1,5 @@
-import { moveOf, RULES, type Fighter, type Side, type World } from '@arena/sim';
+import { STANDARD_BODY } from '@arena/spec';
+import { moveOf, RULES, statsOf, type Fighter, type Side, type World } from '@arena/sim';
 import type { FighterObs, Observation, Phase, ProjectileObs } from './types';
 
 /** 反应延迟 D：P1d 的研究没能区分 8/10/12（差异在抽样误差内），保持 spec 初值 10 */
@@ -15,6 +16,7 @@ function phaseOf(f: Fighter): { phase: Phase | null; phaseFrame: number } {
 }
 
 export function fighterObs(f: Fighter): FighterObs {
+  const s = statsOf(f);
   return {
     x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, hp: f.hp, meter: f.meter, mode: f.mode,
     move: f.mode === 'attack' ? f.move : f.mode === 'throw' ? 'throw' : null,
@@ -22,6 +24,7 @@ export function fighterObs(f: Fighter): FighterObs {
     air: f.air || f.y > 0,
     crouching: f.crouching || f.mode === 'crouch',
     combo: f.combo,
+    body: { ...(f.def.body ?? STANDARD_BODY), hurtW: s.hurt.stand.w, hurtH: s.hurt.stand.h, walkF: s.walkF, throwRange: s.throwRange },
     buff: f.buff ? { ...f.buff } : null,
   };
 }

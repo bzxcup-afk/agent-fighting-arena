@@ -1,4 +1,4 @@
-import { hurtBox, hurtExt, moveOf, RULES, toWorld, type Box, type C, type Side, type World } from '@arena/sim';
+import { hurtBox, hurtExt, moveOf, statsOf, toWorld, type Box, type C, type Side, type World } from '@arena/sim';
 
 export type DebugShape =
   | { kind: 'hurt' | 'push'; side: Side; box: Box }
@@ -13,7 +13,8 @@ export function debugShapes(w: World): DebugShape[] {
     const f = w.fighters[side];
     const hb = hurtBox(f);
     if (hb) out.push({ kind: 'hurt', side, box: hb });
-    out.push({ kind: 'push', side, box: { x0: f.x - RULES.pushHalf, x1: f.x + RULES.pushHalf, y0: f.y, y1: f.y + PUSH_BAND } });
+    const { pushHalf } = statsOf(f);
+    out.push({ kind: 'push', side, box: { x0: f.x - pushHalf, x1: f.x + pushHalf, y0: f.y, y1: f.y + PUSH_BAND } });
     for (const c of hurtExt(f)) out.push({ kind: 'ext', side, circle: c });
     const m = f.mode === 'attack' ? moveOf(f) : null;
     if (m) {
