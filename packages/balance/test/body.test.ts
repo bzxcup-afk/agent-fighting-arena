@@ -1,14 +1,21 @@
 // packages/balance/test/body.test.ts
 import { describe, it, expect } from 'vitest';
-import { BAL_2, slotClass, STANDARD_BODY, toBody, type Slot } from '@arena/spec';
+import { BAL_2, bodyFileSchema, slotClass, STANDARD_BODY, toBody, type Slot } from '@arena/spec';
 import { BODY_CASES, fillToBudget, scaleGenome } from '../src/body';
 import { evaluate, randomGenome } from '../src/genome';
 
 describe('体型标定', () => {
-  it('14 种体型：6 个单旋钮极端 + 8 个三旋钮角', () => {
-    expect(BODY_CASES).toHaveLength(14);
-    expect(BODY_CASES.map(c => c.id)).toContain('h1200-a1150-l850');
-    expect(BODY_CASES.every(c => c.body.height !== 1000 || c.body.arm !== 1000 || c.body.leg !== 1000)).toBe(true);
+  it('16 种体型：6 个单旋钮极端（验收 45%–55%）+ 10 个允许区域内的角（验收 40%–60%），全部合法', () => {
+    expect(BODY_CASES).toHaveLength(16);
+    expect(BODY_CASES.filter(c => c.kind === 'single')).toHaveLength(6);
+    expect(BODY_CASES.filter(c => c.kind === 'corner')).toHaveLength(10);
+    const ids = BODY_CASES.map(c => c.id);
+    expect(new Set(ids).size).toBe(16);
+    for (const id of ['h850-a1150-l1150', 'h850-a1000-l1150', 'h1000-a850-l1150', 'h1200-a850-l850', 'h1200-a1000-l850']) expect(ids).toContain(id);
+    for (const id of ['h850-a850-l850', 'h1200-a1150-l1150']) expect(ids).not.toContain(id);
+    for (const c of BODY_CASES) expect(bodyFileSchema.safeParse(c.body).success, c.id).toBe(true);
+    expect(BODY_CASES.find(c => c.kind === 'single')!.band).toEqual([0.45, 0.55]);
+    expect(BODY_CASES.find(c => c.kind === 'corner')!.band).toEqual([0.4, 0.6]);
   });
   it('标准体型不改几何；身高 1.2、手 1.15：高位招的 reach 乘 1.38', () => {
     const g = randomGenome(7, BAL_2);

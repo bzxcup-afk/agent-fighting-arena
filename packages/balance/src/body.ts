@@ -1,18 +1,38 @@
 // packages/balance/src/body.ts
 import { mixSeed } from '@arena/ai-runtime';
 import { planPairs, runJobs, type BatchEntrant } from '@arena/harness';
-import { compileMoves, slotClass, toBody, type BalanceParams, type Body, type CompiledFighter, type Slot, bodyStats } from '@arena/spec';
+import { BODY_PRODUCT, BODY_RANGE, BODY_STEP, compileMoves, slotClass, STANDARD_BODY, toBody, type BalanceParams, type Body, type CompiledFighter, type Slot, bodyStats } from '@arena/spec';
 import { evaluate, packOf, randomGenome, type Genome } from './genome';
 import { scoreFor } from './probe';
 
-const K = [850, 1200] as const;
-export const BODY_CASES: { id: string; body: Body }[] = (() => {
+export interface BodyCase { id: string; body: Body; kind: 'single' | 'corner'; band: readonly [number, number] }
+const SINGLE_BAND = [0.45, 0.55] as const;
+const CORNER_BAND = [0.4, 0.6] as const;
+/**
+ * 标定用体型：6 个单旋钮极端，加上乘积限制（BODY_PRODUCT）允许区域内的角——
+ * 身高取 0.85 / 1.00 / 1.20，手臂、腿各取该身高下允许的最短和最长，去掉与单旋钮重复的。
+ */
+export const BODY_CASES: BodyCase[] = (() => {
   const id = (b: Body) => `h${b.height}-a${b.arm}-l${b.leg}`;
-  const out: Body[] = [
+  const singles: Body[] = [
     toBody({ height: 0.85 }), toBody({ height: 1.2 }), toBody({ arm: 0.85 }), toBody({ arm: 1.15 }), toBody({ leg: 0.85 }), toBody({ leg: 1.15 }),
   ];
-  for (const h of K) for (const a of [850, 1150]) for (const l of [850, 1150]) out.push({ height: h, arm: a, leg: l, wings: false, tail: false });
-  return out.map(body => ({ id: id(body), body }));
+  const out: BodyCase[] = singles.map(body => ({ id: id(body), body, kind: 'single', band: SINGLE_BAND }));
+  const seen = new Set([...out.map(c => c.id), id(STANDARD_BODY)]);
+  const limbRange = (h: number, [lo, hi]: readonly [number, number]): [number, number] => [
+    Math.max(lo, Math.ceil((BODY_PRODUCT[0] * 1000) / h / BODY_STEP) * BODY_STEP),
+    Math.min(hi, Math.floor((BODY_PRODUCT[1] * 1000) / h / BODY_STEP) * BODY_STEP),
+  ];
+  for (const h of [BODY_RANGE.height[0], 1000, BODY_RANGE.height[1]]) {
+    const ar = limbRange(h, BODY_RANGE.arm), lr = limbRange(h, BODY_RANGE.leg);
+    for (const a of ar) for (const l of lr) {
+      const body: Body = { height: h, arm: a, leg: l, wings: false, tail: false };
+      if (seen.has(id(body))) continue;
+      seen.add(id(body));
+      out.push({ id: id(body), body, kind: 'corner', band: CORNER_BAND });
+    }
+  }
+  return out;
 })();
 
 const t = (v: number, k: number) => Math.trunc((v * k) / 1000);
@@ -100,6 +120,6 @@ export async function bodyProbe(o: { bal: BalanceParams; count: number; seed: nu
   return cases.map(c => {
     const eligible = meta.filter(m => m.caseId === c.id);
     const ms = eligible.map(m => scoreFor(res, m.a, m.b)).filter(s => s.games > 0);
-    return { id: c.id, body: c.body, eligible: eligible.length, planned: eligible.length * o.startXs.length * o.repeats * 2, games: ms.reduce((a, s) => a + s.games, 0), mean: ms.reduce((a, s) => a + s.score / s.games, 0) / Math.max(1, ms.length) };
+    return { id: c.id, body: c.body, kind: c.kind, band: c.band, eligible: eligible.length, planned: eligible.length * o.startXs.length * o.repeats * 2, games: ms.reduce((a, s) => a + s.games, 0), mean: ms.reduce((a, s) => a + s.score / s.games, 0) / Math.max(1, ms.length) };
   });
 }

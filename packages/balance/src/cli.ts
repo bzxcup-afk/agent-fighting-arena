@@ -51,9 +51,9 @@ async function main(): Promise<number> {
       bal, count, seed: bodySeed, workers: bodyWorkers, startXs: START_XS, repeats: 2,
       onProgress: (done, total) => { if (done % 200 === 0 || done === total) console.error(`体型对局 ${done}/${total}`); },
     });
-    const passed = (row: typeof rows[number]) => row.eligible > 0 && row.games === row.planned && row.mean >= 0.45 && row.mean <= 0.55;
-    const table = ['| 体型 | 平均得分率 | 有效基因 | 场数 | 达标 |', '|---|---:|---:|---:|---|', ...rows.map(row =>
-      `| ${row.id} | ${(row.mean * 100).toFixed(2)}% | ${row.eligible}/${count} | ${row.games}/${row.planned} | ${passed(row) ? '是' : '否'} |`)].join('\n');
+    const passed = (row: typeof rows[number]) => row.eligible > 0 && row.games === row.planned && row.mean >= row.band[0] && row.mean <= row.band[1];
+    const table = ['| 体型 | 类别 | 平均得分率 | 验收 | 有效基因 | 场数 | 达标 |', '|---|---|---:|---|---:|---:|---|', ...rows.map(row =>
+      `| ${row.id} | ${row.kind === 'single' ? '单旋钮' : '角'} | ${(row.mean * 100).toFixed(2)}% | ${Math.round(row.band[0] * 100)}%–${Math.round(row.band[1] * 100)}% | ${row.eligible}/${count} | ${row.games}/${row.planned} | ${passed(row) ? '是' : '否'} |`)].join('\n');
     save(values.out ?? 'runs/body-' + bal.version, { count, seed: bodySeed, coeffs: bal.cost.body, rows }, table);
     return rows.every(passed) ? 0 : 1;
   }
