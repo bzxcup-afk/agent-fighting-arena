@@ -99,10 +99,19 @@ function fighterWith(id: string, g: Genome, body: Body, bal: BalanceParams): Com
   return { id, moves: compileMoves(moves.moves, frames.moves), body, stats: bodyStats(body) };
 }
 
-export async function bodyProbe(o: { bal: BalanceParams; count: number; seed: number; workers: number; startXs: number[]; repeats: number; cases?: typeof BODY_CASES; onProgress?: (done: number, total: number) => void }) {
+/** 字符串的 FNV-1a 32 位哈希（只用来派生稳定的种子） */
+const strHash = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+
+type BodyPlanOpts = { bal: BalanceParams; count: number; seed: number; startXs: number[]; repeats: number; cases?: BodyCase[] };
+/**
+ * 规划成对对局。每对孪生的对局种子只由（基因序号、体型 id）决定：
+ * 加减别的体型不会改变这一档的随机性（否则同样的系数换一组体型就会得到不同结果）。
+ */
+export function planBodyJobs(o: BodyPlanOpts) {
   const cases = o.cases ?? BODY_CASES;
-  const pairs: [BatchEntrant, BatchEntrant][] = [];
+  const jobs: ReturnType<typeof planPairs> = [];
   const meta: { caseId: string; a: string; b: string }[] = [];
+  const e = (f: CompiledFighter): BatchEntrant => ({ key: f.id, dir: '', brain: 'generic:balanced', inline: { fighter: f } });
   for (let i = 0; i < o.count; i++) {
     const g = randomGenome(mixSeed(o.seed, 2000 + i), o.bal);
     const std = fighterWith(`g${i}-std`, g, toBody(undefined), o.bal);
@@ -110,12 +119,17 @@ export async function bodyProbe(o: { bal: BalanceParams; count: number; seed: nu
     for (const c of cases) {
       const big = fighterWith(`g${i}-${c.id}`, scaleGenome(g, c.body), c.body, o.bal);
       if (!big) continue;
-      const e = (f: CompiledFighter): BatchEntrant => ({ key: f.id, dir: '', brain: 'generic:balanced', inline: { fighter: f } });
-      pairs.push([e(big), e(std)]);
+      // planPairs 把序号混进每场的种子：先从 0 开始规划（种子只看这对孪生），再改写全局序号
+      const base = jobs.length;
+      jobs.push(...planPairs([[e(big), e(std)]], { startXs: o.startXs, repeats: o.repeats, seed: mixSeed(o.seed, strHash(`${i}:${c.id}`)), balance: o.bal.version }).map(j => ({ ...j, index: base + j.index })));
       meta.push({ caseId: c.id, a: big.id, b: std.id });
     }
   }
-  const jobs = planPairs(pairs, { startXs: o.startXs, repeats: o.repeats, seed: o.seed, balance: o.bal.version });
+  return { cases, jobs, meta };
+}
+
+export async function bodyProbe(o: BodyPlanOpts & { workers: number; onProgress?: (done: number, total: number) => void }) {
+  const { cases, jobs, meta } = planBodyJobs(o);
   const res = await runJobs(jobs, { workers: o.workers, ...(o.onProgress ? { onProgress: o.onProgress } : {}) });
   return cases.map(c => {
     const eligible = meta.filter(m => m.caseId === c.id);

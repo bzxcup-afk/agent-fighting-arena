@@ -1,7 +1,7 @@
 // packages/balance/test/body.test.ts
 import { describe, it, expect } from 'vitest';
 import { BAL_2, bodyFileSchema, slotClass, STANDARD_BODY, toBody, type Slot } from '@arena/spec';
-import { BODY_CASES, fillToBudget, scaleGenome } from '../src/body';
+import { BODY_CASES, fillToBudget, planBodyJobs, scaleGenome } from '../src/body';
 import { evaluate, randomGenome } from '../src/genome';
 
 describe('体型标定', () => {
@@ -16,6 +16,14 @@ describe('体型标定', () => {
     for (const c of BODY_CASES) expect(bodyFileSchema.safeParse(c.body).success, c.id).toBe(true);
     expect(BODY_CASES.find(c => c.kind === 'single')!.band).toEqual([0.45, 0.55]);
     expect(BODY_CASES.find(c => c.kind === 'corner')!.band).toEqual([0.4, 0.6]);
+  });
+  it('对局种子只由（基因、体型）决定：加减别的体型不改变这一档的对局', () => {
+    const A = BODY_CASES[2]!, B = BODY_CASES[9]!;
+    const base = { bal: BAL_2, count: 3, seed: 7, startXs: [1500, 2500], repeats: 1 };
+    const pick = (r: ReturnType<typeof planBodyJobs>) => r.jobs.filter(j => j.p1.key.endsWith(A.id) || j.p2.key.endsWith(A.id)).map(j => `${j.p1.key}|${j.p2.key}|${j.startX}|${j.seed}`);
+    const only = pick(planBodyJobs({ ...base, cases: [A] }));
+    expect(only.length).toBeGreaterThan(0);
+    expect(pick(planBodyJobs({ ...base, cases: [B, A] }))).toEqual(only);
   });
   it('标准体型不改几何；身高 1.2、手 1.15：高位招的 reach 乘 1.38', () => {
     const g = randomGenome(7, BAL_2);
