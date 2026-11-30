@@ -79,8 +79,13 @@ export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY
 
   // 3. 包围盒
   const scene = rig.doc.getRoot().getDefaultScene() ?? rig.doc.getRoot().listScenes()[0];
-  if (scene && meshNodes.length) {
-    const b = getBounds(scene);
+  // 翅膀、尾巴上的部件不算：尾巴往身后伸、翅膀往两侧张，它们不进受击框，只量身体本身
+  const APPENDAGE = new Set(SKELETON.bones.filter(x => x.group).map(x => x.name));
+  const onAppendage = (n: Node) => { for (let p = n.getParentNode(); p; p = p.getParentNode()) if (APPENDAGE.has(p.getName())) return true; return false; };
+  const bodyNodes = meshNodes.filter(n => !onAppendage(n));
+  if (scene && bodyNodes.length) {
+    const all = bodyNodes.map(n => getBounds(n));
+    const b = { min: [0, 1, 2].map(i => Math.min(...all.map(x => x.min[i]!))), max: [0, 1, 2].map(i => Math.max(...all.map(x => x.max[i]!))) };
     const h = Math.round((b.max[1] - b.min[1]) * 1000);
     const w = Math.round((b.max[0] - b.min[0]) * 1000);
     const [lo, hi] = limits.heightRatio;

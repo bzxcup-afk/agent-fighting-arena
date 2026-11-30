@@ -24,4 +24,12 @@ describe('按体型校验骨架', () => {
     const e2 = checkVisual(await readRig(await makeRigGlb({ bones: scaleSkeleton(STANDARD_BODY) })), metaFor([]), toBody({ wings: true }));
     expect(paths(e2)).toContain('fighter.glb#nodes.wing_L');
   });
+  it('包围盒宽度不算翅膀、尾巴上的部件（尾巴往身后伸，不该判"太宽"）；同样宽的躯干部件照常报错', async () => {
+    const body = toBody({ tail: true, wings: true });
+    const long = { size: [1.2, 0.1, 0.1] as [number, number, number], alpha: 1 };
+    const tail = checkVisual(await readRig(await makeRigGlb({ bones: scaleSkeleton(body), meshes: [{ parent: 'tail_3', ...long }, { parent: 'wing_L', ...long }] })), metaFor([]), body);
+    expect(paths(tail)).not.toContain('fighter.glb#bounds.width');
+    const chest = checkVisual(await readRig(await makeRigGlb({ bones: scaleSkeleton(body), meshes: [{ parent: 'chest', ...long }] })), metaFor([]), body);
+    expect(paths(chest)).toContain('fighter.glb#bounds.width');
+  });
 });
