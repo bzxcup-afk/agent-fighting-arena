@@ -143,7 +143,9 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: Bala
     if (!bal.cost.body) errors.push({ path: 'frames.json#body', actual: body, allowed: `平衡版本 ${bal.version} 不支持改体型（height / arm / leg 都必须是 1）` });
     else { bodyCostV = bodyCost(body, bal.cost.body); total += bodyCostV; }
   }
-  if (total > bal.limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${bal.limits.budget}`, hint: bodyCostV ? `其中体型 ${bodyCostV} 点：降低伤害或臂展、留空某个必杀槽位，或缩小体型偏离` : '降低伤害或臂展，或者留空某个必杀槽位' });
+  if (total > bal.limits.budget) errors.push({ path: 'budget', actual: total, allowed: `≤ ${bal.limits.budget}`, hint: bodyCostV > 0 ? `其中体型 ${bodyCostV} 点：降低伤害或臂展、留空某个必杀槽位，或缩小体型偏离`
+    : bodyCostV < 0 ? `体型返还 ${-bodyCostV} 点已计入，仍然超出：降低伤害或臂展，或者留空某个必杀槽位`
+      : '降低伤害或臂展，或者留空某个必杀槽位' });
   if (errors.length === 0) {
     const cyc = findInfiniteCombo(compileMoves(moves, frames));
     if (cyc) errors.push({ path: 'combo', actual: cyc.join(' → '), allowed: '不允许存在无限连' });

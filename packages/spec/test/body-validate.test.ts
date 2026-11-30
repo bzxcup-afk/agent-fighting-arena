@@ -26,6 +26,20 @@ describe('体型进校验', () => {
     expect(big.total).toBe(base.total + 32);
     expect(base.bodyCost).toBe(0);
   });
+  it('负的体型成本是返点：降低总成本，让超预算的招式重新合法；超预算提示说明返点', () => {
+    const rebate = { ...BAL_2, cost: { ...BAL_2.cost, body: { heightUp: 0, heightDown: 0, armUp: 0, armDown: -40, legUp: 0, legDown: 0 } } };
+    const std = makeTestPack();
+    const base = validateFighter(std.moves, std.frames, rebate);
+    const tight = { ...rebate, limits: { ...rebate.limits, budget: base.total - 60 } };
+    expect(validateFighter(std.moves, std.frames, tight).ok).toBe(false);
+    const SHORT = { height: 1000, arm: 850, leg: 1000, wings: false, tail: false };
+    const r = validateFighter(withBody(SHORT).moves, withBody(SHORT).frames, tight);
+    expect(r.bodyCost).toBe(-120);
+    expect(r.total).toBe(base.total - 120);
+    expect(r.ok).toBe(true);
+    const over = validateFighter(withBody(SHORT).moves, withBody(SHORT).frames, { ...tight, limits: { ...tight.limits, budget: base.total - 200 } });
+    expect(over.errors.find(e => e.path === 'budget')!.hint).toMatch(/体型返还 120 点/);
+  });
   it('编译：带上体型与推出的属性；没有体型时是标准属性', () => {
     const std = makeTestPack();
     expect(compileFighter('a', std.moves, std.frames).stats).toEqual(STANDARD_STATS);
