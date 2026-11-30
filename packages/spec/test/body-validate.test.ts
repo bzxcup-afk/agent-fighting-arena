@@ -32,13 +32,13 @@ describe('体型进校验', () => {
     const base = validateFighter(std.moves, std.frames, rebate);
     const tight = { ...rebate, limits: { ...rebate.limits, budget: base.total - 60 } };
     expect(validateFighter(std.moves, std.frames, tight).ok).toBe(false);
-    const SHORT = { height: 1000, arm: 850, leg: 1000, wings: false, tail: false };
+    const SHORT = { height: 1000, arm: 900, leg: 1000, wings: false, tail: false };
     const r = validateFighter(withBody(SHORT).moves, withBody(SHORT).frames, tight);
-    expect(r.bodyCost).toBe(-120);
-    expect(r.total).toBe(base.total - 120);
+    expect(r.bodyCost).toBe(-80);
+    expect(r.total).toBe(base.total - 80);
     expect(r.ok).toBe(true);
     const over = validateFighter(withBody(SHORT).moves, withBody(SHORT).frames, { ...tight, limits: { ...tight.limits, budget: base.total - 200 } });
-    expect(over.errors.find(e => e.path === 'budget')!.hint).toMatch(/体型返还 120 点/);
+    expect(over.errors.find(e => e.path === 'budget')!.hint).toMatch(/体型返还 80 点/);
   });
   it('编译：带上体型与推出的属性；没有体型时是标准属性', () => {
     const std = makeTestPack();

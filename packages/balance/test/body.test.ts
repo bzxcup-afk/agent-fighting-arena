@@ -11,8 +11,8 @@ describe('体型标定', () => {
     expect(BODY_CASES.filter(c => c.kind === 'corner')).toHaveLength(10);
     const ids = BODY_CASES.map(c => c.id);
     expect(new Set(ids).size).toBe(16);
-    for (const id of ['h850-a1150-l1150', 'h850-a1000-l1150', 'h1000-a850-l1150', 'h1200-a850-l850', 'h1200-a1000-l850']) expect(ids).toContain(id);
-    for (const id of ['h850-a850-l850', 'h1200-a1150-l1150']) expect(ids).not.toContain(id);
+    for (const id of ['h850-a1150-l1150', 'h850-a1000-l1150', 'h1000-a900-l1150', 'h1200-a900-l850', 'h1200-a1000-l850']) expect(ids).toContain(id);
+    for (const id of ['h850-a850-l850', 'h1200-a1150-l1150', 'h1000-a850-l1000', 'h1000-a850-l1150']) expect(ids).not.toContain(id);
     for (const c of BODY_CASES) expect(bodyFileSchema.safeParse(c.body).success, c.id).toBe(true);
     expect(BODY_CASES.find(c => c.kind === 'single')!.band).toEqual([0.45, 0.55]);
     expect(BODY_CASES.find(c => c.kind === 'corner')!.band).toEqual([0.4, 0.6]);
@@ -43,7 +43,7 @@ describe('体型标定', () => {
   });
   it('压满预算：先放大伤害，伤害到顶后再放大硬直（帧优势）；返点的孪生能多拿伤害或硬直', () => {
     const rebate = { ...BAL_2, cost: { ...BAL_2.cost, body: { heightUp: 0, heightDown: 0, armUp: 0, armDown: -30, legUp: 0, legDown: 0 } } };
-    const SHORT = toBody({ arm: 0.85 });
+    const SHORT = toBody({ arm: 0.9 });
     const dmg = (g: ReturnType<typeof randomGenome>) => Object.values(g).reduce((a, s) => a + s!.def.damage + s!.def.hitstun + s!.def.blockstun, 0);
     let tested = 0;
     for (let i = 0; i < 8; i++) {

@@ -9,7 +9,8 @@ export interface BodyStats {
 }
 export interface BodyCostCoeffs { heightUp: number; heightDown: number; armUp: number; armDown: number; legUp: number; legDown: number }
 
-export const BODY_RANGE = { height: [850, 1200], arm: [850, 1150], leg: [850, 1150] } as const;
+/** 手臂下限 0.90：0.85 的短臂和其他旋钮组合时偏差最大且方向稳定（见 docs/balance/bal-2-body.md），收掉一档 */
+export const BODY_RANGE = { height: [850, 1200], arm: [900, 1150], leg: [850, 1150] } as const;
 export const BODY_STEP = 50;
 export const STANDARD_BODY: Body = { height: 1000, arm: 1000, leg: 1000, wings: false, tail: false };
 

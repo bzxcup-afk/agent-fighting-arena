@@ -15,7 +15,7 @@ const CORNER_BAND = [0.4, 0.6] as const;
 export const BODY_CASES: BodyCase[] = (() => {
   const id = (b: Body) => `h${b.height}-a${b.arm}-l${b.leg}`;
   const singles: Body[] = [
-    toBody({ height: 0.85 }), toBody({ height: 1.2 }), toBody({ arm: 0.85 }), toBody({ arm: 1.15 }), toBody({ leg: 0.85 }), toBody({ leg: 1.15 }),
+    ...(['height', 'arm', 'leg'] as const).flatMap(k => BODY_RANGE[k].map(v => toBody({ [k]: v / 1000 }))),
   ];
   const out: BodyCase[] = singles.map(body => ({ id: id(body), body, kind: 'single', band: SINGLE_BAND }));
   const seen = new Set([...out.map(c => c.id), id(STANDARD_BODY)]);

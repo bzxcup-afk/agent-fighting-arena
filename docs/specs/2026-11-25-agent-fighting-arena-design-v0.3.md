@@ -306,7 +306,7 @@ glTF 不能导出 Blender 的粒子系统，所以特效由引擎用声明式配
 | 字段 | 范围 | 步长 | 缺省 | 作用 |
 |---|---|---|---|---|
 | `height` | 0.85 – 1.20 | 0.05 | 1 | 整体身高 |
-| `arm` | 0.85 – 1.15 | 0.05 | 1 | 手臂长 |
+| `arm` | 0.90 – 1.15 | 0.05 | 1 | 手臂长 |
 | `leg` | 0.85 – 1.15 | 0.05 | 1 | 腿长 |
 | `wings` | true / false | — | false | 带翅膀骨骼 `wing_L` / `wing_L_tip` / `wing_R` / `wing_R_tip` |
 | `tail` | true / false | — | false | 带尾巴骨骼 `tail_1` – `tail_3` / `tail_tip` |
