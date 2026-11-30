@@ -1,3 +1,4 @@
+import { isStandardBody, STANDARD_BODY, type Body } from '@arena/spec';
 import { mixSeed } from '@arena/ai-runtime';
 import {
   compileMoves, isNormal, SPECIAL_SLOTS, validateFighter,
@@ -19,16 +20,17 @@ export function packOf(g: Genome, bal: BalanceParams): { moves: MovesFile; frame
   return { moves, frames };
 }
 
-export function evaluate(g: Genome, bal: BalanceParams): { moves: MovesFile; frames: FramesFile; report: ValidationReport } {
+export function evaluate(g: Genome, bal: BalanceParams, body: Body = STANDARD_BODY): { moves: MovesFile; frames: FramesFile; report: ValidationReport } {
   const p = packOf(g, bal);
-  return { ...p, report: validateFighter(p.moves, p.frames, bal) };
+  const frames = isStandardBody(body) ? p.frames : { ...p.frames, body };
+  return { moves: p.moves, frames, report: validateFighter(p.moves, frames, bal) };
 }
 
 /** 只有预算超标时，逐步把最贵、伤害 > 10 的招式伤害降 10% */
-export function fitBudget(g: Genome, bal: BalanceParams): Genome | null {
+export function fitBudget(g: Genome, bal: BalanceParams, body: Body = STANDARD_BODY): Genome | null {
   const cur = structuredClone(g);
   for (let i = 0; i < 300; i++) {
-    const { report } = evaluate(cur, bal);
+    const { report } = evaluate(cur, bal, body);
     if (report.ok) return cur;
     if (!report.errors.every(e => e.path === 'budget')) return null;
     const costly = (Object.entries(report.costs) as [Slot, number][])

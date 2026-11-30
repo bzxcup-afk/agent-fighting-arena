@@ -1,3 +1,5 @@
+import { availableParallelism } from 'node:os';
+import { bodyProbe } from './body';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -16,7 +18,7 @@ const STYLES = ['balanced', 'pressure', 'zoner', 'counter'];
 const START_XS = [1500, 2500];
 const [cmd, ...rest] = process.argv.slice(2);
 const { values } = parseArgs({ args: rest, options: {
-  bal: { type: 'string' }, from: { type: 'string' }, version: { type: 'string' }, random: { type: 'string' }, seed: { type: 'string' },
+  count: { type: 'string' }, bal: { type: 'string' }, from: { type: 'string' }, version: { type: 'string' }, random: { type: 'string' }, seed: { type: 'string' },
   workers: { type: 'string' }, out: { type: 'string' }, delays: { type: 'string' }, repeats: { type: 'string' },
   'max-iter': { type: 'string' }, write: { type: 'string' }, matches: { type: 'string' }, mode: { type: 'string' }, criterion: { type: 'string' },
 } });
@@ -37,6 +39,24 @@ const runProbe = (bal: BalanceParams) => probe({
 });
 
 async function main(): Promise<number> {
+  if (cmd === 'body') {
+    const bal = balanceById(values.bal ?? 'bal-2');
+    const count = num(values.count, 40);
+    const bodyWorkers = num(values.workers, Math.max(1, availableParallelism() - 1));
+    const bodySeed = num(values.seed, 20261130);
+    if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(bodyWorkers) || bodyWorkers < 0 || !Number.isSafeInteger(bodySeed)) {
+      throw new Error('count 必须是正整数，workers 必须是非负整数，seed 必须是整数');
+    }
+    const rows = await bodyProbe({
+      bal, count, seed: bodySeed, workers: bodyWorkers, startXs: START_XS, repeats: 2,
+      onProgress: (done, total) => { if (done % 200 === 0 || done === total) console.error(`体型对局 ${done}/${total}`); },
+    });
+    const passed = (row: typeof rows[number]) => row.eligible > 0 && row.games === row.planned && row.mean >= 0.45 && row.mean <= 0.55;
+    const table = ['| 体型 | 平均得分率 | 有效基因 | 场数 | 达标 |', '|---|---:|---:|---:|---|', ...rows.map(row =>
+      `| ${row.id} | ${(row.mean * 100).toFixed(2)}% | ${row.eligible}/${count} | ${row.games}/${row.planned} | ${passed(row) ? '是' : '否'} |`)].join('\n');
+    save(values.out ?? 'runs/body-' + bal.version, { count, seed: bodySeed, coeffs: bal.cost.body, rows }, table);
+    return rows.every(passed) ? 0 : 1;
+  }
   if (cmd === 'probe') {
     const bal = balanceById(values.bal ?? 'bal-0');
     const r = await runProbe(bal);
@@ -65,7 +85,7 @@ async function main(): Promise<number> {
     save(values.out ?? 'runs/reaction', rows, reactionMarkdown(rows));
     return rows.some(r => r.errors) ? 1 : 0;
   }
-  console.error('用法: pnpm balance <probe | delay | calibrate | reaction> …');
+  console.error('用法: pnpm balance <probe | delay | calibrate | reaction | body> …');
   return 2;
 }
 
