@@ -43,6 +43,15 @@ describe('arena_validate', () => {
       expect(r.ok, f).toBe(false);
     }
   });
+  it('构建后改体型则过期，只改显示名不要求重建', () => {
+    const { ws } = tmpWs();
+    const dir = writeBuilt(ws.fighterDir('aa'));
+    const base = { specVersion: '0.3', name: '改名' };
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(base));
+    expect(validate(ws, 'aa').stale).toBe(false);
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...base, body: { tail: true } }));
+    expect(validate(ws, 'aa')).toMatchObject({ stale: true, ok: false });
+  });
   it('manifest.json 不合法：报 manifest.json 的错误', () => {
     const { ws } = tmpWs();
     writeBuilt(ws.fighterDir('aa'), { manifest: { specVersion: '0.3', strategy: 5 } });

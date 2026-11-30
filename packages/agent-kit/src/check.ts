@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { movesFileSchema, validateFighter, validateFx, validateManifest, type MovesFile } from '@arena/spec';
+import { bodyFileSchema, movesFileSchema, STANDARD_BODY, toBody, validateFighter, validateFx, validateManifest, type MovesFile } from '@arena/spec';
 import SKEL from '@arena/blender-kit/skeleton.json';
 import type { Workspace } from './workspace';
 
@@ -40,7 +40,18 @@ export function isFresh(dir: string): boolean {
   const frames = join(dir, 'out', 'frames.json');
   if (!existsSync(frames) || statSync(frames).size === 0 || !readReport(dir)?.ok) return false;
   const t = mtime(frames);
-  return SOURCES.every(f => mtime(join(dir, f)) <= t);
+  if (!SOURCES.every(f => mtime(join(dir, f)) <= t)) return false;
+  try {
+    const manifestPath = join(dir, 'manifest.json');
+    const manifest = existsSync(manifestPath) ? validateManifest(JSON.parse(readFileSync(manifestPath, 'utf8'))) : null;
+    if (manifest && !manifest.ok) return false;
+    const current = toBody(manifest?.manifest?.body);
+    const baked = bodyFileSchema.optional().parse(JSON.parse(readFileSync(frames, 'utf8')).body) ?? STANDARD_BODY;
+    return current.height === baked.height && current.arm === baked.arm && current.leg === baked.leg
+      && current.wings === baked.wings && current.tail === baked.tail;
+  } catch {
+    return false;
+  }
 }
 
 export function validate(ws: Workspace, id: string): CheckResult {
@@ -61,19 +72,24 @@ export function validate(ws: Workspace, id: string): CheckResult {
     errors.push(...(es.length ? es : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]));
     return res({});
   }
-  if (existsSync(join(dir, 'fx.json'))) {
-    try {
-      const fx = validateFx(JSON.parse(readFileSync(join(dir, 'fx.json'), 'utf8')), parsed.data as MovesFile, new Set((SKEL as { bones: { name: string }[] }).bones.map(b => b.name)));
-      if (!fx.ok) errors.push(...fx.errors);
-    } catch (e) { errors.push({ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }); }
-  }
+  let body = STANDARD_BODY;
   if (existsSync(join(dir, 'manifest.json'))) {
     try {
       const m = validateManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
       if (!m.ok) errors.push(...m.errors.map(e => ({ ...e, path: e.path.startsWith('manifest.json') ? e.path : `manifest.json.${e.path}` })));
-      else if (!filledAuthor(m.manifest?.author)) warnings.push(AUTHOR_WARNING);
+      else {
+        body = toBody(m.manifest?.body);
+        if (!filledAuthor(m.manifest?.author)) warnings.push(AUTHOR_WARNING);
+      }
     } catch (e) { errors.push({ path: 'manifest.json', actual: String(e), allowed: 'manifest.json 必须是合法的 JSON' }); }
   } else warnings.push(AUTHOR_WARNING);
+
+  if (existsSync(join(dir, 'fx.json'))) {
+    try {
+      const fx = validateFx(JSON.parse(readFileSync(join(dir, 'fx.json'), 'utf8')), parsed.data as MovesFile, new Set((SKEL as { bones: { name: string; group?: 'wings' | 'tail' }[] }).bones.filter(b => !b.group || body[b.group]).map(b => b.name)));
+      if (!fx.ok) errors.push(...fx.errors);
+    } catch (e) { errors.push({ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }); }
+  }
 
   const framesPath = join(dir, 'out', 'frames.json');
   let frames: unknown = null;
