@@ -62,6 +62,22 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
     expect(glbs[0]!.equals(glbs[2]!), '第 1、3 次').toBe(true);
   }, 600_000);
 
+  it('体型缩放 + 尾巴攻击部位的角色：容器构建两次逐字节相同，且与本机 frames.json（去 glbHash）一致', async () => {
+    const BT = join(REPO, 'packages', 'bake', 'test', 'integration', 'bodytail');
+    const copy = () => { const d = join(mkdtempSync(join(tmpdir(), 'cbody-')), 'bodytail'); cpSync(BT, d, { recursive: true }); return d; };
+    const [c1, c2, h] = [copy(), copy(), copy()];
+    const build = containerBuilder();
+    const [r1, r2, rh] = await Promise.all([build(c1), build(c2), buildFighter(h)]);
+    for (const r of [r1, r2, rh]) expect(r.ok, JSON.stringify(r.errors)).toBe(true);
+    for (const f of ['fighter.glb', 'frames.json', 'anim.json']) {
+      expect(readFileSync(join(r1.outDir, f)).equals(readFileSync(join(r2.outDir, f))), `容器两次 ${f}`).toBe(true);
+    }
+    const strip = (p: string) => { const j = JSON.parse(readFileSync(p, 'utf8')) as Record<string, unknown>; delete j.glbHash; return j; };
+    const frames = strip(join(r1.outDir, 'frames.json'));
+    expect(frames).toEqual(strip(join(rh.outDir, 'frames.json')));
+    expect(frames.body).toEqual({ height: 1100, arm: 1050, leg: 1000, wings: false, tail: true });
+  }, 600_000);
+
   it('恶意 build.py 写入只读源码目录失败，宿主机无残留文件', async () => {
     const dir = copyPaperCrane();
     appendFileSync(join(dir, 'build.py'), "\nopen('/work/src/pwned.txt', 'w').write('x')\n");
