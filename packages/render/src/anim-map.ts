@@ -7,7 +7,7 @@ export interface AnimPick { group: string; frame: number }
 const clampI = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.floor(v)));
 
 /** 根据模拟状态挑选要显示的动作与帧。只读 Fighter，不改它 */
-export function pickAnim(f: Fighter, lens: ClipLengths): AnimPick {
+export function pickAnim(f: Fighter, lens: ClipLengths, opts: { holdFirst?: number } = {}): AnimPick {
   const n = (name: string) => lens[name] ?? 0;
   const hold = (name: string, k: number): AnimPick | null => (n(name) ? { group: name, frame: clampI(k, 0, n(name) - 1) } : null);
   const loop = (name: string, k: number): AnimPick | null => (n(name) ? { group: name, frame: ((Math.floor(k) % n(name)) + n(name)) % n(name) } : null);
@@ -32,7 +32,8 @@ export function pickAnim(f: Fighter, lens: ClipLengths): AnimPick {
     case 'knockdown': {
       const left = f.dur - f.t;
       const w = n('wakeup');
-      p = w && left <= w ? hold('wakeup', w - left) : hold('knockdown', f.t);
+      // holdFirst：投摔 / 铲倒时姿态层在转，前 holdFirst 帧定格受击姿势，转完才倒下
+      p = w && left <= w ? hold('wakeup', w - left) : hold('knockdown', Math.max(0, f.t - (opts.holdFirst ?? 0)));
       break;
     }
     case 'ko': p = hold('knockdown', f.t); break;

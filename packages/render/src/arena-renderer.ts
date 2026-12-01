@@ -9,7 +9,7 @@ import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { createStage } from './stage';
-import { reactionPose, throwPose, throwStageOf, type Pose } from './presentation';
+import { FLIGHT_FRAMES, reactionPose, SWEEP_FRAMES, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
 
@@ -81,7 +81,10 @@ export class ArenaRenderer {
 
   render(w: World, prev: PosSnap | null, alpha: number): void {
     const pos = [interpPos(prev, w, 0, alpha), interpPos(prev, w, 1, alpha)] as const;
-    this.views.forEach((v, i) => v.update(w.fighters[i]!, pos[i]![0], pos[i]![1]));
+    this.views.forEach((v, i) => {
+      const holdFirst = throwStageOf(w, i as Side) ? FLIGHT_FRAMES : sweepStageOf(w, i as Side) ? SWEEP_FRAMES : 0;
+      v.update(w.fighters[i]!, pos[i]![0], pos[i]![1], { holdFirst });
+    });
     // 姿态层：先两边都定位、播完动画，再读投方骨骼算举起点
     for (const side of [0, 1] as const) {
       const stage = throwStageOf(w, side);

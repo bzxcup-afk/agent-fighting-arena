@@ -79,8 +79,8 @@ export class FighterView {
     this.root.rotation.y = facing === 1 ? 0 : Math.PI;
   }
 
-  update(f: Fighter, x = f.x, y = f.y): void {
-    this.show(pickAnim(f, this.lengths));
+  update(f: Fighter, x = f.x, y = f.y, opts: { holdFirst?: number } = {}): void {
+    this.show(pickAnim(f, this.lengths, opts));
     this.place(x, y, f.facing);
   }
 

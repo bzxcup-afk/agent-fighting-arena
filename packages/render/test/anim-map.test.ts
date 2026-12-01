@@ -70,4 +70,13 @@ describe('pickAnim', () => {
     expect(pick({ mode: 'attack', move: 'super', mf: 3 })).toEqual({ group: 'idle', frame: 0 });
     expect(pick({ mode: 'win', t: 3 }, { idle: 40 })).toEqual({ group: 'idle', frame: 0 });
   });
+  it('投摔 / 铲倒期间倒地动画先定格受击姿势，姿态层转完才倒下', () => {
+    const f = fighter({ mode: 'knockdown', t: 5, dur: 70 }); // dur 够长，t=28 时还没到起身段
+    expect(pickAnim(f, LENS, { holdFirst: 18 })).toEqual({ group: 'knockdown', frame: 0 });
+    f.t = 18;
+    expect(pickAnim(f, LENS, { holdFirst: 18 })).toEqual({ group: 'knockdown', frame: 0 });
+    f.t = 28;
+    expect(pickAnim(f, LENS, { holdFirst: 18 })).toEqual({ group: 'knockdown', frame: 10 });
+    expect(pickAnim(f, LENS)).toEqual({ group: 'knockdown', frame: 28 }); // 不传参数：行为不变
+  });
 });
