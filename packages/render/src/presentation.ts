@@ -75,3 +75,20 @@ export function koFocus(w: World): { loser: Side; k: number } | null {
   }
   return null;
 }
+
+const ease = (p: number) => p * p * (3 - 2 * p);
+/** 举起时被投方向后仰的角度（弧度）、飞行弧线的高度（米） */
+const TILT_HELD = 1.25;
+const ARC = 0.35;
+
+/**
+ * 被投方相对**落点**（模拟位置）的姿态。hold 是举起点（世界米），land 是落点（世界米）。
+ * 举起：从原位升到举起点，同时向后仰；飞行：从举起点划弧落回落点，倾斜归零。最后一帧偏移为 0。
+ */
+export function throwPose(stage: ThrowStage, hold: { x: number; y: number }, land: { x: number; y: number }): Pose {
+  const ox = hold.x - land.x;
+  const oy = hold.y - land.y;
+  const e = ease(stage.p);
+  if (stage.stage === 'held') return { dx: ox * e + 0, dy: oy * e + 0, tilt: TILT_HELD * e }; // + 0：避免 -0
+  return { dx: ox * (1 - e), dy: oy * (1 - e) + ARC * Math.sin(Math.PI * stage.p), tilt: TILT_HELD * (1 - e) };
+}

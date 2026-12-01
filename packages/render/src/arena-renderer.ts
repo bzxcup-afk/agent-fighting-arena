@@ -9,8 +9,16 @@ import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { createStage } from './stage';
+import { reactionPose, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
+
+/** 举起点（世界米）：投方胸口的前方、头顶之上；由骨骼位置算，所以随体型缩放 */
+const holdPoint = (thrower: FighterView, facing: 1 | -1) => {
+  const chest = thrower.worldPos('chest');
+  const top = thrower.worldPos('head_tip');
+  return { x: chest.x + facing * 0.3, y: top.y + 0.25 };
+};
 const CAM_FOLLOW = 0.15;
 
 /** 火花放在防守方身上（当身成立放在当身方身上） */
@@ -74,6 +82,16 @@ export class ArenaRenderer {
   render(w: World, prev: PosSnap | null, alpha: number): void {
     const pos = [interpPos(prev, w, 0, alpha), interpPos(prev, w, 1, alpha)] as const;
     this.views.forEach((v, i) => v.update(w.fighters[i]!, pos[i]![0], pos[i]![1]));
+    // 姿态层：先两边都定位、播完动画，再读投方骨骼算举起点
+    for (const side of [0, 1] as const) {
+      const stage = throwStageOf(w, side);
+      let pose: Pose;
+      if (stage) {
+        const A = w.fighters[stage.thrower]!;
+        pose = throwPose(stage, holdPoint(this.views[stage.thrower]!, A.facing), { x: pos[side]![0] / 1000, y: pos[side]![1] / 1000 });
+      } else pose = reactionPose(w, side);
+      this.views[side]!.setPose(pose);
+    }
     // 网格画在插值后的位置；判定框和火花用同样的偏移，保证和网格对齐
     const off: ShapeOffsets = [
       [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],

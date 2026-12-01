@@ -119,4 +119,37 @@ describe('sparkAt', () => {
     expect(sparkAt(w, { type: 'block', attacker: 1, slot: '5L', chip: 0 })).toEqual({ kind: 'block', x: -1500, y: 1100 });
     expect(sparkAt(w, { type: 'throw_tech' })).toBeNull();
   });
+
+  it('投技：举起末尾被投方升到投方头顶之上；飞行结束回到模拟位置；高个子投方举得更高', async () => {
+    const { r, w } = await setup();
+    const [a, b] = w.fighters;
+    a.mode = 'throw'; a.mf = 6; a.facing = 1;
+    b.mode = 'thrown'; b.t = 7; b.dur = 7; b.facing = -1;
+    r.render(w, null, 0);
+    const held = r.views[1].worldPos('head_tip');
+    expect(held.y).toBeGreaterThan(r.views[0].worldPos('head_tip').y);
+    // 投方变高 1.2 倍：举起点跟着升高
+    r.views[0].root.scaling.setAll(1.2);
+    r.render(w, null, 0);
+    expect(r.views[1].worldPos('head_tip').y).toBeGreaterThan(held.y + 0.1);
+    r.views[0].root.scaling.setAll(1);
+    // 飞行阶段接近末尾：偏移很小；超过 FLIGHT_FRAMES：完全回到模拟位置
+    a.mode = 'recover'; a.t = 17; a.dur = 20;
+    b.mode = 'knockdown'; b.kd = 'hard'; b.t = 17; b.dur = 40;
+    r.render(w, null, 0);
+    expect(Math.abs(r.views[1].root.position.x - b.x / 1000)).toBeLessThan(0.05);
+    b.t = 30; a.t = 30;
+    r.render(w, null, 0);
+    expect(r.views[1].root.position.x).toBeCloseTo(b.x / 1000, 5);
+    expect(r.views[1].root.position.y).toBeCloseTo(0, 5);
+  });
+  it('拖动：同一个 World 渲染两次，姿态相同', async () => {
+    const { r, w } = await setup();
+    const [a, b] = w.fighters;
+    a.mode = 'throw'; a.mf = 6; b.mode = 'thrown'; b.t = 4; b.dur = 7;
+    r.render(w, null, 0);
+    const p1 = r.views[1].root.position.clone();
+    r.render(w, null, 0);
+    expect(r.views[1].root.position.equals(p1)).toBe(true);
+  });
 });

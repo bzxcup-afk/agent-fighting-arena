@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createWorld, step, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
-import { FLIGHT_FRAMES, hitPower, koFocus, reactionPose, sweepStageOf, throwStageOf, ZERO_POSE } from '../src/presentation';
+import { FLIGHT_FRAMES, hitPower, koFocus, reactionPose, sweepStageOf, throwPose, throwStageOf, ZERO_POSE } from '../src/presentation';
 
 const IN = (dir = 5, ...b: ('L' | 'H' | 'SP' | 'G')[]) => ({ dir, buttons: b.reduce((m, k) => m | { L: 1, H: 2, SP: 4, G: 8 }[k], 0) });
 const N = IN();
@@ -133,5 +133,34 @@ describe('命中强度与 KO', () => {
     expect(koFocus(w)!.k).toBe(1);
     f.mode = 'stand';
     expect(koFocus(w)).toBeNull();
+  });
+});
+
+describe('投技姿态', () => {
+  const hold = { x: 1.2, y: 2.3 };
+  const land = { x: 1.8, y: 0 };
+  it('举起阶段：p=0 在原位，p=1 到举起点；倾斜升到 1.25', () => {
+    const a = throwPose({ stage: 'held', p: 0, thrower: 0 }, hold, land);
+    expect(a).toEqual({ dx: 0, dy: 0, tilt: 0 });
+    const b = throwPose({ stage: 'held', p: 1, thrower: 0 }, hold, land);
+    expect(b.dx).toBeCloseTo(hold.x - land.x, 5);
+    expect(b.dy).toBeCloseTo(hold.y - land.y, 5);
+    expect(b.tilt).toBeCloseTo(1.25, 5);
+  });
+  it('举起末尾与飞行开头连续；飞行结束回到落点、倾斜归零', () => {
+    const endHeld = throwPose({ stage: 'held', p: 1, thrower: 0 }, hold, land);
+    const startFlight = throwPose({ stage: 'flight', p: 0, thrower: 0 }, hold, land);
+    expect(startFlight.dx).toBeCloseTo(endHeld.dx, 5);
+    expect(startFlight.dy).toBeCloseTo(endHeld.dy, 5);
+    expect(startFlight.tilt).toBeCloseTo(endHeld.tilt, 5);
+    const end = throwPose({ stage: 'flight', p: 1, thrower: 0 }, hold, land);
+    expect(end.dx).toBeCloseTo(0, 5);
+    expect(end.dy).toBeCloseTo(0, 5);
+    expect(end.tilt).toBeCloseTo(0, 5);
+  });
+  it('飞行中间有一段向上的弧', () => {
+    const mid = throwPose({ stage: 'flight', p: 0.5, thrower: 0 }, hold, land);
+    const line = (hold.y - land.y) * 0.5;
+    expect(mid.dy).toBeGreaterThan(line + 0.3);
   });
 });
