@@ -1,11 +1,13 @@
-import type { CompiledFighter } from '@arena/spec';
+import { isStandardShape, STANDARD_BODY, type CompiledFighter } from '@arena/spec';
 import { hashWorld } from './hash';
 import { sanitizeInput, type FrameInput } from './input';
 import { step } from './step';
 import type { World } from './types';
 import { createWorld, type WorldOptions } from './world';
 
-export const RULES_VERSION = 'rules-0.3';
+export const RULES_VERSION = 'rules-0.4';
+/** rules-0.4 只是把公共属性改成随体型推出；标准体型下与 rules-0.3 逐帧相同，所以旧回放照常重放 */
+export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4'] as const;
 export const CHECKPOINT_EVERY = 60;
 
 export interface Replay {
@@ -42,7 +44,8 @@ export function runMatch(
 }
 
 export function playReplay(p1: CompiledFighter, p2: CompiledFighter, r: Replay): { world: World; checkpoints: string[] } {
-  if (r.rules !== RULES_VERSION) throw new Error(`回放的规则版本 ${r.rules} 与当前版本 ${RULES_VERSION} 不一致`);
+  if (!(COMPATIBLE_RULES as readonly string[]).includes(r.rules)) throw new Error(`回放的规则版本 ${r.rules} 与当前版本 ${RULES_VERSION} 不一致（支持 ${COMPATIBLE_RULES.join('、')}）`);
+  if (r.rules === 'rules-0.3' && [p1, p2].some(f => !isStandardShape(f.body ?? STANDARD_BODY))) throw new Error('rules-0.3 的回放只能配标准体型的角色（那时还没有体型）');
   if (r.p1 !== p1.id || r.p2 !== p2.id) throw new Error(`回放的角色（${r.p1} vs ${r.p2}）与传入的角色（${p1.id} vs ${p2.id}）不一致`);
   const w = createWorld(p1, p2, { startX: r.startX });
   const checkpoints: string[] = [];

@@ -92,9 +92,8 @@ export function balanceById(id: string): BalanceParams {
   return b;
 }
 
-/** 当前生效的平衡版本：校验、构建、记录都用它 */
-/** 当前生效的平衡版本。P1d 校准未达标（见 docs/balance/bal-1-report.md），仍为 bal-0 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_0;
+/** 当前生效的平衡版本：校验、构建、记录都用它。bal-2 = bal-0 + 体型成本（P4b，见 docs/balance/bal-2-body.md）；bal-1 是 P1d 一次未采用的校准 */
+export const ACTIVE_BALANCE: BalanceParams = BAL_2;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
 export const LIMITS: Limits = ACTIVE_BALANCE.limits;
 

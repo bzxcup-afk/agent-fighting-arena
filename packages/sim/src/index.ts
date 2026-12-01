@@ -6,4 +6,4 @@ export { cloneWorld, createWorld, startRound, type WorldOptions } from './world'
 export { hurtBox, hurtExt, touchVia, toWorld, type Box, type C } from './geometry';
 export { step } from './step';
 export { hashWorld } from './hash';
-export { RULES_VERSION, CHECKPOINT_EVERY, packInput, unpackInput, runMatch, playReplay, type Replay, type InputSource } from './replay';
+export { RULES_VERSION, COMPATIBLE_RULES, CHECKPOINT_EVERY, packInput, unpackInput, runMatch, playReplay, type Replay, type InputSource } from './replay';

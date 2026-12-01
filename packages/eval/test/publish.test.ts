@@ -1,4 +1,5 @@
 import { beforeAll, describe, it, expect } from 'vitest';
+import { BALANCE_VERSION } from '@arena/spec';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -142,7 +143,7 @@ describe('publishCampaign', () => {
     const c = await campaign(['own', 'generic']);
     const board = await boardOf(c);
     const t = board.snapshot.tournament;
-    expect(t.own).toMatchObject({ rules: 'rules-0.3', balance: 'bal-0', delay: 10, startXs: [1500, 2500], repeats: 1, seed: 1, engine: null, matches: 12 });
+    expect(t.own).toMatchObject({ rules: 'rules-0.4', balance: BALANCE_VERSION, delay: 10, startXs: [1500, 2500], repeats: 1, seed: 1, engine: null, matches: 12 });
     expect(t.own.replayDigest).toMatch(/^[0-9a-f]{64}$/);
     expect(t.generic!.replayDigest).not.toBe(t.own.replayDigest);
     expect(board.snapshot).toMatchObject({ publishedAt: '2026-11-29T00:00:00.000Z', publisher: { commit: 'pub', dirty: false }, bootstrap: { iterations: 200, seed: 7 } });
