@@ -37,10 +37,10 @@ PALM = W(S, spine={'pitch': 15}, chest={'pitch': 10}, upperArm_R={'pitch': 65}, 
 CHAMBER = W(S, thigh_R={'pitch': 70}, shin_R={'pitch': -90})
 LOWKICK = W(S, pelvis={'loc': (0, 0, -0.25)}, spine={'pitch': 10}, thigh_R={'pitch': 50}, shin_R={'pitch': 20},
             foot_R={'pitch': -20}, thigh_L={'pitch': 60}, shin_L={'pitch': -90})
-SWEEP_WIND = W(S, pelvis={'loc': (0, 0, -0.30)}, spine={'pitch': 12}, thigh_R={'pitch': 60}, shin_R={'pitch': -80},
-               thigh_L={'pitch': 70}, shin_L={'pitch': -100})
-SWEEP = W(S, pelvis={'loc': (0, 0, -0.42)}, spine={'pitch': 15}, thigh_R={'pitch': 85}, shin_R={'pitch': 0},
-          foot_R={'pitch': -10}, thigh_L={'pitch': 75}, shin_L={'pitch': -110})
+SWEEP_WIND = W(S, pelvis={'loc': (0, 0, -0.45)}, spine={'pitch': 18}, thigh_R={'pitch': 70}, shin_R={'pitch': -90},
+               thigh_L={'pitch': 90}, shin_L={'pitch': -125})
+SWEEP = W(S, pelvis={'loc': (0, 0, -0.60)}, spine={'pitch': 25}, thigh_R={'pitch': 70}, shin_R={'pitch': 0},
+          foot_R={'pitch': -10}, thigh_L={'pitch': 100}, shin_L={'pitch': -140})
 TUCKISH = W(S, thigh_R={'pitch': 80}, shin_R={'pitch': -100}, thigh_L={'pitch': 60}, shin_L={'pitch': -100})
 AIRKICK = W(S, thigh_R={'pitch': 70}, shin_R={'pitch': 10}, thigh_L={'pitch': 40}, shin_L={'pitch': -100})
 WIND_T = W(S, upperArm_R={'pitch': -50}, foreArm_R={'pitch': 90})
