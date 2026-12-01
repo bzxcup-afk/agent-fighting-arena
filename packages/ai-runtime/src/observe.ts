@@ -50,8 +50,15 @@ export class ObsHistory {
   }
 
   observe(w: World, side: Side): Observation {
-    const me = fighterObs(w.fighters[side]);
+    let me = fighterObs(w.fighters[side]);
     const old = this.hist[0] ?? { f: [fighterObs(w.fighters[0]), fighterObs(w.fighters[1])], proj: [] };
+    // 读招拆投：被抓（thrown）的前 delay 帧里自己看不到自己被抓，状态相关的字段取 delay 帧之前的快照。
+    // 拆投窗口只有 7 帧 < delay，所以不能"看到才拆"，只能预判对手要投、提前按 G。
+    if (me.mode === 'thrown') {
+      const past = this.hist[0]?.f[side];
+      const p = past && past.mode !== 'thrown' ? past : null;
+      me = { ...me, mode: p?.mode ?? 'stand', move: p?.move ?? null, phase: p?.phase ?? null, phaseFrame: p?.phaseFrame ?? me.phaseFrame, crouching: p?.crouching ?? false };
+    }
     const op = old.f[1 - side]!;
     const projectiles: ProjectileObs[] = old.proj.map(p => ({ mine: p.owner === side, x: p.x, y: p.y, vx: p.vx, r: p.r }));
     const front = me.facing === 1 ? RULES.stageHalf - me.x : me.x + RULES.stageHalf;
