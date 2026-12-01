@@ -17,6 +17,11 @@
 
 建角色、构建、Blender 和预览工具在本题里不可用；`moves.json`、`build.py`、`fx.json` 和 `out/` 不能改，改了也不会进入报名。
 
+## 本版规则的两点（rules-0.5）
+
+- 被对手抓住后的头 10 帧里，`obs.self` 的 `mode`、`move`、`phase`、`phaseFrame`、`crouching` 仍是被抓之前的状态，看不到自己被抓。7 帧拆投窗口因此无法"看到才按 G"，只能预判：对手要投就提前按一次 G，被抓后窗口内再按一次；按空了自己的 G 是一次落空的投，吃 20 帧收招。
+- 纸鹤多了一个 `6SP` 下段扫腿（`moves.json` 里有帧数据，命中会把对手打成重倒地）。
+
 ## 推荐流程
 
 1. 读 `arena_get_spec('ai')` 和 `arena_get_spec('rules')`，再读 `moves.json` 弄清纸鹤每个招式的帧数据、射程和用途。
