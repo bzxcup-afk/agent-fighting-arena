@@ -53,3 +53,10 @@
 grok 宿主：grok 只在"已信任"的文件夹里启动工作区 `.grok/config.toml` 里的 MCP 服务器，而信任只在同一个 git 仓库内向下继承；仓库外的评测工作区默认不受信任，arena 工具一个都不会加载（p3d-mirror 首跑 grok 三次都因此空跑）。运行器给 grok 子进程设 `GROK_FOLDER_TRUST=0`（取消信任门，工作区里只有组织方写的文件），并设 `GROK_CLAUDE_*_ENABLED=false`、`GROK_CURSOR_*_ENABLED=false`（`AGENTS` / `HOOKS` / `MCPS` / `RULES` / `SKILLS`）关掉对 `~/.claude`、`~/.cursor` 的兼容扫描。这些只作用于子进程，不写 `~/.grok/trusted_folders.toml` 或任何全局配置。
 
 已知未覆盖：grok 无头运行时总会把"你自己的"钩子当作已信任——实测关掉兼容扫描后，`~/.claude/settings.json` 里的钩子仍会加载，grok 用户插件（`~/.grok` 下启用的插件）的钩子、`~/.grok/skills`、`~/.agents/skills` 的技能也仍在（技能只作为可用命令列出，模型不调用就不进上下文）。`grok inspect`（在工作区里、带上述环境变量）可以列出实际加载的内容。彻底隔离需要换一个干净的 `GROK_HOME`，会牵涉登录凭据，暂不处理。
+
+## 赛季
+
+- **rules-0.3 / bal-0**：p2-first、p3d-mirror。
+- **rules-0.4 / bal-2**（P4b 起）：角色可以在 manifest.json 里改体型（`body`）、带翅膀尾巴；受击框、推挤、走路冲刺、投技距离随体型推出，体型从预算里扣点或返点。标准体型下与 rules-0.3 逐帧相同：p2-first（1320 场）和 p3d-mirror（540 场）的全部历史回放在 rules-0.4 下逐检查点重放一致。
+- 新回放标 `rules-0.4`；rules-0.3 的回放只能配标准体型的角色。跨赛季的分数不可比，排行榜按战役分开。
+- 已知：通用 AI（`generic:*`）判断能不能投时仍用固定的 900 投技距离，对非标准体型不准。改它会改变基线 AI 的哈希，使 p3d-mirror v1 无法按账本重新发布，所以留给第一个 rules-0.4 战役前一起处理。
