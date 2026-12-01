@@ -51,7 +51,7 @@ describe.skipIf(!blender)('构建流水线（需要 Blender 4.5）', () => {
   it('体型角色：缩放骨架通过校验，frames.json 带 body，手长了 5L 打得更远，尾巴能作攻击部位', async () => {
     const BT = fileURLToPath(new URL('./bodytail/', import.meta.url));
     const r = await buildFighter(BT, { blender: blender!, outDir: join(tmp, 'bodytail') });
-    expect(r.errors.map(e => e.path)).toEqual(['frames.json#body']);
+    expect(r.errors).toEqual([]); // bal-2 已生效：非标准体型合法
     const frames = JSON.parse(readFileSync(join(tmp, 'bodytail', 'frames.json'), 'utf8'));
     expect(frames.body).toEqual({ height: 1100, arm: 1050, leg: 1000, wings: false, tail: true });
     const mini = JSON.parse(readFileSync(join(tmp, 'mini', 'frames.json'), 'utf8'));

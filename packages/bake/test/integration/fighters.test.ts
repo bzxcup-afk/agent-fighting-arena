@@ -51,6 +51,13 @@ describe.skipIf(!blender)('示例角色（需要 Blender 4.5）', () => {
       expect(maxDiff(fa, fb)).toBeLessThanOrEqual(1);
       const moves = JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8'));
       const fighter = compileFighter(id, moves, fa);
+      if (id === 'paper-crane') {
+        const sweep = fighter.moves['6SP']!;
+        expect(sweep).toMatchObject({ guard: 'low', knockdown: 'hard', damage: 60 });
+        expect(sweep.startup).toBeGreaterThanOrEqual(15);
+        expect(sweep.recovery).toBeGreaterThanOrEqual(21);
+        expect(a.validation!.total).toBeLessThanOrEqual(850);
+      }
       const { world } = runMatch(fighter, makeTestFighter('dummy'), randomSource(5), { maxFrames: 1200 });
       expect(world.frame).toBeGreaterThan(100); // 随机对局可能提前结束，这里只验证能正常运行
     });

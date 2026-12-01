@@ -37,6 +37,10 @@ PALM = W(S, spine={'pitch': 15}, chest={'pitch': 10}, upperArm_R={'pitch': 65}, 
 CHAMBER = W(S, thigh_R={'pitch': 70}, shin_R={'pitch': -90})
 LOWKICK = W(S, pelvis={'loc': (0, 0, -0.25)}, spine={'pitch': 10}, thigh_R={'pitch': 50}, shin_R={'pitch': 20},
             foot_R={'pitch': -20}, thigh_L={'pitch': 60}, shin_L={'pitch': -90})
+SWEEP_WIND = W(S, pelvis={'loc': (0, 0, -0.30)}, spine={'pitch': 12}, thigh_R={'pitch': 60}, shin_R={'pitch': -80},
+               thigh_L={'pitch': 70}, shin_L={'pitch': -100})
+SWEEP = W(S, pelvis={'loc': (0, 0, -0.42)}, spine={'pitch': 15}, thigh_R={'pitch': 85}, shin_R={'pitch': 0},
+          foot_R={'pitch': -10}, thigh_L={'pitch': 75}, shin_L={'pitch': -110})
 TUCKISH = W(S, thigh_R={'pitch': 80}, shin_R={'pitch': -100}, thigh_L={'pitch': 60}, shin_L={'pitch': -100})
 AIRKICK = W(S, thigh_R={'pitch': 70}, shin_R={'pitch': 10}, thigh_L={'pitch': 40}, shin_L={'pitch': -100})
 WIND_T = W(S, upperArm_R={'pitch': -50}, foreArm_R={'pitch': 90})
@@ -53,5 +57,6 @@ kit.make_action('move_5H', 46, [(1, S), (9, WIND_H), (18, PALM), (22, PALM), (46
 kit.make_action('move_2L', 37, [(1, S), (8, CHAMBER), (15, LOWKICK), (17, LOWKICK), (37, S)], active=(15, 17))
 kit.make_action('move_j.H', 44, [(1, S), (8, TUCKISH), (16, AIRKICK), (21, AIRKICK), (44, S)], active=(16, 21))
 kit.make_action('move_5SP', 49, [(1, S), (10, WIND_T), (20, RELEASE), (23, RELEASE), (49, S)], active=(21, 23), spawn=21)
+kit.make_action('move_6SP', 46, [(1, S), (9, SWEEP_WIND), (18, SWEEP), (20, SWEEP), (46, S)], active=(18, 20))
 kit.make_action('move_2SP', 48, [(1, S), (6, PREP), (13, RISE), (18, RISE), (48, S)], active=(13, 18))
 kit.make_action('move_super', 58, [(1, S), (7, PREP), (15, STORM), (22, STORM), (58, S)], active=(15, 22))
