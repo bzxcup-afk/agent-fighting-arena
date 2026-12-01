@@ -8,9 +8,11 @@ const a = makeTestFighter('a');
 const b = makeTestFighter('b');
 
 describe('赛季切换', () => {
-  it('新回放标 rules-0.4', () => {
-    expect(RULES_VERSION).toBe('rules-0.4');
-    expect(runMatch(a, b, idle, { maxFrames: 120 }).replay.rules).toBe('rules-0.4');
+  it('新回放标 rules-0.5；rules-0.4 的回放同样照常重放（模拟没变，只是观测规则变了）', () => {
+    expect(RULES_VERSION).toBe('rules-0.5');
+    const { replay } = runMatch(a, b, idle, { maxFrames: 600 });
+    expect(replay.rules).toBe('rules-0.5');
+    expect(playReplay(a, b, { ...replay, rules: 'rules-0.4' }).checkpoints).toEqual(replay.checkpoints);
   });
   it('rules-0.3 的回放：双方标准体型时照常重放，检查点一致', () => {
     const { replay } = runMatch(a, b, idle, { maxFrames: 600 });
