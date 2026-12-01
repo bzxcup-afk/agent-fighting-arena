@@ -9,6 +9,7 @@ export interface FighterObs {
   x: number; y: number; vx: number; vy: number;
   facing: 1 | -1;
   hp: number; meter: number;
+  /** 状态。例外（rules-0.5）：自己被投（thrown）时，前 delay 帧里这里给的是被抓之前的状态，看不到自己被抓 */
   mode: Mode;
   move: Slot | 'throw' | null;
   phase: Phase | null;

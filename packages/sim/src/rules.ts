@@ -1,4 +1,4 @@
-/** 规则版本 rules-0.4 的全部数值（标准体型的公共属性；其他体型按 spec 的 bodyStats 推出，标准体型下与 rules-0.3 逐项相同）。长度单位 u（1 m = 1000 u），时间单位为逻辑帧（60/秒） */
+/** 规则版本 rules-0.5（数值同 rules-0.4）的全部数值（标准体型的公共属性；其他体型按 spec 的 bodyStats 推出，标准体型下与 rules-0.3 逐项相同）。长度单位 u（1 m = 1000 u），时间单位为逻辑帧（60/秒） */
 export const RULES = {
   stageHalf: 5000,
   pushHalf: 250,

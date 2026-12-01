@@ -5,9 +5,9 @@ import { step } from './step';
 import type { World } from './types';
 import { createWorld, type WorldOptions } from './world';
 
-export const RULES_VERSION = 'rules-0.4';
-/** rules-0.4 只是把公共属性改成随体型推出；标准体型下与 rules-0.3 逐帧相同，所以旧回放照常重放 */
-export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4'] as const;
+export const RULES_VERSION = 'rules-0.5';
+/** rules-0.4 起模拟逻辑不变：0.4 把公共属性改成随体型推出，0.5 改的是 AI 观测（被抓时自己看不到）。回放只记输入，所以旧回放照常重放 */
+export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4', 'rules-0.5'] as const;
 export const CHECKPOINT_EVERY = 60;
 
 export interface Replay {
