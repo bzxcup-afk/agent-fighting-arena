@@ -11,7 +11,7 @@ describe('纸鹤的扫腿（6SP）', () => {
     expect(m).toBeDefined();
     expect(m).toMatchObject({ block: 'strike', guard: 'low', knockdown: 'hard', damage: 60 });
     expect(m!.attackParts?.[0]).toMatchObject({ from: 'shin_R', to: 'foot_R_tip' });
-    expect(m!.cancel ?? []).toEqual([]);
+    expect((m as { cancel?: string[] }).cancel ?? []).toEqual([]);
   });
   it('原有 7 个招式不变', () => {
     expect(Object.keys(moves.moves).sort()).toEqual(['2L', '2SP', '5H', '5L', '5SP', '6SP', 'j.H', 'super']);
