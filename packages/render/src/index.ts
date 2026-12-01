@@ -17,3 +17,4 @@ export * from './explain';
 export * from './fx';
 export * from './fx-view';
 export * from './frame-panel';
+export * from './presentation';
