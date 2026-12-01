@@ -198,4 +198,44 @@ describe('sparkAt', () => {
     r.render(w, null, 0);
     expect(d0!.position.x).toBeCloseTo(-0.8, 5);
   });
+
+  it('终审：缺少 chest / head_tip 的角色被投时不抛错（姿态层跳过投技姿态）', async () => {
+    engine?.dispose();
+    engine = new NullEngine({ renderWidth: 1280, renderHeight: 720, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 });
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const glb = await makeRigGlb({ actions: commonActions(4), skipBones: ['chest', 'head_tip'] });
+    const asset = await loadFighterAsset(scene, glb);
+    const r = new ArenaRenderer(scene, [asset, asset], { effects: false });
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    w.fighters[0].mode = 'throw'; w.fighters[0].mf = 6;
+    w.fighters[1].mode = 'thrown'; w.fighters[1].t = 4; w.fighters[1].dur = 7;
+    expect(() => r.render(w, null, 0)).not.toThrow();
+    expect(r.views[1].root.position.x).toBeCloseTo(w.fighters[1].x / 1000, 5);
+  });
+  it('终审：reset 清掉上一段的瞬时状态，拖动后不会在无关帧放尘土', async () => {
+    const { r, w } = await setup();
+    const [a, b] = w.fighters;
+    a.mode = 'recover'; a.t = 17; a.dur = 20; b.mode = 'knockdown'; b.kd = 'hard'; b.t = 17; b.dur = 40;
+    r.render(w, null, 0); // 飞行中
+    r.reset(w);
+    a.mode = 'stand'; a.t = 0; b.t = 30;
+    r.render(w, null, 0);
+    expect(r.lastSparks.some(s => s.kind === 'slam')).toBe(false);
+  });
+  it('终审：投方（P2，先被处理的是被投的 P1）上一帧的姿态不影响本帧的举起点', async () => {
+    const { r, w } = await setup();
+    const [a, b] = w.fighters; // b 是投方
+    b.mode = 'hitstun'; b.dur = 20; b.t = 0; // 投方上一帧在受击，带着倾斜
+    r.render(w, null, 0);
+    b.mode = 'throw'; b.mf = 6; b.t = 0; b.dur = 0;
+    a.mode = 'thrown'; a.t = 7; a.dur = 7;
+    r.render(w, null, 0);
+    const y1 = r.views[0].worldPos('head_tip').y;
+    const f = await setup();
+    f.w.fighters[1].mode = 'throw'; f.w.fighters[1].mf = 6;
+    f.w.fighters[0].mode = 'thrown'; f.w.fighters[0].t = 7; f.w.fighters[0].dur = 7;
+    f.r.render(f.w, null, 0);
+    expect(y1).toBeCloseTo(f.r.views[0].worldPos('head_tip').y, 5);
+  });
 });

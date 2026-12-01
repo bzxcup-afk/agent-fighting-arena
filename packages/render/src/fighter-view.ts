@@ -110,6 +110,7 @@ export class FighterView {
 
   /** 受击闪白：全部网格打上白色覆盖层，frames 个渲染帧后消失 */
   flash(frames: number): void { this.flashLeft = Math.max(this.flashLeft, frames); this.applyFlash(); }
+  clearFlash(): void { this.flashLeft = 0; this.applyFlash(); }
   tickFlash(): void { if (this.flashLeft > 0) { this.flashLeft--; this.applyFlash(); } }
   private applyFlash(): void {
     for (const m of this.root.getChildMeshes()) {
@@ -121,6 +122,9 @@ export class FighterView {
 
   /** 按骨骼名（不带前缀）取节点 */
   node(name: string): TransformNode | undefined { return this.nodes.get(name); }
+
+  /** 同 worldPos，但角色没有这根骨骼时返回 null（模型自己造的角色可能少骨骼） */
+  tryWorldPos(name: string): Vector3 | null { return this.nodes.has(name) ? this.worldPos(name) : null; }
 
   /** 骨骼的世界坐标（米）。从根往下逐级强制重算，保证读到本帧的值 */
   worldPos(name: string): Vector3 {

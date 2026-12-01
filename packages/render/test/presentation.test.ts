@@ -164,3 +164,14 @@ describe('投技姿态', () => {
     expect(mid.dy).toBeGreaterThan(line + 0.3);
   });
 });
+
+describe('终审：扫腿必须是对手的下段招已经命中', () => {
+  it('对手的下段招还没命中（contact 为假）：自己是别的原因倒地，不算扫腿', () => {
+    const w = duel(450);
+    const [a, b] = w.fighters;
+    a.mode = 'attack'; a.move = '2L'; a.mf = 4; a.contact = false;
+    a.def = { ...a.def, moves: { ...a.def.moves, '2L': { ...a.def.moves['2L']!, guard: 'low', knockdown: 'hard' } } };
+    b.mode = 'knockdown'; b.kd = 'hard'; b.t = 4; b.dur = 40;
+    expect(sweepStageOf(w, 1)).toBeNull();
+  });
+});

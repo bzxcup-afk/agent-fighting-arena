@@ -39,7 +39,8 @@ export function sweepStageOf(w: World, victim: Side): { p: number } | null {
   const D = w.fighters[victim];
   const A = w.fighters[1 - victim]!;
   if (D.mode !== 'knockdown' || D.t >= SWEEP_FRAMES || throwStageOf(w, victim)) return null;
-  const m = A.mode === 'attack' ? moveOf(A) : null;
+  // 必须是对手的下段倒地招**已经命中**（contact）：否则只是别的原因倒地、对手恰好在起一个下段招
+  const m = A.mode === 'attack' && A.contact ? moveOf(A) : null;
   if (!m || m.guard !== 'low' || m.knockdown === 'none') return null;
   return { p: D.t / SWEEP_FRAMES };
 }

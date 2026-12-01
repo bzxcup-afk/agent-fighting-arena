@@ -14,10 +14,10 @@ import { FLIGHT_HOLD, hitPower, koFocus, reactionPose, SWEEP_HOLD, sweepStageOf,
 const SPARK_Y = 1100;
 
 /** 举起点（世界米）：投方胸口的前方、头顶之上；由骨骼位置算，所以随体型缩放 */
-const holdPoint = (thrower: FighterView, facing: 1 | -1) => {
-  const chest = thrower.worldPos('chest');
-  const top = thrower.worldPos('head_tip');
-  return { x: chest.x + facing * 0.3, y: top.y + 0.15 };
+const holdPoint = (thrower: FighterView, facing: 1 | -1): { x: number; y: number } | null => {
+  const chest = thrower.tryWorldPos('chest');
+  const top = thrower.tryWorldPos('head_tip');
+  return chest && top ? { x: chest.x + facing * 0.3, y: top.y + 0.15 } : null; // 少骨骼的角色：不做举起，保持原样
 };
 const CAM_FOLLOW = 0.15;
 
@@ -93,19 +93,20 @@ export class ArenaRenderer {
       v.update(w.fighters[i]!, pos[i]![0], pos[i]![1], { holdFirst });
     });
     // 姿态层：先两边都定位、播完动画，再读投方骨骼算举起点
+    // 姿态层归零：投方上一帧的倾斜还留在姿态节点上，不清掉会让举起点算偏（先处理的是被投方时尤其明显）
+    this.views.forEach(v => v.setPose({ dx: 0, dy: 0, tilt: 0 }));
     for (const side of [0, 1] as const) {
       const stage = throwStageOf(w, side);
-      let pose: Pose;
-      if (stage) {
-        const A = w.fighters[stage.thrower]!;
+      let pose: Pose = { dx: 0, dy: 0, tilt: 0 };
+      const hold = stage ? holdPoint(this.views[stage.thrower]!, w.fighters[stage.thrower]!.facing) : null;
+      const chestNow = stage ? this.views[side]!.tryWorldPos('chest') : null;
+      if (stage && hold && chestNow) {
         const v = this.views[side]!;
         // 举起点是被投方**胸口**要到的位置；姿态偏移作用在根节点（脚）上，所以先量胸口相对根节点的偏移（零姿态下）
-        v.setPose({ dx: 0, dy: 0, tilt: 0 });
-        const c = v.worldPos('chest');
+        const c = chestNow;
         const rp = v.root.getAbsolutePosition();
-        const hold = holdPoint(this.views[stage.thrower]!, A.facing);
         pose = throwPose(stage, { x: hold.x - (c.x - rp.x), y: hold.y - (c.y - rp.y) }, { x: pos[side]![0] / 1000, y: pos[side]![1] / 1000 });
-      } else pose = reactionPose(w, side);
+      } else if (!stage) pose = reactionPose(w, side);
       this.views[side]!.setPose(pose);
       // 摔落结束的那一帧，落点放一次尘土
       const flying = !!stage && stage.stage === 'flight';
@@ -139,6 +140,11 @@ export class ArenaRenderer {
 
   /** 重开或首次渲染时，镜头直接跳到取景位置 */
   reset(w?: World): void {
+    // 拖动 / 重开：清掉上一段的瞬时状态，免得在无关帧放尘土、闪白
+    this.flying = [false, false];
+    this.pending = [];
+    this.shakePower = 1;
+    this.views.forEach(v => v.clearFlash());
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };
     this.applyCamera(0);

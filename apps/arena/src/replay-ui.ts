@@ -5,6 +5,7 @@ import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
 import { HudDom } from './hud-dom';
+import { shouldHandleHotkey } from './hotkey';
 import { campaignBase, displayName, loadFighter, type FighterEntry } from './load';
 
 const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'throw_tech', 'round_end', 'match_end'];
@@ -116,7 +117,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     else if (e.code === 'BracketRight') jump(1);
     else if (e.code === 'BracketLeft') jump(-1);
     else if (e.code === 'F1') { e.preventDefault(); if (renderer) renderer.debug = !renderer.debug; }
-    else if (e.code === 'KeyA') toggleAnalysis();
+    else if (e.code === 'KeyA' && shouldHandleHotkey(e)) toggleAnalysis();
   });
 
   const toggleAnalysis = () => {
