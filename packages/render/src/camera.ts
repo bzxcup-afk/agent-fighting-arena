@@ -9,5 +9,9 @@ export function frameCamera(x1: number, x2: number, aspect: number = CAMERA.aspe
 }
 
 /** 打击停顿期间的横向震屏（米），只在渲染层做，不影响模拟 */
-export const shakeOffset = (hitstop: number, frame: number): number =>
-  hitstop > 0 ? (frame % 2 ? -1 : 1) * 0.004 * hitstop : 0;
+export const shakeOffset = (hitstop: number, frame: number, power = 1): number =>
+  hitstop > 0 ? (frame % 2 ? -1 : 1) * 0.004 * hitstop * power : 0;
+
+/** KO 特写：镜头中心向输家靠 60%·k，并拉近 30%·k（k 为 0–1） */
+export const koFrame = (base: { x: number; dist: number }, focusX: number, k: number): { x: number; dist: number } =>
+  ({ x: base.x + (focusX - base.x) * 0.6 * k, dist: base.dist * (1 - 0.3 * k) });

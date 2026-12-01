@@ -91,7 +91,7 @@ describe('ArenaRenderer', () => {
     w.events = [{ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: false, combo: 1 }];
     r.onStep(w);
     r.render(w, prev, 0.5);
-    expect(r.lastSparks).toEqual([{ kind: 'hit', x: 1300, y: 1100 }]);
+    expect(r.lastSparks).toEqual([{ kind: 'hit', x: 1300, y: 1100, power: 0.6 }]); // 伤害 30 → 强度下限 0.6
   });
 
   it('打击停顿期间镜头横向抖动', async () => {
@@ -151,5 +151,36 @@ describe('sparkAt', () => {
     const p1 = r.views[1].root.position.clone();
     r.render(w, null, 0);
     expect(r.views[1].root.position.equals(p1)).toBe(true);
+  });
+
+  it('命中火花带强度（按伤害）；命中的防守方闪白；投技飞行结束放一次尘土', async () => {
+    const { r, w } = await setup();
+    w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 200, counter: false, combo: 1 });
+    r.onStep(w);
+    r.render(w, null, 0);
+    expect(r.lastSparks[0]).toMatchObject({ kind: 'hit', power: 2 });
+    expect(r.views[1].root.getChildMeshes().some(m => m.renderOverlay)).toBe(true);
+    for (let i = 0; i < 4; i++) r.render(w, null, 0);
+    expect(r.views[1].root.getChildMeshes().every(m => !m.renderOverlay)).toBe(true);
+    // 投技：先渲染飞行阶段，再渲染飞行结束的那一帧
+    w.events = [];
+    const [a, b] = w.fighters;
+    a.mode = 'recover'; a.t = 17; a.dur = 20; b.mode = 'knockdown'; b.kd = 'hard'; b.t = 17; b.dur = 40;
+    r.render(w, null, 0);
+    expect(r.lastSparks.some(s => s.kind === 'slam')).toBe(false);
+    a.t = 18; b.t = 18;
+    r.render(w, null, 0);
+    expect(r.lastSparks.filter(s => s.kind === 'slam')).toHaveLength(1);
+    r.render(w, null, 0);
+    expect(r.lastSparks.some(s => s.kind === 'slam')).toBe(false);
+  });
+  it('KO 特写：输家进入 ko 后镜头靠近', async () => {
+    const { r, w } = await setup();
+    r.reset(w);
+    for (let i = 0; i < 40; i++) r.render(w, null, 0);
+    const far = r.camera.position.z;
+    w.fighters[1].mode = 'ko'; w.fighters[1].t = 30;
+    for (let i = 0; i < 60; i++) r.render(w, null, 0);
+    expect(r.camera.position.z).toBeLessThan(far * 0.85);
   });
 });

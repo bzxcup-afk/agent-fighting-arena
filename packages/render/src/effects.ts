@@ -5,7 +5,7 @@ import {
 import type { World as SimWorld } from '@arena/sim';
 
 const SIDE_COLOR = [new Color3(1, 0.55, 0.15), new Color3(0.2, 0.75, 1)] as const;
-export type SparkKind = 'hit' | 'block' | 'catch' | 'teleport';
+export type SparkKind = 'hit' | 'block' | 'catch' | 'teleport' | 'slam';
 
 export function dotTexture(scene: Scene): DynamicTexture {
   const t = new DynamicTexture('sparkTex', 64, scene, false);
@@ -28,7 +28,7 @@ export class Sparks {
   constructor(scene: Scene) {
     if (typeof document === 'undefined') return;
     const tex = dotTexture(scene);
-    const make = (kind: SparkKind, c1: Color4, c2: Color4) => {
+    const make = (kind: SparkKind, c1: Color4, c2: Color4): ParticleSystem => {
       const ps = new ParticleSystem(`spark_${kind}`, 200, scene);
       ps.particleTexture = tex;
       ps.emitter = Vector3.Zero();
@@ -42,19 +42,26 @@ export class Sparks {
       ps.manualEmitCount = 0;
       ps.start();
       this.systems.set(kind, ps);
+      return ps;
     };
     make('hit', new Color4(1, 0.9, 0.5, 1), new Color4(1, 0.4, 0.1, 1));
     make('block', new Color4(0.6, 0.85, 1, 1), new Color4(0.3, 0.5, 1, 1));
     make('catch', new Color4(1, 1, 0.85, 1), new Color4(1, 0.8, 0.3, 1));
     make('teleport', new Color4(0.75, 0.5, 1, 1), new Color4(0.35, 0.2, 0.8, 1));
+    // 地面尘土：灰白、向两侧扩散、停留更久
+    const slam = make('slam', new Color4(0.85, 0.82, 0.75, 0.9), new Color4(0.5, 0.48, 0.45, 0.6));
+    slam.direction1 = new Vector3(-1, 0.1, -0.2); slam.direction2 = new Vector3(1, 0.4, 0.2);
+    slam.minLifeTime = 0.3; slam.maxLifeTime = 0.6; slam.minSize = 0.1; slam.maxSize = 0.25;
+    slam.blendMode = ParticleSystem.BLENDMODE_STANDARD;
   }
 
   /** 位置为模拟单位 */
-  burst(kind: SparkKind, x: number, y: number): void {
+  burst(kind: SparkKind, x: number, y: number, power = 1): void {
     const ps = this.systems.get(kind);
     if (!ps) return;
     (ps.emitter as Vector3).set(x / 1000, y / 1000, 0.3);
-    ps.manualEmitCount = kind === 'hit' ? 40 : kind === 'teleport' ? 60 : kind === 'catch' ? 50 : 20;
+    const base = kind === 'hit' ? 40 : kind === 'teleport' ? 60 : kind === 'catch' ? 50 : kind === 'slam' ? 60 : 20;
+    ps.manualEmitCount = Math.round(base * power);
   }
 
   dispose(): void { for (const ps of this.systems.values()) ps.dispose(); }

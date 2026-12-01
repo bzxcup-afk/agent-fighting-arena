@@ -1,7 +1,7 @@
 import { GlowLayer, Vector3, type AssetContainer, type FreeCamera, type Scene } from '@babylonjs/core';
 import { moveOf, type Side, type SimEvent, type World } from '@arena/sim';
 import type { FxFile } from '@arena/spec';
-import { CAMERA, frameCamera, shakeOffset } from './camera';
+import { CAMERA, frameCamera, koFrame, shakeOffset } from './camera';
 import type { ShapeOffsets } from './debug';
 import { DebugView } from './debug-view';
 import { ProjectileView, Sparks, type SparkKind } from './effects';
@@ -9,7 +9,7 @@ import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { createStage } from './stage';
-import { FLIGHT_FRAMES, reactionPose, SWEEP_FRAMES, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
+import { FLIGHT_FRAMES, hitPower, koFocus, reactionPose, SWEEP_FRAMES, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
 
@@ -36,8 +36,11 @@ export class ArenaRenderer {
   readonly debugView: DebugView;
   debug = false;
   /** 最近一次 render 放出的火花（显示坐标，u），测试和调试用 */
-  lastSparks: { kind: SparkKind; x: number; y: number }[] = [];
-  private pending: { kind: SparkKind; x: number; y: number; owner: Side }[] = [];
+  lastSparks: { kind: SparkKind; x: number; y: number; power: number }[] = [];
+  private pending: { kind: SparkKind; x: number; y: number; owner: Side; power: number }[] = [];
+  /** 瞬时记录（丢了无害）：本次命中停顿的震屏强度；上一次渲染时谁在被摔 */
+  private shakePower = 1;
+  private flying: [boolean, boolean] = [false, false];
   private readonly sparks: Sparks | null;
   private readonly onDanger?: (side: Side) => void;
   private readonly fxView: FxView | null;
@@ -67,14 +70,16 @@ export class ArenaRenderer {
   onStep(w: World): void {
     for (const e of w.events) {
       const s = sparkAt(w, e);
-      if (s) this.pending.push({ ...s, owner: e.type === 'counter_catch' ? e.side : (1 - (e as { attacker: Side }).attacker) as Side });
+      const power = e.type === 'hit' ? hitPower(e) : 1;
+      if (s) this.pending.push({ ...s, power, owner: e.type === 'counter_catch' ? e.side : (1 - (e as { attacker: Side }).attacker) as Side });
+      if (e.type === 'hit') { this.shakePower = Math.max(this.shakePower, power); this.views[1 - e.attacker]!.flash(3); }
       if (e.type === 'danger') this.onDanger?.(e.side);
     }
     // 瞬移：第一个生效帧在新位置放残影
     for (const side of [0, 1] as const) {
       const f = w.fighters[side];
       const m = f.mode === 'attack' ? moveOf(f) : null;
-      if (m?.block === 'teleport' && f.mf === m.startup + 1 && w.hitstop === 0) this.pending.push({ kind: 'teleport', x: f.x, y: f.y + SPARK_Y, owner: side });
+      if (m?.block === 'teleport' && f.mf === m.startup + 1 && w.hitstop === 0) this.pending.push({ kind: 'teleport', x: f.x, y: f.y + SPARK_Y, owner: side, power: 1 });
     }
     this.fxView?.onStep(w);
   }
@@ -94,21 +99,29 @@ export class ArenaRenderer {
         pose = throwPose(stage, holdPoint(this.views[stage.thrower]!, A.facing), { x: pos[side]![0] / 1000, y: pos[side]![1] / 1000 });
       } else pose = reactionPose(w, side);
       this.views[side]!.setPose(pose);
+      // 摔落结束的那一帧，落点放一次尘土
+      const flying = !!stage && stage.stage === 'flight';
+      if (this.flying[side] && !flying && w.fighters[side].mode === 'knockdown') this.pending.push({ kind: 'slam', x: w.fighters[side].x, y: 0, owner: side, power: 1 });
+      this.flying[side] = flying;
     }
+    this.views.forEach(v => v.tickFlash());
     // 网格画在插值后的位置；判定框和火花用同样的偏移，保证和网格对齐
     const off: ShapeOffsets = [
       [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],
       [pos[1][0] - w.fighters[1].x, pos[1][1] - w.fighters[1].y],
     ];
-    this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.owner][0], y: p.y + off[p.owner][1] }));
+    this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.owner][0], y: p.y + off[p.owner][1], power: p.power }));
     this.pending = [];
-    for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y);
+    for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y, s.power);
     this.projectiles.update(w);
 
-    const want = frameCamera(pos[0][0], pos[1][0], this.aspect());
+    const base = frameCamera(pos[0][0], pos[1][0], this.aspect());
+    const ko = koFocus(w);
+    const want = ko ? koFrame(base, pos[ko.loser]![0] / 1000, ko.k) : base;
     this.cam.x += (want.x - this.cam.x) * CAM_FOLLOW;
     this.cam.dist += (want.dist - this.cam.dist) * CAM_FOLLOW;
-    this.applyCamera(shakeOffset(w.hitstop, w.frame));
+    if (w.hitstop === 0) this.shakePower = 1;
+    this.applyCamera(shakeOffset(w.hitstop, w.frame, this.shakePower));
 
     this.fxView?.update(w);
     this.status?.update(w);

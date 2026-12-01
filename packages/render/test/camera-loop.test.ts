@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createWorld, RULES } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
-import { CAMERA, frameCamera, shakeOffset } from '../src/camera';
+import { CAMERA, frameCamera, koFrame, shakeOffset } from '../src/camera';
 import { FixedStep, interpPos, snapPositions } from '../src/loop';
 
 const halfWidth = (dist: number) => dist * Math.tan(CAMERA.fov / 2) * CAMERA.aspect;
@@ -92,5 +92,17 @@ describe('interpPos', () => {
     const prev = snapPositions(world);
     world.fighters[0].x = -1500;
     expect(interpPos(prev, world, 0, 0.5)).toEqual([-1500, 0]);
+  });
+  it('震屏幅度随强度放大；停顿结束为 0', () => {
+    expect(Math.abs(shakeOffset(8, 1, 2))).toBeCloseTo(2 * Math.abs(shakeOffset(8, 1, 1)), 6);
+    expect(shakeOffset(0, 1, 2)).toBe(0);
+    expect(shakeOffset(8, 1)).toBe(shakeOffset(8, 1, 1)); // 默认强度不变
+  });
+  it('KO 特写：镜头向输家靠近、拉近；k=0 不变', () => {
+    const base = { x: 2, dist: 8 };
+    expect(koFrame(base, 4, 0)).toEqual(base);
+    const full = koFrame(base, 4, 1);
+    expect(full.x).toBeCloseTo(2 + 0.6 * 2, 6);
+    expect(full.dist).toBeCloseTo(8 * 0.7, 6);
   });
 });
