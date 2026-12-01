@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createWorld, step, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
-import { ObsHistory, REACTION_DELAY } from '../src/index';
+import { fighterObs, ObsHistory, REACTION_DELAY } from '../src/index';
 
 const IN = (dir = 5, ...b: ('L' | 'H' | 'SP' | 'G')[]) => ({ dir, buttons: b.reduce((m, k) => m | { L: 1, H: 2, SP: 4, G: 8 }[k], 0) });
 const N = IN();
@@ -52,7 +52,26 @@ describe('读招拆投：被抓时自己的状态按观测延迟给出', () => {
     const h = new ObsHistory(REACTION_DELAY); // 一帧都没 push
     w.fighters[1].mode = 'thrown'; w.fighters[1].t = 2; w.fighters[1].dur = 7;
     const o = h.observe(w, 1);
-    expect(o.self).toMatchObject({ mode: 'stand', move: null, phase: null, crouching: false });
+    expect(o.self).toMatchObject({ mode: 'stand', move: null, phase: null, phaseFrame: 0, crouching: false });
+  });
+  it('终审：被抓时若 D 帧前在出招（或出投），看到的是那时的招式、阶段和阶段内帧号（与快照逐项一致）', () => {
+    for (const [mode, move, phase] of [['attack', '5L', 'startup'], ['throw', 'throw', 'startup']] as const) {
+      const w = createWorld(makeTestFighter('a'), makeTestFighter('b'), { startX: 450 });
+      const h = new ObsHistory(REACTION_DELAY);
+      const f = w.fighters[1];
+      const snaps: ReturnType<typeof fighterObs>[] = [];
+      for (let k = 0; k <= REACTION_DELAY; k++) { // 连续 D+1 帧在出招 / 出投：第 k 帧 mf = 1 + k
+        Object.assign(f, { mode, move: mode === 'attack' ? '5L' : null, mf: 1 + k, t: k });
+        h.push(w);
+        snaps.push(fighterObs(f));
+      }
+      Object.assign(f, { mode: 'thrown', move: null, mf: 0, t: 3, dur: 7 }); // 此刻被抓
+      const past = snaps[0]!; // D 帧之前
+      expect(past).toMatchObject({ mode, move, phase });
+      const o = h.observe(w, 1).self;
+      expect({ mode: o.mode, move: o.move, phase: o.phase, phaseFrame: o.phaseFrame, crouching: o.crouching })
+        .toEqual({ mode: past.mode, move: past.move, phase: past.phase, phaseFrame: past.phaseFrame, crouching: past.crouching });
+    }
   });
   it('拆投仍然成立：P2 先预判按一次 G（自己出投），被抓后窗口内再按一次 G，就拆掉；不按就吃投', () => {
     const run = (second: number): boolean => {
@@ -64,8 +83,10 @@ describe('读招拆投：被抓时自己的状态按观测延迟给出', () => {
       }
       return teched;
     };
+    expect(run(-1)).toBe(false); // 只预判按一次 G（出投，被抓）拆不掉：那一下 G 已经被自己的出投消耗了
     const winners = Array.from({ length: 14 }, (_, k) => k + 3).filter(run);
     expect(winners.length).toBeGreaterThan(0); // 窗口内补按的那一下能拆
+    expect(Math.max(...winners)).toBeLessThanOrEqual(12); // 窗口只有 7 帧：补按得太晚就拆不掉
     expect(throwTrace(N, 20).w.fighters[1].hp).toBeLessThan(1000);
   });
 });

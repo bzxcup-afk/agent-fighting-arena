@@ -57,7 +57,7 @@ export class ObsHistory {
     if (me.mode === 'thrown') {
       const past = this.hist[0]?.f[side];
       const p = past && past.mode !== 'thrown' ? past : null;
-      me = { ...me, mode: p?.mode ?? 'stand', move: p?.move ?? null, phase: p?.phase ?? null, phaseFrame: p?.phaseFrame ?? me.phaseFrame, crouching: p?.crouching ?? false };
+      me = { ...me, mode: p?.mode ?? 'stand', move: p?.move ?? null, phase: p?.phase ?? null, phaseFrame: p?.phaseFrame ?? 0, crouching: p?.crouching ?? false };
     }
     const op = old.f[1 - side]!;
     const projectiles: ProjectileObs[] = old.proj.map(p => ({ mine: p.owner === side, x: p.x, y: p.y, vx: p.vx, r: p.r }));
