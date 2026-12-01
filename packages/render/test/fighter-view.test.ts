@@ -78,4 +78,43 @@ describe('FighterView', () => {
     const v = new FighterView(scene, asset, 'p1_');
     expect(() => v.show({ group: 'move_super', frame: 3 })).not.toThrow();
   });
+
+  it('姿态层：位移与倾斜叠加在动画上；归零后完全复位；不改动画骨骼', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    v.place(1000, 0, 1);
+    v.show({ group: 'idle', frame: 0 });
+    const rest = v.worldPos('head');
+    v.setPose({ dx: 0.5, dy: 0.2, tilt: 0 });
+    const moved = v.worldPos('head');
+    expect(moved.x - rest.x).toBeCloseTo(0.5, 4);
+    expect(moved.y - rest.y).toBeCloseTo(0.2, 4);
+    v.setPose({ dx: 0, dy: 0, tilt: Math.PI / 2 }); // 向后仰 90°：头跑到胸的后方（面朝 +x 时是 -x）
+    const chest = v.worldPos('chest');
+    const head = v.worldPos('head');
+    expect(head.x).toBeLessThan(chest.x - 0.1);
+    expect(Math.abs(head.y - chest.y)).toBeLessThan(0.05);
+    v.setPose({ dx: 0, dy: 0, tilt: 0 });
+    const back = v.worldPos('head');
+    expect(back.x).toBeCloseTo(rest.x, 4);
+    expect(back.y).toBeCloseTo(rest.y, 4);
+  });
+  it('姿态层：面朝 -x 时倾斜方向相对面朝方向，位移 dx 是世界方向', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    v.place(1000, 0, -1);
+    v.show({ group: 'idle', frame: 0 });
+    v.setPose({ dx: 0, dy: 0, tilt: Math.PI / 2 });
+    expect(v.worldPos('head').x).toBeGreaterThan(v.worldPos('chest').x + 0.1); // 面朝 -x，后仰 = 头向 +x
+    v.setPose({ dx: 0.3, dy: 0, tilt: 0 });
+    const x0 = (v.setPose({ dx: 0, dy: 0, tilt: 0 }), v.worldPos('head').x);
+    v.setPose({ dx: 0.3, dy: 0, tilt: 0 });
+    expect(v.worldPos('head').x - x0).toBeCloseTo(0.3, 4);
+  });
+  it('缺少 pivot 骨骼或没有对应动画：不抛错', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    expect(() => v.setPose({ dx: 0, dy: 0, tilt: 0.3 }, 'no_such_bone')).not.toThrow();
+    expect(() => v.show({ group: 'no_such_clip', frame: 3 })).not.toThrow();
+  });
 });

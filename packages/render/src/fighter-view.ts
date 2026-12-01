@@ -5,6 +5,7 @@ import {
 } from '@babylonjs/core';
 import type { Fighter } from '@arena/sim';
 import { pickAnim, type AnimPick } from './anim-map';
+import type { Pose } from './presentation';
 
 function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -22,6 +23,10 @@ interface Rest { node: TransformNode; pos: Vector3; rot: Quaternion | null; scal
 
 export class FighterView {
   readonly root: TransformNode;
+  /** 根节点和模型之间的姿态层：倾斜绕骨骼旋转，不碰动画驱动的骨骼 */
+  private readonly pose: TransformNode;
+  private readonly base = new Vector3();
+  private flashLeft = 0;
   readonly lengths: Record<string, number> = {};
   private readonly groups = new Map<string, AnimationGroup>();
   private readonly nodes = new Map<string, TransformNode>();
@@ -30,8 +35,10 @@ export class FighterView {
 
   constructor(scene: Scene, asset: AssetContainer, readonly prefix: string) {
     this.root = new TransformNode(`${prefix}holder`, scene);
+    this.pose = new TransformNode(`${prefix}pose`, scene);
+    this.pose.parent = this.root;
     const inst = asset.instantiateModelsToScene(n => prefix + n, false, { doNotInstantiate: true });
-    for (const r of inst.rootNodes) r.parent = this.root;
+    for (const r of inst.rootNodes) r.parent = this.pose;
     for (const r of inst.rootNodes) {
       for (const n of [r, ...r.getDescendants(false)] as Node[]) {
         if (!(n instanceof TransformNode)) continue;
@@ -67,13 +74,49 @@ export class FighterView {
 
   /** 参数为模拟单位（u） */
   place(x: number, y: number, facing: 1 | -1): void {
-    this.root.position.set(x / 1000, y / 1000, 0);
+    this.base.set(x / 1000, y / 1000, 0);
+    this.root.position.copyFrom(this.base);
     this.root.rotation.y = facing === 1 ? 0 : Math.PI;
   }
 
   update(f: Fighter, x = f.x, y = f.y): void {
     this.show(pickAnim(f, this.lengths));
     this.place(x, y, f.facing);
+  }
+
+  /** 骨骼在根坐标里的位置（米；x 沿面朝方向）。取不到骨骼时返回原点 */
+  pivotOf(name: string): { x: number; y: number } {
+    if (!this.nodes.has(name)) return { x: 0, y: 0 };
+    const w = this.worldPos(name);
+    const rp = this.root.getAbsolutePosition();
+    const sign = this.root.rotation.y === 0 ? 1 : -1;
+    return { x: (w.x - rp.x) * sign, y: w.y - rp.y };
+  }
+
+  /** 叠加姿态：dx/dy 为世界方向的位移（米）；tilt 绕 pivot 骨骼旋转，正 = 相对面朝方向向后仰 */
+  setPose(p: Pose, pivot = 'chest'): void {
+    this.pose.position.set(0, 0, 0);
+    this.pose.rotation.set(0, 0, 0);
+    this.root.position.copyFrom(this.base);
+    if (p.dx === 0 && p.dy === 0 && p.tilt === 0) return;
+    if (p.tilt !== 0) {
+      const c = this.pivotOf(pivot); // 在零姿态下量
+      const cos = Math.cos(p.tilt), sin = Math.sin(p.tilt);
+      this.pose.rotation.z = p.tilt;
+      this.pose.position.set(c.x - (c.x * cos - c.y * sin), c.y - (c.x * sin + c.y * cos), 0);
+    }
+    this.root.position.set(this.base.x + p.dx, this.base.y + p.dy, this.base.z);
+  }
+
+  /** 受击闪白：全部网格打上白色覆盖层，frames 个渲染帧后消失 */
+  flash(frames: number): void { this.flashLeft = Math.max(this.flashLeft, frames); this.applyFlash(); }
+  tickFlash(): void { if (this.flashLeft > 0) { this.flashLeft--; this.applyFlash(); } }
+  private applyFlash(): void {
+    for (const m of this.root.getChildMeshes()) {
+      m.renderOverlay = this.flashLeft > 0;
+      m.overlayColor.set(1, 1, 1);
+      m.overlayAlpha = Math.min(0.6, this.flashLeft / 4);
+    }
   }
 
   /** 按骨骼名（不带前缀）取节点 */
