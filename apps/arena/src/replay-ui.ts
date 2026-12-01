@@ -5,7 +5,7 @@ import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
 import { HudDom } from './hud-dom';
-import { campaignBase, loadFighter, type FighterEntry } from './load';
+import { campaignBase, displayName, loadFighter, type FighterEntry } from './load';
 
 const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'throw_tech', 'round_end', 'match_end'];
 const $ = (id: string) => document.getElementById(id)!;
@@ -56,14 +56,14 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     const entries = entriesForReplay(raw, index, campaign?.board ?? null);
     const fighters = await Promise.all(entries.map(loadFighter));
     packOk = [fighters[0]!.packHash === rec.p1.packHash, fighters[1]!.packHash === rec.p2.packHash];
-    names = [fighters[0]!.name, fighters[1]!.name];
+    names = [displayName(fighters[0]!), displayName(fighters[1]!)];
     player = new ReplayPlayer(fighters[0]!.def, fighters[1]!.def, rec.replay!);
     scene?.dispose();
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     const assets = (await Promise.all(fighters.map(f => loadFighterAsset(scene!, f.glbUrl)))) as [AssetContainer, AssetContainer];
     renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx] });
-    renderer.debug = true;
+    renderer.debug = document.body.hasAttribute('data-analysis'); // 默认干净；展开分析面板时一并打开判定框
     renderer.reset(player.w);
     slider.max = String(player.length);
     const warn: string[] = [];
@@ -116,7 +116,14 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     else if (e.code === 'BracketRight') jump(1);
     else if (e.code === 'BracketLeft') jump(-1);
     else if (e.code === 'F1') { e.preventDefault(); if (renderer) renderer.debug = !renderer.debug; }
+    else if (e.code === 'KeyA') toggleAnalysis();
   });
+
+  const toggleAnalysis = () => {
+    const on = document.body.toggleAttribute('data-analysis');
+    if (renderer) renderer.debug = on;
+  };
+  $('analysis-toggle').addEventListener('click', toggleAnalysis);
 
   let last = performance.now();
   engine.runRenderLoop(() => {

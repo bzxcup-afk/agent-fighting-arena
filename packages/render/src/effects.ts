@@ -67,6 +67,34 @@ export class Sparks {
   dispose(): void { for (const ps of this.systems.values()) ps.dispose(); }
 }
 
+/** 两个角色脚下的颜色圆环（P1 橙、P2 蓝）：镜像战里也分得清谁是谁 */
+export class SideMarkers {
+  readonly discs: [Mesh, Mesh];
+
+  constructor(scene: Scene) {
+    const make = (i: number): Mesh => {
+      const d = MeshBuilder.CreateDisc(`marker${i}`, { radius: 0.45, tessellation: 40 }, scene);
+      d.rotation.x = Math.PI / 2;
+      d.position.y = 0.01;
+      d.isPickable = false;
+      const m = new StandardMaterial(`markerMat${i}`, scene);
+      m.emissiveColor = SIDE_COLOR[i]!;
+      m.diffuseColor = SIDE_COLOR[i]!;
+      m.disableLighting = true;
+      m.alpha = 0.7;
+      d.material = m;
+      return d;
+    };
+    this.discs = [make(0), make(1)];
+  }
+
+  /** 位置为模拟单位（u），已含插值 */
+  update(xs: readonly [number, number]): void {
+    this.discs[0].position.x = xs[0] / 1000;
+    this.discs[1].position.x = xs[1] / 1000;
+  }
+}
+
 /** 飞行道具：按需扩容的发光球池 */
 export class ProjectileView {
   readonly meshes: Mesh[] = [];

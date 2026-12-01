@@ -88,3 +88,11 @@ body[data-mode="work"] #view, body[data-mode="work"] #hud, body[data-mode="work"
 #blind-panel button:disabled { opacity: .45; cursor: default; }
 #blind-panel .file { cursor: pointer; color: #9cf; }
 #blind-missing { color: #f3d98b; }
+
+/* 回放页默认干净：分析内容（帧数据、血量曲线、解说、事件日志）收起，按 A 或"分析"展开 */
+body[data-mode="replay"]:not([data-analysis]) #frame-panel,
+body[data-mode="replay"]:not([data-analysis]) #hp-curve,
+body[data-mode="replay"]:not([data-analysis]) #explain,
+body[data-mode="replay"]:not([data-analysis]) #timeline { display: none; }
+#analysis-toggle { margin-left: 8px; }
+body[data-analysis] #analysis-toggle { background: #fd4; color: #111; }

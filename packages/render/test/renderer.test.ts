@@ -183,4 +183,19 @@ describe('sparkAt', () => {
     for (let i = 0; i < 60; i++) r.render(w, null, 0);
     expect(r.camera.position.z).toBeLessThan(far * 0.85);
   });
+
+  it('两个角色脚下各有颜色圆环，跟着角色走，颜色不同', async () => {
+    const { r, w } = await setup();
+    r.render(w, null, 0);
+    const [d0, d1] = r.markers.discs;
+    expect(d0!.position.x).toBeCloseTo(w.fighters[0].x / 1000, 5);
+    expect(d1!.position.x).toBeCloseTo(w.fighters[1].x / 1000, 5);
+    expect(d0!.position.y).toBeLessThan(0.05);
+    const c = (d: typeof d0) => (d!.material as unknown as { emissiveColor: { r: number; b: number } }).emissiveColor;
+    expect(c(d0).r).toBeGreaterThan(c(d0).b);
+    expect(c(d1).b).toBeGreaterThan(c(d1).r);
+    w.fighters[0].x = -800;
+    r.render(w, null, 0);
+    expect(d0!.position.x).toBeCloseTo(-0.8, 5);
+  });
 });

@@ -7,7 +7,7 @@ import {
   P1_KEYS, P2_KEYS, sha256Hex, snapPositions, type Controller, type PosSnap,
 } from '@arena/render';
 import { HudDom } from './hud-dom';
-import { loadFighter, ownStrategy, type FighterEntry } from './load';
+import { displayName, loadFighter, ownStrategy, type FighterEntry } from './load';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
@@ -67,7 +67,7 @@ export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchPar
   renderer.reset(match.w);
   const hud = new HudDom(document.getElementById('hud')!, document.getElementById('banner')!);
   const labels: [string, string] = [0, 1].map(i => `${fighters[i]!.label} · ${sides[i]!.brain}`) as [string, string];
-  const names: [string, string] = [fighters[0]!.name, fighters[1]!.name];
+  const names: [string, string] = [displayName(fighters[0]!), displayName(fighters[1]!)];
   const debugBox = document.getElementById('debug')!;
   document.getElementById('seed')!.textContent = `种子 ${seed}`;
   const keys = new KeyTracker();

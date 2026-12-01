@@ -9,6 +9,10 @@ export interface LoadedFighter {
   manifest: Manifest | null; brainSource: string | null; fx: FxFile | null; glbUrl: string;
 }
 
+/** 顶栏显示名：角色名，有作者模型时加上"· 模型"（镜像战里两边同名，靠它分清是谁） */
+export const displayName = (f: Pick<LoadedFighter, 'name' | 'manifest'>): string =>
+  f.manifest?.author?.model ? `${f.name} · ${f.manifest.author.model}` : f.name;
+
 async function text(url: string): Promise<string> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`读取 ${url} 失败：HTTP ${r.status}`);

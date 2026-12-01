@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { campaignBase, fighterBase, pickVersion } from '../src/load';
+import { campaignBase, displayName, fighterBase, pickVersion } from '../src/load';
 
 describe('fighterBase', () => {
   it('普通角色在 /fighters/<id>/；战役作品用条目里的 base', () => {
@@ -22,5 +22,14 @@ describe('战役版本', () => {
   it('pickVersion：版本不存在时报错并列出现有版本；一个版本都没有时也报错', () => {
     expect(() => pickVersion(vs, '9')).toThrow(/没有版本 9（现有 v1、v2、v3）/);
     expect(() => pickVersion([], null)).toThrow(/还没有发布/);
+  });
+});
+
+describe('顶栏显示名', () => {
+  it('有作者模型时带上模型名（镜像战靠它分清两边），没有就只显示角色名', () => {
+    const m = (model: string) => ({ author: { model, host: 'x' } }) as never;
+    expect(displayName({ name: '纸鹤', manifest: m('deepseek-v4.1-flash') })).toBe('纸鹤 · deepseek-v4.1-flash');
+    expect(displayName({ name: '纸鹤', manifest: null })).toBe('纸鹤');
+    expect(displayName({ name: '纸鹤', manifest: { name: 'x' } as never })).toBe('纸鹤');
   });
 });

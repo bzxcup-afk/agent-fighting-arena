@@ -4,7 +4,7 @@ import type { FxFile } from '@arena/spec';
 import { CAMERA, frameCamera, koFrame, shakeOffset } from './camera';
 import type { ShapeOffsets } from './debug';
 import { DebugView } from './debug-view';
-import { ProjectileView, Sparks, type SparkKind } from './effects';
+import { ProjectileView, SideMarkers, Sparks, type SparkKind } from './effects';
 import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
@@ -34,6 +34,7 @@ export class ArenaRenderer {
   readonly camera: FreeCamera;
   readonly projectiles: ProjectileView;
   readonly debugView: DebugView;
+  readonly markers: SideMarkers;
   debug = false;
   /** 最近一次 render 放出的火花（显示坐标，u），测试和调试用 */
   lastSparks: { kind: SparkKind; x: number; y: number; power: number }[] = [];
@@ -59,6 +60,7 @@ export class ArenaRenderer {
     if (shadow) for (const v of this.views) for (const m of v.root.getChildMeshes()) shadow.addShadowCaster(m);
     this.projectiles = new ProjectileView(scene);
     this.debugView = new DebugView(scene);
+    this.markers = new SideMarkers(scene);
     this.sparks = effects ? new Sparks(scene) : null;
     if (effects) new GlowLayer('glow', scene).intensity = 0.8;
     this.onDanger = opts.onDanger;
@@ -114,6 +116,7 @@ export class ArenaRenderer {
     this.pending = [];
     for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y, s.power);
     this.projectiles.update(w);
+    this.markers.update([pos[0][0], pos[1][0]]);
 
     const base = frameCamera(pos[0][0], pos[1][0], this.aspect());
     const ko = koFocus(w);
