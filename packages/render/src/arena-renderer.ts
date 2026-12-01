@@ -9,7 +9,7 @@ import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { createStage } from './stage';
-import { FLIGHT_FRAMES, hitPower, koFocus, reactionPose, SWEEP_FRAMES, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
+import { FLIGHT_HOLD, hitPower, koFocus, reactionPose, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
 
@@ -17,7 +17,7 @@ const SPARK_Y = 1100;
 const holdPoint = (thrower: FighterView, facing: 1 | -1) => {
   const chest = thrower.worldPos('chest');
   const top = thrower.worldPos('head_tip');
-  return { x: chest.x + facing * 0.3, y: top.y + 0.25 };
+  return { x: chest.x + facing * 0.3, y: top.y + 0.15 };
 };
 const CAM_FOLLOW = 0.15;
 
@@ -89,7 +89,7 @@ export class ArenaRenderer {
   render(w: World, prev: PosSnap | null, alpha: number): void {
     const pos = [interpPos(prev, w, 0, alpha), interpPos(prev, w, 1, alpha)] as const;
     this.views.forEach((v, i) => {
-      const holdFirst = throwStageOf(w, i as Side) ? FLIGHT_FRAMES : sweepStageOf(w, i as Side) ? SWEEP_FRAMES : 0;
+      const holdFirst = throwStageOf(w, i as Side) ? FLIGHT_HOLD : sweepStageOf(w, i as Side) ? SWEEP_HOLD : 0;
       v.update(w.fighters[i]!, pos[i]![0], pos[i]![1], { holdFirst });
     });
     // 姿态层：先两边都定位、播完动画，再读投方骨骼算举起点
@@ -98,7 +98,13 @@ export class ArenaRenderer {
       let pose: Pose;
       if (stage) {
         const A = w.fighters[stage.thrower]!;
-        pose = throwPose(stage, holdPoint(this.views[stage.thrower]!, A.facing), { x: pos[side]![0] / 1000, y: pos[side]![1] / 1000 });
+        const v = this.views[side]!;
+        // 举起点是被投方**胸口**要到的位置；姿态偏移作用在根节点（脚）上，所以先量胸口相对根节点的偏移（零姿态下）
+        v.setPose({ dx: 0, dy: 0, tilt: 0 });
+        const c = v.worldPos('chest');
+        const rp = v.root.getAbsolutePosition();
+        const hold = holdPoint(this.views[stage.thrower]!, A.facing);
+        pose = throwPose(stage, { x: hold.x - (c.x - rp.x), y: hold.y - (c.y - rp.y) }, { x: pos[side]![0] / 1000, y: pos[side]![1] / 1000 });
       } else pose = reactionPose(w, side);
       this.views[side]!.setPose(pose);
       // 摔落结束的那一帧，落点放一次尘土

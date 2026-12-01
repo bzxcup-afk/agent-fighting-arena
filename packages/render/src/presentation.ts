@@ -8,6 +8,9 @@ export const ZERO_POSE: Pose = { dx: 0, dy: 0, tilt: 0 };
 /** 投技成立后被投方"飞行"（从举起位置回到落点）的帧数；铲倒表现的帧数 */
 export const FLIGHT_FRAMES = 18;
 export const SWEEP_FRAMES = 16;
+/** 倒地动画前这些帧定格受击姿势，之后才开始倒——让落地时刚好躺平（动画 10 帧倒下） */
+export const FLIGHT_HOLD = 8;
+export const SWEEP_HOLD = 6;
 
 export interface ThrowStage { stage: 'held' | 'flight'; p: number; thrower: Side }
 
