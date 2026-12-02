@@ -11,6 +11,7 @@
 - `?mode=local`（默认）：本地双人
 - `?mode=cpu&p1=paper-crane&p2=spar-pressure`：P1 键盘，P2 由 AI 操控；`p2brain=generic:zoner` 换通用 AI 风格
 - `?mode=watch&p1=spar-zoner&p2=spar-counter&seed=7`：AI 对 AI；同一个 `seed` 与 `pnpm fight match … --seed 7` 的对局完全相同
+- `?mode=duel[&p1=…&p2=…&p1brain=…&p2brain=…&seed=…]`：**对战台**。选两个角色和各自的 AI（自带 / 通用风格），点"开打"，网页里无界面打完整场（约一秒），自动进回放并开播（空格播放 / 暂停，←/→ 逐帧，A 分析面板）；"再来一场"换种子，"换对手"回到选择面板，"导出记录"存 .json。同一个种子和选择与 `pnpm fight match … --seed N` 逐帧一致。选择会写进地址栏，可以分享。Esc 菜单的模式里也有"对战台"。
 - `?mode=replay`：把 `pnpm fight` 或 F6 导出的 `.json` 拖进页面；开发时也可以 `?mode=replay&src=/@fs/<绝对路径>`
 - `?mode=board&campaign=p2-first[&v=1]`：战役排名页（需先 `pnpm eval publish eval/campaigns/p2-first.json`）。不带 `v` 打开最新版本；页面顶部可以切换版本，旧版本有提示；页面里的回放、外形、Esc 菜单链接都留在当前版本。`set=generic` 切到通用 AI 成绩。只发布了一个战役时，`?mode=board` 直接打开它。
 - `?mode=work&campaign=p2-first&v=2&entry=<entryId>[&set=generic]`：作品页。左边是作品的 `DESIGN.md`，右边是帧数据、成本和它在循环赛里实际的招式使用统计，下面是逐个对手的战绩和回放。排名页的作品卡上有入口。回放页下方常驻帧面板（双方当前招式所处帧段、帧数优势、血量与能量）和可点击的血量曲线。

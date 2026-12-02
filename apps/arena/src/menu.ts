@@ -14,7 +14,7 @@ export function menuUrl(s: MenuState): string {
   return `?${q.toString()}`;
 }
 
-const MODES = [['local', '本地双人'], ['cpu', '人机对战'], ['watch', 'AI 观战'], ['replay', '回放']] as const;
+const MODES = [['local', '本地双人'], ['cpu', '人机对战'], ['watch', 'AI 观战'], ['duel', '对战台（选角色，直接生成并回放）'], ['replay', '回放']] as const;
 const BRAINS = ['self', 'generic:balanced', 'generic:pressure', 'generic:zoner', 'generic:counter'];
 
 /** Esc 打开 / 关闭菜单 */

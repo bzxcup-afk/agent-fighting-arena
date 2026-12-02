@@ -6,6 +6,7 @@ import { startPreview } from './preview-mode';
 import { startWork } from './work-ui';
 import { startBlind } from './blind-ui';
 import { startReplay } from './replay-ui';
+import { startDuel } from './duel-ui';
 
 const errorBox = document.getElementById('error')!;
 const showError = (msg: string) => { errorBox.hidden = false; errorBox.textContent = msg; };
@@ -21,8 +22,9 @@ async function main(): Promise<void> {
   const index = ref ? await campaignIndex(ref) : await fighterIndex();
   if (mode === 'preview') return startPreview(q, index);
   mountMenu(index, q);
-  if (mode === 'replay') return startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null);
-  if (mode !== 'local' && mode !== 'cpu' && mode !== 'watch') throw new Error(`未知模式 "${mode}"：可用 local、cpu、watch、replay、preview、board、work、blind`);
+  if (mode === 'duel') return startDuel(q, index, ref ? { ref } : null);
+  if (mode === 'replay') { await startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null); return; }
+  if (mode !== 'local' && mode !== 'cpu' && mode !== 'watch') throw new Error(`未知模式 "${mode}"：可用 local、cpu、watch、duel、replay、preview、board、work、blind`);
   document.body.dataset.mode = mode;
   return startPlay(mode, q, index);
 }

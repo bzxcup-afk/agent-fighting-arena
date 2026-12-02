@@ -96,3 +96,19 @@ body[data-mode="replay"]:not([data-analysis]) #explain,
 body[data-mode="replay"]:not([data-analysis]) #timeline { display: none; }
 #analysis-toggle { margin-left: 8px; }
 body[data-analysis] #analysis-toggle { background: #fd4; color: #111; }
+
+/* 对战台（?mode=duel）：选角色 → 网页里跑完整场 → 回放 */
+#duel { position: fixed; top: 12%; left: 50%; transform: translateX(-50%); padding: 22px 30px; background: rgba(10, 12, 20, .96); border: 1px solid #456; display: flex; flex-direction: column; gap: 12px; min-width: 520px; z-index: 5; }
+#duel h2 { margin: 0 0 4px; }
+#duel .side { display: flex; gap: 8px; align-items: center; }
+#duel .side b { width: 28px; }
+#duel select, #duel input { background: #1b2030; color: #ddd; border: 1px solid #456; padding: 4px 6px; font: inherit; }
+#duel .side select:first-of-type { flex: 1; }
+#duel .row { display: flex; gap: 10px; align-items: center; }
+#duel button, #duel-bar button { background: #2a4a7a; color: #fff; border: 1px solid #6a9; padding: 6px 14px; cursor: pointer; font: inherit; }
+#duel button:disabled { opacity: .5; cursor: default; }
+#duel .status { min-height: 1.4em; font-size: 13px; color: #9cf; white-space: pre-wrap; }
+#duel .status.bad { color: #f88; }
+#duel p { font-size: 12px; opacity: .6; margin: 0; }
+#duel-bar { position: fixed; bottom: 70px; left: 16px; display: flex; gap: 8px; align-items: center; z-index: 4; font-size: 13px; }
+body[data-duel] #replay-drop { display: none; }
