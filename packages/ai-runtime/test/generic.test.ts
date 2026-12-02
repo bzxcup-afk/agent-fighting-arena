@@ -4,6 +4,7 @@ import { makeTestFighter } from '@arena/spec/testing';
 import { BrainPlayer, brainInputs } from '../src/player';
 import { GENERIC_KNOBS, GENERIC_STYLES } from '../src/styles';
 import { readGenericBrain } from '../src/node';
+import { bodyStats, toBody } from '@arena/spec';
 
 const A = makeTestFighter('a');
 const B = makeTestFighter('b');
@@ -81,10 +82,11 @@ import { BrainSandbox } from '../src/sandbox';
 import { gameInfo } from '../src/movelist';
 import { EXTRA_MOVES } from '@arena/spec/testing';
 
+const STD_BODY = { height: 1000, arm: 1000, leg: 1000, wings: false, tail: false, hurtW: 600, hurtH: 1700, walkF: 40, throwRange: 900 };
 /** 构造一帧观测（AI 单元测试共用） */
 const base = (o: Record<string, unknown> = {}) => ({
   frame: 0, round: 1, timeLeft: 3000, delay: 10, distance: 2500, wallFront: 3000, wallBack: 3000, projectiles: [],
-  self: { x: -1250, y: 0, vx: 0, vy: 0, facing: 1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
+  self: { body: STD_BODY, x: -1250, y: 0, vx: 0, vy: 0, facing: 1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
   opponent: { x: 1250, y: 0, vx: 0, vy: 0, facing: -1, hp: 1000, meter: 0, mode: 'stand', move: null, phase: null, phaseFrame: 0, air: false, crouching: false, combo: 0, buff: null },
   ...o,
 });
@@ -168,5 +170,55 @@ describe('陪练 AI 的针对性调整', () => {
     const outs = run(s, 60, k => ({ frame: 20 + k, distance: 1300, self: { ...(base().self as object), hp: 800 } }));
     expect(outs.filter(o => o.dir === 6).length).toBeGreaterThan(30);
     s.dispose();
+  });
+});
+
+describe('通用 AI（rules-0.5）：按体型投、用下段扫腿', () => {
+  const KNOBS = { ...GENERIC_STYLES.pressure, throwRate: 1, aggression: 1, block: 0, antiAir: 0, zoning: 0, jump: 0 };
+  async function outputs(me: ReturnType<typeof makeTestFighter>, startX: number, opp?: Record<string, unknown>, knobs: Record<string, number> = KNOBS) {
+    const { createWorld } = await import('@arena/sim');
+    const { ObsHistory } = await import('../src/observe');
+    const p = await BrainPlayer.create(GENERIC, { side: 0, seed: 7 });
+    live.push(p);
+    expect(p.init(me, B, 0, knobs)).toEqual({ ok: true });
+    const w = createWorld(me, B, { startX });
+    if (opp) Object.assign(w.fighters[1], opp);
+    const h = new ObsHistory(0);
+    const outs = [];
+    for (let k = 0; k < 400; k++) { h.push(w); outs.push(p.input(w, h)); }
+    return outs;
+  }
+  const sized = (o: { height?: number; arm?: number }) => {
+    const body = toBody(o);
+    return { ...makeTestFighter('sized'), body, stats: bodyStats(body) };
+  };
+  const G = 8, SP = 4;
+
+  it('大个子长手臂（投技距离 1242）在 1000 处就会投；标准体型在同一距离不投', async () => {
+    const big = await outputs(sized({ height: 1.2, arm: 1.15 }), 500);
+    const std = await outputs(makeTestFighter('std'), 500);
+    expect(big.some(o => (o.buttons & G) !== 0)).toBe(true);
+    expect(std.some(o => (o.buttons & G) !== 0)).toBe(false);
+  });
+  it('小个子短手臂（投技距离 688）在 700 处不投（旧版用统一的 900 会投）', async () => {
+    const small = await outputs(sized({ height: 0.85, arm: 0.9 }), 350);
+    expect(small.some(o => (o.buttons & G) !== 0)).toBe(false);
+  });
+
+  const SWEEP = { def: { block: 'strike', attackParts: [{ from: 'shin_R', to: 'foot_R', r: 100 }], damage: 60, hitstun: 20, blockstun: 16, guard: 'low', knockdown: 'hard', pushback: 500, juggle: 1 }, geo: { reach: 1100, y: 150, r: 100, active: 3 } } as never;
+  const NO_THROW = { ...KNOBS, throwRate: 0 };
+  it('有下段击倒技 6SP 时，对手站着、在它的射程内，会出扫腿（前 + SP）', async () => {
+    const me = makeTestFighter('sw', { '6SP': SWEEP });
+    const outs = await outputs(me, 500, undefined, NO_THROW);
+    expect(outs.some(o => o.dir === 6 && o.buttons === SP)).toBe(true);
+  });
+  it('对手蹲着时不出扫腿', async () => {
+    const me = makeTestFighter('sw', { '6SP': SWEEP });
+    const outs = await outputs(me, 500, { mode: 'crouch' }, NO_THROW);
+    expect(outs.some(o => o.buttons === SP)).toBe(false);
+  });
+  it('标准的 6SP（突进）不被当作牵制招', async () => {
+    const outs = await outputs(makeTestFighter('std'), 500, undefined, NO_THROW);
+    expect(outs.some(o => o.dir === 6 && o.buttons === SP)).toBe(false);
   });
 });

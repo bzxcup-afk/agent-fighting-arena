@@ -1,4 +1,4 @@
-// 通用陪练 AI（generic）：只读语义化招式表，能驱动任意角色（spec §8.2）。
+// 通用陪练 AI（generic，rules-0.5：投技距离按体型、会用下段扫腿）：只读语义化招式表，能驱动任意角色（spec §8.2）。
 // 风格由策略旋钮决定：aggression、range、block、antiAir、zoning、throwRate、jump（见 styles.ts）。
 // 输出相对方向：6 = 前进，4 = 后退 / 立防，1 = 蹲防。所有随机都来自 rng，同种子可复现。
 
@@ -109,8 +109,8 @@ export function decide(obs, mem, st, rng) {
     if (ok.length) return use(mem, ok.reduce((a, b) => (b.damage > a.damage ? b : a)));
   }
 
-  // 投
-  if (dist < I.rules.throw.range - 150 && rng.chance(s.throwRate * 0.1)) return out(mem, 5, ['G']);
+  // 投（投技距离随体型：rules-0.5 起读自己的 body.throwRange）
+  if (dist < me.body.throwRange - 150 && rng.chance(s.throwRate * 0.1)) return out(mem, 5, ['G']);
 
   // 指令投：贴身时使用，两次尝试至少隔 90 帧（超必杀版需要满能量）
   const cg = all().find(m => m.block === 'command_grab' && (m.slot !== 'super' || me.meter >= m.meterCost));
@@ -135,6 +135,11 @@ export function decide(obs, mem, st, rng) {
   // 增益：拉开距离、身上没有增益时使用
   const bf = all().find(m => m.block === 'buff' && m.slot !== 'super');
   if (bf && !me.buff && dist > 2000 && rng.chance(0.04)) return use(mem, bf);
+
+  // 下段扫腿（rules-0.5）：非普通技槽位上的下段击倒打击技，对手站着时用，概率是普通牵制的一半
+  const sweep = all().find(m => m.block === 'strike' && m.guard === 'low' && m.knockdown !== 'none' && !['5L', '5H', '2L', 'j.H', 'super'].includes(m.slot));
+  if (sweep && op.mode !== 'crouch' && !op.crouching && sweep.reach >= dist - 50
+    && rng.chance(s.aggression * 0.075 * (A.opCounter ? 0.5 : 1))) return use(mem, sweep);
 
   // 地面牵制：射程够得着的普通技
   const pokes = all().filter(m => (m.slot === '5L' || m.slot === '5H' || m.slot === '2L') && m.reach >= dist - 50);
