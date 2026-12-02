@@ -18,7 +18,10 @@ function asRecord(raw: unknown): MatchRecord {
   return r;
 }
 
-export async function startReplay(q: URLSearchParams, index: FighterEntry[], campaign: { ref: CampaignRef; board: Board } | null = null): Promise<void> {
+/** 回放页对外的句柄：对战台用它加载刚跑完的记录并自动开播 */
+export interface ReplayHandle { load(raw: unknown): Promise<void>; play(): void }
+
+export async function startReplay(q: URLSearchParams, index: FighterEntry[], campaign: { ref: CampaignRef; board: Board } | null = null): Promise<ReplayHandle> {
   document.body.dataset.mode = 'replay';
   $('replay').hidden = false;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -60,6 +63,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     names = [displayName(fighters[0]!), displayName(fighters[1]!)];
     player = new ReplayPlayer(fighters[0]!.def, fighters[1]!.def, rec.replay!);
     scene?.dispose();
+    renderer = null; // 新场景还没有相机和角色：渲染循环在 renderer 重建之前不能跑（否则每帧抛 No camera defined）
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     const assets = (await Promise.all(fighters.map(f => loadFighterAsset(scene!, f.glbUrl)))) as [AssetContainer, AssetContainer];
@@ -167,4 +171,5 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     if (!r.ok) throw new Error(`读取回放 ${src} 失败：HTTP ${r.status}`);
     await load(await r.json());
   }
+  return { load, play: () => { playing = true; } };
 }
