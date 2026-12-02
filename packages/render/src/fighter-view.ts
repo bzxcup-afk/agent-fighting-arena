@@ -30,6 +30,7 @@ export class FighterView {
   readonly lengths: Record<string, number> = {};
   private readonly groups = new Map<string, AnimationGroup>();
   private readonly nodes = new Map<string, TransformNode>();
+  private readonly protos = new Map<string, TransformNode>();
   private readonly rest: Rest[] = [];
   private current: AnimationGroup | null = null;
 
@@ -45,6 +46,13 @@ export class FighterView {
         this.nodes.set(n.name.startsWith(prefix) ? n.name.slice(prefix.length) : n.name, n);
         this.rest.push({ node: n, pos: n.position.clone(), rot: n.rotationQuaternion?.clone() ?? null, scale: n.scaling.clone() });
       }
+    }
+    // 飞行道具原型（规范 §4.4：GLB 里的 projectile_<槽位>）：常态隐藏，由 ProjectileView 克隆
+    for (const [name, n] of this.nodes) {
+      const m = /^projectile_(.+?)(\.\d+)?$/.exec(name);
+      if (!m || this.protos.has(m[1]!)) continue;
+      this.protos.set(m[1]!, n);
+      n.setEnabled(false);
     }
     for (const g of inst.animationGroups) {
       g.stop();
@@ -121,6 +129,9 @@ export class FighterView {
   }
 
   /** 按骨骼名（不带前缀）取节点 */
+  /** 飞行道具外观的原型节点（已隐藏）；没有返回 undefined */
+  projectileProto(slot: string): TransformNode | undefined { return this.protos.get(slot); }
+
   node(name: string): TransformNode | undefined { return this.nodes.get(name); }
 
   /** 同 worldPos，但角色没有这根骨骼时返回 null（模型自己造的角色可能少骨骼） */

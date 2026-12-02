@@ -1,5 +1,5 @@
 import {
-  Color3, Color4, DynamicTexture, MeshBuilder, ParticleSystem, StandardMaterial, Vector3,
+  Color3, Color4, DynamicTexture, MeshBuilder, ParticleSystem, StandardMaterial, TransformNode, Vector3,
   type Mesh, type Scene,
 } from '@babylonjs/core';
 import type { World as SimWorld } from '@arena/sim';
@@ -98,8 +98,13 @@ export class SideMarkers {
 }
 
 /** 飞行道具：按需扩容的发光球池 */
+export type ProtoOf = (slot: string) => TransformNode | undefined;
+
+/** 飞行道具：有 GLB 原型的用原型克隆，否则用按需扩容的发光球 */
 export class ProjectileView {
   readonly meshes: Mesh[] = [];
+  readonly custom: (TransformNode | null)[] = [];
+  private readonly keys: string[] = [];
   private readonly mats: StandardMaterial[];
 
   constructor(private readonly scene: Scene) {
@@ -112,17 +117,45 @@ export class ProjectileView {
     });
   }
 
-  update(w: SimWorld): void {
+  update(w: SimWorld, protos?: readonly [ProtoOf, ProtoOf]): void {
     while (this.meshes.length < w.projectiles.length) {
       this.meshes.push(MeshBuilder.CreateSphere(`proj${this.meshes.length}`, { diameter: 1, segments: 12 }, this.scene));
     }
-    this.meshes.forEach((m, i) => {
+    const n = Math.max(this.meshes.length, this.custom.length);
+    for (let i = 0; i < n; i++) {
       const p = w.projectiles[i];
-      m.setEnabled(!!p);
-      if (!p) return;
+      const proto = p ? protos?.[p.owner]?.(p.slot) : undefined;
+      // 道具消失时保留克隆（只隐藏），换成别的外观时才销毁重建
+      const key = !p ? (this.keys[i] ?? '') : proto ? `${p.owner}:${p.slot}` : '';
+      if (this.keys[i] !== key) {
+        this.custom[i]?.dispose();
+        this.custom[i] = proto ? this.cloneOf(proto, i) : null;
+        this.keys[i] = key;
+      }
+      const c = this.custom[i] ?? null;
+      c?.setEnabled(!!p);
+      this.meshes[i]?.setEnabled(!!p && !c);
+      if (!p) continue;
+      if (c) {
+        c.position.set(p.x / 1000, p.y / 1000, 0);
+        c.rotation.set(0, p.vx < 0 ? Math.PI : 0, -p.life * 0.15); // 朝飞行方向，顺带自转
+        continue;
+      }
+      const m = this.meshes[i]!;
       m.position.set(p.x / 1000, p.y / 1000, 0);
       m.scaling.setAll((p.r * 2) / 1000);
       m.material = this.mats[p.owner]!;
-    });
+    }
+  }
+
+  /** 克隆原型：脱离骨骼，保留原型在世界里的缩放 */
+  private cloneOf(proto: TransformNode, i: number): TransformNode {
+    proto.computeWorldMatrix(true);
+    const scale = proto.absoluteScaling.clone();
+    const c = proto.clone(`projSkin${i}`, null)!;
+    c.rotationQuaternion = null;
+    c.scaling.copyFrom(scale);
+    c.setEnabled(true);
+    return c;
   }
 }

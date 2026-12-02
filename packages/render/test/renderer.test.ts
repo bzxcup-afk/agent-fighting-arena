@@ -283,3 +283,70 @@ describe('sparkAt', () => {
     expect(y1).toBeCloseTo(f.r.views[0].worldPos('head_tip').y, 5);
   });
 });
+
+describe('飞行道具外观', () => {
+  async function two(withProto: [boolean, boolean]) {
+    engine = new NullEngine({ renderWidth: 1280, renderHeight: 720, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 });
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const assets = await Promise.all(withProto.map(async p => loadFighterAsset(scene, await makeRigGlb({
+      actions: commonActions(4),
+      extraNodes: p ? [{ name: 'projectile_5SP.001', parent: 'hand_R' }, { name: 'projectile_2SP', parent: 'chest' }] : [],
+    }))));
+    const r = new ArenaRenderer(scene, [assets[0]!, assets[1]!], { effects: false });
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    return { r, w };
+  }
+  const proj = (owner: 0 | 1, slot: '5SP' | '2SP', x: number, vx: number) =>
+    ({ owner, slot, x, y: 1000, vx, r: 140, life: 50, hits: 1, cooldown: 0 });
+
+  it('原型节点在角色身上隐藏；按槽位找到（容忍 Blender 的 .001 后缀）', async () => {
+    const { r } = await two([true, false]);
+    expect(r.views[0].projectileProto('5SP')!.isEnabled(false)).toBe(false);
+    expect(r.views[0].projectileProto('2SP')).toBeDefined();
+    expect(r.views[0].projectileProto('6SP')).toBeUndefined();
+    expect(r.views[1].projectileProto('5SP')).toBeUndefined();
+  });
+
+  it('有原型的一方用克隆，没有的一方用发光球；朝向跟速度', async () => {
+    const { r, w } = await two([true, false]);
+    w.projectiles.push(proj(0, '5SP', 500, 40), proj(1, '5SP', -200, -40));
+    r.render(w, null, 0);
+    const c0 = r.projectiles.custom[0]!;
+    expect(c0.isEnabled()).toBe(true);
+    expect(c0.position.x).toBeCloseTo(0.5);
+    expect(c0.position.y).toBeCloseTo(1.0);
+    expect(r.projectiles.meshes[0]!.isEnabled()).toBe(false);
+    expect(r.projectiles.custom[1] ?? null).toBeNull();
+    expect(r.projectiles.meshes[1]!.isEnabled()).toBe(true);
+    w.projectiles[0]!.vx = -40;
+    r.render(w, null, 0);
+    expect(r.projectiles.custom[0]!.rotation.y).toBeCloseTo(Math.PI);
+  });
+
+  it('飞行道具消失后克隆隐藏；槽位变了换新克隆', async () => {
+    const { r, w } = await two([true, true]);
+    w.projectiles.push(proj(0, '5SP', 500, 40));
+    r.render(w, null, 0);
+    const first = r.projectiles.custom[0]!;
+    w.projectiles.length = 0;
+    r.render(w, null, 0);
+    expect(first.isEnabled()).toBe(false);
+    w.projectiles.push(proj(0, '2SP', 0, 40));
+    r.render(w, null, 0);
+    expect(r.projectiles.custom[0]).not.toBe(first);
+    expect(first.isDisposed()).toBe(true);
+  });
+
+  it('同一角色多个槽位各用各的原型，且原型都隐藏', async () => {
+    const { r, w } = await two([true, true]);
+    expect(r.views[0].projectileProto('2SP')!.isEnabled(false)).toBe(false);
+    w.projectiles.push(proj(0, '5SP', 100, 40), proj(0, '2SP', 200, 40));
+    r.render(w, null, 0);
+    const [a, b] = [r.projectiles.custom[0]!, r.projectiles.custom[1]!];
+    expect(a).not.toBe(b);
+    expect(a.isEnabled() && b.isEnabled()).toBe(true);
+    expect(a.position.x).toBeCloseTo(0.1);
+    expect(b.position.x).toBeCloseTo(0.2);
+  });
+});

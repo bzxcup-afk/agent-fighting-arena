@@ -141,7 +141,7 @@ export class ArenaRenderer {
     this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.owner][0], y: p.y + off[p.owner][1], power: p.power }));
     this.pending = [];
     for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y, s.power);
-    this.projectiles.update(w);
+    this.projectiles.update(w, [s => this.views[0].projectileProto(s), s => this.views[1].projectileProto(s)]);
     this.markers.update([pos[0][0], pos[1][0]]);
 
     const base = frameCamera(pos[0][0], pos[1][0], this.aspect());
