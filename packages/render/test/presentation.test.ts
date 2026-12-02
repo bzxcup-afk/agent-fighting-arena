@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createWorld, step, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
-import { FLIGHT_FRAMES, hitPower, koFocus, reactionPose, sweepStageOf, throwPose, throwStageOf, ZERO_POSE } from '../src/presentation';
+import { FLIGHT_FRAMES, IMPACT, impactTier, hitPower, koFocus, reactionPose, sweepStageOf, throwPose, throwStageOf, ZERO_POSE } from '../src/presentation';
 
 const IN = (dir = 5, ...b: ('L' | 'H' | 'SP' | 'G')[]) => ({ dir, buttons: b.reduce((m, k) => m | { L: 1, H: 2, SP: 4, G: 8 }[k], 0) });
 const N = IN();
@@ -173,5 +173,21 @@ describe('终审：扫腿必须是对手的下段招已经命中', () => {
     a.def = { ...a.def, moves: { ...a.def.moves, '2L': { ...a.def.moves['2L']!, guard: 'low', knockdown: 'hard' } } };
     b.mode = 'knockdown'; b.kd = 'hard'; b.t = 4; b.dur = 40;
     expect(sweepStageOf(w, 1)).toBeNull();
+  });
+});
+
+describe('impactTier', () => {
+  const hit = (o: Partial<{ slot: string; damage: number; counter: boolean }>) =>
+    ({ type: 'hit' as const, attacker: 0 as const, slot: (o.slot ?? '5L') as '5L', damage: o.damage ?? 30, counter: o.counter ?? false, combo: 1 });
+  it('大招 > 反击 > 重击（伤害 ≥ 80）> 轻击', () => {
+    expect(impactTier(hit({ slot: 'super', counter: true }))).toBe('super');
+    expect(impactTier(hit({ counter: true, damage: 120 }))).toBe('counter');
+    expect(impactTier(hit({ damage: 80 }))).toBe('heavy');
+    expect(impactTier(hit({ damage: 79 }))).toBe('light');
+  });
+  it('档位越高闪得越久', () => {
+    expect(IMPACT.light.flash).toBeLessThan(IMPACT.heavy.flash);
+    expect(IMPACT.heavy.flash).toBeLessThan(IMPACT.counter.flash);
+    expect(IMPACT.light.screen).toBe(0);
   });
 });

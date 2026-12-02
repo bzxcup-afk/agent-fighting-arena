@@ -350,3 +350,36 @@ describe('飞行道具外观', () => {
     expect(b.position.x).toBeCloseTo(0.2);
   });
 });
+
+describe('分档打击反馈', () => {
+  const overlayOn = (r: ArenaRenderer, side: 0 | 1) => r.views[side].root.getChildMeshes().some(m => m.renderOverlay);
+  it('轻击只闪受击方 2 帧，不闪屏', async () => {
+    const { r, w } = await setup();
+    w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: false, combo: 1 });
+    r.onStep(w); r.render(w, null, 0);
+    expect(overlayOn(r, 1)).toBe(true);
+    expect(r.tone.exposure).toBe(1);
+    r.render(w, null, 0);
+    expect(overlayOn(r, 1)).toBe(false);
+  });
+  it('反击闪屏，几帧后回到 1；reset 清掉', async () => {
+    const { r, w } = await setup();
+    w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: true, combo: 1 });
+    r.onStep(w); r.render(w, null, 0);
+    expect(r.tone.exposure).toBeGreaterThan(1);
+    expect(overlayOn(r, 1)).toBe(true);
+    r.reset(w);
+    expect(r.tone.exposure).toBe(1);
+    expect(overlayOn(r, 1)).toBe(false);
+  });
+  it('reset 之后的无关帧不残留任何曝光变化（含暗屏）', async () => {
+    const { r, w } = await setup();
+    w.events.push({ type: 'hit', attacker: 0, slot: 'super', damage: 200, counter: false, combo: 1 });
+    r.onStep(w); r.render(w, null, 0);
+    r.tone.dim(60, 0.5);
+    expect(r.tone.exposure).not.toBe(1);
+    r.reset(w);
+    w.events.length = 0;
+    for (let i = 0; i < 10; i++) { r.render(w, null, 0); expect(r.scene.imageProcessingConfiguration.exposure).toBe(1); }
+  });
+});

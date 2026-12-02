@@ -96,3 +96,20 @@ export function throwPose(stage: ThrowStage, hold: { x: number; y: number }, lan
   if (stage.stage === 'held') return { dx: ox * e + 0, dy: oy * e + 0, tilt: TILT_HELD * e }; // + 0：避免 -0
   return { dx: ox * (1 - e), dy: oy * (1 - e) + ARC * Math.sin(Math.PI * stage.p), tilt: TILT_HELD * (1 - e) };
 }
+
+export type ImpactTier = 'light' | 'heavy' | 'counter' | 'super';
+
+/** 打击分档（只用于画面）：大招 > 反击 > 重击（伤害 ≥ 80）> 轻击 */
+export function impactTier(e: Extract<SimEvent, { type: 'hit' }>): ImpactTier {
+  if (e.slot === 'super') return 'super';
+  if (e.counter) return 'counter';
+  return e.damage >= 80 ? 'heavy' : 'light';
+}
+
+/** flash：受击方闪白帧数；screen / screenFrames：全屏闪白的曝光增量和帧数 */
+export const IMPACT: Record<ImpactTier, { flash: number; screen: number; screenFrames: number }> = {
+  light: { flash: 2, screen: 0, screenFrames: 0 },
+  heavy: { flash: 3, screen: 0.2, screenFrames: 4 },
+  counter: { flash: 4, screen: 0.35, screenFrames: 5 },
+  super: { flash: 5, screen: 0.6, screenFrames: 8 },
+};

@@ -8,8 +8,9 @@ import { ProjectileView, SideMarkers, Sparks, type SparkKind } from './effects';
 import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
+import { ScreenTone } from './screen-tone';
 import { createStage } from './stage';
-import { FLIGHT_HOLD, hitPower, koFocus, reactionPose, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
+import { FLIGHT_HOLD, hitPower, IMPACT, impactTier, koFocus, reactionPose, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
 
@@ -65,6 +66,8 @@ export class ArenaRenderer {
   private readonly onDanger?: (side: Side) => void;
   private readonly fxView: FxView | null;
   private readonly status: StatusFx | null;
+  /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
+  readonly tone: ScreenTone;
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
 
   constructor(
@@ -82,6 +85,7 @@ export class ArenaRenderer {
     this.markers = new SideMarkers(scene);
     this.sparks = effects ? new Sparks(scene) : null;
     if (effects) new GlowLayer('glow', scene).intensity = 0.8;
+    this.tone = new ScreenTone(scene.imageProcessingConfiguration);
     this.onDanger = opts.onDanger;
     this.fxView = opts.fx ? new FxView(scene, this.views, opts.fx) : null;
     this.status = effects ? new StatusFx(scene, this.views) : null;
@@ -93,7 +97,12 @@ export class ArenaRenderer {
       const s = sparkAt(w, e);
       const power = e.type === 'hit' ? hitPower(e) : 1;
       if (s) this.pending.push({ ...s, power, owner: e.type === 'counter_catch' ? e.side : (1 - (e as { attacker: Side }).attacker) as Side });
-      if (e.type === 'hit') { this.shakePower = Math.max(this.shakePower, power); this.views[1 - e.attacker]!.flash(3); }
+      if (e.type === 'hit') {
+        const t = IMPACT[impactTier(e)];
+        this.shakePower = Math.max(this.shakePower, power);
+        this.views[1 - e.attacker]!.flash(t.flash);
+        if (t.screen > 0) this.tone.flash(t.screenFrames, t.screen);
+      }
       if (e.type === 'danger') this.onDanger?.(e.side);
     }
     // 瞬移：第一个生效帧在新位置放残影
@@ -133,6 +142,7 @@ export class ArenaRenderer {
       this.flying[side] = flying;
     }
     this.views.forEach(v => v.tickFlash());
+    this.tone.tick();
     // 网格画在插值后的位置；判定框和火花用同样的偏移，保证和网格对齐
     const off: ShapeOffsets = [
       [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],
@@ -164,6 +174,7 @@ export class ArenaRenderer {
     this.pending = [];
     this.shakePower = 1;
     this.views.forEach(v => v.clearFlash());
+    this.tone.reset();
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };
     this.applyCamera(0);
