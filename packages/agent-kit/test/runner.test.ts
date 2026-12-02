@@ -119,6 +119,19 @@ describe('runAttempt：opencode 宿主', () => {
   });
 });
 
+describe('runAttempt：arena 工具名的越界判定', () => {
+  const run = async (host: 'opencode' | 'grok', tools: string[]) => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-names-'));
+    const lines = tools.map(t => JSON.stringify(host === 'opencode' ? { type: 'tool_use', part: { tool: t } } : { type: 'tool_use', name: t })).join('\n');
+    const sp = (_c: string, _a: string[], opts: SpawnOptions) => spawn(process.execPath, ['-e', `process.stdout.write(${JSON.stringify(lines + '\n')})`], opts);
+    return runAttempt({ host, task: '题目', outRoot, attempt: 1, model: 'm', spawn: sp });
+  };
+  it('opencode：arena_blender_exec / arena_blender_view 是 arena 的常驻 Blender 工具，不算越界；bash 仍算', async () => {
+    const r = await run('opencode', ['arena_blender_exec', 'arena_blender_view', 'arena_arena_status', 'bash']);
+    expect(r.nonArenaToolCalls).toEqual(['bash']);
+  });
+});
+
 describe('runAttempt：grok 宿主的环境', () => {
   it('评测工作区不在信任列表里：用 GROK_FOLDER_TRUST=0 让工作区的 arena MCP 能启动；关掉 Claude / Cursor 兼容扫描；不写全局配置', async () => {
     const outRoot = mkdtempSync(join(tmpdir(), 'run-gk-'));

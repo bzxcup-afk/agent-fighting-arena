@@ -219,7 +219,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const transcript = existsSync(transcriptPath) ? readFileSync(transcriptPath, 'utf8') : '';
   const usage = spec.parseUsage(transcript);
   const isAllowedCall = (name: string) =>
-    name.startsWith('mcp__arena__') || name.startsWith('arena__') || (o.host === 'grok' && name === 'search_tool') || (o.host === 'opencode' && name.startsWith('arena_arena_'));
+    name.startsWith('mcp__arena__') || name.startsWith('arena__') || (o.host === 'grok' && name === 'search_tool') || (o.host === 'opencode' && /^arena_(arena|blender)_/.test(name));
   const nonArenaToolCalls = spec.toolCalls(transcript).filter(name => !isAllowedCall(name));
   const submission = ws.state().submitted;
   const status: AttemptResult['status'] = timedOut
