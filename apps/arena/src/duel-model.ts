@@ -65,18 +65,14 @@ export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
   }
 }
 
-export interface DuelState { p1: string; p2: string; p1brain: string; p2brain: string; seed: string; campaign?: string; v?: string }
+export interface DuelState { p1: string; p2: string; p1brain: string; p2brain: string; seed: string }
 
-/** 对战台的网址：选择同步进地址栏，可以分享、刷新 */
+/** 对战台的网址：选择同步进地址栏，可以分享、刷新。p1 / p2 是角色键（见 duel-roster） */
 export function duelUrl(s: DuelState): string {
   const q = new URLSearchParams({ mode: 'duel', p1: s.p1, p2: s.p2 });
   if (s.p1brain && s.p1brain !== 'self') q.set('p1brain', s.p1brain);
   if (s.p2brain && s.p2brain !== 'self') q.set('p2brain', s.p2brain);
   if (s.seed.trim()) q.set('seed', s.seed.trim());
-  if (s.campaign) {
-    q.set('campaign', s.campaign);
-    if (s.v) q.set('v', s.v);
-  }
   return `?${q.toString()}`;
 }
 

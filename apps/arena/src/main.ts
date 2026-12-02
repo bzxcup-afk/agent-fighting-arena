@@ -22,7 +22,7 @@ async function main(): Promise<void> {
   const index = ref ? await campaignIndex(ref) : await fighterIndex();
   if (mode === 'preview') return startPreview(q, index);
   mountMenu(index, q);
-  if (mode === 'duel') return startDuel(q, index, ref ? { ref } : null);
+  if (mode === 'duel') return startDuel(q);
   if (mode === 'replay') { await startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null); return; }
   if (mode !== 'local' && mode !== 'cpu' && mode !== 'watch') throw new Error(`未知模式 "${mode}"：可用 local、cpu、watch、duel、replay、preview、board、work、blind`);
   document.body.dataset.mode = mode;
