@@ -1,0 +1,19 @@
+{
+  "specVersion": "0.3",
+  "name": "天翼猎手 Skyfang",
+  "body": {
+    "height": 1.1,
+    "arm": 0.95,
+    "leg": 1,
+    "wings": true,
+    "tail": true
+  },
+  "strategy": {
+    "aggression": {
+      "value": 60,
+      "min": 0,
+      "max": 100,
+      "description": "0 保守 100 激进"
+    }
+  }
+}

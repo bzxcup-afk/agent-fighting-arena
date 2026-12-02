@@ -1,0 +1,113 @@
+{
+  "v": 1,
+  "id": "ai-pool-1",
+  "kind": "brain",
+  "frozenAt": "2026-12-02T13:51:33.618Z",
+  "seed": 20261202,
+  "entries": [
+    {
+      "id": "practice-01",
+      "hash": "8cf3c991d79e156cc0abde58197d214bf1d3374db656a00a2e3a4797ee452c99",
+      "tier": "strong",
+      "cost": null,
+      "origin": {
+        "campaign": "p3d-mirror",
+        "v": 1,
+        "entryId": "grok-4.6-grok-mirror-crane-a2",
+        "rate": 0.8148148148148148,
+        "rules": "rules-0.3"
+      }
+    },
+    {
+      "id": "practice-02",
+      "hash": "9370fce0640375c65cbb115f087b8017c9995b5977a98b680a8615064a9a20f0",
+      "tier": "weak",
+      "cost": null,
+      "origin": {
+        "campaign": "r05-mirror",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-mirror-crane-a2",
+        "rate": 0.6157407407407407,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-03",
+      "hash": "877a7e99227ac06ea4268b7149ca0ddee77008fb2949fee694a0544945314b47",
+      "tier": "weak",
+      "cost": null,
+      "origin": {
+        "campaign": "p3d-mirror",
+        "v": 1,
+        "entryId": "grok-4.6-grok-mirror-crane-a3",
+        "rate": 0.6574074074074074,
+        "rules": "rules-0.3"
+      }
+    },
+    {
+      "id": "practice-04",
+      "hash": "11cde20b9fc2e38eda177be6be0c4d900e05be740fe536b8afd4ff21079b0748",
+      "tier": "mid",
+      "cost": null,
+      "origin": {
+        "campaign": "r05-mirror",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-mirror-crane-a3",
+        "rate": 0.75,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-05",
+      "hash": "91e8fc3ab5104fac7787aa6ceee5f78e6227fdfc9a792d7c2293a0520f537565",
+      "tier": "strong",
+      "cost": null,
+      "origin": {
+        "campaign": "r05-mirror",
+        "v": 1,
+        "entryId": "grok-4.6-grok-mirror-crane-a3",
+        "rate": 0.9629629629629629,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-06",
+      "hash": "c1550568ff460155f1d36989bd339249a488bc28a600dbc3ef44048ccbcf6096",
+      "tier": "strong",
+      "cost": null,
+      "origin": {
+        "campaign": "p3d-mirror",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-mirror-crane-a1",
+        "rate": 0.9166666666666666,
+        "rules": "rules-0.3"
+      }
+    },
+    {
+      "id": "practice-07",
+      "hash": "ad2e26cd6a566e0eaaa1a4e3a35011ff1343e3a0cac995e1129e3560090beebb",
+      "tier": "mid",
+      "cost": null,
+      "origin": {
+        "campaign": "r05-mirror",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-mirror-crane-a1",
+        "rate": 0.6712962962962963,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-08",
+      "hash": "61856400137bd06b5cde24505456b9e004b28b7c95e2d4994ba8820a62a2326d",
+      "tier": "mid",
+      "cost": null,
+      "origin": {
+        "campaign": "p3d-mirror",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-mirror-crane-a2",
+        "rate": 0.6944444444444444,
+        "rules": "rules-0.3"
+      }
+    }
+  ]
+}

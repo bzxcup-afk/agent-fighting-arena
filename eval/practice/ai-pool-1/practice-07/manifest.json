@@ -1,0 +1,18 @@
+{
+  "specVersion": "0.3",
+  "name": "镜鹤",
+  "strategy": {
+    "aggression": {
+      "value": 0.62,
+      "min": 0,
+      "max": 1,
+      "description": "近身主动择的倾向，越高越常出快拳和下段。"
+    },
+    "zoning": {
+      "value": 0.7,
+      "min": 0,
+      "max": 1,
+      "description": "远距离放纸鹤牵制的概率。"
+    }
+  }
+}

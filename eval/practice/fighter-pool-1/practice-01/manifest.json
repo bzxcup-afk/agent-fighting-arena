@@ -1,0 +1,18 @@
+{
+  "specVersion": "0.3",
+  "name": "绛纱狐",
+  "strategy": {
+    "aggression": {
+      "value": 42,
+      "min": 0,
+      "max": 100,
+      "description": "越高越少后撤、越早贴身"
+    },
+    "counterHunger": {
+      "value": 62,
+      "min": 0,
+      "max": 100,
+      "description": "看到对手出招时更愿意当身镜纱"
+    }
+  }
+}

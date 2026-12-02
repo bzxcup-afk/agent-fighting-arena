@@ -1,0 +1,36 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "trail": { "bone": "hand_R_tip", "color": "#e8c090", "width": 50, "length": 8 }
+    },
+    "5H": {
+      "trail": { "bone": "wing_R_tip", "color": "#c04018", "width": 110, "length": 14 },
+      "emitters": [{ "bone": "wing_R_tip", "on": "active", "colors": ["#ff6a20", "#c03010", "#401000"], "count": 28, "lifetime": 18, "speed": 700, "size": 40, "shape": "cone" }]
+    },
+    "2L": {
+      "trail": { "bone": "tail_tip", "color": "#ff7a20", "width": 80, "length": 12 }
+    },
+    "j.H": {
+      "trail": { "bone": "wing_R_tip", "color": "#ff5520", "width": 100, "length": 12 }
+    },
+    "5SP": {
+      "emitters": [{ "bone": "head_tip", "on": "active", "colors": ["#ffe0a0", "#ff6a18", "#a02000"], "count": 50, "lifetime": 22, "speed": 1000, "size": 55, "shape": "cone" }]
+    },
+    "6SP": {
+      "trail": { "bone": "tail_tip", "color": "#ffb040", "width": 120, "length": 16 },
+      "emitters": [{ "bone": "tail_tip", "on": "active", "colors": ["#ffd060", "#ff5010", "#601000"], "count": 36, "lifetime": 20, "speed": 800, "size": 45, "shape": "sphere" }]
+    },
+    "2SP": {
+      "trail": { "bone": "wing_R_tip", "color": "#ffcc66", "width": 120, "length": 14 },
+      "emitters": [{ "bone": "chest", "on": "active", "colors": ["#ff8020", "#d04010", "#400800"], "count": 40, "lifetime": 24, "speed": 1100, "size": 50, "shape": "cone" }]
+    },
+    "super": {
+      "emitters": [
+        { "bone": "chest", "on": "active", "colors": ["#fff0c0", "#ff7018", "#c00000"], "count": 160, "lifetime": 40, "speed": 1800, "size": 70, "shape": "sphere" },
+        { "bone": "tail_tip", "on": "startup", "colors": ["#ffb040", "#ff4008", "#500000"], "count": 40, "lifetime": 28, "speed": 900, "size": 48, "shape": "cone" }
+      ],
+      "trail": { "bone": "wing_R_tip", "color": "#ffe0a0", "width": 150, "length": 18 }
+    }
+  }
+}

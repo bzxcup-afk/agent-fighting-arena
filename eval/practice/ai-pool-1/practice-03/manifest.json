@@ -1,0 +1,24 @@
+{
+  "specVersion": "0.3",
+  "name": "折线判势",
+  "strategy": {
+    "aggro": {
+      "value": 54,
+      "min": 0,
+      "max": 100,
+      "description": "近身投技与突进意愿，越高越爱投和 dash 贴脸"
+    },
+    "poke": {
+      "value": 62,
+      "min": 0,
+      "max": 100,
+      "description": "中远距发纸鹤的意愿；对爱跳的对手会被代码压低"
+    },
+    "jump": {
+      "value": 20,
+      "min": 0,
+      "max": 100,
+      "description": "跳跃进场频率（跳火球不受此键限制）"
+    }
+  }
+}

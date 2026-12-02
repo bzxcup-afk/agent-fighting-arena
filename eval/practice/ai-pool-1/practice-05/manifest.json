@@ -1,0 +1,30 @@
+{
+  "specVersion": "0.3",
+  "name": "paper-crane-mirror",
+  "strategy": {
+    "pressure": {
+      "value": 50,
+      "min": 0,
+      "max": 100,
+      "description": "Walk-in and close-range pressure"
+    },
+    "zone": {
+      "value": 66,
+      "min": 0,
+      "max": 100,
+      "description": "Mid-range 5SP fireball rate"
+    },
+    "throwMix": {
+      "value": 28,
+      "min": 0,
+      "max": 100,
+      "description": "Throw frequency inside throw range"
+    },
+    "jump": {
+      "value": 22,
+      "min": 0,
+      "max": 100,
+      "description": "Jump-over-fireball / jump-in rate"
+    }
+  }
+}

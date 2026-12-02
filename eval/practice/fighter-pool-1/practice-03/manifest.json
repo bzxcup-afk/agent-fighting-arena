@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.3",
+  "name": "烬鳞",
+  "body": {
+    "height": 1.15,
+    "arm": 1,
+    "leg": 0.9,
+    "wings": true,
+    "tail": true
+  },
+  "strategy": {
+    "aggression": {
+      "value": 58,
+      "min": 0,
+      "max": 100,
+      "description": "上前压制与开火的倾向"
+    },
+    "patience": {
+      "value": 45,
+      "min": 0,
+      "max": 100,
+      "description": "等对手续招再惩罚的倾向"
+    }
+  }
+}

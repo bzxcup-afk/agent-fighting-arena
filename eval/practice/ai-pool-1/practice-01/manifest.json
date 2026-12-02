@@ -1,0 +1,31 @@
+{
+  "specVersion": "0.3",
+  "name": "纸鹤拳师",
+  "color": "#e8e0d4",
+  "strategy": {
+    "space": {
+      "value": 72,
+      "min": 0,
+      "max": 100,
+      "description": "中远距用 5SP 纸鹤控场的倾向"
+    },
+    "mix": {
+      "value": 48,
+      "min": 0,
+      "max": 100,
+      "description": "近身投技对上 2L 低扫的混合"
+    },
+    "jump": {
+      "value": 38,
+      "min": 0,
+      "max": 100,
+      "description": "对方收招时前跳越弹的倾向"
+    },
+    "reversal": {
+      "value": 62,
+      "min": 0,
+      "max": 100,
+      "description": "起身面对已出招时用超必杀的倾向"
+    }
+  }
+}

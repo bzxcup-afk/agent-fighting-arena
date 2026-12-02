@@ -1,0 +1,11 @@
+{
+  "specVersion": "0.3",
+  "name": "刺尾翼龙",
+  "body": {
+    "height": 1.15,
+    "arm": 0.95,
+    "leg": 0.9,
+    "wings": true,
+    "tail": true
+  }
+}

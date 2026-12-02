@@ -1,0 +1,16 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5H": { "trail": { "bone": "tail_tip", "color": "#39c48a", "width": 110, "length": 14 } },
+    "2L": { "trail": { "bone": "tail_tip", "color": "#39c48a", "width": 90, "length": 12 } },
+    "6SP": { "trail": { "bone": "tail_tip", "color": "#7dffb0", "width": 120, "length": 16 } },
+    "2SP": { "trail": { "bone": "tail_tip", "color": "#9dffcf", "width": 100, "length": 14 } },
+    "5SP": {
+      "emitters": [{ "bone": "head_tip", "on": "active", "colors": ["#aaff88", "#4dcc55", "#1c6b30"], "count": 26, "lifetime": 20, "speed": 700, "size": 45, "shape": "cone" }]
+    },
+    "super": {
+      "emitters": [{ "bone": "chest", "on": "active", "colors": ["#b6ffd0", "#2fa86a", "#0b3d24"], "count": 130, "lifetime": 38, "speed": 1700, "size": 70, "shape": "sphere" }],
+      "trail": { "bone": "tail_tip", "color": "#c8ffe0", "width": 150, "length": 18 }
+    }
+  }
+}

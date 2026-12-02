@@ -1,0 +1,12 @@
+{
+  "specVersion": "0.3",
+  "name": "纸鹤镜师",
+  "strategy": {
+    "aggression": {
+      "value": 0.6,
+      "min": 0,
+      "max": 1,
+      "description": "进攻倾向：越高越常投技、下段与铺纸鹤，越低越偏向站防和等待。"
+    }
+  }
+}

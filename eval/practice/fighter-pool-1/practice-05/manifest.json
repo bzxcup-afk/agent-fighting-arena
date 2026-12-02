@@ -1,0 +1,11 @@
+{
+  "specVersion": "0.3",
+  "name": "盘蛇武者",
+  "body": {
+    "height": 1,
+    "arm": 1,
+    "leg": 1,
+    "wings": false,
+    "tail": true
+  }
+}

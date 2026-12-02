@@ -1,0 +1,12 @@
+{
+  "specVersion": "0.3",
+  "name": "镜中纸鹤",
+  "strategy": {
+    "aggression": {
+      "value": 50,
+      "min": 0,
+      "max": 100,
+      "description": "0 = 更保守的防守与牵制，100 = 更主动的贴脸压制"
+    }
+  }
+}

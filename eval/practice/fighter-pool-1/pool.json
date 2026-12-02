@@ -1,0 +1,137 @@
+{
+  "v": 1,
+  "id": "fighter-pool-1",
+  "kind": "fighter",
+  "frozenAt": "2026-12-02T13:51:31.274Z",
+  "seed": 20261202,
+  "entries": [
+    {
+      "id": "practice-01",
+      "hash": "ccea42b98c06bd76cf29dc0851df39f0ce3e33a2cd5be7be029c27ce60ea5293",
+      "tier": "strong",
+      "cost": {
+        "total": 936,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "p2-first",
+        "v": 2,
+        "entryId": "grok-4.6-grok-lure-and-punish-a3",
+        "rate": 0.6333333333333333,
+        "rules": "rules-0.3"
+      }
+    },
+    {
+      "id": "practice-02",
+      "hash": "5c390a7722613714fed334c5e7c65ca637102e6283c0adf47de64f0def6fdf31",
+      "tier": "weak",
+      "cost": {
+        "total": 953,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "p2-first",
+        "v": 2,
+        "entryId": "deepseek-claude-lure-and-punish-a3",
+        "rate": 0.26666666666666666,
+        "rules": "rules-0.3"
+      }
+    },
+    {
+      "id": "practice-03",
+      "hash": "223ae01c4235406cf988a5d003f60f4479e4566e19de4fd8d665084c47692d49",
+      "tier": "strong",
+      "cost": {
+        "total": 766,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "r05-fighter",
+        "v": 1,
+        "entryId": "grok-4.6-grok-body-and-style-a3",
+        "rate": 0.6333333333333333,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-04",
+      "hash": "c9d52a260fab9e79807542df3151fdf49758e4ff13c0f30bc84076eb46a16bb4",
+      "tier": "mid",
+      "cost": {
+        "total": 796,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "r05-fighter",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-body-and-style-a2",
+        "rate": 0.35,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-05",
+      "hash": "e30d6e0eb5df4624e86a35f2cada3ef2298a7b17ee37679a0dd90946cdce2ec9",
+      "tier": "strong",
+      "cost": {
+        "total": 926,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "r05-fighter",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-body-and-style-a3",
+        "rate": 0.6416666666666667,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-06",
+      "hash": "60f44200fdafd36c5603821d5b7eb58c670f5342e14d43ff4d00ff5450362e6b",
+      "tier": "strong",
+      "cost": {
+        "total": 942,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "p2-first",
+        "v": 2,
+        "entryId": "deepseek-claude-lure-and-punish-a1",
+        "rate": 0.6916666666666667,
+        "rules": "rules-0.3"
+      }
+    },
+    {
+      "id": "practice-07",
+      "hash": "0ed2449995f961a73972be242e2085fc9eeacef784cd9624556ca0ce9f7acc1b",
+      "tier": "weak",
+      "cost": {
+        "total": 685,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "r05-fighter",
+        "v": 1,
+        "entryId": "grok-4.6-grok-body-and-style-a2",
+        "rate": 0.31666666666666665,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-08",
+      "hash": "97508ce8d4d87c02a13db45f15435fa0b486ce8ad64872d39857b7515ff13d3e",
+      "tier": "mid",
+      "cost": {
+        "total": 808,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "r05-fighter",
+        "v": 1,
+        "entryId": "deepseek-v4.1-flash-opencode-body-and-style-a1",
+        "rate": 0.38333333333333336,
+        "rules": "rules-0.5"
+      }
+    }
+  ]
+}

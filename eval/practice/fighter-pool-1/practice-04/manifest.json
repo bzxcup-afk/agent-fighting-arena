@@ -1,0 +1,11 @@
+{
+  "specVersion": "0.3",
+  "name": "Dusk Raptor",
+  "body": {
+    "height": 1.1,
+    "arm": 1.05,
+    "leg": 1,
+    "wings": true,
+    "tail": true
+  }
+}
