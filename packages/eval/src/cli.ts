@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { MatchSummary } from '@arena/harness';
 import { ensureAnchorsBuilt, REPO_ROOT } from './anchors';
@@ -52,12 +52,12 @@ async function main(): Promise<number> {
     const camps = positionals[1]?.split(',').filter(Boolean);
     if (!camps?.length || !values.out || (values.kind !== 'fighter' && values.kind !== 'brain')) throw new Error('用法：pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N]');
     const kind = values.kind;
-    const publicDir = join(REPO_ROOT, values.public ?? 'apps/arena/public');
+    const publicDir = resolve(REPO_ROOT, values.public ?? 'apps/arena/public');
     // 禁用集合：锚点（造角色池）；已提交的参赛作品由开跑前 / 发布时再查
     const anchors = kind === 'fighter' ? await ensureAnchorsBuilt() : [];
     const m = buildPool({
       campaigns: camps, kind, size: posInt(values.size, 'size'), seed: values.seed === undefined ? POOL_SEED : posInt(values.seed, 'seed'),
-      publicDir, outDir: join(REPO_ROOT, values.out), forbidden: kind === 'fighter' ? [forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir))] : [],
+      publicDir, outDir: resolve(REPO_ROOT, values.out), forbidden: kind === 'fighter' ? [forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir))] : [],
     });
     console.log(`练习池 ${m.id}（${m.kind}）：${m.entries.length} 个条目，哈希 ${poolHash(m).slice(0, 12)}\n${m.entries.map(e => `  ${e.id}  ${e.tier}  来自 ${e.origin.campaign}/${e.origin.entryId}（得分率 ${e.origin.rate.toFixed(3)}）`).join('\n')}`);
     return 0;

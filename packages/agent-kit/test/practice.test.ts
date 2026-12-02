@@ -106,3 +106,19 @@ describe('practiceEntries / loadPoolBrain', () => {
     expect(b.strategy).toEqual({});
   });
 });
+
+describe('终审修正：池清单字段进哈希、roster 逐条核对', () => {
+  it('cost / tier / origin 改了，池哈希就变（尝试中途改清单会被 Workspace.pool() 发现）', () => {
+    const m = loadPool(writePool(join(tmp(), 'p'), { n: 2 })).manifest;
+    const h = poolHash(m);
+    expect(poolHash({ ...m, entries: [{ ...m.entries[0]!, cost: { total: 999, budget: 1000 } }, m.entries[1]!] })).not.toBe(h);
+    expect(poolHash({ ...m, entries: [{ ...m.entries[0]!, tier: 'weak' }, m.entries[1]!] })).not.toBe(h);
+    expect(poolHash({ ...m, entries: [{ ...m.entries[0]!, origin: { ...m.entries[0]!.origin, rate: 0.9 } }, m.entries[1]!] })).not.toBe(h);
+  });
+  it('practiceEntries 读条目前核对哈希：条目 manifest 被改（改名）就报错，不显示新名字', () => {
+    const dir = writePool(join(tmp(), 'p'), { n: 1 });
+    const p = loadPool(dir, { verify: false });
+    writeFileSync(join(dir, 'practice-01', 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: '被改过' }));
+    expect(() => practiceEntries(p)).toThrow(/practice-01/);
+  });
+});

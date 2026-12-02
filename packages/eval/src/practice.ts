@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { entryHash, poolEntryDir, poolHash, type LoadedPool, type PoolEntry, type PoolKind, type PoolManifest } from '@arena/agent-kit';
 import { loadPack } from '@arena/harness';
 import { REPO_ROOT } from './anchors';
@@ -15,6 +15,18 @@ const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex')
 const readJson = <T>(f: string) => JSON.parse(readFileSync(f, 'utf8')) as T;
 
 export const tierOf = (rate: number): Tier => (rate >= 0.6 ? 'strong' : rate < 0.35 ? 'weak' : 'mid');
+/**
+ * 每个候选的档位：优先用绝对阈值（tierOf）；阈值分不出强中弱三档（例如只写 AI 的候选得分率都在 0.46–0.96，没有弱档）时，
+ * 改按候选集合内的得分率排名三分位（前 1/3 强、后 1/3 弱）
+ */
+export function assignTiers(cands: Candidate[]): Map<Candidate, Tier> {
+  const abs = new Map(cands.map(c => [c, tierOf(c.rate)] as const));
+  if (new Set(abs.values()).size === 3) return abs;
+  const ranked = [...cands].sort((a, b) => b.rate - a.rate || a.entryId.localeCompare(b.entryId));
+  const n = ranked.length;
+  return new Map(ranked.map((c, i) => [c, i < Math.ceil(n / 3) ? 'strong' : i >= n - Math.ceil(n / 3) ? 'weak' : 'mid'] as const));
+}
+
 export function quotas(size: number): Record<Tier, number> {
   const strong = Math.round(size * 0.375);
   const weak = Math.round(size * 0.25);
@@ -57,8 +69,9 @@ export function selectEntries(cands: Candidate[], size: number, seed: number): (
   if (cands.length < size) throw new Error(`候选只有 ${cands.length} 个，凑不够 ${size} 个`);
   const rnd = mulberry32(seed);
   const by: Record<Tier, Candidate[]> = { strong: [], mid: [], weak: [] };
-  for (const c of shuffled(cands, rnd)) by[tierOf(c.rate)].push(c);
-  for (const t of ['strong', 'mid', 'weak'] as const) if (!by[t].length) throw new Error(`候选里没有${{ strong: '强', mid: '中', weak: '弱' }[t]}档（得分率${t === 'strong' ? ' ≥ 0.6' : t === 'weak' ? ' < 0.35' : ' 0.35–0.6'}）的作品，不能凑出强中弱各有的池`);
+  const tiers = assignTiers(cands);
+  for (const c of shuffled(cands, rnd)) by[tiers.get(c)!].push(c);
+  for (const t of ['strong', 'mid', 'weak'] as const) if (!by[t].length) throw new Error(`候选太少，凑不出强中弱各有的池（缺${{ strong: '强', mid: '中', weak: '弱' }[t]}档）`);
   const interleave = (xs: Candidate[]) => {
     const groups = new Map<string, Candidate[]>();
     for (const x of xs) (groups.get(x.campaign) ?? groups.set(x.campaign, []).get(x.campaign)!).push(x);
@@ -113,6 +126,8 @@ export interface BuildPoolOpts {
 }
 
 export function buildPool(o: BuildPoolOpts): PoolManifest {
+  const poolId = basename(o.outDir);
+  if (!/^[a-z0-9][a-z0-9.@_-]*$/.test(poolId)) throw new Error(`池 id（输出目录名）"${poolId}" 不合法：只能用小写字母、数字和 . @ _ -，且以字母或数字开头`);
   if (existsSync(o.outDir) && readdirSync(o.outDir).length) throw new Error(`输出目录已存在且非空：${o.outDir}（池内容变动必须换新池 id）`);
   const cands = o.campaigns.flatMap(c => readCandidates(c, o.publicDir));
   const chosen = shuffled(selectEntries(cands, o.size, o.seed), mulberry32(o.seed ^ 0x9e3779b9));
@@ -130,5 +145,6 @@ export function buildPool(o: BuildPoolOpts): PoolManifest {
   writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '\n');
   mkdirSync(o.outDir, { recursive: true });
   cpSync(stage, o.outDir, { recursive: true });
+  rmSync(dirname(stage), { recursive: true, force: true });
   return manifest;
 }

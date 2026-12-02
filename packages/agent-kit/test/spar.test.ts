@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { initWorkspace } from '../src/workspace';
+import { entryHash } from '../src/practice';
 import { spar } from '../src/spar';
 import { tmpWs, writeBuilt, writePool, writeRoster } from './fixtures';
 
@@ -143,5 +144,25 @@ describe('练习对手', () => {
     writeBuilt(ws.fighterDir('aa'));
     const r = await spar(ws, 'aa', 'spar-counter', 1, { fightersRoot });
     expect(Object.keys(r.byOpponent)).toEqual(['spar-counter']);
+  }, 120_000);
+});
+
+describe('练习对手：记录里不带对手的策略旋钮', () => {
+  it('brain 池条目带 strategy 旋钮：对练记录里对手一侧的 strategy 为空', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'sparq-'));
+    const fightersRoot = writeRoster(join(root, 'repo'));
+    const pool = writePool(join(root, 'pool'), { kind: 'brain', n: 1 });
+    const d = join(pool, 'practice-01');
+    writeFileSync(join(d, 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: 'x', strategy: { secretknob: { value: 0.7, min: 0, max: 1, description: 'd' } } }));
+    const m = JSON.parse(readFileSync(join(pool, 'pool.json'), 'utf8'));
+    m.entries[0].hash = entryHash('brain', d);
+    writeFileSync(join(pool, 'pool.json'), JSON.stringify(m));
+    const ws = initWorkspace(join(root, 'ws'), { ai: { fighter: 'paper-crane', fightersRoot }, practice: { dir: pool } });
+    const r = await spar(ws, 'mirror', 'practice-01', 1, { fightersRoot });
+    const text = readFileSync(r.matches[0]!.file, 'utf8');
+    const rec = JSON.parse(text);
+    const opp = rec.p1.brain === 'practice-01' ? rec.p1 : rec.p2;
+    expect(opp.strategy).toEqual({});
+    expect(text).not.toContain('secretknob');
   }, 120_000);
 });

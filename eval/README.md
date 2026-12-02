@@ -39,6 +39,8 @@
 - 输出 `pool.json` + `practice-01…` 条目目录（编号洗牌后匿名；fighter 池含 `moves.json`、`fx.json`、`manifest.json`（去掉 `author`）、`brain.js`、`out/`；brain 池只有 `brain.js` 与 `manifest.json`）。输出目录已存在则拒绝：池内容变动必须换新池 id。池进 git（冻结产物含 `out/`，理由同 `eval/anchors/`）。
 - **不相交**：池条目与赛季锚点、本战役的参赛作品不能是同一件（造角色池比 `packHash`，只写 AI 池比 `brain.js` 哈希）。建池、战役开跑前（`pnpm eval campaign`）、发布时（`pnpm eval publish`）都检查，相交就拒绝。池条目只来自更早的战役；某个条目日后被选为锚点，必须换新池。
 - 战役配置 `"practice": "<池 id>"` 启用；缺省或 `"none"` = 旧条件。每次尝试的 `attempt.json`、账本 `eval/results/<名>.json`、`board.json` 快照都记 `{id, hash, kind, entries}`（没用池时没有这个键，已发布赛果的 id 不变）；`pnpm eval score` 的报告写明"练习池是实验条件的一部分"。
+- 池 id 会出现在 agent 能看到的错误信息和工作区状态里：用中性名（如 `fighter-pool-1`），不要用来源战役名。
+- 分档：先用绝对阈值；阈值分不出强中弱三档时（例如只写 AI 的候选得分率都在 0.46–0.96）改按候选集合内的得分率排名三分位。
 - **有池和无池的战役分数不能直接比较**，除非明确把"池"当作被比较的变量。池本身从不进循环赛得分。
 
 ## 题目

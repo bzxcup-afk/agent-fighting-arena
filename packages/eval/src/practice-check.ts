@@ -26,6 +26,14 @@ export async function assertPracticeReady(
   o: { practiceRoot?: string; anchors?: { id: string; dir: string }[] } = {},
 ): Promise<LoadedPool | null> {
   const id = practiceId(cfg);
+  const pool0 = id ? loadPool(join(o.practiceRoot ?? PRACTICE_DIR, id), { verify: false }).hash : null;
+  // 续跑：已有尝试记录的池必须与现在的一致（含"一边有一边没有"），否则发布时才发现就已经花了钱
+  for (const r of rows) {
+    const f = join(r.workspace, '.arena', 'attempt.json');
+    if (!existsSync(f)) continue;
+    const had = (JSON.parse(readFileSync(f, 'utf8')) as AttemptResult).practice ?? null;
+    if ((had?.id ?? null) !== id || (had?.hash ?? null) !== pool0) throw new Error(`战役 ${cfg.name} 已有尝试（${r.workspace}）用的练习池是 ${had ? `${had.id}（${had.hash.slice(0, 12)}）` : '无'}，现在配置的是 ${id ? `${id}（${pool0!.slice(0, 12)}）` : '无'}：同一个战役里条件必须相同`);
+  }
   if (!id) return null;
   const dir = join(o.practiceRoot ?? PRACTICE_DIR, id);
   if (!existsSync(join(dir, 'pool.json'))) throw new Error(`战役 ${cfg.name} 要用练习池 ${id}，但 ${dir} 不存在`);

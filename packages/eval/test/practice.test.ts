@@ -60,7 +60,10 @@ describe('selectEntries', () => {
   });
   it('某档不够：从还有剩余的档里补；候选不够 size 或缺整个一档：报错', () => {
     const noWeak = many.filter(c => c.rate >= 0.35);
-    expect(() => selectEntries(noWeak, 8, 1)).toThrow(/弱/);
+    // 没有绝对意义上的弱档：改按候选内排名三分位分档，仍能凑出强中弱各有的 8 个
+    const rel = selectEntries(noWeak, 8, 1);
+    expect(rel).toHaveLength(8);
+    expect(new Set(rel.map(x => x.tier))).toEqual(new Set(['strong', 'mid', 'weak']));
     expect(() => selectEntries(many.slice(0, 5), 8, 1)).toThrow(/凑不够/);
     const fewMid = many.filter(c => !(c.rate >= 0.35 && c.rate < 0.6) || c.rate === 0.5);
     expect(selectEntries(fewMid, 8, 1)).toHaveLength(8);
@@ -148,5 +151,28 @@ describe('assertDisjoint / forbiddenFromDirs', () => {
     mkdirSync(other, { recursive: true });
     writeFileSync(join(other, 'brain.js'), '// other');
     expect(() => assertDisjoint(pool, [forbiddenFromDirs('brain', '参赛作品', [other])])).not.toThrow();
+  });
+});
+
+describe('终审修正', () => {
+  const cand = (i: number, rate: number): Candidate => ({ campaign: i < 6 ? 'a' : 'b', v: 1, entryId: `e${i}`, rate, rules: 'r', name: 'n', cost: null, dir: '/x' });
+  it('候选得分率全在 0.46–0.96（只写 AI 的真实情形）：三分位分档，选出 8 个、三档都有，且确定', () => {
+    const rates = [0.963, 0.852, 0.75, 0.671, 0.616, 0.463, 0.917, 0.815, 0.694, 0.676, 0.657, 0.472];
+    const c = rates.map((r, i) => cand(i, r));
+    const a = selectEntries(c, 8, 1);
+    expect(a).toHaveLength(8);
+    expect(new Set(a.map(x => x.tier))).toEqual(new Set(['strong', 'mid', 'weak']));
+    expect(selectEntries(c, 8, 1)).toEqual(a);
+    // 三分位意义上的强档作品得分率不低于弱档
+    const min = (t: string) => Math.min(...a.filter(x => x.tier === t).map(x => x.rate));
+    const max = (t: string) => Math.max(...a.filter(x => x.tier === t).map(x => x.rate));
+    expect(min('strong')).toBeGreaterThanOrEqual(max('weak'));
+  });
+  it('池 id（输出目录名）必须合法：大写等会写出读不进的池，先拒绝且不建目录', () => {
+    const pub = tmp();
+    publishedCampaign(pub, 'c1', [0.9, 0.5, 0.2]);
+    const out = join(tmp(), 'Bad Pool');
+    expect(() => buildPool({ campaigns: ['c1'], kind: 'brain', size: 3, seed: 1, publicDir: pub, outDir: out, forbidden: [] })).toThrow(/池 id/);
+    expect(existsSync(out)).toBe(false);
   });
 });

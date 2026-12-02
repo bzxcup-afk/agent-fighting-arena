@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { loadPack, runBrainMatch, type Entrant, type SlotStats } from '@arena/harness';
 import { isFresh } from './check';
 import { KitError } from './errors';
-import { loadPoolBrain, poolEntryDir, verifyPoolEntry } from './practice';
+import { isPracticeId, loadPoolBrain, poolEntryDir, verifyPoolEntry } from './practice';
 import { ROSTER, rosterDir } from './roster';
 import type { Workspace } from './workspace';
 
@@ -50,6 +50,8 @@ export async function spar(ws: Workspace, id: string, opponent: string, n: numbe
     const startX = START_XS[Math.floor(index / 2) % 2]!;
     const seed = 1000 + index;
     const rec = await runBrainMatch({ p1: side === 0 ? me : opp, p2: side === 0 ? opp : me, seed, startX });
+    // 练习对手的策略旋钮是它 AI 配置的一部分：不写进 agent 能读到的对练记录
+    if (isPracticeId(opponent)) (side === 0 ? rec.p2 : rec.p1).strategy = {};
     const file = join(ws.root, 'runs', `spar-${String(index + 1).padStart(3, '0')}-${opponent}.json`);
     writeFileSync(file, JSON.stringify(rec));
     const w = rec.result.winner;

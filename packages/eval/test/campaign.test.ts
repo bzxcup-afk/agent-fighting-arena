@@ -118,6 +118,26 @@ describe('练习池', () => {
     await expect(runCampaign({ ...cfg(campRoot()), practice: 'fp1' } as never, { ...base, practiceRoot: clash.root, anchors: [{ id: 'x', dir: anchor }] })).rejects.toThrow(/practice-02.*锚点/);
     expect(f.calls).toHaveLength(0);
   });
+  it('续跑：已有尝试记录的池与现在的池不一致（含一边有一边没有）：开跑前拒绝', async () => {
+    const pool = writePoolFor(campRoot(), 'fp1', 'fighter');
+    const root = campRoot();
+    const ws = join(root, 'runs', 'campaigns', 'c1', 'a@grok', 't', 'grok-a1');
+    mkdirSync(join(ws, '.arena'), { recursive: true });
+    const old = { host: 'grok', status: 'timeout', submission: null, practice: { id: 'fp1', hash: '0'.repeat(64), kind: 'fighter' } };
+    writeFileSync(join(ws, '.arena', 'attempt.json'), JSON.stringify(old));
+    const f = fakeRun();
+    await expect(runCampaign({ ...cfg(root), practice: 'fp1' } as never, { run: f.run, practiceRoot: pool.root, anchors: [] })).rejects.toThrow(/已有尝试/);
+    writeFileSync(join(ws, '.arena', 'attempt.json'), JSON.stringify({ ...old, practice: undefined }));
+    await expect(runCampaign({ ...cfg(root), practice: 'fp1' } as never, { run: f.run, practiceRoot: pool.root, anchors: [] })).rejects.toThrow(/已有尝试/);
+    writeFileSync(join(ws, '.arena', 'attempt.json'), JSON.stringify({ ...old, practice: { id: 'fp1', hash: pool.hash, kind: 'fighter' } }));
+    await expect(runCampaign({ ...cfg(root), practice: 'fp1' } as never, { run: f.run, practiceRoot: pool.root, anchors: [] })).resolves.toBeTruthy();
+    // 没配池，但已有尝试用过池
+    const root2 = campRoot();
+    const ws2 = join(root2, 'runs', 'campaigns', 'c1', 'a@grok', 't', 'grok-a1');
+    mkdirSync(join(ws2, '.arena'), { recursive: true });
+    writeFileSync(join(ws2, '.arena', 'attempt.json'), JSON.stringify(old));
+    await expect(runCampaign(cfg(root2) as never, { run: fakeRun().run })).rejects.toThrow(/已有尝试/);
+  });
   it('dryRun 只展开计划，不检查池', async () => {
     const rows = await runCampaign({ ...cfg(campRoot()), practice: 'nope' } as never, { dryRun: true });
     expect(rows).toHaveLength(6);

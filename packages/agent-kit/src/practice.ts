@@ -46,7 +46,9 @@ export function entryHash(kind: PoolKind, dir: string): string {
 }
 
 export function poolHash(m: Pick<PoolManifest, 'kind' | 'entries'>): string {
-  return sha(JSON.stringify({ kind: m.kind, entries: [...m.entries].sort((a, b) => a.id.localeCompare(b.id)).map(e => [e.id, e.hash]) }));
+  // 清单里 agent 能看到的字段（成本、档位、来源）也进哈希：尝试中途改它们也会被 Workspace.pool() 发现
+  const row = (e: PoolEntry) => [e.id, e.hash, e.tier, e.cost ? [e.cost.total, e.cost.budget] : null, [e.origin.campaign, e.origin.v, e.origin.entryId, e.origin.rate, e.origin.rules]];
+  return sha(JSON.stringify({ kind: m.kind, entries: [...m.entries].sort((a, b) => a.id.localeCompare(b.id)).map(row) }));
 }
 
 export const poolEntryDir = (pool: LoadedPool, id: string): string => join(pool.dir, id);
@@ -106,6 +108,7 @@ const readJson = (p: string): any => (existsSync(p) ? JSON.parse(readFileSync(p,
 /** `arena_list_roster` 里的练习条目：不含 author、DESIGN、来源、得分率 */
 export function practiceEntries(pool: LoadedPool): RosterEntry[] {
   return pool.manifest.entries.map(e => {
+    verifyPoolEntry(pool, e.id); // 读条目文件前先核对：被改过的条目不显示新内容
     const d = poolEntryDir(pool, e.id);
     if (pool.manifest.kind === 'brain') {
       const summary = '对手 AI（驾驶公共角色），只能通过对练观察它的打法';
