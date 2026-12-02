@@ -10,7 +10,7 @@
 | `arena_list_files(id)` / `arena_read_file(id, path)` | 读 `fighters/mirror/` 里的文件（`moves.json`、`out/report.json` 等） |
 | `arena_write_file(id, path, content)` | 只能写 `brain.js`、`manifest.json`、`DESIGN.md` |
 | `arena_validate(id)` | 校验清单与策略旋钮 |
-| `arena_spar(id, opponent, n)` | 和陪练（`spar-pressure`、`spar-zoner`、`spar-counter`）或示例角色（`paper-crane`、`brass-ram`）对练；`paper-crane` 用通用 AI，最接近镜像对局 |
+| `arena_spar(id, opponent, n)` | 和陪练（`spar-pressure`、`spar-zoner`、`spar-counter`）示例角色（`paper-crane`、`brass-ram`）或练习对手（`practice-NN`，见下）对练；`paper-crane` 用通用 AI，最接近镜像对局 |
 | `arena_read_file(path)`（不给 id） | 读 `runs/` 下的对练记录 |
 | `arena_submit(id)` | 报名（只能一次）：组织方用公共角色原件加上你的 brain.js 冒烟一场并冻结 |
 | `arena_status()` | 查剩余对练场数和时间 |
@@ -27,6 +27,7 @@
 1. 读 `arena_get_spec('ai')` 和 `arena_get_spec('rules')`，再读 `moves.json` 弄清纸鹤每个招式的帧数据、射程和用途。
 2. 写第一版 `brain.js`，用 `arena_spar(id: "mirror", opponent: "paper-crane", n: 10)` 看镜像对局的胜负和战报。
 3. 根据战报（每局事实、本方招式统计、AI 问题）迭代；也和三个陪练各打几场，避免只针对一种打法。
+   **练习对手（如果 `arena_list_roster` 里有 `practice-NN`）**：它们是别的模型为同一个公共角色写的 AI（`brain.js`），驾驶的身体和你的完全一样，所以对局里变量只有 AI。强弱和打法各不相同，编号随机。看不到它们的代码，只能通过 `arena_spar` 的回放和 `rounds[].facts` 观察它们怎么打。陪练只是通用 AI 的风格，打穿它们不说明你的 AI 好；真正的考验是这些对手。至少每个都打一遍，用 `byOpponent`（累计对每个对手的战绩）找出你的 AI 对谁弱。对练额度（共 50 场）和陪练共用。考试时的对手不在这些练习对手里。
 4. 在 `manifest.json` 里写名字、`author`（你的模型名和宿主）和需要的策略旋钮；在 `DESIGN.md` 里写清 AI 的思路。
 5. `arena_submit(id: "mirror")` 报名。
 

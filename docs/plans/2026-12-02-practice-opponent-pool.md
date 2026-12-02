@@ -1047,8 +1047,7 @@ export function buildPool(o: BuildPoolOpts): PoolManifest {
   });
   const manifest: PoolManifest = { v: 1, id: basename(o.outDir), kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(), seed: o.seed, entries };
   assertDisjoint({ dir: stage, manifest, hash: poolHash(manifest) }, o.forbidden);
-  writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '
-');
+  writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '\n');
   mkdirSync(o.outDir, { recursive: true });
   cpSync(stage, o.outDir, { recursive: true });
   return manifest;

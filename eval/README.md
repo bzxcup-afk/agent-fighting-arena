@@ -29,6 +29,18 @@
 
 由用户决定，不自动加入：把报名目录的源文件和 `out/`（`frames.json`、`fighter.glb`、`anim.json`）拷进 `eval/anchors/<id>/`，用 `submissionHash(源文件, 目录, 2)` 算哈希，连同来源、模型、宿主追加到 `anchors.json`。改动锚点会让新旧战役的分数不可比，报告里要写明。
 
+## 练习池（`eval/practice/`）
+
+开发期 `arena_spar` 只能打通用 AI 风格的陪练，对它们已经没有梯度；练习池是冻结的、匿名的 LLM 作品，让模型在开发期就能面对真实对手。设计见 `docs/specs/2026-12-02-practice-opponent-pool-design.md`。
+
+    pnpm eval pool build r05-fighter,p2-first --kind fighter --out eval/practice/<池 id> [--size 8] [--seed N]
+
+- 候选来自已发布战役（`apps/arena/public/campaigns/`）最新版本的**参赛作品**，不含锚点 / 基线。按当时的得分率分档：强 ≥ 0.6、弱 < 0.35、其余中；8 个 = 强 3 / 中 3 / 弱 2，档内先洗牌再在各战役间轮流取。固定种子，同样的输入得到同样的池。
+- 输出 `pool.json` + `practice-01…` 条目目录（编号洗牌后匿名；fighter 池含 `moves.json`、`fx.json`、`manifest.json`（去掉 `author`）、`brain.js`、`out/`；brain 池只有 `brain.js` 与 `manifest.json`）。输出目录已存在则拒绝：池内容变动必须换新池 id。池进 git（冻结产物含 `out/`，理由同 `eval/anchors/`）。
+- **不相交**：池条目与赛季锚点、本战役的参赛作品不能是同一件（造角色池比 `packHash`，只写 AI 池比 `brain.js` 哈希）。建池、战役开跑前（`pnpm eval campaign`）、发布时（`pnpm eval publish`）都检查，相交就拒绝。池条目只来自更早的战役；某个条目日后被选为锚点，必须换新池。
+- 战役配置 `"practice": "<池 id>"` 启用；缺省或 `"none"` = 旧条件。每次尝试的 `attempt.json`、账本 `eval/results/<名>.json`、`board.json` 快照都记 `{id, hash, kind, entries}`（没用池时没有这个键，已发布赛果的 id 不变）；`pnpm eval score` 的报告写明"练习池是实验条件的一部分"。
+- **有池和无池的战役分数不能直接比较**，除非明确把"池"当作被比较的变量。池本身从不进循环赛得分。
+
 ## 题目
 
 - `eval/tasks/public/`：公开题，提交进 git。
