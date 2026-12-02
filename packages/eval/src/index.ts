@@ -8,3 +8,4 @@ export * from './publish';
 export * from './provenance';
 export * from './blind';
 export * from './art';
+export * from './practice';
