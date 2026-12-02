@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { initWorkspace, Workspace, DEFAULT_LIMITS } from '../src/workspace';
 import { KitError } from '../src/errors';
-import { tmpWs } from './fixtures';
+import { tmpWs, writePool } from './fixtures';
 
 const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as KitError).code; } return null; };
 
@@ -63,5 +64,44 @@ describe('工作区', () => {
     const lines = readFileSync(join(ws.root, '.arena', 'log.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
     expect(lines.map(l => l.tool)).toEqual(['arena_status', 'arena_build']);
     expect(typeof lines[0].t).toBe('number');
+  });
+});
+
+describe('练习池', () => {
+  const tmp = () => mkdtempSync(join(tmpdir(), 'wsp-'));
+  it('造角色工作区：记下池 id、目录、哈希、类型；pool() 读得出', () => {
+    const root = tmp();
+    const pool = writePool(join(root, 'pool'), { id: 'pool-a' });
+    const ws = initWorkspace(join(root, 'ws'), { practice: { dir: pool } });
+    const s = ws.state();
+    expect(s.practice).toMatchObject({ id: 'pool-a', kind: 'fighter' });
+    expect(s.practice!.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(ws.pool()!.manifest.entries).toHaveLength(3);
+  });
+  it('不给池：state 里没有 practice 键，pool() 为 null；旧工作区（无该字段）照常打开', () => {
+    const root = tmp();
+    const ws = initWorkspace(join(root, 'ws'));
+    expect('practice' in ws.state()).toBe(false);
+    expect(ws.pool()).toBeNull();
+  });
+  it('造角色工作区配 brain 池：拒绝，且不留下半成品工作区', () => {
+    const root = tmp();
+    const pool = writePool(join(root, 'pool'), { kind: 'brain' });
+    expect(() => initWorkspace(join(root, 'ws'), { practice: { dir: pool } })).toThrow(/brain.*fighter|fighter.*brain/);
+    expect(existsSync(join(root, 'ws'))).toBe(false);
+  });
+  it('池在尝试中途被改（增删条目、改清单）：pool() 报错而不是换对手', () => {
+    const root = tmp();
+    const pool = writePool(join(root, 'pool'));
+    const ws = initWorkspace(join(root, 'ws'), { practice: { dir: pool } });
+    const f = join(pool, 'pool.json');
+    const m = JSON.parse(readFileSync(f, 'utf8'));
+    writeFileSync(f, JSON.stringify({ ...m, entries: m.entries.slice(1) }));
+    expect(() => ws.pool()).toThrow(/不一致/);
+  });
+  it('practice-NN 不能当自己的角色 id', () => {
+    const { ws } = tmpWs();
+    expect(() => ws.fighterDir('practice-01')).toThrow(/重名|保留/);
+    expect(() => ws.fighterDir('practice-ab')).not.toThrow();
   });
 });

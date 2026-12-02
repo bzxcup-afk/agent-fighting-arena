@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { initWorkspace, AI_FIGHTER_ID } from '../src/workspace';
 import { callTool, toolsFor, AI_DISABLED_TOOLS } from '../src/tools';
-import { writeRoster } from './fixtures';
+import { writePool, writeRoster } from './fixtures';
 import { isFresh } from '../src/check';
 import { submit, submissionHash } from '../src/submit';
 import { writeFileSync as wf } from 'node:fs';
@@ -127,5 +127,17 @@ describe('AI 题的说明文件', () => {
     expect(task).toContain('fighters/mirror');
     expect(task).not.toContain('blender_');
     expect(readFileSync(join(ws.root, 'SKILL.md'), 'utf8')).toBe(readFileSync(join(repo, 'packages/agent-kit/SKILL-ai.md'), 'utf8'));
+  });
+});
+
+describe('AI 工作区的练习池', () => {
+  it('AI 工作区配 brain 池通过，配 fighter 池拒绝', () => {
+    const root = mkdtempSync(join(tmpdir(), 'aiws-'));
+    const fightersRoot = writeRoster(root);
+    const brainPool = writePool(join(root, 'bp'), { kind: 'brain' });
+    const fighterPool = writePool(join(root, 'fp'), { kind: 'fighter' });
+    const ws = initWorkspace(join(root, 'ws'), { ai: { fighter: 'paper-crane', fightersRoot }, practice: { dir: brainPool } });
+    expect(ws.state().practice).toMatchObject({ kind: 'brain' });
+    expect(() => initWorkspace(join(root, 'ws2'), { ai: { fighter: 'paper-crane', fightersRoot }, practice: { dir: fighterPool } })).toThrow(/brain/);
   });
 });

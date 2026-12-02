@@ -1,6 +1,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { KitError } from './errors';
+import { isPracticeId, loadPool, type LoadedPool, type PoolKind } from './practice';
 import { ROSTER } from './roster';
 
 export interface Limits { spar: number; preview: number; build: number; wallMs: number }
@@ -14,15 +15,22 @@ export interface AiTask { kind: 'ai'; fighter: string; id: string }
 export const AI_FIGHTER_ID = 'mirror';
 /** AI 题里锁定的角色源文件；out/ 整个目录也锁定 */
 export const LOCKED_FILES = ['build.py', 'moves.json', 'fx.json'];
-export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask }
+export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask; practice?: { id: string; dir: string; hash: string; kind: PoolKind } }
 export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limits; used: Record<Kind, number>; remaining: Record<Kind, number>; submitted: Submission | null }
 
 const ID = /^[a-z][a-z0-9-]{1,31}$/;
 const statePath = (root: string) => join(root, '.arena', 'state.json');
 
-export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string } } = {}): Workspace {
+export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string } } = {}): Workspace {
   const root = resolve(dir);
   if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
+  let practice: WsState['practice'];
+  if (o.practice) {
+    const pool = loadPool(o.practice.dir);
+    const want: PoolKind = o.ai ? 'brain' : 'fighter';
+    if (pool.manifest.kind !== want) throw new KitError('bad_input', `练习池 ${pool.manifest.id} 是 ${pool.manifest.kind} 池，这个工作区（${o.ai ? '只写 AI 题' : '造角色题'}）需要 ${want} 池`);
+    practice = { id: pool.manifest.id, dir: pool.dir, hash: pool.hash, kind: want };
+  }
   mkdirSync(join(root, '.arena'), { recursive: true });
   mkdirSync(join(root, 'fighters'), { recursive: true });
   let task: AiTask | undefined;
@@ -38,7 +46,7 @@ export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: 
     for (const f of readdirSync(join(dst, 'out'), { recursive: true, withFileTypes: true })) if (f.isFile()) utimesSync(join(f.parentPath, f.name), now, now);
     task = { kind: 'ai', fighter: o.ai.fighter, id: AI_FIGHTER_ID };
   }
-  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, ...(task ? { task } : {}) };
+  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, ...(task ? { task } : {}), ...(practice ? { practice } : {}) };
   writeFileSync(statePath(root), JSON.stringify(s, null, 2));
   return new Workspace(root);
 }
@@ -55,9 +63,19 @@ export class Workspace {
   state(): WsState { return JSON.parse(readFileSync(statePath(this.root), 'utf8')) as WsState; }
   save(s: WsState): void { writeFileSync(statePath(this.root), JSON.stringify(s, null, 2)); }
 
+  /** 本工作区的练习池；没配池返回 null。条目的哈希在对练用到它时再核对，这里只核对池清单与 init 时一致 */
+  pool(): LoadedPool | null {
+    const p = this.state().practice;
+    if (!p) return null;
+    const pool = loadPool(p.dir, { verify: false });
+    if (pool.hash !== p.hash) throw new KitError('env', `练习池 ${p.id} 与初始化时不一致（${p.hash.slice(0, 12)} → ${pool.hash.slice(0, 12)}）：池在尝试中途被改动过`);
+    return pool;
+  }
+
   fighterDir(id: string, o: { mustExist?: boolean } = {}): string {
     if (!ID.test(id)) throw new KitError('bad_input', `角色 id "${id}" 不合法：只能用小写字母开头、2–32 个字符的小写字母、数字和连字符`);
     if (ROSTER.some(r => r.id === id)) throw new KitError('bad_input', `角色 id "${id}" 与陪练或示例角色重名`);
+    if (isPracticeId(id)) throw new KitError('bad_input', `角色 id "${id}" 是练习池的保留编号`);
     const d = join(this.root, 'fighters', id);
     if (o.mustExist && !existsSync(d)) throw new KitError('not_found', `没有角色 ${id}：先用 arena_scaffold_fighter 创建`);
     return d;
