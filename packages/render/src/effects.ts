@@ -5,7 +5,7 @@ import {
 import type { World as SimWorld } from '@arena/sim';
 
 const SIDE_COLOR = [new Color3(1, 0.55, 0.15), new Color3(0.2, 0.75, 1)] as const;
-export type SparkKind = 'hit' | 'block' | 'catch' | 'teleport' | 'slam';
+export type SparkKind = 'hit' | 'counter' | 'block' | 'catch' | 'teleport' | 'slam';
 
 export function dotTexture(scene: Scene): DynamicTexture {
   const t = new DynamicTexture('sparkTex', 64, scene, false);
@@ -45,6 +45,7 @@ export class Sparks {
       return ps;
     };
     make('hit', new Color4(1, 0.9, 0.5, 1), new Color4(1, 0.4, 0.1, 1));
+    make('counter', new Color4(1, 1, 0.8, 1), new Color4(1, 0.75, 0.1, 1));
     make('block', new Color4(0.6, 0.85, 1, 1), new Color4(0.3, 0.5, 1, 1));
     make('catch', new Color4(1, 1, 0.85, 1), new Color4(1, 0.8, 0.3, 1));
     make('teleport', new Color4(0.75, 0.5, 1, 1), new Color4(0.35, 0.2, 0.8, 1));
@@ -60,8 +61,9 @@ export class Sparks {
     const ps = this.systems.get(kind);
     if (!ps) return;
     (ps.emitter as Vector3).set(x / 1000, y / 1000, 0.3);
-    const base = kind === 'hit' ? 40 : kind === 'teleport' ? 60 : kind === 'catch' ? 50 : kind === 'slam' ? 60 : 20;
+    const base = kind === 'hit' ? 40 : kind === 'counter' ? 60 : kind === 'teleport' ? 60 : kind === 'catch' ? 50 : kind === 'slam' ? 60 : 20;
     ps.manualEmitCount = Math.round(base * power);
+    if (kind !== 'slam') { ps.minSize = 0.04 * power; ps.maxSize = 0.14 * power; } // 尺寸也随力度：轻击小、重击大
   }
 
   dispose(): void { for (const ps of this.systems.values()) ps.dispose(); }

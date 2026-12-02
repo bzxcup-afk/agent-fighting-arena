@@ -1,9 +1,9 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { Matrix, NullEngine, Scene, Vector3 } from '@babylonjs/core';
-import { createWorld } from '@arena/sim';
+import { createWorld, hurtBox, moveOf, toWorld } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
-import { ArenaRenderer, sparkAt } from '../src/arena-renderer';
+import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
 import { loadFighterAsset } from '../src/fighter-view';
 import { snapPositions } from '../src/loop';
 
@@ -118,6 +118,50 @@ describe('sparkAt', () => {
     expect(sparkAt(w, { type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: false, combo: 1 })).toEqual({ kind: 'hit', x: 1500, y: 1100 });
     expect(sparkAt(w, { type: 'block', attacker: 1, slot: '5L', chip: 0 })).toEqual({ kind: 'block', x: -1500, y: 1100 });
     expect(sparkAt(w, { type: 'throw_tech' })).toBeNull();
+  });
+
+  it('有命中细节时火花落在攻击圆与受击框的接触点', () => {
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    const [a, b] = w.fighters;
+    a.x = 900; a.mode = 'attack'; a.move = '5L';
+    const m = moveOf(a)!;
+    a.mf = m.startup + 1;
+    const e = { type: 'hit' as const, attacker: 0 as const, slot: '5L' as const, damage: 30, counter: false, combo: 1,
+      detail: { mf: a.mf, circle: 0, via: 'box' as const, projectile: false } };
+    const c = toWorld(a, m.hit[0]![0]!);
+    const box = hurtBox(b)!;
+    const want = { x: Math.min(Math.max(c.x, box.x0), box.x1), y: Math.min(Math.max(c.y, box.y0), box.y1) };
+    expect(contactPoint(w, e)).toEqual(want);
+    expect(sparkAt(w, e)).toEqual({ kind: 'hit', ...want });
+  });
+
+  it('碰到受击延伸圆（via ext）时用攻击圆圆心', () => {
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    const a = w.fighters[0];
+    a.mode = 'attack'; a.move = '5L';
+    const m = moveOf(a)!;
+    a.mf = m.startup + 1;
+    const c = toWorld(a, m.hit[0]![0]!);
+    expect(contactPoint(w, { type: 'block', attacker: 0, slot: '5L', chip: 0, detail: { mf: a.mf, circle: 0, via: 'ext', projectile: false } }))
+      .toEqual({ x: c.x, y: c.y });
+  });
+
+  it('飞行道具、投、没有细节、圆号越界时回退到防守方身上', () => {
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    const a = w.fighters[0];
+    a.mode = 'attack'; a.move = '5L'; a.mf = moveOf(a)!.startup + 1;
+    const base = { type: 'hit' as const, attacker: 0 as const, slot: '5L' as const, damage: 30, counter: false, combo: 1 };
+    expect(contactPoint(w, { ...base, detail: { mf: a.mf, circle: -1, via: 'box', projectile: true } })).toBeNull();
+    expect(contactPoint(w, { ...base, detail: { mf: a.mf, circle: 9, via: 'box', projectile: false } })).toBeNull();
+    expect(contactPoint(w, { ...base, slot: 'throw' })).toBeNull();
+    expect(sparkAt(w, { ...base, detail: { mf: a.mf, circle: -1, via: 'box', projectile: true } })).toEqual({ kind: 'hit', x: 1500, y: 1100 });
+    a.move = '5H'; // 招式已经换了：不按旧槽位查圆
+    expect(contactPoint(w, { ...base, detail: { mf: a.mf, circle: 0, via: 'box', projectile: false } })).toBeNull();
+  });
+
+  it('反击命中用 counter 火花', () => {
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    expect(sparkAt(w, { type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: true, combo: 1 })!.kind).toBe('counter');
   });
 
   it('投技：举起末尾被投方升到投方头顶之上；飞行结束回到模拟位置；高个子投方举得更高', async () => {
