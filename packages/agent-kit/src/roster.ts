@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KitError } from './errors';
+import { practiceEntries, type LoadedPool } from './practice';
 
 export const ROSTER = [
   { id: 'spar-pressure', role: 'sparring', style: '压制型' },
@@ -19,8 +20,8 @@ export function rosterDir(fightersRoot: string, id: string): string {
 
 const readJson = (p: string): any => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null);
 
-export function listRoster(fightersRoot: string): RosterEntry[] {
-  return ROSTER.map(r => {
+export function listRoster(fightersRoot: string, pool?: LoadedPool | null): RosterEntry[] {
+  const base: RosterEntry[] = ROSTER.map(r => {
     const d = join(fightersRoot, r.id);
     const design = existsSync(join(d, 'DESIGN.md')) ? readFileSync(join(d, 'DESIGN.md'), 'utf8') : '';
     const lines = design.split(/\r?\n/).map(l => l.trim());
@@ -34,4 +35,5 @@ export function listRoster(fightersRoot: string): RosterEntry[] {
       cost: report?.validation ? { total: report.validation.total, budget: report.validation.budget } : null,
     };
   });
+  return pool ? [...base, ...practiceEntries(pool)] : base;
 }

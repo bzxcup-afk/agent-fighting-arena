@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { initWorkspace } from '../src/workspace';
 import { spar } from '../src/spar';
-import { tmpWs, writeBuilt } from './fixtures';
+import { tmpWs, writeBuilt, writePool, writeRoster } from './fixtures';
 
 const later = (p: string) => { const t = new Date(Date.now() + 60_000); utimesSync(p, t, t); };
 
@@ -71,4 +73,75 @@ describe('arena_spar', () => {
     await expect(spar(ws, 'aa', 'spar-zoner', 2, { fightersRoot })).rejects.toThrow();
     expect(ws.state().used.spar).toBe(0);
   });
+});
+
+describe('练习对手', () => {
+  const poolWs = (kind: 'fighter' | 'brain' = 'fighter') => {
+    const root = mkdtempSync(join(tmpdir(), 'sparp-'));
+    const fightersRoot = writeRoster(join(root, 'repo'));
+    const pool = writePool(join(root, 'pool'), { kind, n: 3 });
+    const ws = initWorkspace(join(root, 'ws'), { practice: { dir: pool }, ...(kind === 'brain' ? { ai: { fighter: 'paper-crane', fightersRoot } } : {}) });
+    return { root, ws, fightersRoot, pool };
+  };
+
+  it('fighter 池：能打池里的对手，用池里角色的身体和自带 AI；记录文件名带池编号', async () => {
+    const { ws, fightersRoot } = poolWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const r = await spar(ws, 'aa', 'practice-02', 2, { fightersRoot });
+    expect(r.opponent).toBe('practice-02');
+    expect(r.matches[0]!.file).toMatch(/spar-001-practice-02\.json$/);
+    const rec = JSON.parse(readFileSync(r.matches[0]!.file, 'utf8'));
+    expect([rec.p1.id, rec.p2.id]).toContain('practice-02');
+  }, 120_000);
+
+  it('brain 池：对手驾驶工作区题目的公共角色，AI 是池里的 brain.js；记录里没有 brain 源码', async () => {
+    const { ws, fightersRoot } = poolWs('brain');
+    const r = await spar(ws, 'mirror', 'practice-01', 1, { fightersRoot });
+    const text = readFileSync(r.matches[0]!.file, 'utf8');
+    expect(text).not.toContain('SECRET-SOURCE');
+    const rec = JSON.parse(text);
+    const opp = rec.p1.brain === 'practice-01' ? rec.p1 : rec.p2;
+    expect(opp.brain).toBe('practice-01');
+    expect(opp.id).toBe('paper-crane');
+  }, 120_000);
+
+  it('非池编号、没配池时用池编号：not_found，错误里列出可选编号，不扣费', async () => {
+    const { ws, fightersRoot } = poolWs();
+    writeBuilt(ws.fighterDir('aa'));
+    await expect(spar(ws, 'aa', 'practice-09', 1, { fightersRoot })).rejects.toMatchObject({ code: 'not_found', message: expect.stringContaining('practice-01') });
+    expect(ws.status().used.spar).toBe(0);
+    const plain = tmpWs();
+    writeBuilt(plain.ws.fighterDir('aa'));
+    await expect(spar(plain.ws, 'aa', 'practice-01', 1, { fightersRoot: plain.fightersRoot })).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('池条目被改：对练拒绝且不扣费（别的条目不受影响）', async () => {
+    const { ws, fightersRoot, pool } = poolWs();
+    writeBuilt(ws.fighterDir('aa'));
+    writeFileSync(join(pool, 'practice-03', 'brain.js'), '// tampered');
+    await expect(spar(ws, 'aa', 'practice-03', 1, { fightersRoot })).rejects.toThrow(/practice-03/);
+    expect(ws.status().used.spar).toBe(0);
+    await expect(spar(ws, 'aa', 'practice-01', 1, { fightersRoot })).resolves.toBeTruthy();
+  }, 120_000);
+
+  it('byOpponent 累计本角色对每个对手的战绩（跨多次调用，含陪练），场次与总数一致', async () => {
+    const { ws, fightersRoot } = poolWs();
+    writeBuilt(ws.fighterDir('aa'));
+    await spar(ws, 'aa', 'practice-01', 2, { fightersRoot });
+    await spar(ws, 'aa', 'spar-zoner', 1, { fightersRoot });
+    const r = await spar(ws, 'aa', 'practice-01', 1, { fightersRoot });
+    expect(Object.keys(r.byOpponent).sort()).toEqual(['practice-01', 'spar-zoner']);
+    const t = r.byOpponent['practice-01']!;
+    expect(t.win + t.loss + t.draw).toBe(3);
+    const z = r.byOpponent['spar-zoner']!;
+    expect(z.win + z.loss + z.draw).toBe(1);
+    expect(r.remainingSpar).toBe(46);
+  }, 180_000);
+
+  it('没有池的工作区：byOpponent 照样有；结果字段只多这一项', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    const r = await spar(ws, 'aa', 'spar-counter', 1, { fightersRoot });
+    expect(Object.keys(r.byOpponent)).toEqual(['spar-counter']);
+  }, 120_000);
 });

@@ -1,9 +1,11 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { initWorkspace } from '../src/workspace';
 import { BlenderSession } from '../src/blender-session';
 import { callTool, TOOLS, type Ctx } from '../src/tools';
-import { fakeBuilder, tmpWs, writeBuilt } from './fixtures';
+import { fakeBuilder, tmpWs, writeBuilt, writePool, writeRoster } from './fixtures';
 
 const REPO = resolve(import.meta.dirname, '../../..');
 const FAKE_BLENDER = { command: process.execPath, args: [resolve(import.meta.dirname, 'fake-blender.mjs')] };
@@ -106,5 +108,23 @@ describe('工具表', () => {
     const s = await callTool({ ...c, imageId: () => 'sha256:abc' }, 'arena_submit', { id: 'aa' }) as { builder: string; imageId: string | null };
     expect(s.builder).toBe('local');
     expect(s.imageId).toBeNull();
+  });
+});
+
+describe('练习对手（工具层）', () => {
+  it('arena_list_roster：配了池就带练习条目，输出里没有 author / 来源 / 源码', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'toolp-'));
+    const fightersRoot = writeRoster(join(root, 'repo'));
+    const pool = writePool(join(root, 'pool'));
+    const ws = initWorkspace(join(root, 'ws'), { practice: { dir: pool } });
+    const out = (await callTool({ ws, repoRoot: root, fightersRoot } as Ctx, 'arena_list_roster', {})) as { id: string; role: string }[];
+    expect(out.filter(x => x.role === 'practice').map(x => x.id)).toEqual(['practice-01', 'practice-02', 'practice-03']);
+    const text = JSON.stringify(out);
+    for (const leak of ['orig-campaign', 'orig-entry', 'SECRET-SOURCE', 'author', 'DESIGN']) expect(text).not.toContain(leak);
+  });
+  it('arena_spar 的 opponent 不再是静态枚举：未知对手到达运行时校验，报 not_found 而不是参数错误', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    writeBuilt(ws.fighterDir('aa'));
+    await expect(callTool({ ws, repoRoot: REPO, fightersRoot } as Ctx, 'arena_spar', { id: 'aa', opponent: 'practice-09', n: 1 })).rejects.toMatchObject({ code: 'not_found' });
   });
 });
