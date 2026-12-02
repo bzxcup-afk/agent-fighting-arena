@@ -10,7 +10,7 @@ export const ROSTER = [
   { id: 'brass-ram', role: 'example', style: '突进压制型' },
 ] as const satisfies readonly { id: string; role: 'sparring' | 'example'; style: string }[];
 
-export interface RosterEntry { id: string; role: 'sparring' | 'example'; style: string; name: string; summary: string; built: boolean; cost: { total: number; budget: number } | null }
+export interface RosterEntry { id: string; role: 'sparring' | 'example' | 'practice'; style: string; name: string; summary: string; built: boolean; cost: { total: number; budget: number } | null; body?: string | null }
 
 export function rosterDir(fightersRoot: string, id: string): string {
   if (!ROSTER.some(r => r.id === id)) throw new KitError('not_found', `没有陪练或示例角色 ${id}；可选：${ROSTER.map(r => r.id).join('、')}`);
