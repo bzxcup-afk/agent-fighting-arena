@@ -21,6 +21,8 @@ export interface AttemptResult {
   usage: Usage;
   nonArenaToolCalls: string[];
   submission: Submission | null;
+  /** 这次尝试用的练习池；没配池时没有这个键 */
+  practice?: { id: string; hash: string; kind: 'fighter' | 'brain' };
 }
 
 export interface RunAttemptOpts {
@@ -36,6 +38,8 @@ export interface RunAttemptOpts {
   spar?: number;
   /** 只写 AI 的题：公共角色 id */
   ai?: { fighter: string };
+  /** 练习池目录（`eval/practice/<id>`）；缺省 = 没有池 */
+  practice?: { dir: string };
   command?: string;
   spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
 }
@@ -119,7 +123,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   }
   const wallMs = o.wallMs ?? DEFAULT_LIMITS.wallMs;
   const maxTurns = o.maxTurns ?? 300;
-  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}) });
+  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}), ...(o.practice ? { practice: { dir: o.practice.dir } } : {}) });
   const runId = `arena-${o.host}-a${o.attempt}-${randomUUID().slice(0, 6)}`;
   const mcpEnv = {
     ARENA_BUILD_MODE: 'container',
@@ -241,6 +245,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     usage,
     nonArenaToolCalls,
     submission,
+    ...(ws.state().practice ? { practice: { id: ws.state().practice!.id, hash: ws.state().practice!.hash, kind: ws.state().practice!.kind } } : {}),
   };
   writeFileSync(attemptPath, JSON.stringify(result, null, 2));
   return result;

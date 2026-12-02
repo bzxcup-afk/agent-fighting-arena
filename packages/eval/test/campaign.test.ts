@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { runAttempt } from '@arena/agent-kit';
 import { planCampaign, runCampaign } from '../src/campaign';
+import { writePoolFor } from './fixtures';
 
 type RunOpts = Parameters<typeof runAttempt>[0];
 const cfg = (root: string) => ({
@@ -80,5 +81,45 @@ describe('战役运行', () => {
     const rows = await runCampaign(c, { run });
     expect(calls).toHaveLength(0);
     expect(rows).toEqual([expect.objectContaining({ contestant: 'a@grok', attempt: 1, workspace: ws, status: 'submitted' })]);
+  });
+});
+
+describe('练习池', () => {
+  const aiCfg = (root: string) => ({ ...cfg(root), tasks: [{ id: 't', file: 'eval/tasks/public/lure-and-punish.md', kind: 'ai' as const, fighter: 'paper-crane' }] });
+  const campRoot = () => mkdtempSync(join(tmpdir(), 'camp-'));
+  it('配了池：开跑前校验通过，每次 run 收到 practice.dir；没配池：run 的参数里没有 practice 键', async () => {
+    const pool = writePoolFor(campRoot(), 'fp1', 'fighter');
+    const a = fakeRun();
+    await runCampaign({ ...cfg(campRoot()), practice: 'fp1' } as never, { run: a.run, practiceRoot: pool.root, anchors: [] });
+    expect(a.calls).toHaveLength(6);
+    expect(a.calls.every(c => c.practice?.dir === pool.dir)).toBe(true);
+    const b = fakeRun();
+    await runCampaign(cfg(campRoot()) as never, { run: b.run });
+    expect(b.calls.every(c => !('practice' in c))).toBe(true);
+    const c = fakeRun();
+    await runCampaign({ ...cfg(campRoot()), practice: 'none' } as never, { run: c.run });
+    expect(c.calls.every(x => !('practice' in x))).toBe(true);
+  });
+  it('池不存在 / 条目被改 / 类型与题型不符 / 与锚点相同：开跑前拒绝，一次尝试都没跑', async () => {
+    const f = fakeRun();
+    const base = { run: f.run, anchors: [] as { id: string; dir: string }[] };
+    await expect(runCampaign({ ...cfg(campRoot()), practice: 'nope' } as never, { ...base, practiceRoot: campRoot() })).rejects.toThrow(/nope/);
+
+    const tampered = writePoolFor(campRoot(), 'fp1', 'fighter');
+    writeFileSync(join(tampered.dir, 'practice-01', 'brain.js'), '// tampered');
+    await expect(runCampaign({ ...cfg(campRoot()), practice: 'fp1' } as never, { ...base, practiceRoot: tampered.root })).rejects.toThrow(/practice-01/);
+
+    const wrong = writePoolFor(campRoot(), 'fp1', 'fighter');
+    await expect(runCampaign({ ...aiCfg(campRoot()), practice: 'fp1' } as never, { ...base, practiceRoot: wrong.root })).rejects.toThrow(/只写 AI.*fighter/);
+
+    const clash = writePoolFor(campRoot(), 'fp1', 'fighter');
+    const anchor = join(campRoot(), 'anchor-x');
+    cpSync(join(clash.dir, 'practice-02'), anchor, { recursive: true });
+    await expect(runCampaign({ ...cfg(campRoot()), practice: 'fp1' } as never, { ...base, practiceRoot: clash.root, anchors: [{ id: 'x', dir: anchor }] })).rejects.toThrow(/practice-02.*锚点/);
+    expect(f.calls).toHaveLength(0);
+  });
+  it('dryRun 只展开计划，不检查池', async () => {
+    const rows = await runCampaign({ ...cfg(campRoot()), practice: 'nope' } as never, { dryRun: true });
+    expect(rows).toHaveLength(6);
   });
 });

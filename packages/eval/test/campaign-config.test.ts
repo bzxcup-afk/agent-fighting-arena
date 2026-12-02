@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadCampaign } from '../src/campaign-config';
+import { loadCampaign, practiceId } from '../src/campaign-config';
 import { REPO_ROOT } from '../src/anchors';
 
 const write = (o: unknown) => { const d = mkdtempSync(join(tmpdir(), 'cc-')); const f = join(d, 'c.json'); writeFileSync(f, JSON.stringify(o)); return f; };
@@ -29,5 +29,15 @@ describe('战役配置', () => {
     const c = loadCampaign(join(REPO_ROOT, 'eval', 'campaigns', 'p2-first.json'));
     expect(c.contestants.map(x => x.id)).toEqual(['deepseek@claude', 'grok-4.6@grok']);
     expect([c.attempts, c.maxTurns, c.hours]).toEqual([3, 300, 3]);
+  });
+});
+
+describe('战役配置：practice', () => {
+  it('写池 id 通过；"none" 或没写 = 旧条件；非法 id 拒绝', () => {
+    expect(loadCampaign(write({ ...ok, practice: 'fighter-pool-1' })).practice).toBe('fighter-pool-1');
+    expect(practiceId(loadCampaign(write({ ...ok, practice: 'none' })))).toBeNull();
+    expect(practiceId(loadCampaign(write(ok)))).toBeNull();
+    expect(practiceId(loadCampaign(write({ ...ok, practice: 'fighter-pool-1' })))).toBe('fighter-pool-1');
+    expect(() => loadCampaign(write({ ...ok, practice: '../x' }))).toThrow(/practice/);
   });
 });

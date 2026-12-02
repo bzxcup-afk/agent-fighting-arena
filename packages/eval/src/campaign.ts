@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { runAttempt, type AttemptResult } from '@arena/agent-kit';
 import { REPO_ROOT } from './anchors';
 import type { CampaignConfig } from './campaign-config';
+import { assertPracticeReady } from './practice-check';
 
 export type AttemptStatus = AttemptResult['status'] | 'interrupted' | 'pending';
 export interface AttemptRow { contestant: string; task: string; attempt: number; workspace: string; status: AttemptStatus }
@@ -84,11 +85,12 @@ export function instructionFilesAbove(dir: string): string[] {
   return found;
 }
 
-export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean; /** opencode 全局配置目录（测试注入；缺省 ~/.config/opencode） */ opencodeConfigDir?: string } = {}): Promise<AttemptRow[]> {
+export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean; /** 练习池所在目录（测试注入；缺省 eval/practice） */ practiceRoot?: string; /** 锚点目录（测试注入；缺省构建并核对 eval/anchors） */ anchors?: { id: string; dir: string }[]; /** opencode 全局配置目录（测试注入；缺省 ~/.config/opencode） */ opencodeConfigDir?: string } = {}): Promise<AttemptRow[]> {
   const run = o.run ?? runAttempt;
   const rows = planCampaign(cfg);
   if (o.only && !cfg.contestants.some(c => c.id === o.only)) throw new Error(`没有参赛配置 ${o.only}`);
   if (o.dryRun) return rows;
+  const pool = await assertPracticeReady(cfg, rows, { practiceRoot: o.practiceRoot, anchors: o.anchors });
   // 只在真的要启动宿主时检查隔离：只读已有工作区的演练战役可以留在仓库里
   const mappedKeys = new Set(Object.keys(cfg.workspaces ?? {}));
   const toRun = rows.filter(r => r.status === 'pending' && !mappedKeys.has(`${r.contestant}/${r.task}`) && (!o.only || r.contestant === o.only));
@@ -116,6 +118,7 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
         host: c.host, task: taskText.get(r.task)!, outRoot: outRootOf(cfg, c.id, r.task), attempt: r.attempt,
         model: c.model, effort: c.effort, maxTurns: cfg.maxTurns, wallMs: Math.round(cfg.hours * 3_600_000),
         ...(taskOf(r.task)?.kind === 'ai' ? { ai: { fighter: taskOf(r.task)!.fighter! } } : {}), ...(cfg.spar ? { spar: cfg.spar } : {}),
+        ...(pool ? { practice: { dir: pool.dir } } : {}),
       });
       r.status = res.status;
     } catch (e) {

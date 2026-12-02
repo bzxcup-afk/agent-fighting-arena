@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { hostEnv, runAttempt } from '../src/runner';
+import { writePool } from './fixtures';
 
 describe('hostEnv', () => {
   it('去掉调用方的 OPENCODE_* 变量（否则可以把别的配置、说明注入参赛宿主）', () => {
@@ -152,5 +153,19 @@ describe('runAttempt：grok 宿主的环境', () => {
     const sp = (_cmd: string, _args: string[], opts: SpawnOptions) => { seen = opts; return spawn(process.execPath, ['-e', ''], opts); };
     await runAttempt({ host: 'opencode', task: '测试题目', outRoot, attempt: 1, spawn: sp });
     expect(seen!.env!.GROK_FOLDER_TRUST).toBeUndefined();
+  });
+});
+
+describe('runAttempt：练习池记录', () => {
+  it('配了池：attempt.json 记 {id, hash, kind}（不含目录）；没配：没有 practice 键', async () => {
+    process.env.FAKE_HOST_MODE = 'ok';
+    const poolDir = writePool(join(mkdtempSync(join(tmpdir(), 'rp-')), 'pool'), { id: 'pool-r' });
+    const a = await runAttempt({ host: 'claude', task: '题', outRoot: mkdtempSync(join(tmpdir(), 'run-p-')), attempt: 1, spawn: fakeSpawn, practice: { dir: poolDir } });
+    const withPool = JSON.parse(readFileSync(join(a.workspace, '.arena', 'attempt.json'), 'utf8'));
+    expect(withPool.practice).toEqual({ id: 'pool-r', hash: expect.stringMatching(/^[0-9a-f]{64}$/), kind: 'fighter' });
+    expect(JSON.stringify(withPool.practice)).not.toContain('rp-');
+    expect(a.practice).toEqual(withPool.practice);
+    const b = await runAttempt({ host: 'claude', task: '题', outRoot: mkdtempSync(join(tmpdir(), 'run-n-')), attempt: 1, spawn: fakeSpawn });
+    expect('practice' in JSON.parse(readFileSync(join(b.workspace, '.arena', 'attempt.json'), 'utf8'))).toBe(false);
   });
 });

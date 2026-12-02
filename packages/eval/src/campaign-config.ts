@@ -10,6 +10,8 @@ export interface CampaignConfig {
   tasks: { id: string; file: string; kind?: 'fighter' | 'ai'; fighter?: string }[];
   /** 每次尝试的对练限额（缺省 50） */
   spar?: number;
+  /** 练习池 id（`eval/practice/<id>`）；缺省或 "none" = 只有陪练和示例的旧条件 */
+  practice?: string;
   attempts: number;
   maxTurns: number;
   hours: number;
@@ -28,6 +30,7 @@ const schema = z.object({
   }).strict()).min(1),
   tasks: z.array(z.object({ id, file: z.string().min(1), kind: z.enum(['fighter', 'ai']).optional(), fighter: id.optional() }).strict()).min(1),
   spar: z.number().int().min(1).max(200).optional(),
+  practice: id.optional(),
   attempts: z.number().int().min(1).max(10),
   maxTurns: z.number().int().min(1),
   hours: z.number().min(0.1).max(3),
@@ -59,3 +62,6 @@ export function loadCampaign(file: string): CampaignConfig {
 
 /** AI 战役返回公共角色 id，普通战役返回 null */
 export const isAiCampaign = (cfg: Pick<CampaignConfig, 'tasks'>): string | null => (cfg.tasks[0]?.kind === 'ai' ? cfg.tasks[0].fighter ?? null : null);
+
+/** 战役用的练习池 id；没配（缺省或 "none"）返回 null */
+export const practiceId = (cfg: Pick<CampaignConfig, 'practice'>): string | null => (cfg.practice && cfg.practice !== 'none' ? cfg.practice : null);
