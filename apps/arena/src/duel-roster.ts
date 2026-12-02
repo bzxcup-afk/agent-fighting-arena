@@ -1,0 +1,102 @@
+import type { FighterEntry } from './load';
+
+/** 对战台里的一个角色：选的是角色本身，战役只是出处 */
+export interface RosterItem {
+  /** 在下拉框和地址栏里的唯一键：本地角色是 id，战役作品是 "<战役>:<条目 id>" */
+  key: string;
+  /** 加载用的条目（id = key，base 指向产物目录） */
+  entry: FighterEntry;
+  name: string;
+  model: string | null;
+  group: string;
+  /** 下拉框里显示的文字 */
+  label: string;
+  /** 出处（战役 + 版本 + 规则版本）；本地角色为 null */
+  source: string | null;
+  /** 锚点 / 基线内容固定，不同战役里出现多次时只留一份 */
+  dedupe: boolean;
+  origId: string;
+}
+
+export interface Meta { name?: string; author?: { model: string; host?: string } | null }
+/** 榜上一件作品里对战台用得到的字段（Board.works 的子集） */
+export interface CampaignWork { entryId: string; kind: 'entry' | 'anchor'; name: string; author: { model: string; host: string } | null; attempt: number | null; contestant: string | null }
+
+const G_PUBLIC = '公共角色', G_SPAR = '陪练', G_ANCHOR = '锚点', G_BASELINE = '基线（通用 AI 驾驶公共角色）', G_OTHER = '其他';
+
+/** 作者模型归到同一家：'Grok 4.6' 和 'grok-4.6'、各版本的 deepseek 放进同一组（标签里仍显示原始模型名） */
+export function modelFamily(model: string): string {
+  const m = model.toLowerCase();
+  if (m.includes('grok')) return 'grok';
+  if (m.includes('deepseek')) return 'deepseek';
+  if (m.includes('gpt')) return 'GPT';
+  if (m.includes('claude')) return 'claude';
+  return model;
+}
+
+const withModel = (name: string, model: string | null) => (model ? `${name} · ${model}` : name);
+
+/** 本地 fighters/ 目录里的角色；meta 是各自 manifest.json 里的名字和作者（没有清单的不给） */
+export function localItems(index: FighterEntry[], meta: Map<string, Meta | null>): RosterItem[] {
+  return index.map(e => {
+    const m = meta.get(e.id) ?? null;
+    const model = m?.author?.model ?? null;
+    const name = m?.name ?? e.id;
+    return {
+      key: e.id, entry: e, name, model, origId: e.id, dedupe: false, source: null,
+      group: model ? modelFamily(model) : e.id.startsWith('spar-') ? G_SPAR : G_PUBLIC,
+      label: withModel(name, model),
+    };
+  });
+}
+
+/** 一个已发布战役版本里的作品；works 来自它的 board.json */
+export function campaignItems(campaign: string, v: number, rules: string | null, entries: FighterEntry[], works: CampaignWork[]): RosterItem[] {
+  const by = new Map(works.map(w => [w.entryId, w]));
+  const source = `${campaign} v${v}${rules ? ` · ${rules}` : ''}`;
+  return entries.map(e => {
+    const w = by.get(e.id);
+    const key = `${campaign}:${e.id}`;
+    const base = { key, entry: { ...e, id: key }, source, origId: e.id };
+    if (!w) return { ...base, name: e.id, model: null, group: G_OTHER, label: e.id, dedupe: false };
+    const model = w.author?.model ?? null;
+    if (w.kind === 'anchor') {
+      const baseline = e.id.startsWith('baseline-');
+      return {
+        ...base, name: w.name, model, dedupe: true,
+        group: baseline ? G_BASELINE : G_ANCHOR,
+        label: baseline ? `${w.name} · ${e.id}` : withModel(w.name, model),
+      };
+    }
+    return {
+      ...base, name: w.name, model, dedupe: false,
+      group: model ? modelFamily(model) : w.contestant ?? G_OTHER,
+      label: withModel(w.name, model) + (w.attempt !== null ? ` #${w.attempt}` : ''),
+    };
+  });
+}
+
+/** 合并：本地在前；锚点 / 基线在多个战役里重复时只留先出现的 */
+export function buildRoster(local: RosterItem[], campaigns: RosterItem[][]): RosterItem[] {
+  const seen = new Set<string>();
+  const out = [...local];
+  for (const it of campaigns.flat()) {
+    if (it.dedupe) {
+      if (seen.has(it.origId)) continue;
+      seen.add(it.origId);
+    }
+    out.push(it);
+  }
+  return out;
+}
+
+const FIXED_HEAD = [G_PUBLIC, G_SPAR];
+const FIXED_TAIL = [G_ANCHOR, G_BASELINE, G_OTHER];
+
+/** 按分组整理下拉框：公共角色、陪练、各作者模型（字典序）、锚点、基线、其他；组内保持原顺序 */
+export function groupRoster(items: RosterItem[]): { group: string; items: RosterItem[] }[] {
+  const groups = new Map<string, RosterItem[]>();
+  for (const it of items) groups.set(it.group, [...(groups.get(it.group) ?? []), it]);
+  const models = [...groups.keys()].filter(g => !FIXED_HEAD.includes(g) && !FIXED_TAIL.includes(g)).sort();
+  return [...FIXED_HEAD, ...models, ...FIXED_TAIL].filter(g => groups.has(g)).map(g => ({ group: g, items: groups.get(g)! }));
+}

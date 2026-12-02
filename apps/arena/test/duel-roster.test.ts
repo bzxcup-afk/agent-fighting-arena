@@ -1,0 +1,83 @@
+import { describe, it, expect } from 'vitest';
+import { buildRoster, campaignItems, groupRoster, localItems, modelFamily, type CampaignWork } from '../src/duel-roster';
+import { duelUrl } from '../src/duel-model';
+
+const entry = (id: string, base?: string) => ({ id, files: ['manifest.json', 'brain.js'], ...(base ? { base } : {}) });
+const work = (o: Partial<CampaignWork> & { entryId: string }): CampaignWork => ({ kind: 'entry', name: '角色', author: { model: 'm', host: 'h' }, attempt: 1, contestant: 'm@h', ...o });
+
+describe('本地角色', () => {
+  const items = localItems(
+    [entry('paper-crane'), entry('spar-zoner'), entry('iron-tide')],
+    new Map([['spar-zoner', { name: '灯笼术士' }], ['iron-tide', { name: '铁潮 · 黑濑', author: { model: 'GPT-6', host: 'Codex' } }]]),
+  );
+  it('有作者模型的按模型分组；陪练、公共角色各一组；没有清单的用 id 当名字', () => {
+    expect(items.map(i => [i.key, i.group, i.name])).toEqual([
+      ['paper-crane', '公共角色', 'paper-crane'], ['spar-zoner', '陪练', '灯笼术士'], ['iron-tide', 'GPT', '铁潮 · 黑濑'],
+    ]);
+  });
+  it('本地角色的键就是 id，加载条目不变', () => {
+    expect(items[0]!.entry).toEqual(entry('paper-crane'));
+  });
+});
+
+describe('战役作品', () => {
+  const es = [entry('deepseek-x-a1', '/c/deepseek-x-a1/'), entry('anchor-fox', '/c/anchor-fox/'), entry('baseline-zoner', '/c/baseline-zoner/')];
+  const ws = [
+    work({ entryId: 'deepseek-x-a1', name: '天牙', author: { model: 'deepseek-v4.1-flash', host: 'opencode' }, attempt: 1 }),
+    work({ entryId: 'anchor-fox', kind: 'anchor', name: '银狐', author: { model: 'claude', host: 'x' }, attempt: null, contestant: null }),
+    work({ entryId: 'baseline-zoner', kind: 'anchor', name: '纸鹤', author: null, attempt: null, contestant: null }),
+  ];
+  const items = campaignItems('r05-fighter', 1, 'rules-0.5', es, ws);
+  it('键带战役名，避免不同战役里的同名条目混在一起；加载条目的 id 用这个键，base 不变', () => {
+    expect(items[0]!.key).toBe('r05-fighter:deepseek-x-a1');
+    expect(items[0]!.entry).toEqual({ ...es[0]!, id: 'r05-fighter:deepseek-x-a1' });
+  });
+  it('分组：参赛作品按作者模型，锚点一组，基线一组', () => {
+    expect(items.map(i => i.group)).toEqual(['deepseek', '锚点', '基线（通用 AI 驾驶公共角色）']);
+  });
+  it('标签：角色名 · 模型 #第几次；出处作为尾注', () => {
+    expect(items[0]!.label).toBe('天牙 · deepseek-v4.1-flash #1');
+    expect(items[0]!.source).toBe('r05-fighter v1 · rules-0.5');
+  });
+  it('榜上没有对应条目的文件夹：仍然列出，名字退回 id（不因为数据不全而丢角色）', () => {
+    const extra = campaignItems('c', 2, null, [entry('orphan')], []);
+    expect(extra[0]).toMatchObject({ name: 'orphan', group: '其他' });
+    expect(extra[0]!.source).toBe('c v2');
+  });
+});
+
+describe('作者模型归类', () => {
+  it('同一家的不同写法和版本放进同一组；认不出的保持原样', () => {
+    expect(['Grok 4.6', 'grok-4.6'].map(modelFamily)).toEqual(['grok', 'grok']);
+    expect(['deepseek-v4.1-flash', 'deepseek-claude'].map(modelFamily)).toEqual(['deepseek', 'deepseek']);
+    expect([modelFamily('GPT-6'), modelFamily('claude-opus'), modelFamily('foo-1')]).toEqual(['GPT', 'claude', 'foo-1']);
+  });
+  it('没有作者的锚点（例如空蝉）仍是锚点，只有 baseline- 开头的才是基线', () => {
+    const r = campaignItems('c', 1, null, [entry('anchor-utsusemi'), entry('baseline-balanced')], [work({ entryId: 'anchor-utsusemi', kind: 'anchor', author: null, attempt: null, contestant: null }), work({ entryId: 'baseline-balanced', kind: 'anchor', author: null, attempt: null, contestant: null })]);
+    expect(r.map(i => i.group)).toEqual(['锚点', '基线（通用 AI 驾驶公共角色）']);
+  });
+});
+
+describe('合并与分组', () => {
+  const mk = (c: string, id: string, kind: 'entry' | 'anchor' = 'anchor') => campaignItems(c, 1, null, [entry(id, `/${c}/${id}/`)], [work({ entryId: id, kind, name: id, author: kind === 'anchor' && id.startsWith('baseline') ? null : { model: kind === 'anchor' ? 'claude' : 'm', host: 'h' } })]);
+  it('不同战役里内容相同的锚点和基线只留一份（取先给的那个）；参赛作品各自保留', () => {
+    const a = [...mk('r05-fighter', 'anchor-fox'), ...mk('r05-fighter', 'm-a1', 'entry')];
+    const b = [...mk('p2-first', 'anchor-fox'), ...mk('p2-first', 'm-a1', 'entry')];
+    const r = buildRoster([], [a, b]);
+    expect(r.map(i => i.key)).toEqual(['r05-fighter:anchor-fox', 'r05-fighter:m-a1', 'p2-first:m-a1']);
+  });
+  it('分组顺序：公共角色、陪练、各模型、锚点、基线、其他；组内保持原顺序', () => {
+    const local = localItems([entry('spar-a'), entry('crane'), entry('it')], new Map([['it', { name: 'x', author: { model: 'GPT-6', host: 'h' } }]]));
+    const camp = [...mk('c', 'anchor-1'), ...mk('c', 'baseline-1'), ...campaignItems('c', 1, null, [entry('e1'), entry('e2')], [work({ entryId: 'e1', author: { model: 'grok-4.6', host: 'x' } }), work({ entryId: 'e2', author: { model: 'deepseek-v4', host: 'x' } })])];
+    const g = groupRoster(buildRoster(local, [camp]));
+    expect(g.map(x => x.group)).toEqual(['公共角色', '陪练', 'GPT', 'deepseek', 'grok', '锚点', '基线（通用 AI 驾驶公共角色）']);
+  });
+});
+
+describe('对战台网址（选的是角色，不带战役）', () => {
+  it('p1 / p2 是角色键；自带 AI 和空种子不写', () => {
+    const q = new URLSearchParams(duelUrl({ p1: 'r05-fighter:a', p2: 'iron-tide', p1brain: 'self', p2brain: 'generic:zoner', seed: '' }));
+    expect([q.get('mode'), q.get('p1'), q.get('p2'), q.get('p2brain')]).toEqual(['duel', 'r05-fighter:a', 'iron-tide', 'generic:zoner']);
+    expect([q.has('p1brain'), q.has('seed'), q.has('campaign')]).toEqual([false, false, false]);
+  });
+});

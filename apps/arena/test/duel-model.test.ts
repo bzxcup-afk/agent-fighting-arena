@@ -58,13 +58,6 @@ describe('runDuel（网页里无界面跑完一整场）', () => {
 });
 
 describe('对战台网址', () => {
-  it('duelUrl：保留角色、AI、种子；自带 AI 不写；种子为空不写；带战役时保留战役和版本', () => {
-    const q = new URLSearchParams(duelUrl({ p1: 'a', p2: 'b', p1brain: 'self', p2brain: 'generic:zoner', seed: '', campaign: 'c', v: '2' }));
-    expect(q.get('mode')).toBe('duel');
-    expect([q.get('p1'), q.get('p2'), q.get('p2brain'), q.get('campaign'), q.get('v')]).toEqual(['a', 'b', 'generic:zoner', 'c', '2']);
-    expect(q.has('p1brain')).toBe(false);
-    expect(q.has('seed')).toBe(false);
-  });
   it('duelSeedFromQuery：有种子就用它，没有就随机生成一个整数', () => {
     expect(duelSeedFromQuery('7')).toBe(7);
     expect(duelSeedFromQuery('')).toBeGreaterThanOrEqual(0);
