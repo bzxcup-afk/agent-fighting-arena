@@ -7,7 +7,8 @@ import { campaignDir } from '../src/campaign';
 import { collectWorks, runTournament } from '../src/tournament';
 import { modelScores, workScores } from '../src/score';
 import { entryId, publishCampaign, resultId, type Board } from '../src/publish';
-import { setup } from './fixtures';
+import { loadPool } from '@arena/agent-kit';
+import { rewritePoolHash, setup, writePoolFor } from './fixtures';
 
 const OPTS = { iterations: 200, seed: 7, now: () => new Date('2026-11-29T00:00:00Z'), publisher: { commit: 'pub', dirty: false } };
 /** 路径在 JSON 里的写法（Windows 反斜杠会被转义） */
@@ -375,4 +376,72 @@ it('DESIGN.md 随作品发布，并列在 fighters.json 的 files 里', async ()
   expect(idx.find(e => e.id === 'B-t-a1')!.files).not.toContain('DESIGN.md');
   expect(readFileSync(join(c.pub, 'v1', 'fighters', 'A-t-a1', 'DESIGN.md'), 'utf8')).toBe('# 设计\n诱敌。\n');
 });
+});
+
+const tagPractice = (root: string, practice: object | null) => {
+  for (const f of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!f.isFile() || f.name !== 'attempt.json') continue;
+    const p = join(f.parentPath, f.name);
+    const a = JSON.parse(readFileSync(p, 'utf8'));
+    if (practice) a.practice = practice; else delete a.practice;
+    writeFileSync(p, JSON.stringify(a, null, 2));
+  }
+};
+const poolRoot = () => mkdtempSync(join(tmpdir(), 'pr-'));
+
+describe('练习池记录', () => {
+  it('没配池：快照和账本都没有 practice 键，赛果 id 与重算一致', async () => {
+    const c = await campaign();
+    const b = await boardOf(c);
+    expect('practice' in b.snapshot).toBe(false);
+    expect('practice' in read<{ versions: object[] }>(join(c.ledgerDir, 'c1.json')).versions[0]!).toBe(false);
+    expect(resultId(b)).toBe(b.snapshot.id);
+  });
+  it('配了池：快照和账本记 {id, hash, kind, entries}；赛果 id 因此不同于没配池的同一份赛果', async () => {
+    const plain = await boardOf(await campaign());
+    const c = await campaign();
+    Object.assign(c.cfg, { practice: 'fp1' });
+    const pool = writePoolFor(poolRoot(), 'fp1', 'fighter');
+    tagPractice(c.root, { id: 'fp1', hash: pool.hash, kind: 'fighter' });
+    const b = await boardOf(c, { practiceRoot: pool.root });
+    expect(b.snapshot.practice).toEqual({ id: 'fp1', hash: pool.hash, kind: 'fighter', entries: 3 });
+    expect(b.snapshot.id).not.toBe(plain.snapshot.id);
+    expect(resultId(b)).toBe(b.snapshot.id);
+    expect(read<{ versions: { practice?: unknown }[] }>(join(c.ledgerDir, 'c1.json')).versions[0]!.practice).toEqual(b.snapshot.practice);
+  });
+  it('各次尝试的池不一致（有的有有的没有）：拒绝发布', async () => {
+    const c = await campaign();
+    Object.assign(c.cfg, { practice: 'fp1' });
+    const pool = writePoolFor(poolRoot(), 'fp1', 'fighter');
+    tagPractice(c.root, { id: 'fp1', hash: pool.hash, kind: 'fighter' });
+    const first = readdirSync(c.root, { recursive: true, withFileTypes: true }).find(f => f.isFile() && f.name === 'attempt.json')!;
+    const file = join(first.parentPath, first.name);
+    const a = JSON.parse(readFileSync(file, 'utf8'));
+    delete a.practice;
+    writeFileSync(file, JSON.stringify(a));
+    await expect(publish(c, { practiceRoot: pool.root })).rejects.toThrow(/练习池.*不一致/);
+  });
+  it('战役配置写了池但尝试记录里没有：拒绝发布', async () => {
+    const c = await campaign();
+    Object.assign(c.cfg, { practice: 'fp1' });
+    await expect(publish(c, { practiceRoot: poolRoot() })).rejects.toThrow(/尝试记录里没有池信息/);
+  });
+  it('记录的池哈希与磁盘上的池对不上：拒绝发布', async () => {
+    const c = await campaign();
+    Object.assign(c.cfg, { practice: 'fp1' });
+    const pool = writePoolFor(poolRoot(), 'fp1', 'fighter');
+    tagPractice(c.root, { id: 'fp1', hash: 'f'.repeat(64), kind: 'fighter' });
+    await expect(publish(c, { practiceRoot: pool.root })).rejects.toThrow(/哈希/);
+  });
+  it('池里的条目与某件参赛作品是同一件：拒绝发布，并说出是哪个条目', async () => {
+    const c = await campaign();
+    Object.assign(c.cfg, { practice: 'fp1' });
+    const pool = writePoolFor(poolRoot(), 'fp1', 'fighter');
+    const sub = join(c.root, 'old', 'a1', '.arena', 'submission', 'fox');
+    cpSync(join(sub, 'out', 'frames.json'), join(pool.dir, 'practice-01', 'out', 'frames.json'));
+    const hash = rewritePoolHash(pool.dir);
+    expect(loadPool(pool.dir).hash).toBe(hash);
+    tagPractice(c.root, { id: 'fp1', hash, kind: 'fighter' });
+    await expect(publish(c, { practiceRoot: pool.root })).rejects.toThrow(/practice-01.*同一件作品/);
+  });
 });

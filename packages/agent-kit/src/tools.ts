@@ -8,7 +8,7 @@ import { containerBuilder, dockerImageId, ensureDockerImage, IMAGE } from './con
 import { KitError } from './errors';
 import { listFiles, readFile, READABLE_EXTRA, writeFile } from './files';
 import { renderPreview, type Shooter } from './preview';
-import { listRoster, ROSTER } from './roster';
+import { listRoster } from './roster';
 import { scaffold } from './scaffold';
 import { getSpec, SPEC_SECTIONS } from './spec-sections';
 import { MAX_SPAR_PER_CALL, spar } from './spar';
@@ -64,7 +64,7 @@ const id = z.string().describe('角色 id：小写字母开头，2–32 个小�
 export const TOOLS: ToolDef[] = [
   { name: 'arena_get_spec', description: `读取规则与制作说明。不给 section 返回目录；可选分节：${SPEC_SECTIONS.map(s => s.id).join('、')}`,
     input: { section: z.string().optional() }, run: (c, a) => getSpec(c.repoRoot, a.section) },
-  { name: 'arena_list_roster', description: '列出陪练（spar-*）和示例角色：名字、风格、简介、成本', input: {}, run: c => listRoster(c.fightersRoot) },
+  { name: 'arena_list_roster', description: '列出陪练（spar-*）、示例角色，以及（配了练习池时）练习对手（practice-NN）：名字、风格 / 概要、成本、体型', input: {}, run: c => listRoster(c.fightersRoot, c.ws.pool()) },
   { name: 'arena_scaffold_fighter', description: '在工作区创建新角色（模板：4 个普通技 + 默认人偶），返回目录', input: { id, name: z.string().describe('角色显示名，最多 32 个字符') },
     run: (c, a) => scaffold(c.ws, a.id, a.name) },
   { name: 'arena_list_files', description: `列出角色目录里的白名单文件（${ALLOWED_FILES.join('、')}）与 ${READABLE_EXTRA.join('、')}`,
@@ -77,8 +77,8 @@ export const TOOLS: ToolDef[] = [
     run: (c, a) => validate(c.ws, a.id) },
   { name: 'arena_build', description: '在干净的 Blender 4.5 里执行 build.py、导出、烘焙、校验。消耗 1 次构建限额（失败也算）', input: { id },
     run: (c, a) => build(c.ws, a.id, resolveBuilder(c, process.env.ARENA_BUILD_MODE).builder) },
-  { name: 'arena_spar', description: `和陪练或示例角色对练 n 场（1–${MAX_SPAR_PER_CALL}，消耗对练限额），轮换左右和起始距离，返回胜负、每局事实、本方招式统计、AI 问题和回放文件`,
-    input: { id, opponent: z.enum(ROSTER.map(r => r.id) as [string, ...string[]]), n: z.number().int().min(1).max(MAX_SPAR_PER_CALL) },
+  { name: 'arena_spar', description: `和陪练、示例角色或练习对手对练 n 场（1–${MAX_SPAR_PER_CALL}，消耗对练限额），轮换左右和起始距离，返回胜负、每局事实、本方招式统计、AI 问题、回放文件，以及 byOpponent（本角色对每个对手的累计战绩）`,
+    input: { id, opponent: z.string().describe('对手 id：陪练、示例角色，或 arena_list_roster 里的练习对手编号（practice-NN）'), n: z.number().int().min(1).max(MAX_SPAR_PER_CALL) },
     run: (c, a) => spar(c.ws, a.id, a.opponent, a.n, { fightersRoot: c.fightersRoot }) },
   { name: 'arena_submit', description: '报名（每个工作区只能一次）：检查文件、在干净目录重建与校验、冒烟一场、冻结并返回内容哈希。author 可选；不给时读 manifest.json 的 author，都没有会在结果的 warnings 里提示',
     input: { id, author: z.object({ model: z.string(), host: z.string() }).optional() },

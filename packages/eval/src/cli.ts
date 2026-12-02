@@ -1,9 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { MatchSummary } from '@arena/harness';
-import { REPO_ROOT } from './anchors';
-import { loadCampaign } from './campaign-config';
+import { ensureAnchorsBuilt, REPO_ROOT } from './anchors';
+import { poolHash } from '@arena/agent-kit';
+import { buildPool, forbiddenFromDirs, POOL_SEED } from './practice';
+import { loadCampaign, practiceId } from './campaign-config';
 import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
@@ -19,6 +21,7 @@ const USAGE = `用法：
   pnpm eval score <配置文件>
   pnpm eval publish <配置文件> [--out apps/arena/public]
   pnpm eval blind <配置文件> [--out apps/arena/public]
+  pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N] [--public apps/arena/public]
   pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--out apps/arena/public]`;
 
 /** 自助法：2000 次，固定种子 */
@@ -33,6 +36,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
   'dry-run': { type: 'boolean' }, only: { type: 'string' },
   mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' }, out: { type: 'string' }, votes: { type: 'string' },
+  kind: { type: 'string' }, size: { type: 'string', default: '8' }, seed: { type: 'string' }, public: { type: 'string' },
 } });
 
 const table = (rows: AttemptRow[]) => rows.map(r => `  ${r.contestant}  ${r.task}  a${r.attempt}  ${r.status}`).join('\n');
@@ -44,6 +48,20 @@ const posInt = (s: string, name: string) => {
 
 async function main(): Promise<number> {
   const file = positionals[0];
+  if (cmd === 'pool' && positionals[0] === 'build') {
+    const camps = positionals[1]?.split(',').filter(Boolean);
+    if (!camps?.length || !values.out || (values.kind !== 'fighter' && values.kind !== 'brain')) throw new Error('用法：pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N]');
+    const kind = values.kind;
+    const publicDir = resolve(REPO_ROOT, values.public ?? 'apps/arena/public');
+    // 禁用集合：锚点（造角色池）；已提交的参赛作品由开跑前 / 发布时再查
+    const anchors = kind === 'fighter' ? await ensureAnchorsBuilt() : [];
+    const m = buildPool({
+      campaigns: camps, kind, size: posInt(values.size, 'size'), seed: values.seed === undefined ? POOL_SEED : posInt(values.seed, 'seed'),
+      publicDir, outDir: resolve(REPO_ROOT, values.out), forbidden: kind === 'fighter' ? [forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir))] : [],
+    });
+    console.log(`练习池 ${m.id}（${m.kind}）：${m.entries.length} 个条目，哈希 ${poolHash(m).slice(0, 12)}\n${m.entries.map(e => `  ${e.id}  ${e.tier}  来自 ${e.origin.campaign}/${e.origin.entryId}（得分率 ${e.origin.rate.toFixed(3)}）`).join('\n')}`);
+    return 0;
+  }
   if (cmd === 'campaign' && file) {
     const cfg = loadCampaign(file);
     const rows = await runCampaign(cfg, { dryRun: values['dry-run'], only: values.only });
@@ -83,7 +101,7 @@ async function main(): Promise<number> {
     const sub = subScores(rows, cfg, { pricing });
     writeFileSync(join(dir, 'score.json'), JSON.stringify({ models, works, sub, generic: generic ? workScores(generic.works, generic.results) : null }, null, 2) + '\n');
     writeFileSync(join(dir, 'report.md'), reportMarkdown({
-      name: cfg.name, works: own.works, own: own.results, generic: generic?.results ?? null, models, sub, pricingSource: pricing ? 'eval/pricing.json' : null,
+      name: cfg.name, works: own.works, own: own.results, generic: generic?.results ?? null, models, sub, pricingSource: pricing ? 'eval/pricing.json' : null, practice: practiceId(cfg),
     }));
     console.log(`评分写在 ${join(dir, 'report.md')} 与 score.json`);
     return 0;

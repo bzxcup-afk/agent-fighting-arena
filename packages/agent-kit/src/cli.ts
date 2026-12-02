@@ -12,7 +12,7 @@ const REPO = resolve(import.meta.dirname, '../../..');
 const [cmd, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
   workspace: { type: 'string' }, n: { type: 'string' }, model: { type: 'string' }, host: { type: 'string' },
-  spar: { type: 'string' }, build: { type: 'string' }, hours: { type: 'string' },
+  practice: { type: 'string' }, spar: { type: 'string' }, build: { type: 'string' }, hours: { type: 'string' },
   acceptance: { type: 'boolean' }, task: { type: 'string' },
   reset: { type: 'boolean' }, load: { type: 'string' },
   view: { type: 'string' }, action: { type: 'string' }, frame: { type: 'string' },
@@ -21,7 +21,7 @@ const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, 
 } });
 
 const USAGE = `用法:
-  pnpm agent init <目录> [--spar N] [--build N] [--hours H] [--acceptance [--task "题目"]]
+  pnpm agent init <目录> [--spar N] [--build N] [--hours H] [--practice <池目录>] [--acceptance [--task "题目"]]
   pnpm agent run --host claude|grok --task <文本或@文件> --out <目录> [--attempt N] [--model M] [--effort E] [--max-turns N] [--hours H]
   pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | exec <代码> [--reset] [--load id] | view [--view V] [--action A] [--frame N] | preview <id> [--move M] | status | mcp> [--workspace 目录]
   （不给 --workspace 时读环境变量 ARENA_WORKSPACE）`;
@@ -45,7 +45,7 @@ async function main(): Promise<number> {
     if (!positionals[0]) { console.error(USAGE); return 2; }
     const num = (v: string | undefined) => (v === undefined ? undefined : Number(v));
     const hours = num(values.hours);
-    const ws = initWorkspace(positionals[0], { limits: { spar: num(values.spar), build: num(values.build), wallMs: hours === undefined ? undefined : hours * 3_600_000 } as never });
+    const ws = initWorkspace(positionals[0], { limits: { spar: num(values.spar), build: num(values.build), wallMs: hours === undefined ? undefined : hours * 3_600_000 } as never, ...(values.practice ? { practice: { dir: resolve(values.practice) } } : {}) });
     console.log(JSON.stringify(ws.status(), null, 2));
     console.log(`工作区已创建：${ws.root}`);
     if (values.acceptance) {

@@ -14,6 +14,16 @@
 
 报名哈希（`hashVersion: 2`）= 源文件 + 完整的 `out/frames.json`（其中的 `glbHash` 覆盖 GLB 字节）。构建产物逐字节确定：bake 会规范化 GLB 的三角形索引顺序，Blender 子进程固定 `PYTHONHASHSEED=0`。P2a / P2b 时期的旧记录没有 `hashVersion`，按版本 1 复核（frames.json 去掉 `glbHash`）：`submissionHash(files, dir, 1)`。
 
+## 练习池
+
+`pnpm agent init <目录> --practice <池目录>`（战役由 `pnpm eval campaign` 按配置的 `practice` 字段自动传入）把一个冻结的练习池挂到工作区：池目录与哈希记进 `.arena/state.json`，之后：
+
+- `arena_list_roster` 在陪练和示例角色后面追加 `role: "practice"` 的条目（`practice-NN`）：角色名、成本、体型、一句话招式概要（由 `moves.json` 自动生成）；不含 `author`、`DESIGN.md`、来源战役和得分率。
+- `arena_spar` 的 `opponent` 可以是 `practice-NN`；`byOpponent` 是本角色对每个对手的累计战绩（来自 `.arena/spar-log.jsonl`，agent 读不到这个文件，只看汇总）。额度仍是总共 50 场，池和陪练共用。
+- 造角色题配 `fighter` 池（每条是身体 + 自带 AI），只写 AI 题配 `brain` 池（对手驾驶题目的公共角色，AI 是池里的 `brain.js`）；类型不符，`init` 拒绝。
+- 对手源码不可读：没有任何工具能读池目录；对练记录只带编号和哈希。池在尝试中途被改动（清单或条目文件），`arena_spar` 报错，不会悄悄换对手。
+- `practice-NN` 不能当自己的角色 id。池的建法、选取和不相交规则见 `eval/README.md`。
+
 ## 接入
 
 - CLI：`pnpm -s agent <spec | roster | scaffold | validate | build | spar | submit | exec | view | preview | status> … --workspace <目录>`，输出 JSON；出错时 stderr 给 `✗ [代码] 消息`，退出码 1。

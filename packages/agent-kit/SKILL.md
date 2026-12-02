@@ -12,7 +12,7 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 | 工具 | 作用 | 限额 |
 |---|---|---|
 | `arena_get_spec(section?)` | 读规则与制作说明；不给分节返回目录 | 不限 |
-| `arena_list_roster()` | 陪练（`spar-pressure` 压制型、`spar-zoner` 控距型、`spar-counter` 防反型）和示例角色（`paper-crane`、`brass-ram`） | 不限 |
+| `arena_list_roster()` | 陪练（`spar-pressure` 压制型、`spar-zoner` 控距型、`spar-counter` 防反型）和示例角色（`paper-crane`、`brass-ram`），以及（任务给了练习池时）练习对手 `practice-NN` | 不限 |
 | `arena_scaffold_fighter(id, name)` | 建一个新角色：4 个普通技 + 默认人偶，能直接构建 | 不限 |
 | `arena_list_files(id)` | 列出角色目录里已有的白名单文件与 `out/report.json` | 不限 |
 | `arena_read_file(id?, path)` | 读角色白名单文件 / `out/report.json`，或不给 `id` 读 `runs/` 对练记录（>200 KB 截断） | 不限 |
@@ -42,6 +42,7 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 6. **预览自检**：用 `arena_render_preview` 看三视图和招式关键帧的判定圆（红=攻击，青=受击延伸）是否在你想要的位置（共 40 次，改了一批再看；全览若超过 8 张图，可用 `move` 参数分批看）。
 7. **写 AI（可选）**：用 `arena_write_file` 写 `brain.js`。先读 `ai` 分节：里面有接口的真实类型（观测、招式表）、`rng` 的用法（**`rng` 是对象：`rng.chance(p)`、`rng.int(n)`、`rng.next()`，不是函数**）和一个能直接用的最小骨架。不写就用通用 AI。
 8. **对练迭代**：`arena_spar` 和三个陪练都打一打。看 `record`（胜负）、`rounds[].facts`（每局发生了什么；`facts` 里的 P1/P2 对应 `side`：`side` 为 0 时你是 P1）、`slots`（你每个招式的使用、命中、被防、挥空）、`ai`（你的 AI 有没有超时或报错）。回放文件在 `runs/` 下，需要完整内容可用 `arena_read_file(path="spar-...")` 读取。
+   **练习对手（如果 `arena_list_roster` 里有 `practice-NN`）**：它们是别的模型做的完整角色（身体 + 自带 AI），强弱和打法各不相同，编号随机，不代表强弱。`arena_list_roster` 给你名字、成本、体型和一句话招式概要；看不到它们的源码，只能通过 `arena_spar` 的回放和 `rounds[].facts` 观察。陪练已经被通用 AI 的打法限制住了，真正的差距在这些对手身上：至少每个都打一遍，别只对一个调。`arena_spar` 返回的 `byOpponent` 是你这个角色对每个对手的累计战绩，用它找出"对谁弱"。对练额度（共 50 场）和陪练共用。考试时的对手不在这些练习对手里。
 9. **报名**：先用 `arena_write_file` 在 `manifest.json` 的 `author` 里填上你的模型名和宿主（例如 `{ "model": "…", "host": "…" }`），再调用 `arena_submit`。只能一次，报名后不能再改。
 
 ## 规则要点

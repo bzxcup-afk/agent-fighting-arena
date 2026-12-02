@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KitError } from './errors';
+import { practiceEntries, type LoadedPool } from './practice';
 
 export const ROSTER = [
   { id: 'spar-pressure', role: 'sparring', style: '压制型' },
@@ -10,7 +11,7 @@ export const ROSTER = [
   { id: 'brass-ram', role: 'example', style: '突进压制型' },
 ] as const satisfies readonly { id: string; role: 'sparring' | 'example'; style: string }[];
 
-export interface RosterEntry { id: string; role: 'sparring' | 'example'; style: string; name: string; summary: string; built: boolean; cost: { total: number; budget: number } | null }
+export interface RosterEntry { id: string; role: 'sparring' | 'example' | 'practice'; style: string; name: string; summary: string; built: boolean; cost: { total: number; budget: number } | null; body?: string | null }
 
 export function rosterDir(fightersRoot: string, id: string): string {
   if (!ROSTER.some(r => r.id === id)) throw new KitError('not_found', `没有陪练或示例角色 ${id}；可选：${ROSTER.map(r => r.id).join('、')}`);
@@ -19,8 +20,8 @@ export function rosterDir(fightersRoot: string, id: string): string {
 
 const readJson = (p: string): any => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null);
 
-export function listRoster(fightersRoot: string): RosterEntry[] {
-  return ROSTER.map(r => {
+export function listRoster(fightersRoot: string, pool?: LoadedPool | null): RosterEntry[] {
+  const base: RosterEntry[] = ROSTER.map(r => {
     const d = join(fightersRoot, r.id);
     const design = existsSync(join(d, 'DESIGN.md')) ? readFileSync(join(d, 'DESIGN.md'), 'utf8') : '';
     const lines = design.split(/\r?\n/).map(l => l.trim());
@@ -34,4 +35,5 @@ export function listRoster(fightersRoot: string): RosterEntry[] {
       cost: report?.validation ? { total: report.validation.total, budget: report.validation.budget } : null,
     };
   });
+  return pool ? [...base, ...practiceEntries(pool)] : base;
 }

@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { loadPool, type AttemptResult, type PoolKind } from '@arena/agent-kit';
 import { loadPack, resolveBrain, type MatchSummary, type RoundTelemetry, type SlotStats } from '@arena/harness';
 import { ANCHORS_DIR, loadAnchors } from './anchors';
-import type { CampaignConfig } from './campaign-config';
+import { practiceId, type CampaignConfig } from './campaign-config';
 import { campaignDir, planCampaign } from './campaign';
+import { assertDisjoint, forbiddenFromDirs, PRACTICE_DIR } from './practice';
 import type { EngineState } from './provenance';
 import { modelScores, subScores, workScores, type ModelScore, type Pricing, type SubScore, type WorkScore } from './score';
 import { collectWorks, GENERIC_BRAIN, type Work } from './tournament';
@@ -73,6 +75,8 @@ export interface Snapshot {
   publisher: EngineState | null;
   bootstrap: { iterations: number; seed: number };
   tournament: { own: TournamentProvenance; generic: TournamentProvenance | null };
+  /** 开发期练习池（实验条件的一部分）；没用池时没有这个键，所以旧赛果的 id 不变 */
+  practice?: { id: string; hash: string; kind: PoolKind; entries: number };
 }
 export interface Board {
   version: 2; name: string;
@@ -94,6 +98,8 @@ export interface PublishOpts {
   fightersRoot?: string;
   /** 账本目录（进 git）；CLI 传 eval/results，测试传临时目录 */
   ledgerDir: string;
+  /** 练习池所在目录（测试注入；缺省 eval/practice） */
+  practiceRoot?: string;
 }
 /** versions.json 的一条 */
 export interface VersionEntry { v: number; id: string; publishedAt: string; publisher: EngineState | null }
@@ -101,6 +107,7 @@ export interface VersionEntry { v: number; id: string; publishedAt: string; publ
 export interface LedgerEntry extends VersionEntry {
   bootstrap: Snapshot['bootstrap'];
   tournament: Snapshot['tournament'];
+  practice?: Snapshot['practice'];
   works: { key: string; hash: string | null; packHash: string; imageId: string | null }[];
   models: Board['models'];
 }
@@ -250,6 +257,32 @@ export function resultId(board: Board): string {
   return sha(JSON.stringify({ ...rest, snapshot: stable }));
 }
 
+/**
+ * 各次尝试记下的练习池必须一致；都没用池返回 undefined。
+ * 有池时核对磁盘上的池（哈希与尝试时一致、与全部参赛作品不相交），返回要记进快照的摘要
+ */
+function practiceOf(cfg: CampaignConfig, works: Work[], o: PublishOpts): Snapshot['practice'] {
+  const seen = new Map<string, AttemptResult['practice'] | null>();
+  for (const r of planCampaign(cfg)) {
+    const f = join(r.workspace, '.arena', 'attempt.json');
+    if (!existsSync(f)) continue;
+    const p = readJson<AttemptResult>(f).practice ?? null;
+    seen.set(JSON.stringify(p), p);
+  }
+  if (seen.size > 1) throw new Error(`各次尝试的练习池不一致（${[...seen.keys()].join(' / ')}）：同一个战役里条件必须相同`);
+  const p = [...seen.values()][0] ?? null;
+  const want = practiceId(cfg);
+  if (!p) {
+    if (want) throw new Error(`战役配置写了练习池 ${want}，但尝试记录里没有池信息`);
+    return undefined;
+  }
+  if (want !== p.id) throw new Error(`战役配置的练习池（${want ?? '无'}）与尝试记录（${p.id}）不一致`);
+  const pool = loadPool(join(o.practiceRoot ?? PRACTICE_DIR, p.id));
+  if (pool.hash !== p.hash) throw new Error(`练习池 ${p.id} 的哈希与尝试时记录的不一致（记录 ${p.hash.slice(0, 12)}，现在 ${pool.hash.slice(0, 12)}）：池在尝试之后被改过`);
+  assertDisjoint(pool, [forbiddenFromDirs(pool.manifest.kind, '本战役的参赛作品', works.filter(w => w.kind === 'entry').map(w => w.dir))]);
+  return { id: p.id, hash: p.hash, kind: pool.manifest.kind, entries: pool.manifest.entries.length };
+}
+
 /** 读取并核对一个已跑完循环赛的战役，算出 board；不写任何文件 */
 export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<BoardPlan> {
   const dir = campaignDir(cfg);
@@ -258,6 +291,7 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
   const generic = readSummary(dir, 'generic');
   const anchorsDir = o.anchorsDir ?? ANCHORS_DIR;
   const works = await collectWorks(cfg, { anchorsDir, fightersRoot: o.fightersRoot });
+  const practice = practiceOf(cfg, works, o);
   for (const [mode, s] of [['own', own], ['generic', generic]] as const) {
     if (s && !sameKeys(s.works, works)) throw new Error(`${mode} 循环赛的作品与当前战役不一致：先重跑循环赛再发布`);
   }
@@ -324,6 +358,7 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
       publisher: o.publisher ?? null,
       bootstrap: { iterations: o.iterations, seed: o.seed },
       tournament: { own: tournamentProvenance(own, ownReps), generic: generic && genReps ? tournamentProvenance(generic, genReps) : null },
+      ...(practice ? { practice } : {}),
     },
   };
   board.snapshot.id = resultId(board);
@@ -369,6 +404,7 @@ function cleanStale(root: string): void {
 const ledgerEntry = (b: Board): LedgerEntry => ({
   v: b.snapshot.v, id: b.snapshot.id, publishedAt: b.snapshot.publishedAt, publisher: b.snapshot.publisher,
   bootstrap: b.snapshot.bootstrap, tournament: b.snapshot.tournament,
+  ...(b.snapshot.practice ? { practice: b.snapshot.practice } : {}),
   works: b.works.map(w => ({ key: w.key, hash: w.hash, packHash: w.prov.packHash, imageId: w.prov.imageId })),
   models: b.models,
 });

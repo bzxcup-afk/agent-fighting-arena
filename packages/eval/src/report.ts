@@ -16,6 +16,8 @@ export interface ReportInput {
   sub: SubScore[];
   /** 价目表来源说明；没有价目表为 null */
   pricingSource: string | null;
+  /** 战役用的练习池 id；没用池时不给 */
+  practice?: string | null;
 }
 
 function workTable(works: Work[], results: MatchSummary[]): string {
@@ -44,6 +46,7 @@ export function reportMarkdown(r: ReportInput): string {
     '',
     workTable(r.works, r.own),
   ];
+  if (r.practice) out.splice(2, 0, `练习池：${r.practice}（开发期可对战的冻结对手，属于实验条件的一部分；有池和无池的战役分数不能直接比较）。`, '');
   if (silent.length) out.push('', `报名但无对局：${silent.join('、')}`);
   out.push('', '## 通用 AI 模式（所有作品统一用 generic:balanced，只比招式设计）', '', r.generic ? workTable(r.works, r.generic) : '未运行。');
   out.push(
