@@ -66,6 +66,14 @@ describe('评分', () => {
     expect(md).toContain('c/t/a1');
     expect(md).toContain('报名但无对局');
   });
+  it('报告：用了练习池就写明它是实验条件；没用池时报告里没有这一行', () => {
+    const input = { name: 'c1', works: works as never, own: results as never, generic: null, models: [], sub: [], pricingSource: null };
+    expect(reportMarkdown(input)).not.toContain('练习池');
+    expect(reportMarkdown({ ...input, practice: null })).not.toContain('练习池');
+    const md = reportMarkdown({ ...input, practice: 'fighter-pool-1' });
+    expect(md).toContain('练习池：fighter-pool-1');
+    expect(md).toContain('不能直接比较');
+  });
   it('seededRandom 确定', () => {
     const r1 = seededRandom(3), r2 = seededRandom(3);
     expect([r1(), r1(), r1()]).toEqual([r2(), r2(), r2()]);

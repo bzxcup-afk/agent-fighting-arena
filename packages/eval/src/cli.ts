@@ -5,7 +5,7 @@ import type { MatchSummary } from '@arena/harness';
 import { ensureAnchorsBuilt, REPO_ROOT } from './anchors';
 import { poolHash } from '@arena/agent-kit';
 import { buildPool, forbiddenFromDirs, POOL_SEED } from './practice';
-import { loadCampaign } from './campaign-config';
+import { loadCampaign, practiceId } from './campaign-config';
 import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
@@ -101,7 +101,7 @@ async function main(): Promise<number> {
     const sub = subScores(rows, cfg, { pricing });
     writeFileSync(join(dir, 'score.json'), JSON.stringify({ models, works, sub, generic: generic ? workScores(generic.works, generic.results) : null }, null, 2) + '\n');
     writeFileSync(join(dir, 'report.md'), reportMarkdown({
-      name: cfg.name, works: own.works, own: own.results, generic: generic?.results ?? null, models, sub, pricingSource: pricing ? 'eval/pricing.json' : null,
+      name: cfg.name, works: own.works, own: own.results, generic: generic?.results ?? null, models, sub, pricingSource: pricing ? 'eval/pricing.json' : null, practice: practiceId(cfg),
     }));
     console.log(`评分写在 ${join(dir, 'report.md')} 与 score.json`);
     return 0;
