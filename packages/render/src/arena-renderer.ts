@@ -10,7 +10,7 @@ import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { ScreenTone } from './screen-tone';
 import { createStage } from './stage';
-import { FLIGHT_HOLD, hitPower, IMPACT, impactTier, koFocus, reactionPose, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
+import { FLIGHT_HOLD, hitPower, IMPACT, impactTier, koFocus, reactionPose, SUPER_DIM, SUPER_ZOOM, superStartOf, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
 
@@ -68,6 +68,7 @@ export class ArenaRenderer {
   private readonly status: StatusFx | null;
   /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
   readonly tone: ScreenTone;
+  private superCam: { side: Side; left: number } | null = null;
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
 
   constructor(
@@ -110,6 +111,12 @@ export class ArenaRenderer {
       const f = w.fighters[side];
       const m = f.mode === 'attack' ? moveOf(f) : null;
       if (m?.block === 'teleport' && f.mf === m.startup + 1 && w.hitstop === 0) this.pending.push({ kind: 'teleport', x: f.x, y: f.y + SPARK_Y, owner: side, power: 1 });
+      const sf = superStartOf(w, side);
+      if (sf) {
+        this.tone.dim(sf, SUPER_DIM);
+        this.views[side]!.highlight(sf);
+        this.superCam = { side, left: sf };
+      }
     }
     this.fxView?.onStep(w);
   }
@@ -157,8 +164,14 @@ export class ArenaRenderer {
     const base = frameCamera(pos[0][0], pos[1][0], this.aspect());
     const ko = koFocus(w);
     const want = ko ? koFrame(base, pos[ko.loser]![0] / 1000, ko.k) : base;
-    this.cam.x += (want.x - this.cam.x) * CAM_FOLLOW;
-    this.cam.dist += (want.dist - this.cam.dist) * CAM_FOLLOW;
+    let goal = want;
+    if (this.superCam && this.superCam.left > 0) {
+      const sx = pos[this.superCam.side]![0] / 1000;
+      goal = { x: want.x + (sx - want.x) * 0.35, dist: want.dist * SUPER_ZOOM };
+      this.superCam.left--;
+    } else this.superCam = null;
+    this.cam.x += (goal.x - this.cam.x) * CAM_FOLLOW;
+    this.cam.dist += (goal.dist - this.cam.dist) * CAM_FOLLOW;
     if (w.hitstop === 0) this.shakePower = 1;
     this.applyCamera(shakeOffset(w.hitstop, w.frame, this.shakePower));
 
@@ -175,6 +188,7 @@ export class ArenaRenderer {
     this.shakePower = 1;
     this.views.forEach(v => v.clearFlash());
     this.tone.reset();
+    this.superCam = null;
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };
     this.applyCamera(0);

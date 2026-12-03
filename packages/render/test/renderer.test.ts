@@ -383,3 +383,51 @@ describe('分档打击反馈', () => {
     for (let i = 0; i < 10; i++) { r.render(w, null, 0); expect(r.scene.imageProcessingConfiguration.exposure).toBe(1); }
   });
 });
+
+describe('大招演出', () => {
+  const startSuper = (w: ReturnType<typeof createWorld>) => {
+    const a = w.fighters[0]; a.mode = 'attack'; a.move = 'super'; a.mf = 1;
+  };
+  it('起手：暗屏、发动方高亮、镜头推近并偏向发动方', async () => {
+    const { r, w } = await setup();
+    r.reset(w);
+    r.render(w, null, 0);
+    const dist0 = r.camera.position.z;
+    const x0 = r.camera.position.x;
+    startSuper(w);
+    r.onStep(w);
+    for (let i = 0; i < 3; i++) r.render(w, null, 0); // 测试招式的大招前摇 > 3，演出还没结束
+    expect(r.tone.exposure).toBeLessThan(1);
+    expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(true);
+    expect(r.views[1].root.getChildMeshes().some(m => m.renderOverlay)).toBe(false);
+    expect(r.camera.position.z).toBeLessThan(dist0);
+    expect(r.camera.position.x).toBeLessThan(x0); // P1 在左边
+  });
+  it('演出结束或 reset 后全部恢复', async () => {
+    const { r, w } = await setup();
+    startSuper(w);
+    r.onStep(w);
+    r.render(w, null, 0);
+    r.reset(w);
+    expect(r.tone.exposure).toBe(1);
+    expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(false);
+    w.fighters[0].mf = 2;
+    r.onStep(w);
+    for (let i = 0; i < 40; i++) r.render(w, null, 0);
+    expect(r.tone.exposure).toBe(1);
+  });
+  it('reset 后镜头推近也清掉：回到正常取景距离', async () => {
+    const { r, w } = await setup();
+    r.reset(w);
+    r.render(w, null, 0);
+    const dist0 = r.camera.position.z;
+    startSuper(w);
+    r.onStep(w);
+    r.render(w, null, 0);
+    r.reset(w);
+    w.fighters[0].mf = 2;
+    for (let i = 0; i < 60; i++) r.render(w, null, 0);
+    expect(r.camera.position.z).toBeCloseTo(dist0, 3);
+    expect(r.camera.position.x).toBeCloseTo(0, 3);
+  });
+});

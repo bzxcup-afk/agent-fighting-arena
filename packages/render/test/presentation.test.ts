@@ -1,8 +1,8 @@
 // packages/render/test/presentation.test.ts
 import { describe, it, expect } from 'vitest';
-import { createWorld, step, type World } from '@arena/sim';
+import { createWorld, moveOf, step, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
-import { FLIGHT_FRAMES, IMPACT, impactTier, hitPower, koFocus, reactionPose, sweepStageOf, throwPose, throwStageOf, ZERO_POSE } from '../src/presentation';
+import { FLIGHT_FRAMES, IMPACT, impactTier, hitPower, koFocus, reactionPose, superStartOf, sweepStageOf, throwPose, throwStageOf, ZERO_POSE } from '../src/presentation';
 
 const IN = (dir = 5, ...b: ('L' | 'H' | 'SP' | 'G')[]) => ({ dir, buttons: b.reduce((m, k) => m | { L: 1, H: 2, SP: 4, G: 8 }[k], 0) });
 const N = IN();
@@ -189,5 +189,19 @@ describe('impactTier', () => {
     expect(IMPACT.light.flash).toBeLessThan(IMPACT.heavy.flash);
     expect(IMPACT.heavy.flash).toBeLessThan(IMPACT.counter.flash);
     expect(IMPACT.light.screen).toBe(0);
+  });
+});
+
+describe('superStartOf', () => {
+  it('只在大招第 1 帧、非顿帧时触发，帧数取前摇（最多 30）', () => {
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    const a = w.fighters[0];
+    a.mode = 'attack'; a.move = 'super'; a.mf = 1;
+    const startup = moveOf(a)!.startup;
+    expect(superStartOf(w, 0)).toBe(Math.min(startup, 30));
+    expect(superStartOf(w, 1)).toBeNull();
+    a.mf = 2; expect(superStartOf(w, 0)).toBeNull();
+    a.mf = 1; w.hitstop = 3; expect(superStartOf(w, 0)).toBeNull();
+    w.hitstop = 0; a.move = '5L'; expect(superStartOf(w, 0)).toBeNull();
   });
 });

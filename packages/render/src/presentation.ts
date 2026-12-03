@@ -34,6 +34,16 @@ export function throwStageOf(w: World, victim: Side): ThrowStage | null {
   return null;
 }
 
+export const SUPER_DIM = 0.45;
+export const SUPER_ZOOM = 0.82;
+
+/** 大招起手（第 1 帧、非顿帧）返回演出帧数，否则 null */
+export function superStartOf(w: World, side: Side): number | null {
+  const f = w.fighters[side]!;
+  if (w.hitstop !== 0 || f.mode !== 'attack' || f.move !== 'super' || f.mf !== 1) return null;
+  return Math.min(moveOf(f)!.startup, 30);
+}
+
 /** 被扫腿（对手的下段倒地招）放倒后的头 SWEEP_FRAMES 帧 */
 export function sweepStageOf(w: World, victim: Side): { p: number } | null {
   const D = w.fighters[victim];

@@ -27,6 +27,7 @@ export class FighterView {
   private readonly pose: TransformNode;
   private readonly base = new Vector3();
   private flashLeft = 0;
+  private glowLeft = 0;
   readonly lengths: Record<string, number> = {};
   private readonly groups = new Map<string, AnimationGroup>();
   private readonly nodes = new Map<string, TransformNode>();
@@ -118,13 +119,22 @@ export class FighterView {
 
   /** 受击闪白：全部网格打上白色覆盖层，frames 个渲染帧后消失 */
   flash(frames: number): void { this.flashLeft = Math.max(this.flashLeft, frames); this.applyFlash(); }
-  clearFlash(): void { this.flashLeft = 0; this.applyFlash(); }
-  tickFlash(): void { if (this.flashLeft > 0) { this.flashLeft--; this.applyFlash(); } }
+  /** 大招高亮：暖色覆盖层，frames 个渲染帧后消失（受击闪白优先） */
+  highlight(frames: number): void { this.glowLeft = Math.max(this.glowLeft, frames); this.applyFlash(); }
+  clearFlash(): void { this.flashLeft = 0; this.glowLeft = 0; this.applyFlash(); }
+  tickFlash(): void {
+    if (this.flashLeft > 0 || this.glowLeft > 0) {
+      if (this.flashLeft > 0) this.flashLeft--;
+      if (this.glowLeft > 0) this.glowLeft--;
+      this.applyFlash();
+    }
+  }
   private applyFlash(): void {
+    const white = this.flashLeft > 0;
     for (const m of this.root.getChildMeshes()) {
-      m.renderOverlay = this.flashLeft > 0;
-      m.overlayColor.set(1, 1, 1);
-      m.overlayAlpha = Math.min(0.6, this.flashLeft / 4);
+      m.renderOverlay = white || this.glowLeft > 0;
+      if (white) { m.overlayColor.set(1, 1, 1); m.overlayAlpha = Math.min(0.6, this.flashLeft / 4); }
+      else { m.overlayColor.set(1, 0.72, 0.3); m.overlayAlpha = 0.3; }
     }
   }
 
