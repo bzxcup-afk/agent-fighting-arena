@@ -1,0 +1,31 @@
+{
+  "name": "ab2-mirror-np",
+  "practice": "none",
+  "root": "E:/arena-runs",
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "note": "opencode CLI，OpenCode Go 套餐"
+    },
+    {
+      "id": "grok-4.6@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "mirror-crane",
+      "file": "eval/tasks/public/mirror-crane.md",
+      "kind": "ai",
+      "fighter": "paper-crane"
+    }
+  ],
+  "attempts": 3,
+  "maxTurns": 300,
+  "hours": 1,
+  "spar": 50
+}
