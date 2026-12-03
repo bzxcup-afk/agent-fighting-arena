@@ -1,11 +1,11 @@
 import {
   Color3, Color4, DirectionalLight, FreeCamera, HemisphericLight, MeshBuilder, ShadowGenerator, StandardMaterial, Vector3,
-  type Scene,
+  type AssetContainer, type Scene,
 } from '@babylonjs/core';
 import { RULES } from '@arena/sim';
 import { CAMERA } from './camera';
 
-export function createStage(scene: Scene, opts: { shadows: boolean }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
+export function createStage(scene: Scene, opts: { shadows: boolean; scenery?: AssetContainer }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
   scene.clearColor = new Color4(0.06, 0.07, 0.1, 1);
   const half = RULES.stageHalf / 1000;
 
@@ -32,6 +32,18 @@ export function createStage(scene: Scene, opts: { shadows: boolean }): { camera:
   rim('rimL', 0.7, new Color3(0.65, 0.8, 1));
   rim('rimR', -0.7, new Color3(1, 0.82, 0.62));
 
+  if (opts.scenery) {
+    opts.scenery.addAllToScene();
+    for (const mesh of opts.scenery.meshes) mesh.receiveShadows = true;
+  } else {
+    createPracticeFloor(scene, half);
+  }
+  const shadow = opts.shadows ? new ShadowGenerator(1024, sun) : null;
+  if (shadow) shadow.useBlurExponentialShadowMap = true;
+  return { camera, shadow };
+}
+
+function createPracticeFloor(scene: Scene, half: number): void {
   const floorMat = new StandardMaterial('floorMat', scene);
   floorMat.diffuseColor = new Color3(0.22, 0.23, 0.27);
   floorMat.specularColor = new Color3(0.05, 0.05, 0.05);
@@ -48,7 +60,4 @@ export function createStage(scene: Scene, opts: { shadows: boolean }): { camera:
     wall.material = wallMat;
   }
 
-  const shadow = opts.shadows ? new ShadowGenerator(1024, sun) : null;
-  if (shadow) shadow.useBlurExponentialShadowMap = true;
-  return { camera, shadow };
 }

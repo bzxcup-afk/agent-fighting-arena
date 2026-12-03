@@ -47,7 +47,7 @@ export async function startDuel(q: URLSearchParams): Promise<void> {
   document.body.dataset.duel = '';
   const { roster, warnings } = await loadRoster();
   const byKey = new Map(roster.map(i => [i.key, i]));
-  const replay = await startReplay(new URLSearchParams(), roster.map(i => i.entry), null);
+  const replay = await startReplay(new URLSearchParams(q.has('stage') ? { stage: q.get('stage')! } : {}), roster.map(i => i.entry), null);
   const loaded = new Map<string, Promise<LoadedFighter>>();
   const getFighter = (key: string) => {
     if (!loaded.has(key)) loaded.set(key, loadFighter(byKey.get(key)!.entry));
