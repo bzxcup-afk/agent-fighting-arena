@@ -1,11 +1,14 @@
 import '@babylonjs/loaders/glTF/index.js';
 import {
-  LoadAssetContainerAsync, Quaternion, TransformNode, Vector3,
+  LoadAssetContainerAsync, PBRMaterial, Quaternion, TransformNode, Vector3,
   type AnimationGroup, type AssetContainer, type Node, type Scene,
 } from '@babylonjs/core';
 import type { Fighter } from '@arena/sim';
 import { pickAnim, type AnimPick } from './anim-map';
 import type { Pose } from './presentation';
+
+/** 没有环境图时纯金属只剩高光、整体发黑；压到这个上限保留一部分漫反射 */
+export const METAL_CAP = 0.75;
 
 function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -60,6 +63,10 @@ export class FighterView {
       const name = g.name.startsWith(prefix) ? g.name.slice(prefix.length) : g.name;
       this.groups.set(name, g);
       this.lengths[name] = Math.round(g.to - g.from) + 1;
+    }
+    for (const m of this.root.getChildMeshes()) {
+      const mat = m.material;
+      if (mat instanceof PBRMaterial && (mat.metallic ?? 1) > METAL_CAP) mat.metallic = METAL_CAP;
     }
   }
 

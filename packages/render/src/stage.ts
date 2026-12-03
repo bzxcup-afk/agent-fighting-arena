@@ -22,6 +22,16 @@ export function createStage(scene: Scene, opts: { shadows: boolean }): { camera:
   sun.position = new Vector3(4, 10, 8);
   sun.intensity = 0.9;
 
+  // 轮廓光：从角色背后左右两侧照向镜头，勾出剪影边缘；不投影
+  const rim = (name: string, x: number, c: Color3) => {
+    const l = new DirectionalLight(name, new Vector3(x, -0.35, 1), scene);
+    l.intensity = 0.45;
+    l.diffuse = c;
+    l.specular = c;
+  };
+  rim('rimL', 0.7, new Color3(0.65, 0.8, 1));
+  rim('rimR', -0.7, new Color3(1, 0.82, 0.62));
+
   const floorMat = new StandardMaterial('floorMat', scene);
   floorMat.diffuseColor = new Color3(0.22, 0.23, 0.27);
   floorMat.specularColor = new Color3(0.05, 0.05, 0.05);

@@ -1,8 +1,8 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { frameTime, readRig, sampleWorld } from '@arena/bake/gltf';
-import { FighterView, loadFighterAsset } from '../src/fighter-view';
+import { FighterView, loadFighterAsset, METAL_CAP } from '../src/fighter-view';
 
 let engine: NullEngine | null = null;
 afterEach(() => { engine?.dispose(); engine = null; });
@@ -138,5 +138,18 @@ describe('FighterView', () => {
     }
     v.clearFlash();
     for (const m of meshes) expect(m.renderOverlay).toBe(false);
+  });
+});
+
+describe('金属度上限', () => {
+  it('金属度高于上限的材质压到 METAL_CAP，避免没有环境图时发黑', async () => {
+    const engine = new NullEngine();
+    try {
+      const scene = new Scene(engine);
+      const view = new FighterView(scene, await loadFighterAsset(scene, await makeRigGlb()), 'p1_');
+      const mats = view.root.getChildMeshes().map(m => m.material).filter((m): m is PBRMaterial => m instanceof PBRMaterial);
+      expect(mats.length).toBeGreaterThan(0);
+      for (const m of mats) expect(m.metallic ?? 1).toBeLessThanOrEqual(METAL_CAP);
+    } finally { engine.dispose(); }
   });
 });
