@@ -1,0 +1,64 @@
+{
+  "name": "v2-blind",
+  "root": "E:/arena-runs",
+  "contestants": [
+    {
+      "id": "deepseek-old@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "note": "旧工具：r05-fighter"
+    },
+    {
+      "id": "deepseek-new@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "note": "新工具：v2-fighter"
+    },
+    {
+      "id": "grok-old@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "旧工具：r05-fighter"
+    },
+    {
+      "id": "grok-new@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "新工具：v2-fighter"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "body-and-style",
+      "file": "eval/tasks/public/body-and-style.md"
+    }
+  ],
+  "attempts": 3,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50,
+  "workspaces": {
+    "deepseek-old@opencode/body-and-style": [
+      "runs/campaigns/r05-fighter/deepseek-v4.1-flash@opencode/body-and-style/opencode-a1",
+      "runs/campaigns/r05-fighter/deepseek-v4.1-flash@opencode/body-and-style/opencode-a2",
+      "runs/campaigns/r05-fighter/deepseek-v4.1-flash@opencode/body-and-style/opencode-a3"
+    ],
+    "deepseek-new@opencode/body-and-style": [
+      "runs/campaigns/v2-fighter/deepseek-v4.1-flash@opencode/body-and-style/opencode-a1",
+      "runs/campaigns/v2-fighter/deepseek-v4.1-flash@opencode/body-and-style/opencode-a2",
+      "runs/campaigns/v2-fighter/deepseek-v4.1-flash@opencode/body-and-style/opencode-a3"
+    ],
+    "grok-old@grok/body-and-style": [
+      "runs/campaigns/r05-fighter/grok-4.6@grok/body-and-style/grok-a1",
+      "runs/campaigns/r05-fighter/grok-4.6@grok/body-and-style/grok-a2",
+      "runs/campaigns/r05-fighter/grok-4.6@grok/body-and-style/grok-a3"
+    ],
+    "grok-new@grok/body-and-style": [
+      "runs/campaigns/v2-fighter/grok-4.6@grok/body-and-style/grok-a1",
+      "runs/campaigns/v2-fighter/grok-4.6@grok/body-and-style/grok-a2",
+      "runs/campaigns/v2-fighter/grok-4.6@grok/body-and-style/grok-a3"
+    ]
+  }
+}

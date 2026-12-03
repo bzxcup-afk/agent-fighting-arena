@@ -1,0 +1,26 @@
+{
+  "name": "v2-fighter",
+  "root": "E:/arena-runs",
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "note": "opencode CLI，OpenCode Go 套餐；表现力验证实验新工具组"
+    },
+    {
+      "id": "grok-4.6@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "表现力验证实验新工具组"
+    }
+  ],
+  "tasks": [
+    { "id": "body-and-style", "file": "eval/tasks/public/body-and-style.md" }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50
+}

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { MatchSummary } from '@arena/harness';
@@ -12,6 +12,7 @@ import { engineState } from './provenance';
 import { publishCampaign } from './publish';
 import { artScores, parseVotes, type ArtResult } from './art';
 import { blindWorks, latestBoard, prepareBlind } from './blind';
+import { collectMetrics, summarizeMetrics } from './expr-metrics';
 import { modelScores, subScores, workScores, type Pricing } from './score';
 import { assertTournamentMode, collectWorks, runTournament, type Work } from './tournament';
 
@@ -22,7 +23,8 @@ const USAGE = `用法：
   pnpm eval publish <配置文件> [--out apps/arena/public]
   pnpm eval blind <配置文件> [--out apps/arena/public]
   pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N] [--public apps/arena/public]
-  pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--out apps/arena/public]`;
+  pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--out apps/arena/public]
+  pnpm eval metrics <配置文件>（表现力自动指标：默认动作、判定错位、脚滑、花费；结果写进战役目录 metrics.json / metrics.md）`;
 
 /** 自助法：2000 次，固定种子 */
 export const BOOTSTRAP_ITERATIONS = 2000;
@@ -79,6 +81,17 @@ async function main(): Promise<number> {
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
     const { results } = await runTournament(works, { mode, repeats, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
+    return 0;
+  }
+  if (cmd === 'metrics' && file) {
+    const cfg = loadCampaign(file);
+    const { works, skipped } = await collectMetrics(planCampaign(cfg));
+    const dir = campaignDir(cfg);
+    mkdirSync(dir, { recursive: true });
+    const md = summarizeMetrics(works) + (skipped.length ? `\n未计入：${skipped.map(s => `${s.workspace}（${s.reason}）`).join('；')}\n` : '');
+    writeFileSync(join(dir, 'metrics.json'), JSON.stringify({ works, skipped }, null, 2) + '\n');
+    writeFileSync(join(dir, 'metrics.md'), md);
+    console.log(`${md}\n写在 ${join(dir, 'metrics.md')} 与 metrics.json`);
     return 0;
   }
   if (cmd === 'score' && file) {
