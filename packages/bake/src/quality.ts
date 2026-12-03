@@ -42,21 +42,28 @@ export function qualityHints(rig: Rig, meta: AnimMeta, moves: MovesFile, frames:
     const b = frames.moves[slot];
     const anim = rig.anims.get(moveAction(slot));
     const parts = def.attackParts;
-    if (!b || !anim || !parts.length || def.block === 'projectile') continue;
-    const total = b.startup + b.active + b.recovery;
+    if (!b || !anim || !parts.length || def.block === 'projectile' || def.block === 'anti_air') continue; // 抛射物、对空（主要是纵向运动）不按水平伸展判断
+    const total = Math.min(b.startup + b.active + 1, b.startup + b.active + b.recovery);
     let best = -Infinity;
     let bestF = 0;
     for (let f = 1; f <= total; f++) {
       const w = sampleWorld(rig, anim, frameTime(f, meta.fps));
+      const root = w.pos.get('pelvis')?.[0] ?? 0; // 相对骨盆，去掉整体位移
       for (const p of parts) {
         const q = w.pos.get(p.to);
-        if (q && q[0] > best) { best = q[0]; bestF = f; }
+        // 保持伸出的姿势会有一段几乎相同的最大值：取这一段的最后一帧（1 mm 容差）
+        if (q && q[0] - root >= best - 0.001) { best = Math.max(best, q[0] - root); bestF = f; }
       }
     }
     const a0 = b.startup + 1;
     const a1 = b.startup + b.active;
-    if (bestF < a0 - 1 || bestF > a1 + 1) out.push(`${slot}：攻击部位伸得最远是第 ${bestF} 帧，生效段是 ${a0}–${a1} 帧（看起来打到的时刻和判定对不上）`);
+    if (bestF < a0 - 1) out.push(`${slot}：攻击部位伸得最远是第 ${bestF} 帧，生效段是 ${a0}–${a1} 帧（看起来打到的时刻和判定对不上）`);
   }
 
   return out.length > MAX_LINES ? [...out.slice(0, MAX_LINES - 1), `……另有 ${out.length - MAX_LINES + 1} 条`] : out;
+}
+
+/** 提示只是附加信息：任何异常都不能让构建失败 */
+export function safeQualityHints(rig: Rig, meta: AnimMeta, moves: MovesFile, frames: FramesFile): string[] {
+  try { return qualityHints(rig, meta, moves, frames); } catch { return []; }
 }
