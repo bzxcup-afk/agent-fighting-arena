@@ -1,4 +1,5 @@
 import math
+import re
 
 import bmesh
 import bpy
@@ -98,13 +99,26 @@ def _shape(shape, size, segments, profile, depth):
     return bm
 
 
-def make_part(bone, shape, size, offset=(0, 0, 0), rotation=(0, 0, 0), material=None, name=None,
-              segments=16, profile=None, depth=0.05):
-    """创建一个挂在骨骼上的部件（不计入作者部件数）。"""
+_SIDE = re.compile(r'_(L|R)(?=_|$)')
+
+
+def _twin(bone):
+    if not _SIDE.search(bone):
+        raise ValueError('kit.add_part：mirror=True 需要分左右的骨骼（名字带 _L / _R），%s 不是' % bone)
+    return _SIDE.sub(lambda m: '_' + ('L' if m.group(1) == 'R' else 'R'), bone)
+
+
+def _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, mirrored):
     obj = armature()
     if bone not in obj.data.bones:
         raise ValueError('未知骨骼 %s' % bone)
     bm = _shape(shape, size, segments, profile, depth)
+    if mirrored:
+        bmesh.ops.scale(bm, vec=(1.0, -1.0, 1.0), verts=bm.verts)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    if smooth:
+        for f in bm.faces:
+            f.smooth = True
     mesh = bpy.data.meshes.new(name or 'part_%s_%s' % (bone, shape))
     bm.to_mesh(mesh)
     bm.free()
@@ -114,17 +128,34 @@ def make_part(bone, shape, size, offset=(0, 0, 0), rotation=(0, 0, 0), material=
     bpy.context.scene.collection.objects.link(part)
     head = obj.matrix_world @ obj.data.bones[bone].head_local
     rot = Euler([math.radians(a) for a in rotation], 'XYZ').to_matrix().to_4x4()
+    off = Vector(offset)
+    if mirrored:
+        flip = Matrix.Diagonal((1.0, -1.0, 1.0, 1.0))
+        rot = flip @ rot @ flip
+        off = Vector((off.x, -off.y, off.z))
     part.parent = obj
     part.parent_type = 'BONE'
     part.parent_bone = bone
     bpy.context.view_layer.update()
-    part.matrix_world = Matrix.Translation(head + Vector(offset)) @ rot
+    part.matrix_world = Matrix.Translation(head + off) @ rot
     return part
+
+
+def make_part(bone, shape, size, offset=(0, 0, 0), rotation=(0, 0, 0), material=None, name=None,
+              segments=16, profile=None, depth=0.05, smooth=False):
+    """创建一个挂在骨骼上的部件（不计入作者部件数）。smooth=True 平滑着色。"""
+    return _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, False)
 
 
 def add_part(bone, shape, size, offset=(0, 0, 0), rotation=(0, 0, 0), material=None, name=None,
-             segments=16, profile=None, depth=0.05):
-    """作者部件：挂在 bone 上，offset 按骨架轴向从骨骼头部量起。"""
-    part = make_part(bone, shape, size, offset, rotation, material, name, segments, profile, depth)
+             segments=16, profile=None, depth=0.05, smooth=False, mirror=False):
+    """作者部件：挂在 bone 上，offset 按骨架轴向从骨骼头部量起。smooth=True 平滑着色；
+    mirror=True 在另一侧（_L↔_R）同时生成镜像件，返回 (本体, 镜像)，计 2 个部件。"""
+    twin = _twin(bone) if mirror else None
+    part = _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, False)
     STATE['parts'] += 1
-    return part
+    if twin is None:
+        return part
+    other = _place(twin, shape, size, offset, rotation, material, name and name + '_mirror', segments, profile, depth, smooth, True)
+    STATE['parts'] += 1
+    return part, other

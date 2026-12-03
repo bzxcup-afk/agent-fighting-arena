@@ -1,6 +1,8 @@
 import unittest
 
+import bpy
 import arena_kit as kit
+from mathutils import Vector
 
 
 class PartsTest(unittest.TestCase):
@@ -53,3 +55,40 @@ class PartsTest(unittest.TestCase):
         self.assertAlmostEqual(bsdf.inputs['Alpha'].default_value, 0.5)
         self.assertAlmostEqual(bsdf.inputs['Metallic'].default_value, 0.3)
         self.assertAlmostEqual(bsdf.inputs['Base Color'].default_value[2], 0.6)
+
+    def test_smooth_flag(self):
+        flat = kit.add_part('chest', 'sphere', (.1, .1, .1))
+        soft = kit.add_part('chest', 'sphere', (.1, .1, .1), smooth=True)
+        self.assertFalse(any(p.use_smooth for p in flat.data.polygons))
+        self.assertTrue(all(p.use_smooth for p in soft.data.polygons))
+
+    def _world_verts(self, obj):
+        bpy.context.view_layer.update()
+        return sorted((round(v.x, 4), round(v.y, 4), round(v.z, 4)) for v in (obj.matrix_world @ w.co for w in obj.data.vertices))
+
+    def test_mirror_makes_reflected_twin_on_other_side(self):
+        before = kit.STATE['parts']
+        a, b = kit.add_part('upperArm_R', 'extrude', None, profile=[(0, 0), (.06, 0), (.04, .12)], depth=.03,
+                            offset=(.02, -.03, -.05), rotation=(10, 20, 30), mirror=True)
+        self.assertEqual(kit.STATE['parts'] - before, 2)
+        self.assertEqual(b.parent_bone, 'upperArm_L')
+        want = sorted((x, round(-y, 4) + 0.0, z) for x, y, z in self._world_verts(a))
+        got = [(x, y + 0.0, z) for x, y, z in self._world_verts(b)]
+        for p, q in zip(want, got):
+            for i in range(3):
+                self.assertAlmostEqual(p[i], q[i], places=3)
+
+    def test_mirror_normals_point_outward(self):
+        a, b = kit.add_part('thigh_L', 'box', (.1, .1, .2), mirror=True)
+        for obj in (a, b):
+            bpy.context.view_layer.update()
+            c = sum((obj.matrix_world @ v.co for v in obj.data.vertices), Vector()) / len(obj.data.vertices)
+            for poly in obj.data.polygons:
+                n = obj.matrix_world.to_3x3() @ poly.normal
+                ctr = obj.matrix_world @ poly.center
+                self.assertGreater(n.dot(ctr - c), 0)
+
+    def test_mirror_needs_sided_bone(self):
+        with self.assertRaises(ValueError) as cm:
+            kit.add_part('chest', 'box', (.1, .1, .1), mirror=True)
+        self.assertIn('mirror', str(cm.exception))
