@@ -12,6 +12,7 @@ if (sub === 'version') {
 
 if (sub === 'image' && args[1] === 'inspect') {
   if (process.env.FAKE_DOCKER_NOIMAGE === '1') process.exit(1);
+  if (args.some(a => a.includes('Labels'))) { console.log(process.env.FAKE_DOCKER_LABEL ?? '<no value>'); process.exit(0); }
   console.log('sha256:fake');
   process.exit(0);
 }

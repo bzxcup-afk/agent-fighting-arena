@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
+import { assertImageFresh } from './image-fingerprint';
 import { HOSTS, opencodeConfig, type Usage } from './hosts';
 import type { Submission } from './submit';
 import { DEFAULT_LIMITS, initWorkspace } from './workspace';
@@ -42,6 +43,8 @@ export interface RunAttemptOpts {
   practice?: { dir: string };
   command?: string;
   spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
+  /** 开跑前核对构建镜像（测试注入）；缺省：真宿主（没注入 spawn）时核对镜像指纹与当前 packages/ 一致 */
+  checkImage?: () => void;
 }
 
 function killTree(pid: number): void {
@@ -120,6 +123,11 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const wsDir = resolve(o.outRoot, `${o.host}-a${o.attempt}`);
   if (existsSync(wsDir)) {
     throw new KitError('bad_input', `工作区已存在（不覆盖旧尝试）：${wsDir}`);
+  }
+  // 模型调用的构建与预览都在镜像里跑：镜像旧了，模型就拿新文档、用旧工具（2026-12-03 ab2 战役的教训）
+  const checkImage = o.checkImage ?? (o.spawn ? null : () => assertImageFresh(REPO));
+  if (checkImage) {
+    try { checkImage(); } catch (e) { throw new KitError('env', (e as Error).message); }
   }
   const wallMs = o.wallMs ?? DEFAULT_LIMITS.wallMs;
   const maxTurns = o.maxTurns ?? 300;

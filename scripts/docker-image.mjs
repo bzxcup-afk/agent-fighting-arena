@@ -5,6 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
+import { FINGERPRINT_LABEL, imageFingerprint } from '../packages/agent-kit/src/image-fingerprint.ts';
+
 const ROOT = resolve(import.meta.dirname, '..');
 const CACHE = join(ROOT, 'docker', 'cache');
 const BASE_URL = 'https://download.blender.org/release/Blender4.5';
@@ -55,8 +57,10 @@ async function main() {
   }
   console.log(`✓ SHA-256 校验通过`);
 
-  console.log(`构建 Docker 镜像 ${IMAGE}…`);
-  execFileSync('docker', ['build', '-t', IMAGE, '-f', 'docker/build/Dockerfile', '.'], {
+  // 镜像拷进去的代码的指纹写成标签：战役开跑前用它核对镜像是不是当前工具（见 packages/agent-kit/src/image-fingerprint.ts）
+  const fingerprint = imageFingerprint(ROOT);
+  console.log(`构建 Docker 镜像 ${IMAGE}（packages 指纹 ${fingerprint.slice(0, 12)}）…`);
+  execFileSync('docker', ['build', '-t', IMAGE, '--label', `${FINGERPRINT_LABEL}=${fingerprint}`, '-f', 'docker/build/Dockerfile', '.'], {
     cwd: ROOT,
     stdio: 'inherit',
   });

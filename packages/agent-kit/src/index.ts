@@ -18,5 +18,6 @@ export * from './blender-session';
 export * from './blender-tools';
 export * from './files';
 export * from './container';
+export * from './image-fingerprint';
 export * from './hosts';
 export * from './runner';
