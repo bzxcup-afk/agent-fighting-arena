@@ -9,6 +9,10 @@ import type { Pose } from './presentation';
 
 /** 没有环境图时纯金属只剩高光、整体发黑；压到这个上限保留一部分漫反射 */
 export const METAL_CAP = 0.75;
+/** 非攻击动作之间的过渡混合步数（按动画帧推进，暂停时不动） */
+export const BLEND_FRAMES = 4;
+/** 只往这些"平静"动作混合；进招式、受击、倒地仍然直接切 */
+export const BLEND_INTO: ReadonlySet<string> = new Set(['idle', 'walk_f', 'walk_b', 'crouch']);
 
 function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -37,6 +41,8 @@ export class FighterView {
   private readonly protos = new Map<string, TransformNode>();
   private readonly rest: Rest[] = [];
   private current: AnimationGroup | null = null;
+  private blend: { from: { pos: Vector3; rot: Quaternion | null }[]; left: number } | null = null;
+  private lastKey = '';
 
   /** opts.hideProjectiles（默认 true）：比赛/回放里原型只作克隆模板所以隐藏；预览单角色时传 false 让它可见 */
   constructor(scene: Scene, asset: AssetContainer, readonly prefix: string, opts: { hideProjectiles?: boolean } = {}) {
@@ -71,22 +77,52 @@ export class FighterView {
     }
   }
 
+  get blending(): boolean { return this.blend !== null; }
+  /** 取消混合并让所有骨骼回到静止姿态；下一次 show 会重新摆上当前帧 */
+  cancelBlend(): void {
+    if (!this.blend) return;
+    this.blend = null;
+    this.resetRest();
+  }
+  private resetRest(): void {
+    for (const r of this.rest) {
+      r.node.position.copyFrom(r.pos);
+      if (r.rot) r.node.rotationQuaternion = r.rot.clone();
+      r.node.scaling.copyFrom(r.scale);
+    }
+  }
+
   show(pick: AnimPick): void {
     const g = this.groups.get(pick.group);
     if (!g) return;
+    const key = `${pick.group}:${pick.frame}`;
+    const advanced = key !== this.lastKey;
+    this.lastKey = key;
     if (g !== this.current) {
+      // 切到平静动作时记下当前姿态，之后几步从它过渡过去
+      this.blend = this.current && BLEND_INTO.has(pick.group)
+        ? { from: this.rest.map(r => ({ pos: r.node.position.clone(), rot: r.node.rotationQuaternion?.clone() ?? null })), left: BLEND_FRAMES }
+        : null;
       this.current?.stop();
       // 不同动作驱动的骨骼不一定相同，切换前全部复位，避免上一个动作的姿态残留
-      for (const r of this.rest) {
-        r.node.position.copyFrom(r.pos);
-        if (r.rot) r.node.rotationQuaternion = r.rot.clone();
-        r.node.scaling.copyFrom(r.scale);
-      }
+      this.resetRest();
       g.start(false, 1, g.from, g.to);
       g.pause();
       this.current = g;
+    } else if (this.blend) {
+      // 动作没驱动的骨骼不会被 goToFrame 覆盖，每次先复位，避免上一次的混合结果残留、累积
+      this.resetRest();
+      if (advanced && --this.blend.left <= 0) this.blend = null;
     }
     g.goToFrame(g.from + pick.frame);
+    if (this.blend) {
+      const t = 1 - this.blend.left / (BLEND_FRAMES + 1);
+      this.rest.forEach((r, i) => {
+        const f = this.blend!.from[i]!;
+        r.node.position = Vector3.Lerp(f.pos, r.node.position, t);
+        if (f.rot && r.node.rotationQuaternion) r.node.rotationQuaternion = Quaternion.Slerp(f.rot, r.node.rotationQuaternion, t);
+      });
+    }
   }
 
   /** 参数为模拟单位（u） */

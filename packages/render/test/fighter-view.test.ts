@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect } from 'vitest';
 import { NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { frameTime, readRig, sampleWorld } from '@arena/bake/gltf';
-import { FighterView, loadFighterAsset, METAL_CAP } from '../src/fighter-view';
+import { BLEND_FRAMES, FighterView, loadFighterAsset, METAL_CAP } from '../src/fighter-view';
 
 let engine: NullEngine | null = null;
 afterEach(() => { engine?.dispose(); engine = null; });
@@ -82,6 +82,8 @@ describe('FighterView', () => {
     const rest = v.worldPos('hand_R_tip').clone();
     v.show({ group: 'move_5L', frame: 29 });
     v.show({ group: 'idle', frame: 0 }); // idle 只动骨盆，不动手臂
+    v.cancelBlend(); // 这里测的是复位本身，不是过渡
+    v.show({ group: 'idle', frame: 0 });
     expect(v.worldPos('hand_R_tip').subtract(rest).length()).toBeLessThan(1e-4);
   });
 
@@ -176,5 +178,51 @@ describe('金属度上限', () => {
       expect(mats.length).toBeGreaterThan(0);
       for (const m of mats) expect(m.metallic ?? 1).toBeLessThanOrEqual(METAL_CAP);
     } finally { engine.dispose(); }
+  });
+});
+
+describe('动作过渡混合', () => {
+  const armX = (v: FighterView) => v.worldPos('hand_R').x;
+
+  it('从招式收招切到 idle：前几步在两者之间，BLEND_FRAMES 步后等于 idle', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    v.show({ group: 'idle', frame: 0 });
+    const idleX = armX(v);
+    v.show({ group: 'move_5L', frame: 29 });
+    const moveX = armX(v);
+    v.show({ group: 'idle', frame: 1 });
+    const x1 = armX(v);
+    expect(Math.abs(x1 - idleX)).toBeGreaterThan(1e-3);
+    expect((x1 - idleX) * (moveX - idleX)).toBeGreaterThan(0);
+    for (let k = 2; k <= BLEND_FRAMES + 1; k++) v.show({ group: 'idle', frame: k % 4 });
+    v.show({ group: 'idle', frame: 0 });
+    expect(armX(v)).toBeCloseTo(idleX, 4);
+    expect(v.blending).toBe(false);
+  });
+
+  it('切进招式不混合（出招要干脆，判定对齐）', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    v.show({ group: 'move_5L', frame: 29 });
+    const want = armX(v);
+    v.show({ group: 'idle', frame: 0 });
+    v.show({ group: 'move_5L', frame: 29 });
+    expect(armX(v)).toBeCloseTo(want, 5);
+  });
+
+  it('同一帧重复显示（暂停）混合不推进；cancelBlend 立刻到位', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    v.show({ group: 'idle', frame: 0 });
+    const idleX = armX(v);
+    v.show({ group: 'move_5L', frame: 29 });
+    v.show({ group: 'idle', frame: 1 });
+    const x1 = armX(v);
+    for (let i = 0; i < 20; i++) v.show({ group: 'idle', frame: 1 });
+    expect(armX(v)).toBeCloseTo(x1, 6);
+    v.cancelBlend();
+    v.show({ group: 'idle', frame: 0 });
+    expect(armX(v)).toBeCloseTo(idleX, 4);
   });
 });

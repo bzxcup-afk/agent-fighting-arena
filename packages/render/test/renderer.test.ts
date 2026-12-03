@@ -107,6 +107,14 @@ describe('ArenaRenderer', () => {
     expect(r.camera.position.x).not.toBeCloseTo(still, 4);
   });
 
+  it('reset 取消两边角色正在进行的动作混合', async () => {
+    const { r, w } = await setup();
+    for (const v of r.views) { v.show({ group: 'move_5L', frame: 29 }); v.show({ group: 'idle', frame: 1 }); }
+    expect(r.views.every(v => v.blending)).toBe(true);
+    r.reset(w);
+    expect(r.views.map(v => v.blending)).toEqual([false, false]);
+  });
+
   it('onStep 在没有粒子的环境里也不抛异常', async () => {
     const { r, w } = await setup();
     w.events = [{ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: false, combo: 1 }];
