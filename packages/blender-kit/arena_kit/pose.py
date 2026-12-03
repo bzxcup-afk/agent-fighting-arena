@@ -1,4 +1,5 @@
 import math
+import re
 
 import bpy
 from mathutils import Quaternion, Vector
@@ -25,6 +26,58 @@ def local_rotation(bone, pitch=0.0, yaw=0.0, roll=0.0):
          @ Quaternion(d, math.radians(roll)))
     rest = bone.matrix_local.to_quaternion()
     return rest.inverted() @ r @ rest
+
+
+def _bone_value(name, v):
+    if v is None or isinstance(v, dict):
+        return v
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return {'pitch': float(v)}
+    raise ValueError('骨骼 %s 的值要是 dict、数字（pitch）或 None（回到静止），收到 %r' % (name, v))
+
+
+def pose_from(base, **bones):
+    """在 base 上局部改动，返回新姿势（base 不变）。每根骨骼：dict 只覆盖写到的键，其余沿用 base；
+    数字是 pitch 的简写；None 表示这根骨骼回到静止姿态。例：kit.pose_from(STANCE, upperArm_R=90, foreArm_R={'roll': 20})"""
+    out = {k: dict(v) for k, v in base.items()}
+    for name, v in bones.items():
+        v = _bone_value(name, v)
+        if v is None:
+            out.pop(name, None)
+        else:
+            out.setdefault(name, {}).update(v)
+    return out
+
+
+class _Prev(dict):
+    """make_action 里的"沿用上一键"标记。"""
+
+
+def prev(**bones):
+    """只用在 make_action 的关键帧里，代替整套姿势：沿用上一个关键帧的姿势，只改写到的骨骼（规则同 pose_from）。
+    例：(14, kit.prev(chest={'yaw': 12}))"""
+    for name, v in bones.items():
+        _bone_value(name, v)
+    return _Prev(bones)
+
+
+_SIDE = re.compile(r'_(L|R)(?=_|$)')
+
+
+def mirror_pose(p):
+    """左右镜像：骨骼名的 _L / _R 互换，yaw、roll 取反，骨盆 loc 的 y 取反，pitch 不变。"""
+    out = {}
+    for name, spec in p.items():
+        m = {}
+        for k, v in spec.items():
+            if k in ('yaw', 'roll'):
+                m[k] = -v
+            elif k == 'loc':
+                m[k] = (v[0], -v[1], v[2])
+            else:
+                m[k] = v
+        out[_SIDE.sub(lambda g: '_' + ('R' if g.group(1) == 'L' else 'L'), name)] = m
+    return out
 
 
 def apply_pose(obj, pose):
@@ -69,7 +122,15 @@ def make_action(name, length, keys, active=None, spawn=None):
     act.frame_end = length
     obj.animation_data.use_nla = False
     obj.animation_data.action = act
+    resolved, last = [], None
     for frame, pose in sorted(keys, key=lambda k: k[0]):
+        if isinstance(pose, _Prev):
+            if last is None:
+                raise ValueError('第一个关键帧（第 %d 帧）不能用 kit.prev：前面没有姿势可以沿用' % frame)
+            pose = pose_from(last, **pose)
+        resolved.append((frame, pose))
+        last = pose
+    for frame, pose in resolved:
         apply_pose(obj, pose)
         for pb in obj.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=frame, group=pb.name)

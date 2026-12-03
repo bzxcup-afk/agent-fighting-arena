@@ -73,3 +73,93 @@ class BoneLockTest(unittest.TestCase):
         kit.apply_pose(self.obj, {'pelvis': {'loc': (0.0, 0.0, -0.2)}})
         with self.assertRaises(ValueError):
             kit.apply_pose(self.obj, {'hand_R': {'loc': (0.6, 0.0, 0.0)}})
+
+
+class ComposeTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        self.obj = kit.new_fighter()
+
+    def test_pose_from_merges_inside_a_bone(self):
+        base = {'upperArm_R': {'pitch': 40, 'yaw': -10}, 'spine': {'pitch': 5}}
+        out = kit.pose_from(base, upperArm_R={'pitch': 90}, foreArm_R=30, spine=None)
+        self.assertEqual(out, {'upperArm_R': {'pitch': 90, 'yaw': -10}, 'foreArm_R': {'pitch': 30.0}})
+        self.assertEqual(base, {'upperArm_R': {'pitch': 40, 'yaw': -10}, 'spine': {'pitch': 5}})
+
+    def test_pose_from_rejects_bad_values(self):
+        with self.assertRaises(ValueError):
+            kit.pose_from({}, upperArm_R='90')
+        with self.assertRaises(ValueError):
+            kit.pose_from({}, upperArm_R=True)
+
+    def test_bad_value_message_is_chinese_and_names_bone(self):
+        with self.assertRaises(ValueError) as cm:
+            kit.pose_from({}, upperArm_R='90')
+        self.assertIn('upperArm_R', str(cm.exception))
+        self.assertIn('骨骼', str(cm.exception))
+
+    def test_prev_rejects_bad_values_early(self):
+        with self.assertRaises(ValueError):
+            kit.prev(head=[1, 2])
+
+    def test_pose_with_still_replaces_whole_bone(self):
+        out = kit.pose_with({'upperArm_R': {'pitch': 40, 'yaw': -10}}, upperArm_R={'pitch': 90})
+        self.assertEqual(out, {'upperArm_R': {'pitch': 90}})
+
+    def test_mirror_swaps_sides_and_negates_yaw_roll(self):
+        p = {'upperArm_R': {'pitch': 90, 'yaw': 20, 'roll': 5}, 'spine': {'yaw': 10},
+             'pelvis': {'loc': (0.1, 0.05, -0.1)}, 'hand_L_tip': {'pitch': 1}}
+        self.assertEqual(kit.mirror_pose(p), {
+            'upperArm_L': {'pitch': 90, 'yaw': -20, 'roll': -5}, 'spine': {'yaw': -10},
+            'pelvis': {'loc': (0.1, -0.05, -0.1)}, 'hand_R_tip': {'pitch': 1}})
+
+    def test_mirror_is_geometric(self):
+        p = {'upperArm_R': {'pitch': 60, 'yaw': 25}, 'foreArm_R': {'pitch': 40}}
+        kit.apply_pose(self.obj, p)
+        bpy.context.view_layer.update()
+        r = self.obj.pose.bones['hand_R_tip'].head.copy()
+        kit.apply_pose(self.obj, kit.mirror_pose(p))
+        bpy.context.view_layer.update()
+        l = self.obj.pose.bones['hand_L_tip'].head
+        self.assertAlmostEqual(l.x, r.x, places=4)
+        self.assertAlmostEqual(l.y, -r.y, places=4)
+        self.assertAlmostEqual(l.z, r.z, places=4)
+
+    def _quat_at(self, action, bone, frame):
+        dp = 'pose.bones["%s"].rotation_quaternion' % bone
+        fcs = sorted((fc for fc in action.fcurves if fc.data_path == dp), key=lambda fc: fc.array_index)
+        return [fc.evaluate(frame) for fc in fcs]
+
+    def test_prev_inherits_previous_key(self):
+        act = kit.make_action('p1', 20, [
+            (1, {'upperArm_R': {'pitch': 90}}),
+            (10, kit.prev(foreArm_R=45)),
+            (20, kit.prev(upperArm_R=None)),
+        ])
+        bone = self.obj.data.bones['upperArm_R']
+        want90 = list(kit.local_rotation(bone, 90))
+        rest = list(kit.local_rotation(bone, 0))
+        for a, b in zip(self._quat_at(act, 'upperArm_R', 10), want90):
+            self.assertAlmostEqual(a, b, places=4)
+        for a, b in zip(self._quat_at(act, 'upperArm_R', 20), rest):
+            self.assertAlmostEqual(a, b, places=4)
+        fore45 = list(kit.local_rotation(self.obj.data.bones['foreArm_R'], 45))
+        for a, b in zip(self._quat_at(act, 'foreArm_R', 20), fore45):
+            self.assertAlmostEqual(a, b, places=4)
+
+    def test_prev_cannot_be_first_key(self):
+        with self.assertRaises(ValueError):
+            kit.make_action('p2', 10, [(5, {}), (1, kit.prev(head=10))])
+
+    def test_prev_first_key_message_is_chinese(self):
+        with self.assertRaises(ValueError) as cm:
+            kit.make_action('p3', 10, [(1, kit.prev(head=10))])
+        self.assertIn('kit.prev', str(cm.exception))
+        self.assertIn('第一个关键帧', str(cm.exception))
+
+    def test_two_item_keys_unchanged(self):
+        act = kit.make_action('p4', 10, [(1, {}), (10, {'upperArm_R': {'pitch': 90}})])
+        pts = [fc for fc in act.fcurves if fc.data_path == 'pose.bones["upperArm_R"].rotation_quaternion']
+        self.assertTrue(pts)
+        for fc in pts:
+            self.assertEqual([k.interpolation for k in fc.keyframe_points], ['BEZIER', 'BEZIER'])

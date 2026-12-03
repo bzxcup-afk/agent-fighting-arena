@@ -2,7 +2,7 @@
 from .state import STATE
 from .skeleton import SKELETON, BONE_NAMES, reset, new_fighter, armature, set_weapon_tip
 from .parts import SHAPES, material, add_part, make_part
-from .pose import local_rotation, apply_pose, make_action
+from .pose import local_rotation, apply_pose, make_action, pose_from, prev, mirror_pose
 from .defaults import COMMON, DEFAULT_ACTIONS, STANCE, CROUCH, pose_with, use_default_body
 from .export import finalize, export
 from .body import body_from_dir, scale_skeleton
