@@ -12,6 +12,7 @@ export const animMetaSchema = z.object({
     start: z.number().int(),
     end: z.number().int(),
     markers: z.record(z.string(), z.number().int()),
+    keys: z.number().int().nonnegative().optional(),
   })),
 });
 export type AnimMeta = z.infer<typeof animMetaSchema>;

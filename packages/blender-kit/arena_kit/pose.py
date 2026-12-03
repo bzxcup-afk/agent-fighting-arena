@@ -156,6 +156,7 @@ def make_action(name, length, keys, active=None, spawn=None, lock=None):
     act.use_frame_range = True
     act.frame_start = 1
     act.frame_end = length
+    act['arena_keys'] = len(resolved)
     obj.animation_data.use_nla = False
     obj.animation_data.action = act
     for frame, pose, _ in resolved:

@@ -75,7 +75,7 @@ export const TOOLS: ToolDef[] = [
     input: { id, path: z.string(), content: z.string() }, run: (c, a) => writeFile(c.ws, a) },
   { name: 'arena_validate', description: '只做校验（不启动 Blender）：Schema、fx、清单，以及与上次构建产物的帧表校验、成本、是否过期', input: { id },
     run: (c, a) => validate(c.ws, a.id) },
-  { name: 'arena_build', description: '在干净的 Blender 4.5 里执行 build.py、导出、烘焙、校验。消耗 1 次构建限额（失败也算）', input: { id },
+  { name: 'arena_build', description: '在干净的 Blender 4.5 里执行 build.py、导出、烘焙、校验。消耗 1 次构建限额（失败也算）；成功时附 qualityHints（不阻断的观感提示：默认动作、关键帧数、锁地脚滑、视觉与判定错位）', input: { id },
     run: (c, a) => build(c.ws, a.id, resolveBuilder(c, process.env.ARENA_BUILD_MODE).builder) },
   { name: 'arena_spar', description: `和陪练、示例角色或练习对手对练 n 场（1–${MAX_SPAR_PER_CALL}，消耗对练限额），轮换左右和起始距离，返回胜负、每局事实、本方招式统计、AI 问题、回放文件，以及 byOpponent（本角色对每个对手的累计战绩）`,
     input: { id, opponent: z.string().describe('对手 id：陪练、示例角色，或 arena_list_roster 里的练习对手编号（practice-NN）'), n: z.number().int().min(1).max(MAX_SPAR_PER_CALL) },

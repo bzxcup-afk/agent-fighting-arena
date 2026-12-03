@@ -4,7 +4,7 @@ import { KitError } from './errors';
 import type { Workspace } from './workspace';
 
 export type Builder = (dir: string, opts?: { outDir?: string }) => Promise<BuildReport>;
-export interface BuildSummary { id: string; ok: boolean; errors: Issue[]; cost: Cost | null; defaultBody: boolean; defaults: string[]; remainingBuilds: number }
+export interface BuildSummary { id: string; ok: boolean; errors: Issue[]; cost: Cost | null; defaultBody: boolean; defaults: string[]; qualityHints: string[]; remainingBuilds: number }
 
 export async function build(ws: Workspace, id: string, builder: Builder = buildFighter): Promise<BuildSummary> {
   const dir = ws.fighterDir(id, { mustExist: true });
@@ -14,7 +14,7 @@ export async function build(ws: Workspace, id: string, builder: Builder = buildF
   catch (e) { ws.refund('build', 1); throw new KitError('env', `构建环境出错（已退回本次次数）：${(e as Error).message}`); }
   const v = r.validation;
   return {
-    id, ok: r.ok, errors: r.errors, defaultBody: r.defaultBody, defaults: r.defaults,
+    id, ok: r.ok, errors: r.errors, defaultBody: r.defaultBody, defaults: r.defaults, qualityHints: r.hints ?? [],
     cost: v ? { total: v.total, budget: v.budget, costs: v.costs as Record<string, number> } : null,
     remainingBuilds: ws.status().remaining.build,
   };

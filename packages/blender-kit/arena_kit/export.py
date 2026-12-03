@@ -89,11 +89,14 @@ def export(out_dir):
     obj.animation_data.use_nla = False
     actions = {}
     for act in bpy.data.actions:
-        actions[act.name] = {
+        entry = {
             'start': int(act.frame_range[0]),
             'end': int(act.frame_range[1]),
             'markers': {m.name: int(m.frame) for m in act.pose_markers},
         }
+        if 'arena_keys' in act:
+            entry['keys'] = int(act['arena_keys'])
+        actions[act.name] = entry
     meta = {
         'fps': 60,
         'skeleton': SKELETON['id'],

@@ -8,6 +8,7 @@ import { canonicalizeGlbIndices } from './canonical';
 import { findBlender, formatExit, KIT_DIR, runBlender } from './blender';
 import { readRig } from './gltf';
 import { bakeFrames } from './moves';
+import { qualityHints } from './quality';
 import { SKELETON } from './skeleton';
 import { checkVisual } from './visual';
 
@@ -21,6 +22,7 @@ export interface BuildReport {
   validation: ValidationReport | null;
   defaults: string[];
   defaultBody: boolean;
+  hints?: string[];
   outDir: string;
 }
 
@@ -110,7 +112,7 @@ ${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常�
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify(frames));
     const validation = validateFighter(movesRaw, frames);
     const errors = [...visual, ...bakeErrors, ...validation.errors];
-    return finish({ ok: errors.length === 0, errors, validation, defaults: meta.defaults, defaultBody: meta.defaultBody, outDir });
+    return finish({ ok: errors.length === 0, errors, validation, defaults: meta.defaults, defaultBody: meta.defaultBody, hints: qualityHints(rig, meta, parsed.data as MovesFile, frames), outDir });
   } catch (e) {
     return fail([{ path: 'fighter.glb', actual: String(e), allowed: '构建产物必须能被读取和烘焙' }]);
   }

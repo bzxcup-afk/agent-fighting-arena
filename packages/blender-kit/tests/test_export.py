@@ -37,7 +37,24 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(len(meta['defaults']), 14)
         self.assertFalse(meta['defaultBody'])
         self.assertEqual(meta['parts'], 1)
-        self.assertEqual(meta['actions']['move_5L'], {'start': 1, 'end': 30, 'markers': {'active_end': 14, 'active_start': 12}})
+        self.assertEqual(meta['actions']['move_5L'], {'start': 1, 'end': 30, 'markers': {'active_end': 14, 'active_start': 12}, 'keys': 3})
+
+    def test_anim_json_records_author_key_count(self):
+        kit.make_action('move_5L', 20, [(1, {}), (6, {}), (12, {}), (20, {})], active=(10, 12))
+        meta = kit.export(self.out)
+        self.assertEqual(meta['actions']['move_5L']['keys'], 4)
+
+    def test_lock_keys_do_not_count_as_author_keys(self):
+        kit.make_action('move_5L', 20, [(1, {}), (20, {})], lock={'L': (1, 20)})
+        meta = kit.export(self.out)
+        self.assertEqual(meta['actions']['move_5L']['keys'], 2)
+
+    def test_bpy_made_action_has_no_key_count(self):
+        import bpy
+        act = bpy.data.actions.new('raw')
+        act.use_fake_user = True
+        meta = kit.export(self.out)
+        self.assertNotIn('keys', meta['actions']['raw'])
 
     def test_pose_with_replaces_only_named_bones(self):
         p = kit.pose_with(kit.STANCE, upperArm_R={'pitch': 90})
