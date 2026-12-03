@@ -115,8 +115,8 @@ def _fcurves(act):
         return list(anim_utils.action_get_channelbag_for_slot(act, act.slots[0]).fcurves)
 
 
-def make_action(name, length, keys, active=None, spawn=None):
-    """创建动作：帧 1..length（60 fps）。keys 是 (帧, 姿势) 或 (帧, 姿势, 缓动)；姿势可用 kit.prev(...) 沿用上一键；缓动作用于本键到下一键：linear / constant / ease_in / ease_out / snap，不写 = Bezier。"""
+def make_action(name, length, keys, active=None, spawn=None, lock=None):
+    """创建动作：帧 1..length（60 fps）。keys 是 (帧, 姿势) 或 (帧, 姿势, 缓动)；姿势可用 kit.prev(...) 沿用上一键；缓动作用于本键到下一键：linear / constant / ease_in / ease_out / snap，不写 = Bezier。lock={'L': (开始, 结束)} 让这只脚在该帧段锁地（逐帧重解腿，脚掌放平）。"""
     if bpy.data.actions.get(name) is not None:
         raise ValueError('动作 %s 已存在' % name)
     if length < 2:
@@ -145,6 +145,9 @@ def make_action(name, length, keys, active=None, spawn=None):
             raise ValueError('active 必须满足 1 < 开始 ≤ 结束 ≤ %d' % length)
     if spawn is not None and not 1 <= spawn <= length:
         raise ValueError('spawn 必须在 1..%d' % length)
+    if lock is not None:
+        from .legs import check_lock
+        check_lock(lock, length)
     obj = armature()
     if obj.animation_data is None:
         obj.animation_data_create()
@@ -160,6 +163,13 @@ def make_action(name, length, keys, active=None, spawn=None):
         for pb in obj.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=frame, group=pb.name)
             pb.keyframe_insert('location', frame=frame, group=pb.name)
+    if lock:
+        from .legs import lock_span
+        for side in sorted(lock):
+            f0, f1 = lock[side]
+            lock_span(obj, side, f0, f1)
+            act.pose_markers.new('lock_%s_start' % side).frame = f0
+            act.pose_markers.new('lock_%s_end' % side).frame = f1
     eases = {frame: ease for frame, _, ease in resolved if ease}
     if eases:
         for fc in _fcurves(act):
