@@ -163,13 +163,6 @@ def make_action(name, length, keys, active=None, spawn=None, lock=None):
         for pb in obj.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=frame, group=pb.name)
             pb.keyframe_insert('location', frame=frame, group=pb.name)
-    if lock:
-        from .legs import lock_span
-        for side in sorted(lock):
-            f0, f1 = lock[side]
-            lock_span(obj, side, f0, f1)
-            act.pose_markers.new('lock_%s_start' % side).frame = f0
-            act.pose_markers.new('lock_%s_end' % side).frame = f1
     eases = {frame: ease for frame, _, ease in resolved if ease}
     if eases:
         for fc in _fcurves(act):
@@ -179,6 +172,13 @@ def make_action(name, length, keys, active=None, spawn=None, lock=None):
                     kp.interpolation, easing = EASES[ease]
                     if easing:
                         kp.easing = easing
+    if lock:  # 缓动先设好：锁地要按最终的骨盆曲线逐帧解
+        from .legs import lock_span
+        for side in sorted(lock):
+            f0, f1 = lock[side]
+            lock_span(obj, side, f0, f1)
+            act.pose_markers.new('lock_%s_start' % side).frame = f0
+            act.pose_markers.new('lock_%s_end' % side).frame = f1
     if active is not None:
         act.pose_markers.new('active_start').frame = active[0]
         act.pose_markers.new('active_end').frame = active[1]

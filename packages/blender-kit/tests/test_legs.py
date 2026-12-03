@@ -81,6 +81,16 @@ class LegsTest(unittest.TestCase):
         self.assertEqual(act.pose_markers['lock_L_start'].frame, 1)
         self.assertEqual(act.pose_markers['lock_L_end'].frame, 20)
 
+    def test_lock_holds_with_eased_pelvis(self):
+        a = kit.legs({'pelvis': {'loc': (0, 0, -.08)}}, r=(-.25, .10), l=(.25, .10))
+        b = kit.pose_from(a, pelvis={'loc': (.2, 0, -.15)})
+        c = kit.pose_from(a, pelvis={'loc': (.1, 0, -.10)})
+        act = kit.make_action('m_lock_ease', 30, [(1, a, 'ease_out'), (12, b, 'snap'), (30, c)], lock={'L': (1, 30)})
+        track = self._foot_track(act, 'L', range(1, 31))
+        for p in track:  # 锁地按缓动后的骨盆曲线解，不是按默认 Bezier
+            self.assertAlmostEqual(p.x, track[0].x, delta=.002)
+            self.assertAlmostEqual(p.z, track[0].z, delta=.002)
+
     def test_without_lock_foot_moves(self):
         a = kit.legs({'pelvis': {'loc': (0, 0, -.08)}}, r=(-.25, .10), l=(.25, .10))
         b = kit.pose_from(a, pelvis={'loc': (.2, 0, -.15)})
