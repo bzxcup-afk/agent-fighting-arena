@@ -163,3 +163,63 @@ class ComposeTest(unittest.TestCase):
         self.assertTrue(pts)
         for fc in pts:
             self.assertEqual([k.interpolation for k in fc.keyframe_points], ['BEZIER', 'BEZIER'])
+
+
+class EaseTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        self.obj = kit.new_fighter()
+
+    def _fc(self, act):
+        """upperArm_R 四元数里变化最大的那个分量（哪个分量会变取决于骨骼的静止朝向）。"""
+        dp = 'pose.bones["upperArm_R"].rotation_quaternion'
+        fcs = [fc for fc in act.fcurves if fc.data_path == dp]
+        return max(fcs, key=lambda fc: abs(fc.evaluate(11) - fc.evaluate(1)))
+
+    def _w(self, act, frame):
+        return self._fc(act).evaluate(frame)
+
+    def _kp(self, act, frame):
+        return next(k for k in self._fc(act).keyframe_points if abs(k.co.x - frame) < 1e-6)
+
+    def _act(self, name, ease):
+        return kit.make_action(name, 21, [(1, {}, ease), (11, {'upperArm_R': {'pitch': 90}}), (21, {})])
+
+    def test_default_is_bezier_like_before(self):
+        act = kit.make_action('e0', 21, [(1, {}), (11, {'upperArm_R': {'pitch': 90}}), (21, {})])
+        self.assertEqual(self._kp(act, 1).interpolation, 'BEZIER')
+        act2 = self._act('e0b', None)
+        self.assertEqual(self._kp(act2, 1).interpolation, 'BEZIER')
+
+    def test_constant_holds_until_next_key(self):
+        act = self._act('e1', 'constant')
+        self.assertAlmostEqual(self._w(act, 10.9), self._w(act, 1), places=5)
+
+    def test_linear_midpoint(self):
+        act = self._act('e2', 'linear')
+        self.assertAlmostEqual(self._w(act, 6), (self._w(act, 1) + self._w(act, 11)) / 2, places=4)
+
+    def test_ease_in_slow_start_ease_out_and_snap_fast_start(self):
+        a, b = self._act('e3', 'ease_in'), self._act('e4', 'ease_out')
+        s = self._act('e5', 'snap')
+        start, end = self._w(a, 1), self._w(a, 11)
+        frac = lambda act: (self._w(act, 4) - start) / (end - start)
+        self.assertLess(frac(a), 0.3 * 0.9)   # 线性在第 4 帧是 0.3
+        self.assertGreater(frac(b), 0.3 * 1.1)
+        self.assertGreater(frac(s), frac(b))
+
+    def test_only_that_segment_changes(self):
+        act = kit.make_action('e6', 21, [(1, {}, 'constant'), (11, {'upperArm_R': {'pitch': 90}}), (21, {})])
+        self.assertEqual(self._kp(act, 11).interpolation, 'BEZIER')
+
+    def test_ease_works_with_prev(self):
+        act = kit.make_action('e7', 21, [(1, {'upperArm_R': {'pitch': 30}}), (11, kit.prev(upperArm_R=90), 'constant'), (21, {})])
+        self.assertEqual(self._kp(act, 11).interpolation, 'CONSTANT')
+
+    def test_unknown_ease_rejected(self):
+        with self.assertRaises(ValueError) as cm:
+            kit.make_action('e8', 10, [(1, {}, 'bounce'), (10, {})])
+        self.assertIn('未知缓动', str(cm.exception))
+        self.assertIn('ease_in', str(cm.exception))
+        with self.assertRaises(ValueError):
+            kit.make_action('e9', 10, [(1, {}, 'linear', 'extra'), (10, {})])

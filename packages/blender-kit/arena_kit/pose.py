@@ -97,15 +97,40 @@ def apply_pose(obj, pose):
         pb.location = bone.matrix_local.to_quaternion().inverted() @ Vector(spec.get('loc', (0.0, 0.0, 0.0)))
 
 
+EASES = {
+    'linear': ('LINEAR', None),
+    'constant': ('CONSTANT', None),
+    'ease_in': ('CUBIC', 'EASE_IN'),
+    'ease_out': ('CUBIC', 'EASE_OUT'),
+    'snap': ('EXPO', 'EASE_OUT'),
+}
+
+
+def _fcurves(act):
+    """Blender 4.5 的动作曲线（兼容分层动作 API）。"""
+    try:
+        return list(act.fcurves)
+    except AttributeError:
+        from bpy_extras import anim_utils
+        return list(anim_utils.action_get_channelbag_for_slot(act, act.slots[0]).fcurves)
+
+
 def make_action(name, length, keys, active=None, spawn=None):
-    """创建动作：帧 1..length（60 fps），每个关键帧给出整套姿势。"""
+    """创建动作：帧 1..length（60 fps）。keys 是 (帧, 姿势) 或 (帧, 姿势, 缓动)；姿势可用 kit.prev(...) 沿用上一键；缓动作用于本键到下一键：linear / constant / ease_in / ease_out / snap，不写 = Bezier。"""
     if bpy.data.actions.get(name) is not None:
         raise ValueError('动作 %s 已存在' % name)
     if length < 2:
         raise ValueError('动作至少 2 帧')
-    for frame, _ in keys:
+    parsed = []
+    for k in keys:
+        if len(k) not in (2, 3):
+            raise ValueError('关键帧写成 (帧, 姿势) 或 (帧, 姿势, 缓动)，收到 %d 项' % len(k))
+        frame, pose, ease = k[0], k[1], (k[2] if len(k) == 3 else None)
         if not 1 <= frame <= length:
             raise ValueError('关键帧 %d 超出 1..%d' % (frame, length))
+        if ease is not None and ease not in EASES:
+            raise ValueError('未知缓动 %r，可用：%s' % (ease, ', '.join(EASES)))
+        parsed.append((frame, pose, ease))
     if active is not None:
         a0, a1 = active
         if not 1 < a0 <= a1 <= length:
@@ -123,18 +148,27 @@ def make_action(name, length, keys, active=None, spawn=None):
     obj.animation_data.use_nla = False
     obj.animation_data.action = act
     resolved, last = [], None
-    for frame, pose in sorted(keys, key=lambda k: k[0]):
+    for frame, pose, ease in sorted(parsed, key=lambda k: k[0]):
         if isinstance(pose, _Prev):
             if last is None:
                 raise ValueError('第一个关键帧（第 %d 帧）不能用 kit.prev：前面没有姿势可以沿用' % frame)
             pose = pose_from(last, **pose)
-        resolved.append((frame, pose))
+        resolved.append((frame, pose, ease))
         last = pose
-    for frame, pose in resolved:
+    for frame, pose, _ in resolved:
         apply_pose(obj, pose)
         for pb in obj.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=frame, group=pb.name)
             pb.keyframe_insert('location', frame=frame, group=pb.name)
+    eases = {frame: ease for frame, _, ease in resolved if ease}
+    if eases:
+        for fc in _fcurves(act):
+            for kp in fc.keyframe_points:
+                ease = eases.get(int(round(kp.co.x)))
+                if ease:
+                    kp.interpolation, easing = EASES[ease]
+                    if easing:
+                        kp.easing = easing
     if active is not None:
         act.pose_markers.new('active_start').frame = active[0]
         act.pose_markers.new('active_end').frame = active[1]
