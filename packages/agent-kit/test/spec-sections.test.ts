@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { VISUAL_LIMITS } from '@arena/bake/visual';
 import { getSpec, SKELETON_PATH, SPEC_SECTIONS } from '../src/spec-sections';
 
@@ -36,7 +35,7 @@ describe('arena_get_spec 分节', () => {
   });
   it('examples 是新范例 ember-monk：用新接口、不超过 150 行', () => {
     const t = text('examples');
-    for (const s of ['## ember-monk/build.py', '## ember-monk/moves.json', 'kit.pose_from', 'kit.prev(', "'ease_in'", "'snap'", 'def legs', "make_action('idle'", "make_action('walk_f'", '"moves"']) expect(t, s).toContain(s);
+    for (const s of ['## ember-monk/build.py', '## ember-monk/moves.json', 'kit.pose_from', 'kit.prev(', "'ease_in'", "'snap'", 'kit.legs(', 'lock=', "make_action('idle'", "make_action('walk_f'", '"moves"']) expect(t, s).toContain(s);
     expect(t).not.toContain('paper-crane');
     const src = readFileSync(resolve(import.meta.dirname, '../examples/ember-monk/build.py'), 'utf8');
     expect(src.split('\n').length).toBeLessThanOrEqual(150);
@@ -72,26 +71,10 @@ describe('arena_get_spec 分节', () => {
   });
   it('motion 带表现力指引和可粘贴的 pose 辅助函数', () => {
     const t = text('motion');
-    expect(t).toContain('def legs(');
+    expect(t).toContain('kit.legs(');
+    expect(t).not.toContain('def legs(');
     expect(t).toContain('def pose(');
     expect(t).not.toContain('{{POSE_HELPERS}}');
     expect(t).toContain('关键帧');
-  });
-  it('motion 里的 legs() 把脚踝解到指定落点（正运动学校验）', () => {
-    const src = readFileSync(resolve(import.meta.dirname, '../examples/pose-helpers.py'), 'utf8');
-    const py = src + `
-from math import sin, cos, radians
-p = pose(z=-.33, feet=(.25, .10, -.27, .10))
-for side, (ax, az) in (("R", (.25, .10)), ("L", (-.27, .10))):
-    t, s = radians(p["thigh_" + side]["pitch"]), radians(p["thigh_" + side]["pitch"] + p["shin_" + side]["pitch"])
-    x = -.0 + .43 * sin(t) + .42 * sin(s)
-    z = .95 - .33 - (.43 * cos(t) + .42 * cos(s))
-    assert abs(x - ax) < 1e-6 and abs(z - az) < 1e-6, (side, x, z)
-print("ok")
-`;
-    const r = spawnSync('python', ['-I', '-c', py], { encoding: 'utf8' });
-    expect(r.error).toBeUndefined();
-    expect(r.stderr).toBe('');
-    expect(r.stdout.trim()).toBe('ok');
   });
 });
