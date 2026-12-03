@@ -29,10 +29,15 @@ def base(x=0.0, z=-.08, twist=0, lean=4, rx=-.26, lx=.24, rz=.10, lz=.10, **bone
     return kit.pose_from(legs(p, rx, lx, rz, lz), **bones)
 
 
-def both(up, fore, yaw=0):
-    """双手对称：只写右臂，kit.mirror_pose 生成左臂（_R→_L，yaw 取反）。用法 base(..., **both(160, 10))。"""
-    r = {'upperArm_R': {'pitch': up, 'yaw': yaw}, 'foreArm_R': {'pitch': fore}}
+def both(up, fore, yaw=0, hand=0):
+    """双手对称：只写右臂，kit.mirror_pose 生成左臂（_R→_L，yaw 取反）。用法 base(..., **both(140, 10, hand=-50))。"""
+    r = {'upperArm_R': {'pitch': up, 'yaw': yaw}, 'foreArm_R': {'pitch': fore}, 'hand_R': {'pitch': hand}}
     return {**r, **kit.mirror_pose(r)}
+
+
+def sweep(yaw, pitch=64):
+    """扫腿直接写骨骼（legs() 膝盖总往前弯）：大腿斜到脚擦地、小腿伸直，yaw 绕髋画弧（右腿 -120 身后外侧，0 正前）。"""
+    return {'thigh_R': {'pitch': pitch, 'yaw': yaw}, 'shin_R': 0, 'foot_R': -40}
 
 
 ROBE = kit.material('robe', color=(0.55, 0.20, 0.08), roughness=0.8)
@@ -113,12 +118,17 @@ kit.make_action('move_5SP', 49, [
     (21, base(x=.10, z=-.14, twist=30, lean=12, upperArm_R={'pitch': 88, 'yaw': 5}, foreArm_R=5, upperArm_L=10, foreArm_L=120), 'linear'),
     (23, kit.prev(chest={'yaw': 20}), 'ease_out'), (33, base(x=.06, z=-.12, twist=14, upperArm_R=70, foreArm_R=40), 'ease_out'),
     (41, base(x=.02, twist=5, upperArm_R=50, foreArm_R=90)), (49, S)], active=(21, 23), spawn=21)
-kit.make_action('move_6SP', 46, [  # 前脚 lx 不动当轴，骨盆压过去，后腿贴地扫出
-    (1, S), (6, base(x=.04, z=-.30, lean=14, twist=-10), 'ease_in'), (11, base(x=.10, z=-.46, lean=26, twist=-24, rx=-.30, rz=.10), 'ease_in'),
-    (15, base(x=.14, z=-.52, lean=30, head=-24, twist=-6, rx=.20, rz=.08, upperArm_L=40, foreArm_L=20), 'snap'),  # 左手撑地
-    (18, base(x=.12, z=-.50, lean=32, head=-26, twist=20, rx=.86, rz=.07, upperArm_L=35, foreArm_L=5), 'linear'),
-    (20, kit.prev(chest={'yaw': 12}), 'ease_out'), (28, base(x=.12, z=-.50, lean=28, head=-20, twist=12, rx=.70, rz=.08, upperArm_L=40, foreArm_L=20), 'ease_out'),
-    (37, base(x=.04, z=-.30, lean=14, rx=-.10, rz=.12)), (46, S)], active=(18, 20))
+LOW = dict(x=.12, z=-.50, lean=30, head=-28, upperArm_L={'pitch': 58, 'yaw': 15}, foreArm_L=5, hand_L=-70)  # 左手撑地
+kit.make_action('move_6SP', 46, [  # 前脚 lx 不动当轴，骨盆压低、拧过去，右腿伸直贴地从身后扫到前面
+    (1, S), (6, base(x=.04, z=-.30, lean=14, twist=-10), 'ease_in'),
+    (11, base(x=.10, z=-.46, lean=26, twist=-24, pelvis={'yaw': -8}, upperArm_L=40, foreArm_L=30, **sweep(-170, 56)), 'ease_in'),
+    (15, base(**LOW, twist=-16, pelvis={'yaw': -10}, upperArm_R=20, foreArm_R=90, **sweep(-125)), 'linear'),
+    (17, base(**LOW, twist=4, pelvis={'yaw': 0}, upperArm_R=0, foreArm_R=70, **sweep(-60)), 'linear'),
+    (18, base(**LOW, twist=16, pelvis={'yaw': 5}, upperArm_R={'pitch': -10, 'yaw': -30}, foreArm_R=60, **sweep(-30)), 'linear'),
+    (20, base(**LOW, twist=30, pelvis={'yaw': 10}, upperArm_R={'pitch': -20, 'yaw': -35}, foreArm_R=50, **sweep(0)), 'ease_out'),
+    (24, kit.prev(**sweep(15, 62), chest={'yaw': 14}), 'ease_out'),  # 扫过头再收住
+    (31, base(x=.08, z=-.44, lean=24, twist=10, upperArm_L=45, foreArm_L=40, rx=.42, rz=.12), 'ease_out'),  # 收腿：脚贴地拉回身前
+    (39, base(x=.03, z=-.24, lean=12, rx=-.20, rz=.16)), (46, S)], active=(18, 20))
 kit.make_action('move_2SP', 48, [
     (1, S), (5, base(z=-.22, lean=14, twist=-14, upperArm_R=5, foreArm_R=120), 'ease_in'),
     (9, base(z=-.26, lean=16, twist=-20, upperArm_R=-10, foreArm_R=125), 'snap'),
@@ -126,12 +136,14 @@ kit.make_action('move_2SP', 48, [
     (13, base(z=.02, lean=-8, twist=24, rx=-.20, rz=.16, upperArm_R=160, foreArm_R=15, head={'pitch': -18}), 'linear'),
     (18, kit.prev(chest={'pitch': -10}), 'ease_out'), (28, base(z=-.06, lean=-2, twist=10, upperArm_R=120, foreArm_R=50), 'ease_out'),
     (38, base(z=-.10, twist=4, upperArm_R=60, foreArm_R=90)), (48, S)], active=(13, 18))
-kit.make_action('move_super', 58, [
+RISE = dict(x=-.12, z=-.02, lean=14, head=-12, rx=.26, rz=.52, lz=.13)  # 提右膝、前脚踮起；骨盆后撤：手伸得越前 L_eff 越大，前摇下限跟着变长
+kit.make_action('move_super', 58, [  # 蹲身蓄力 → 后腿蹬地 → 双掌向前上方约 50° 托出 → 定住 → 收
     (1, S), (4, base(z=-.18, lean=10, twist=-10, **both(20, 130)), 'ease_in'),
-    (9, base(z=-.30, lean=16, **both(-5, 140, yaw=-30)), 'constant'),
-    (13, kit.prev(spine={'pitch': 20}), 'snap'),  # 定格蓄力四帧后爆发
-    (14, base(z=-.05, lean=0, **both(118, 42)), 'linear'),
-    (15, base(z=.04, lean=-6, head={'pitch': -20}, **both(163, 8)), 'linear'),
-    (22, kit.prev(chest={'pitch': -12}), 'ease_out'),
-    (34, base(z=-.02, lean=-2, **both(115, 55)), 'ease_out'),
+    (9, base(x=-.04, z=-.32, lean=20, head=-14, rx=-.34, **both(-20, 135, yaw=-25)), 'constant'),
+    (13, kit.prev(spine={'pitch': 26}), 'snap'),  # 定格蓄力四帧后爆发
+    (14, base(x=-.08, z=-.10, lean=14, rx=-.20, rz=.18, **both(105, 50, 8, -30)), 'linear'),
+    (15, base(**RISE, **both(160, 10, 8, -55)), 'linear'),
+    (17, base(**dict(RISE, x=-.11, z=0), **both(163, 6, 8, -60)), 'ease_out'),
+    (22, kit.prev(chest={'pitch': 2}), 'ease_out'),
+    (34, base(x=-.02, z=-.04, lean=2, rx=.10, rz=.22, **both(110, 50)), 'ease_out'),
     (46, base(z=-.08, **both(65, 92))), (58, S)], active=(15, 22))
