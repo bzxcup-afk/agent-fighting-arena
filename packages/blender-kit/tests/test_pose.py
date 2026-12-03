@@ -157,6 +157,22 @@ class ComposeTest(unittest.TestCase):
         self.assertIn('kit.prev', str(cm.exception))
         self.assertIn('第一个关键帧', str(cm.exception))
 
+    def test_prev_first_key_error_leaves_no_orphan_action(self):
+        with self.assertRaises(ValueError) as cm:
+            kit.make_action('p5', 10, [(1, kit.prev(head=10))])
+        self.assertIn('p5', str(cm.exception))
+        self.assertIsNone(bpy.data.actions.get('p5'))
+        # 同名重试不会撞上「动作 p5 已存在」
+        act = kit.make_action('p5', 10, [(1, {}), (10, kit.prev(head=10))])
+        self.assertEqual(act.name, 'p5')
+
+    def test_unhashable_ease_gives_chinese_error(self):
+        for bad in ([1], {'a': 1}, 5):
+            with self.assertRaises(ValueError) as cm:
+                kit.make_action('p6', 10, [(1, {}), (10, {}, bad)])
+            self.assertIn('未知缓动', str(cm.exception))
+            self.assertIn('linear', str(cm.exception))
+
     def test_two_item_keys_unchanged(self):
         act = kit.make_action('p4', 10, [(1, {}), (10, {'upperArm_R': {'pitch': 90}})])
         pts = [fc for fc in act.fcurves if fc.data_path == 'pose.bones["upperArm_R"].rotation_quaternion']

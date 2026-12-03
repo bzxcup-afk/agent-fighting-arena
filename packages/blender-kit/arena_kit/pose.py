@@ -128,9 +128,17 @@ def make_action(name, length, keys, active=None, spawn=None):
         frame, pose, ease = k[0], k[1], (k[2] if len(k) == 3 else None)
         if not 1 <= frame <= length:
             raise ValueError('关键帧 %d 超出 1..%d' % (frame, length))
-        if ease is not None and ease not in EASES:
+        if ease is not None and (not isinstance(ease, str) or ease not in EASES):
             raise ValueError('未知缓动 %r，可用：%s' % (ease, ', '.join(EASES)))
         parsed.append((frame, pose, ease))
+    resolved, last = [], None
+    for frame, pose, ease in sorted(parsed, key=lambda k: k[0]):
+        if isinstance(pose, _Prev):
+            if last is None:
+                raise ValueError('动作 %s：第一个关键帧（第 %d 帧）不能用 kit.prev：前面没有姿势可以沿用' % (name, frame))
+            pose = pose_from(last, **pose)
+        resolved.append((frame, pose, ease))
+        last = pose
     if active is not None:
         a0, a1 = active
         if not 1 < a0 <= a1 <= length:
@@ -147,14 +155,6 @@ def make_action(name, length, keys, active=None, spawn=None):
     act.frame_end = length
     obj.animation_data.use_nla = False
     obj.animation_data.action = act
-    resolved, last = [], None
-    for frame, pose, ease in sorted(parsed, key=lambda k: k[0]):
-        if isinstance(pose, _Prev):
-            if last is None:
-                raise ValueError('第一个关键帧（第 %d 帧）不能用 kit.prev：前面没有姿势可以沿用' % frame)
-            pose = pose_from(last, **pose)
-        resolved.append((frame, pose, ease))
-        last = pose
     for frame, pose, _ in resolved:
         apply_pose(obj, pose)
         for pb in obj.pose.bones:

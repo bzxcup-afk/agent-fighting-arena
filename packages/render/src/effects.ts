@@ -97,7 +97,6 @@ export class SideMarkers {
   }
 }
 
-/** 飞行道具：按需扩容的发光球池 */
 export type ProtoOf = (slot: string) => TransformNode | undefined;
 
 /** 飞行道具：有 GLB 原型的用原型克隆，否则用按需扩容的发光球 */
@@ -153,6 +152,7 @@ export class ProjectileView {
     proto.computeWorldMatrix(true);
     const scale = proto.absoluteScaling.clone();
     const c = proto.clone(`projSkin${i}`, null)!;
+    c.parent = null; // clone(name, null) 在 Mesh 上仍保留原父节点（骨骼），必须显式脱离
     c.rotationQuaternion = null;
     c.scaling.copyFrom(scale);
     c.setEnabled(true);

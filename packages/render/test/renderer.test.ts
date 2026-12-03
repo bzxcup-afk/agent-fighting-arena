@@ -1,9 +1,10 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { Matrix, NullEngine, Scene, Vector3 } from '@babylonjs/core';
+import { Matrix, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { createWorld, hurtBox, moveOf, toWorld } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
+import { ProjectileView } from '../src/effects';
 import { loadFighterAsset } from '../src/fighter-view';
 import { snapPositions } from '../src/loop';
 
@@ -348,6 +349,29 @@ describe('飞行道具外观', () => {
     expect(a.isEnabled() && b.isEnabled()).toBe(true);
     expect(a.position.x).toBeCloseTo(0.1);
     expect(b.position.x).toBeCloseTo(0.2);
+  });
+
+  it('终审 F1：真 Mesh 原型挂在有变换的骨骼下，克隆脱离父节点并落在世界坐标', () => {
+    engine = new NullEngine({ renderWidth: 1280, renderHeight: 720, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 });
+    const scene = new Scene(engine);
+    const bone = new TransformNode('p1_hand_R', scene);
+    bone.position.set(0.7, 0.5, -0.3);
+    bone.rotation.y = 1;
+    bone.scaling.setAll(2);
+    const proto = MeshBuilder.CreateBox('projectile_5SP', { size: 0.2 }, scene);
+    proto.parent = bone;
+    proto.position.set(0.1, 0.2, 0.3);
+    proto.setEnabled(false);
+    const pv = new ProjectileView(scene);
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b'));
+    w.projectiles.push(proj(0, '5SP', -406, 40));
+    w.projectiles[0]!.y = 1065;
+    pv.update(w, [() => proto, () => undefined]);
+    const c = pv.custom[0]!;
+    expect(c.parent).toBeNull();
+    const pos = c.getAbsolutePosition();
+    expect([pos.x, pos.y, pos.z]).toEqual([expect.closeTo(-0.406, 5), expect.closeTo(1.065, 5), expect.closeTo(0, 5)]);
+    expect(c.absoluteScaling.x).toBeCloseTo(2); // 保留原型在世界里的缩放
   });
 });
 

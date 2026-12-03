@@ -38,7 +38,8 @@ export class FighterView {
   private readonly rest: Rest[] = [];
   private current: AnimationGroup | null = null;
 
-  constructor(scene: Scene, asset: AssetContainer, readonly prefix: string) {
+  /** opts.hideProjectiles（默认 true）：比赛/回放里原型只作克隆模板所以隐藏；预览单角色时传 false 让它可见 */
+  constructor(scene: Scene, asset: AssetContainer, readonly prefix: string, opts: { hideProjectiles?: boolean } = {}) {
     this.root = new TransformNode(`${prefix}holder`, scene);
     this.pose = new TransformNode(`${prefix}pose`, scene);
     this.pose.parent = this.root;
@@ -56,7 +57,7 @@ export class FighterView {
       const m = /^projectile_(.+?)(\.\d+)?$/.exec(name);
       if (!m || this.protos.has(m[1]!)) continue;
       this.protos.set(m[1]!, n);
-      n.setEnabled(false);
+      if (opts.hideProjectiles !== false) n.setEnabled(false);
     }
     for (const g of inst.animationGroups) {
       g.stop();
@@ -145,10 +146,10 @@ export class FighterView {
     }
   }
 
-  /** 按骨骼名（不带前缀）取节点 */
-  /** 飞行道具外观的原型节点（已隐藏）；没有返回 undefined */
+  /** 飞行道具外观的原型节点（默认已隐藏）；没有返回 undefined */
   projectileProto(slot: string): TransformNode | undefined { return this.protos.get(slot); }
 
+  /** 按骨骼名（不带前缀）取节点 */
   node(name: string): TransformNode | undefined { return this.nodes.get(name); }
 
   /** 同 worldPos，但角色没有这根骨骼时返回 null（模型自己造的角色可能少骨骼） */

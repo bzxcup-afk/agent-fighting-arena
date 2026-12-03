@@ -25,6 +25,18 @@ describe('FighterView', () => {
     expect(v.lengths['idle']).toBe(4);
   });
 
+  it('终审 F5：飞行道具原型默认隐藏，hideProjectiles:false 时（预览）保持可见', async () => {
+    engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const asset = await loadFighterAsset(scene, await makeRigGlb({ actions: commonActions(4), extraNodes: [{ name: 'projectile_5SP', parent: 'hand_R' }] }));
+    const hidden = new FighterView(scene, asset, 'p1_');
+    const shown = new FighterView(scene, asset, 'p2_', { hideProjectiles: false });
+    expect(hidden.projectileProto('5SP')!.isEnabled(false)).toBe(false);
+    expect(shown.projectileProto('5SP')).toBeDefined();
+    expect(shown.projectileProto('5SP')!.isEnabled(false)).toBe(true);
+  });
+
   it('逐帧定位的骨骼位置等于烘焙器采样的位置（画面与判定对齐）', async () => {
     const { scene, asset, rig } = await setup();
     const v = new FighterView(scene, asset, 'p1_');

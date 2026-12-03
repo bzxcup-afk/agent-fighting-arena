@@ -66,7 +66,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     const { camera, shadow } = createStage(scene, { shadows: true });
 
     const asset = await loadFighterAsset(scene, fighter.glbUrl);
-    const fv = new FighterView(scene, asset, 'p1_');
+    const fv = new FighterView(scene, asset, 'p1_', { hideProjectiles: false });
     if (shadow) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
     fv.place(0, 0, 1);
 
