@@ -94,6 +94,10 @@ export class ArenaRenderer {
 
   /** 每次 step 后调用：记下本帧的火花，等 render 知道显示位置后再放 */
   onStep(w: World): void {
+    // 已有的演出先推进一步，再处理本步的新事件：新触发的效果在下一次 render 时是满幅；暂停（不 step）时保持
+    this.tone.tick();
+    this.views.forEach(v => v.tickGlow());
+    if (this.superCam) { this.superCam.left--; if (this.superCam.left <= 0) this.superCam = null; }
     for (const e of w.events) {
       const s = sparkAt(w, e);
       const power = e.type === 'hit' ? hitPower(e) : 1;
@@ -149,7 +153,6 @@ export class ArenaRenderer {
       this.flying[side] = flying;
     }
     this.views.forEach(v => v.tickFlash());
-    this.tone.tick();
     // 网格画在插值后的位置；判定框和火花用同样的偏移，保证和网格对齐
     const off: ShapeOffsets = [
       [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],
@@ -165,11 +168,10 @@ export class ArenaRenderer {
     const ko = koFocus(w);
     const want = ko ? koFrame(base, pos[ko.loser]![0] / 1000, ko.k) : base;
     let goal = want;
-    if (this.superCam && this.superCam.left > 0) {
+    if (this.superCam) {
       const sx = pos[this.superCam.side]![0] / 1000;
       goal = { x: want.x + (sx - want.x) * 0.35, dist: want.dist * SUPER_ZOOM };
-      this.superCam.left--;
-    } else this.superCam = null;
+    }
     this.cam.x += (goal.x - this.cam.x) * CAM_FOLLOW;
     this.cam.dist += (goal.dist - this.cam.dist) * CAM_FOLLOW;
     if (w.hitstop === 0) this.shakePower = 1;

@@ -125,17 +125,18 @@ export class FighterView {
     this.root.position.set(this.base.x + p.dx, this.base.y + p.dy, this.base.z);
   }
 
+  get isGlowing(): boolean { return this.glowLeft > 0; }
   /** 受击闪白：全部网格打上白色覆盖层，frames 个渲染帧后消失 */
   flash(frames: number): void { this.flashLeft = Math.max(this.flashLeft, frames); this.applyFlash(); }
-  /** 大招高亮：暖色覆盖层，frames 个渲染帧后消失（受击闪白优先） */
+  /** 大招高亮：暖色覆盖层，frames 个模拟帧后消失（受击闪白优先） */
   highlight(frames: number): void { this.glowLeft = Math.max(this.glowLeft, frames); this.applyFlash(); }
   clearFlash(): void { this.flashLeft = 0; this.glowLeft = 0; this.applyFlash(); }
   tickFlash(): void {
-    if (this.flashLeft > 0 || this.glowLeft > 0) {
-      if (this.flashLeft > 0) this.flashLeft--;
-      if (this.glowLeft > 0) this.glowLeft--;
-      this.applyFlash();
-    }
+    if (this.flashLeft > 0) { this.flashLeft--; this.applyFlash(); }
+  }
+  /** 大招高亮按模拟帧倒数：每次 step 调一次 */
+  tickGlow(): void {
+    if (this.glowLeft > 0) { this.glowLeft--; this.applyFlash(); }
   }
   private applyFlash(): void {
     const white = this.flashLeft > 0;

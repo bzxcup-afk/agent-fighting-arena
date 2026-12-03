@@ -3,6 +3,7 @@ import { Matrix, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '
 import { createWorld, hurtBox, moveOf, toWorld } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
+import { IMPACT, superStartOf } from '../src/presentation';
 import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
 import { ProjectileView } from '../src/effects';
 import { loadFighterAsset } from '../src/fighter-view';
@@ -386,6 +387,13 @@ describe('分档打击反馈', () => {
     r.render(w, null, 0);
     expect(overlayOn(r, 1)).toBe(false);
   });
+  it('触发后第一次 render 看到的是满幅（峰值不被同一帧吃掉）', async () => {
+    const { r, w } = await setup();
+    w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: true, combo: 1 });
+    r.onStep(w);
+    r.render(w, null, 0);
+    expect(r.tone.exposure).toBeCloseTo(1 + IMPACT.counter.screen, 5);
+  });
   it('反击闪屏，几帧后回到 1；reset 清掉', async () => {
     const { r, w } = await setup();
     w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: true, combo: 1 });
@@ -412,6 +420,31 @@ describe('大招演出', () => {
   const startSuper = (w: ReturnType<typeof createWorld>) => {
     const a = w.fighters[0]; a.mode = 'attack'; a.move = 'super'; a.mf = 1;
   };
+  it('暂停（只 render 不 onStep）时大招暗屏、高亮、镜头推近都保持', async () => {
+    const { r, w } = await setup();
+    r.reset(w);
+    r.render(w, null, 0);
+    const dist0 = r.camera.position.z;
+    startSuper(w);
+    r.onStep(w);
+    for (let i = 0; i < 100; i++) r.render(w, null, 0);
+    expect(r.tone.exposure).toBeLessThan(1);
+    expect(r.views[0].isGlowing).toBe(true);
+    expect(r.camera.position.z).toBeLessThan(dist0);
+  });
+  it('大招演出持续 sf 个模拟帧后结束', async () => {
+    const { r, w } = await setup();
+    r.reset(w);
+    startSuper(w);
+    const sf = superStartOf(w, 0)!;
+    r.onStep(w);
+    w.fighters[0].mf = 2; // 之后都是没有新事件、不在第 1 帧的静默步
+    for (let i = 0; i < sf - 1; i++) { r.onStep(w); r.render(w, null, 0); }
+    expect(r.tone.exposure).toBeLessThan(1);
+    r.onStep(w); r.render(w, null, 0);
+    expect(r.tone.exposure).toBe(1);
+    expect(r.views[0].isGlowing).toBe(false);
+  });
   it('起手：暗屏、发动方高亮、镜头推近并偏向发动方', async () => {
     const { r, w } = await setup();
     r.reset(w);

@@ -151,6 +151,19 @@ describe('FighterView', () => {
     v.clearFlash();
     for (const m of meshes) expect(m.renderOverlay).toBe(false);
   });
+
+  it('tickFlash 只倒数闪白，tickGlow 只倒数高亮', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    v.highlight(2);
+    for (let i = 0; i < 5; i++) v.tickFlash();
+    expect(v.isGlowing).toBe(true);
+    v.tickGlow();
+    expect(v.isGlowing).toBe(true);
+    v.tickGlow();
+    expect(v.isGlowing).toBe(false);
+    for (const m of v.root.getChildMeshes()) expect(m.renderOverlay).toBe(false);
+  });
 });
 
 describe('金属度上限', () => {
