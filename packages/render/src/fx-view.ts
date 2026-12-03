@@ -95,6 +95,7 @@ export class FxView {
     for (const [key, t] of this.trails) {
       if (!t.ribbon || t.lastFrame === w.frame) continue;
       t.lastFrame = w.frame;
+      if (w.hitstop > 0) continue; // 命中停顿：w.frame 仍在走，但骨骼没动，推进会让色带塌成一点
       const side = Number(key.split(':')[0]) as Side;
       const slot = key.slice(key.indexOf(':') + 1) as Slot;
       const spec = this.fx[side]!.moves[slot]!.trail!;

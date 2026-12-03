@@ -30,7 +30,7 @@ export const chromeShooter: Shooter = async (url, shots, outDir) => {
   }
 };
 
-/** 连拍帧：起手 / 两张蓄力 / 前摇末 / 首生效 / 最远 / 末生效 / 回收 / 收招；去重后按帧号排 */
+/** 连拍帧：起手 / 两张蓄力 / 前摇末 / 首生效 / 最远 / 末生效 / 回收 / 收招；同帧的标签合并（如 首生效·最远），按帧号排 */
 export function sheetFrames(b: BakedMove): { frame: number; label: string }[] {
   const s = b.startup, a = b.active, total = b.startup + b.active + b.recovery;
   let peak = b.spawn?.frame ?? s + 1;
@@ -40,15 +40,14 @@ export function sheetFrames(b: BakedMove): { frame: number; label: string }[] {
     [1, '起手'], [Math.ceil(s / 3), '蓄力'], [Math.ceil((2 * s) / 3), '蓄力'], [s, '前摇末'],
     [s + 1, '首生效'], [peak, '最远'], [s + a, '末生效'], [s + a + Math.ceil(b.recovery / 2), '回收'], [total, '收招'],
   ];
-  const seen = new Set<number>();
-  const out: { frame: number; label: string }[] = [];
+  const byFrame = new Map<number, string[]>();
   for (const [f0, label] of want) {
     const f = Math.min(Math.max(f0, 1), total);
-    if (seen.has(f)) continue;
-    seen.add(f);
-    out.push({ frame: f, label });
+    const ls = byFrame.get(f) ?? [];
+    if (!ls.includes(label)) ls.push(label);
+    byFrame.set(f, ls);
   }
-  return out.sort((x, y) => x.frame - y.frame);
+  return [...byFrame].map(([frame, ls]) => ({ frame, label: ls.join('·') })).sort((x, y) => x.frame - y.frame);
 }
 
 export type SheetMaker = (images: string[], labels: string[], outPath: string) => Promise<string>;

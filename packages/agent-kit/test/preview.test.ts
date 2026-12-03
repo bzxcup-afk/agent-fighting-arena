@@ -37,11 +37,17 @@ describe('arena_render_preview', () => {
     const s = sheetFrames(b as never);
     expect(s.map(x => x.frame)).toEqual([1, 2, 3]);
     expect(new Set(s.map(x => x.frame)).size).toBe(s.length);
+    expect(s.map(x => x.label)).toEqual(['起手·蓄力·前摇末', '首生效·最远·末生效', '回收·收招']);
+  });
+  it('最远与首生效同帧：标签合并而不是丢掉', () => {
+    const b = { startup: 12, active: 3, recovery: 18, hit: [[{ x: 600, y: 1200, r: 80 }], [{ x: 300, y: 1200, r: 80 }], [{ x: 300, y: 1200, r: 80 }]], hurtExt: [], lEff: 600, windup: { angleDeg: 0, travel: 0 } };
+    const s = sheetFrames(b as never);
+    expect(s.find(x => x.frame === 13)?.label).toBe('首生效·最远');
   });
   it('飞行道具招式：最远取生成帧', () => {
     const b = { startup: 10, active: 2, recovery: 20, hit: [[], []], hurtExt: [], lEff: 0, windup: { angleDeg: 0, travel: 0 }, spawn: { frame: 12, x: 0, y: 0 } };
     const s = sheetFrames(b as never);
-    expect(s.find(x => x.label === '最远')?.frame).toBe(12);
+    expect(s.find(x => x.label.includes('最远'))?.frame).toBe(12);
   });
   it('给了招式：一张拼图，扣 1 次预览', async () => {
     const { ws } = tmpWs();

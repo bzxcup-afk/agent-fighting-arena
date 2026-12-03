@@ -21,6 +21,8 @@ describe.skipIf(!existsSync(join(DIST_DIR, 'index.html')))('arena_render_preview
     expect(all.images.length).toBeGreaterThanOrEqual(3 + 7);
     for (const p of all.images) expect(statSync(p).size, p).toBeGreaterThan(5000);
     const mv = await renderPreview(ws, 'crane', { move: '5H' });
-    expect(mv.images.length).toBeGreaterThanOrEqual(3);
+    expect(mv.images).toHaveLength(1);
+    expect(mv.images[0]).toMatch(/5H-sheet\.png$/);
+    expect(statSync(mv.images[0]!).size).toBeGreaterThan(5000);
   }, 600_000);
 });

@@ -113,7 +113,7 @@ kit.make_action('move_6SP', 46, [  # 前脚 lx 不动当轴，骨盆压低、拧
     (20, base(**LOW, twist=30, pelvis={'yaw': 10}, upperArm_R={'pitch': -20, 'yaw': -35}, foreArm_R=50, **sweep(0)), 'ease_out'),
     (24, kit.prev(**sweep(15, 62), chest={'yaw': 14}), 'ease_out'),  # 扫过头再收住
     (31, base(x=.08, z=-.44, lean=24, twist=10, upperArm_L=45, foreArm_L=40, rx=.42, rz=.12), 'ease_out'),  # 收腿：脚贴地拉回身前
-    (39, base(x=.03, z=-.24, lean=12, rx=-.20, rz=.16)), (46, S)], active=(18, 20), lock={'L': (1, 46)})  # 前脚当轴整招踩住
+    (39, base(x=.03, z=-.24, lean=12, rx=-.20, rz=.16)), (46, S)], active=(18, 20))  # 骨盆 yaw 全程在动，所以不开 lock
 kit.make_action('move_2SP', 48, [
     (1, S), (5, base(z=-.22, lean=14, twist=-14, upperArm_R=5, foreArm_R=120), 'ease_in'),
     (9, base(z=-.26, lean=16, twist=-20, upperArm_R=-10, foreArm_R=125), 'snap'),

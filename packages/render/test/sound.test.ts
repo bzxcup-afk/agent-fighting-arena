@@ -23,6 +23,19 @@ describe('soundCues', () => {
   });
 });
 
+describe('webAudioPlayer 容错', () => {
+  it('AudioContext 构造抛错时静默，不抛进游戏循环', () => {
+    const g = globalThis as { AudioContext?: unknown };
+    const old = g.AudioContext;
+    g.AudioContext = class { constructor() { throw new Error('blocked'); } };
+    try {
+      const play = webAudioPlayer();
+      expect(() => play('hit_heavy')).not.toThrow();
+      expect(() => play('ko')).not.toThrow();
+    } finally { g.AudioContext = old; }
+  });
+});
+
 describe('SoundFx', () => {
   it('每步按事件出声，静音时不出，单步最多 3 个', () => {
     const heard: SoundCue[] = [];

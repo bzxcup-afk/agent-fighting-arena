@@ -5,6 +5,8 @@ import { makeTestFighter, EXTRA_MOVES } from '@arena/spec/testing';
 import type { FxFile } from '@arena/spec';
 import { commonActions, makeRigGlb } from '@arena/bake/testing';
 import { fxCues, movePhase } from '../src/fx';
+import { FxView } from '../src/fx-view';
+import { Vector3 } from '@babylonjs/core';
 import { ArenaRenderer, sparkAt } from '../src/arena-renderer';
 import { loadFighterAsset } from '../src/fighter-view';
 
@@ -67,6 +69,38 @@ describe('sparkAt：当身火花', () => {
   it('放在当身方身上', () => {
     const w = W();
     expect(sparkAt(w, { type: 'counter_catch', side: 1, slot: '5SP' })).toEqual({ kind: 'catch', x: 1500, y: 1100 });
+  });
+});
+
+describe('FxView 刀光', () => {
+  it('命中停顿期间不推进刀光，免得色带塌缩', () => {
+    const engine = new NullEngine();
+    try {
+      const scene = new Scene(engine);
+      const FXR: FxFile = { specVersion: '0.3', moves: { '5H': { trail: { bone: 'hand_R', to: 'hand_L', color: '#88ccff', width: 80, length: 10 } } } };
+      let n = 0;
+      const view = { node: () => ({}), worldPos: () => new Vector3(n++, 0, 0) } as never;
+      const fv = new FxView(scene, [view, view], [FXR, null]);
+      const w = W();
+      const f = w.fighters[0];
+      startMove(f, '5H');
+      f.mf = f.def.moves['5H']!.startup + 1;
+      w.frame = 10;
+      fv.update(w);
+      fv.update(w);
+      const ribbon = () => [...(fv as unknown as { trails: Map<string, { ribbon: { count: number } }> }).trails.values()][0]!.ribbon.count;
+      expect(ribbon()).toBe(1);
+      w.frame = 11;
+      fv.update(w);
+      expect(ribbon()).toBe(2);
+      w.hitstop = 5;
+      for (let i = 0; i < 4; i++) { w.frame++; fv.update(w); }
+      expect(ribbon()).toBe(2);
+      w.hitstop = 0;
+      w.frame++;
+      fv.update(w);
+      expect(ribbon()).toBe(3);
+    } finally { engine.dispose(); }
   });
 });
 

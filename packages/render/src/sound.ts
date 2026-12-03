@@ -52,11 +52,17 @@ const RECIPES: Record<SoundCue, Layer[]> = {
 export function webAudioPlayer(): (cue: SoundCue) => void {
   const Ctx = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
   if (!Ctx) return () => {};
+  const make = Ctx;
   let ctx: AudioContext | null = null;
   let noise: AudioBuffer | null = null;
+  let broken = false;
   return cue => {
-    ctx ??= new Ctx();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (broken) return;
+    try { play(cue); } catch { broken = true; } // 音频失败就静音，绝不抛进游戏循环
+  };
+  function play(cue: SoundCue): void {
+    ctx ??= new make();
+    if (ctx.state === 'suspended') void ctx.resume()?.catch?.(() => {});
     if (!noise) {
       noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.8), ctx.sampleRate);
       const d = noise.getChannelData(0);
@@ -90,5 +96,5 @@ export function webAudioPlayer(): (cue: SoundCue) => void {
       src.start(t);
       src.stop(t + l.dur + 0.02);
     }
-  };
+  }
 }
