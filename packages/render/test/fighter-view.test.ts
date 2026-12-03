@@ -117,4 +117,26 @@ describe('FighterView', () => {
     expect(() => v.setPose({ dx: 0, dy: 0, tilt: 0.3 }, 'no_such_bone')).not.toThrow();
     expect(() => v.show({ group: 'no_such_clip', frame: 3 })).not.toThrow();
   });
+
+  it('受击闪白优先于大招高亮；闪白结束回到暖色；clearFlash 全清', async () => {
+    const { scene, asset } = await setup();
+    const v = new FighterView(scene, asset, 'p1_');
+    const meshes = v.root.getChildMeshes();
+    expect(meshes.length).toBeGreaterThan(0);
+    v.highlight(10);
+    v.flash(3);
+    for (const m of meshes) {
+      expect(m.renderOverlay).toBe(true);
+      expect(m.overlayColor.r).toBeCloseTo(1); expect(m.overlayColor.g).toBeCloseTo(1); expect(m.overlayColor.b).toBeCloseTo(1);
+      expect(m.overlayAlpha).toBeGreaterThan(0);
+    }
+    for (let i = 0; i < 3; i++) v.tickFlash();
+    for (const m of meshes) {
+      expect(m.renderOverlay).toBe(true);
+      expect(m.overlayColor.r).toBeCloseTo(1); expect(m.overlayColor.g).toBeCloseTo(0.72); expect(m.overlayColor.b).toBeCloseTo(0.3);
+      expect(m.overlayAlpha).toBeCloseTo(0.3);
+    }
+    v.clearFlash();
+    for (const m of meshes) expect(m.renderOverlay).toBe(false);
+  });
 });

@@ -408,6 +408,8 @@ describe('大招演出', () => {
     startSuper(w);
     r.onStep(w);
     r.render(w, null, 0);
+    expect(r.tone.exposure).toBeLessThan(1); // 演出确实触发了，下面的归零才有意义
+    expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(true);
     r.reset(w);
     expect(r.tone.exposure).toBe(1);
     expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(false);
@@ -424,10 +426,12 @@ describe('大招演出', () => {
     startSuper(w);
     r.onStep(w);
     r.render(w, null, 0);
+    expect(r.camera.position.z).toBeLessThan(dist0);
     r.reset(w);
     w.fighters[0].mf = 2;
-    for (let i = 0; i < 60; i++) r.render(w, null, 0);
-    expect(r.camera.position.z).toBeCloseTo(dist0, 3);
-    expect(r.camera.position.x).toBeCloseTo(0, 3);
+    // 只渲染 2 帧（少于演出帧数）：残留的推近会立刻让镜头偏离取景位置
+    for (let i = 0; i < 2; i++) r.render(w, null, 0);
+    expect(r.camera.position.z).toBeCloseTo(dist0, 6);
+    expect(r.camera.position.x).toBeCloseTo(0, 6);
   });
 });
