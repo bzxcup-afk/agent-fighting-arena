@@ -1,0 +1,13 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": { "block": "strike", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 90 }], "damage": 40, "hitstun": 16, "blockstun": 12, "guard": "mid", "knockdown": "none", "pushback": 300, "juggle": 1, "cancel": ["special"] },
+    "5H": { "block": "strike", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 110 }], "damage": 100, "hitstun": 22, "blockstun": 16, "guard": "mid", "knockdown": "none", "pushback": 450, "juggle": 1, "cancel": ["special"] },
+    "2L": { "block": "strike", "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 90 }], "damage": 30, "hitstun": 15, "blockstun": 11, "guard": "low", "knockdown": "none", "pushback": 300, "juggle": 1 },
+    "j.H": { "block": "strike", "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 110 }], "damage": 80, "hitstun": 18, "blockstun": 14, "guard": "high", "knockdown": "none", "pushback": 300, "juggle": 1 },
+    "5SP": { "block": "projectile", "attackParts": [], "damage": 60, "hitstun": 18, "blockstun": 14, "guard": "mid", "knockdown": "none", "pushback": 400, "juggle": 1, "projectile": { "speed": 55, "radius": 140, "lifetime": 100, "hits": 1, "from": "hand_R_tip" } },
+    "6SP": { "block": "strike", "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 100 }], "damage": 60, "hitstun": 20, "blockstun": 16, "guard": "low", "knockdown": "hard", "pushback": 500, "juggle": 1 },
+    "2SP": { "block": "anti_air", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 140 }], "damage": 110, "hitstun": 20, "blockstun": 12, "guard": "mid", "knockdown": "hard", "pushback": 300, "juggle": 2, "invuln": { "kind": "air", "frames": 8 }, "antiAir": { "rise": 900 } },
+    "super": { "block": "anti_air", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 160 }, { "from": "foreArm_L", "to": "hand_L_tip", "radius": 160 }], "damage": 220, "hitstun": 30, "blockstun": 20, "guard": "mid", "knockdown": "hard", "pushback": 500, "juggle": 3, "invuln": { "kind": "all", "frames": 12 }, "antiAir": { "rise": 1200 } }
+  }
+}

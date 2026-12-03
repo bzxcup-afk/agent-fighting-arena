@@ -34,10 +34,19 @@ describe('arena_get_spec 分节', () => {
   it('balance 带当前生效版本和预算', () => {
     expect(text('balance')).toMatch(/bal-0[\s\S]*1000/);
   });
-  it('examples 带示例角色的 build.py 和 moves.json', () => {
+  it('examples 是新范例 ember-monk：用新接口、不超过 150 行', () => {
     const t = text('examples');
-    expect(t).toContain('kit.make_action');
-    expect(t).toContain('"moves"');
+    for (const s of ['## ember-monk/build.py', '## ember-monk/moves.json', 'kit.pose_from', 'kit.prev(', "'ease_in'", "'snap'", 'def legs', "make_action('idle'", "make_action('walk_f'", '"moves"']) expect(t, s).toContain(s);
+    expect(t).not.toContain('paper-crane');
+    const src = readFileSync(resolve(import.meta.dirname, '../examples/ember-monk/build.py'), 'utf8');
+    expect(src.split('\n').length).toBeLessThanOrEqual(150);
+  });
+  it('fx 分节的示例来自 ember-monk', () => {
+    expect(text('fx')).toContain('ember-monk/fx.json');
+  });
+  it('motion 分节介绍 kit 自带的写法', () => {
+    const t = text('motion');
+    for (const s of ['kit.pose_from', 'kit.prev', 'kit.mirror_pose', 'ease_in', 'constant']) expect(t, s).toContain(s);
   });
   it('未知分节抛 not_found', () => {
     expect(() => getSpec(REPO, 'nope')).toThrow(/nope/);

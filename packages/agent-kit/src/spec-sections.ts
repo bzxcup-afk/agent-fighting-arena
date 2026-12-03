@@ -6,6 +6,7 @@ import { blocksText } from './block-examples';
 import { KitError } from './errors';
 
 const SPEC = 'docs/specs/2026-11-25-agent-fighting-arena-design-v0.3.md';
+const EXAMPLE = 'packages/agent-kit/examples/ember-monk';
 
 type Source = { headings: string[] } | { gen: (repo: string) => string };
 const DEFS: { id: string; title: string; src: Source }[] = [
@@ -14,13 +15,13 @@ const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'blocks', title: '机制积木：每种积木的 JSON 字段、取值范围和最小示例', src: { gen: () => blocksText() } },
   { id: 'blender', title: '外形与动作（Blender）的要求', src: { gen: blenderDoc } },
   { id: 'motion', title: '让动作好看：表现力指引与可粘贴的 pose 辅助函数', src: { gen: motion } },
-  { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（paper-crane/fx.json）：\n\n```json\n' + readFileSync(join(repo, 'fighters/paper-crane/fx.json'), 'utf8').trim() + '\n```' } },
+  { id: 'fx', title: '特效 fx.json', src: { gen: repo => extract(spec(repo), '### 4.6') + '\n\n示例（ember-monk/fx.json）：\n\n```json\n' + readFileSync(join(repo, EXAMPLE, 'fx.json'), 'utf8').trim() + '\n```' } },
   { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },
   { id: 'balance', title: '平衡：最小帧数公式、预算、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
   { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { gen: ai } },
   { id: 'skeleton', title: '标准骨架：26 根骨骼 + 8 根可选骨骼、父子关系、坐标约定', src: { gen: skeleton } },
   { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
-  { id: 'examples', title: '示例角色 paper-crane 的全部源文件', src: { gen: examples } },
+  { id: 'examples', title: '示例角色 ember-monk 的全部源文件（站姿函数 + 局部覆盖 + 缓动 + 锁脚）', src: { gen: examples } },
 ];
 export const SPEC_SECTIONS = DEFS.map(({ id, title }) => ({ id, title }));
 
@@ -97,9 +98,9 @@ function motion(repo: string): string {
 }
 
 function examples(repo: string): string {
-  const d = join(repo, 'fighters/paper-crane');
+  const d = join(repo, EXAMPLE);
   return ['DESIGN.md', 'moves.json', 'build.py', 'fx.json']
-    .map(f => `## paper-crane/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : f.endsWith('.json') ? 'json' : 'markdown'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``)
+    .map(f => `## ember-monk/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : f.endsWith('.json') ? 'json' : 'markdown'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``)
     .join('\n\n');
 }
 

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,4 +62,25 @@ describe.skipIf(!blender)('示例角色（需要 Blender 4.5）', () => {
       expect(world.frame).toBeGreaterThan(100); // 随机对局可能提前结束，这里只验证能正常运行
     });
   }
+});
+
+describe.skipIf(!blender)('范例 ember-monk（需要 Blender 4.5）', () => {
+  it('构建通过、自制外形和 idle / 走路、带飞行道具外观节点、两次构建一致、能上场', async () => {
+    const dir = join(ROOT, 'packages/agent-kit/examples/ember-monk');
+    const a = await buildFighter(dir, { blender: blender!, outDir: join(tmp, 'ember-a') });
+    expect(a.errors).toEqual([]);
+    expect(a.defaultBody).toBe(false);
+    expect(a.validation!.total).toBeLessThanOrEqual(1000);
+    for (const n of ['idle', 'walk_f', 'walk_b']) expect(a.defaults).not.toContain(n);
+    const glb = readdirSync(join(tmp, 'ember-a')).find(f => f.endsWith('.glb'))!;
+    expect(readFileSync(join(tmp, 'ember-a', glb)).toString('latin1')).toMatch(/"name"\s*:\s*"projectile_5SP(\.\d+)?"/);
+    const b = await buildFighter(dir, { blender: blender!, outDir: join(tmp, 'ember-b') });
+    expect(b.ok).toBe(true);
+    const fa = JSON.parse(readFileSync(join(tmp, 'ember-a', 'frames.json'), 'utf8'));
+    const fb = JSON.parse(readFileSync(join(tmp, 'ember-b', 'frames.json'), 'utf8'));
+    expect(maxDiff(fa, fb)).toBeLessThanOrEqual(1);
+    const fighter = compileFighter('ember-monk', JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8')), fa);
+    const { world } = runMatch(fighter, makeTestFighter('dummy'), randomSource(7), { maxFrames: 1200 });
+    expect(world.frame).toBeGreaterThan(100);
+  });
 });
