@@ -9,6 +9,7 @@ import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
 import { ProjectileView } from '../src/effects';
 import { loadFighterAsset } from '../src/fighter-view';
 import { snapPositions } from '../src/loop';
+import { SoundFx, type SoundCue } from '../src/sound';
 
 let engine: NullEngine | null = null;
 afterEach(() => { engine?.dispose(); engine = null; });
@@ -521,5 +522,21 @@ describe('大招演出', () => {
     for (let i = 0; i < 2; i++) r.render(w, null, 0);
     expect(r.camera.position.z).toBeCloseTo(dist0, 6);
     expect(r.camera.position.x).toBeCloseTo(0, 6);
+  });
+});
+
+describe('音效', () => {
+  it('onStep 按事件出声；render 和 reset 不出声', async () => {
+    const { scene, w } = await setup();
+    const asset = await loadFighterAsset(scene, await makeRigGlb({ actions: commonActions(4) }));
+    const heard: SoundCue[] = [];
+    const r = new ArenaRenderer(scene, [asset, asset], { effects: false, sound: new SoundFx(c => heard.push(c)) });
+    r.reset(w);
+    w.events = [{ type: 'block', attacker: 0, slot: '5L', chip: 0 }];
+    r.onStep(w);
+    expect(heard).toEqual(['block']);
+    for (let i = 0; i < 100; i++) r.render(w, null, 0);
+    r.reset(w);
+    expect(heard).toEqual(['block']);
   });
 });

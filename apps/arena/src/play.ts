@@ -6,6 +6,7 @@ import {
   ArenaRenderer, buildRecord, debugRows, FixedStep, KeyTracker, loadFighterAsset, LocalMatch, MatchDriver,
   P1_KEYS, P2_KEYS, sha256Hex, snapPositions, type Controller, type PosSnap,
 } from '@arena/render';
+import { sharedSound } from './audio';
 import { HudDom } from './hud-dom';
 import { displayName, loadFighter, ownStrategy, type FighterEntry } from './load';
 
@@ -63,7 +64,7 @@ export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchPar
 
   const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
   const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
-  const renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash });
+  const renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash, sound: sharedSound() });
   renderer.reset(match.w);
   const hud = new HudDom(document.getElementById('hud')!, document.getElementById('banner')!);
   const labels: [string, string] = [0, 1].map(i => `${fighters[i]!.label} · ${sides[i]!.brain}`) as [string, string];

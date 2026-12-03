@@ -4,6 +4,7 @@ import { ArenaRenderer, explain, FixedStep, hpPath, loadFighterAsset, ReplayPlay
 import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
+import { sharedSound } from './audio';
 import { HudDom } from './hud-dom';
 import { shouldHandleHotkey } from './hotkey';
 import { campaignBase, displayName, loadFighter, type FighterEntry } from './load';
@@ -67,7 +68,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     const assets = (await Promise.all(fighters.map(f => loadFighterAsset(scene!, f.glbUrl)))) as [AssetContainer, AssetContainer];
-    renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx] });
+    renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx], sound: sharedSound() });
     renderer.debug = document.body.hasAttribute('data-analysis'); // 默认干净；展开分析面板时一并打开判定框
     renderer.reset(player.w);
     slider.max = String(player.length);

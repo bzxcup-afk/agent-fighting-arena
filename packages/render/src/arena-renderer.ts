@@ -8,6 +8,7 @@ import { ProjectileView, SideMarkers, Sparks, type SparkKind } from './effects';
 import { FighterView } from './fighter-view';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
+import type { SoundFx } from './sound';
 import { ScreenTone } from './screen-tone';
 import { createStage } from './stage';
 import { FLIGHT_HOLD, hitPower, IMPACT, impactTier, koFocus, reactionPose, SUPER_DIM, SUPER_ZOOM, superStartOf, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
@@ -65,6 +66,7 @@ export class ArenaRenderer {
   private readonly sparks: Sparks | null;
   private readonly onDanger?: (side: Side) => void;
   private readonly fxView: FxView | null;
+  private readonly sound: SoundFx | null;
   private readonly status: StatusFx | null;
   /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
   readonly tone: ScreenTone;
@@ -74,7 +76,7 @@ export class ArenaRenderer {
   constructor(
     readonly scene: Scene,
     assets: [AssetContainer, AssetContainer],
-    opts: { effects?: boolean; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void } = {},
+    opts: { effects?: boolean; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void; sound?: SoundFx } = {},
   ) {
     const effects = opts.effects ?? true;
     const { camera, shadow } = createStage(scene, { shadows: effects });
@@ -88,6 +90,7 @@ export class ArenaRenderer {
     if (effects) new GlowLayer('glow', scene).intensity = 0.8;
     this.tone = new ScreenTone(scene.imageProcessingConfiguration);
     this.onDanger = opts.onDanger;
+    this.sound = opts.sound ?? null;
     this.fxView = opts.fx ? new FxView(scene, this.views, opts.fx) : null;
     this.status = effects ? new StatusFx(scene, this.views) : null;
   }
@@ -123,6 +126,7 @@ export class ArenaRenderer {
       }
     }
     this.fxView?.onStep(w);
+    this.sound?.onStep(w);
   }
 
   render(w: World, prev: PosSnap | null, alpha: number): void {
