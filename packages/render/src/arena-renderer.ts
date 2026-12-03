@@ -74,10 +74,10 @@ export class ArenaRenderer {
   constructor(
     readonly scene: Scene,
     assets: [AssetContainer, AssetContainer],
-    opts: { effects?: boolean; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void } = {},
+    opts: { effects?: boolean; scenery?: AssetContainer; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void } = {},
   ) {
     const effects = opts.effects ?? true;
-    const { camera, shadow } = createStage(scene, { shadows: effects });
+    const { camera, shadow } = createStage(scene, { shadows: effects, scenery: opts.scenery });
     this.camera = camera;
     this.views = [new FighterView(scene, assets[0], 'p1_'), new FighterView(scene, assets[1], 'p2_')];
     if (shadow) for (const v of this.views) for (const m of v.root.getChildMeshes()) shadow.addShadowCaster(m);

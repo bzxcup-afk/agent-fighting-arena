@@ -1,10 +1,11 @@
-import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
+import { Engine, Scene } from '@babylonjs/core';
 import type { MatchRecord } from '@arena/harness';
 import { ArenaRenderer, explain, FixedStep, hpPath, loadFighterAsset, ReplayPlayer, sideRows, type TimelineEntry } from '@arena/render';
 import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
 import { HudDom } from './hud-dom';
+import { loadScenery } from './scenery';
 import { shouldHandleHotkey } from './hotkey';
 import { campaignBase, displayName, loadFighter, type FighterEntry } from './load';
 
@@ -66,8 +67,13 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     renderer = null; // 新场景还没有相机和角色：渲染循环在 renderer 重建之前不能跑（否则每帧抛 No camera defined）
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const assets = (await Promise.all(fighters.map(f => loadFighterAsset(scene!, f.glbUrl)))) as [AssetContainer, AssetContainer];
-    renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx] });
+    const target = scene;
+    const [assets, scenery] = await Promise.all([
+      Promise.all([loadFighterAsset(target, fighters[0]!.glbUrl), loadFighterAsset(target, fighters[1]!.glbUrl)]),
+      loadScenery(target, q.get('stage')),
+    ]);
+    if (scene !== target) return;
+    renderer = new ArenaRenderer(scene, assets, { scenery, fx: [fighters[0]!.fx, fighters[1]!.fx] });
     renderer.debug = document.body.hasAttribute('data-analysis'); // 默认干净；展开分析面板时一并打开判定框
     renderer.reset(player.w);
     slider.max = String(player.length);

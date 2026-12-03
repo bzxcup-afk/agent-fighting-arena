@@ -7,6 +7,7 @@ import {
   P1_KEYS, P2_KEYS, sha256Hex, snapPositions, type Controller, type PosSnap,
 } from '@arena/render';
 import { HudDom } from './hud-dom';
+import { loadScenery } from './scenery';
 import { displayName, loadFighter, ownStrategy, type FighterEntry } from './load';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -59,11 +60,14 @@ export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchPar
   scene.useRightHandedSystem = true;
   const cache = new Map<string, Promise<AssetContainer>>();
   const asset = (url: string) => { if (!cache.has(url)) cache.set(url, loadFighterAsset(scene, url)); return cache.get(url)!; };
-  const assets = (await Promise.all(fighters.map(f => asset(f.glbUrl)))) as [AssetContainer, AssetContainer];
+  const [assets, scenery] = await Promise.all([
+    Promise.all([asset(fighters[0]!.glbUrl), asset(fighters[1]!.glbUrl)]),
+    loadScenery(scene, q.get('stage')),
+  ]);
 
   const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
   const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
-  const renderer = new ArenaRenderer(scene, assets, { fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash });
+  const renderer = new ArenaRenderer(scene, assets, { scenery, fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash });
   renderer.reset(match.w);
   const hud = new HudDom(document.getElementById('hud')!, document.getElementById('banner')!);
   const labels: [string, string] = [0, 1].map(i => `${fighters[i]!.label} · ${sides[i]!.brain}`) as [string, string];
