@@ -6,7 +6,7 @@ let engine: NullEngine | null = null;
 afterEach(() => { engine?.dispose(); engine = null; });
 
 describe('RibbonTrail', () => {
-  it('Ã¿´Î push ¼ÇÒ»¶Ôµã£¬×î¶à samples ¶Ô£»×îÐÂµÄÒ»¶ÔÔÚ×îÇ°', () => {
+  it('æ¯æ¬¡ push è®°ä¸€å¯¹ç‚¹ï¼Œæœ€å¤š samples å¯¹ï¼›æœ€æ–°çš„ä¸€å¯¹åœ¨æœ€å‰', () => {
     engine = new NullEngine();
     const t = new RibbonTrail('t', new Scene(engine), 3, new Color3(1, 1, 1));
     for (let i = 0; i < 5; i++) t.push(new Vector3(i, 0, 0), new Vector3(i, 1, 0));
@@ -15,7 +15,7 @@ describe('RibbonTrail', () => {
     expect([pos[0], pos[1], pos[3], pos[4]]).toEqual([4, 0, 4, 1]);
     expect(pos[6]).toBe(3);
   });
-  it('dispose ºóÍø¸ñºÍ²ÄÖÊ¶¼ÊÍ·Å', () => {
+  it('dispose åŽç½‘æ ¼å’Œæè´¨éƒ½é‡Šæ”¾', () => {
     engine = new NullEngine();
     const t = new RibbonTrail('t', new Scene(engine), 4, new Color3(1, 0, 0));
     t.dispose();

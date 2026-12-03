@@ -126,6 +126,14 @@ describe('ArenaRenderer', () => {
     w.fighters[0].mf = w.fighters[0].def.moves['5H']!.startup + 1;
     r.render(w, null, 0);
     expect(scene.meshes.filter(m => m.name.startsWith('ribbon_'))).toHaveLength(1);
+    const count = () => (r as any).fxView.trails.get('0:5H').ribbon.count as number;
+    const c1 = count();
+    r.render(w, null, 0);
+    r.render(w, null, 0);
+    expect(count()).toBe(c1);
+    w.frame += 1;
+    r.render(w, null, 0);
+    expect(count()).toBe(c1 + 1);
     r.reset(w);
     expect(scene.meshes.filter(m => m.name.startsWith('ribbon_'))).toHaveLength(0);
   });
