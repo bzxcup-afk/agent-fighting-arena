@@ -49,6 +49,14 @@ describe('fx.json', () => {
     const r = validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, bone: 'tail' }], trail: { bone: 'claw', color: '#ffffff', width: 50, length: 5 } } } }, moves, bones);
     expect(r.errors.map(e => e.path)).toEqual(['fx.json#moves.5L.emitters.0.bone', 'fx.json#moves.5L.trail.bone']);
   });
+  it('拖尾 to / lead 可选；to 也要是骨骼；lead 只能 0–2', () => {
+    const bones = new Set(['hand_R', 'hand_R_tip', 'foreArm_R']);
+    const ok = validateFx({ specVersion: '0.3', moves: { '5L': { trail: { bone: 'hand_R_tip', to: 'foreArm_R', lead: 2, color: '#88ccff', width: 80, length: 10 } } } }, moves, bones);
+    expect(ok.ok).toBe(true);
+    const bad = validateFx({ specVersion: '0.3', moves: { '5L': { trail: { bone: 'hand_R_tip', to: 'claw', color: '#88ccff', width: 80, length: 10 } } } }, moves, bones);
+    expect(bad.errors.map(e => e.path)).toEqual(['fx.json#moves.5L.trail.to']);
+    expect(validateFx({ specVersion: '0.3', moves: { '5L': { trail: { bone: 'hand_R_tip', lead: 3, color: '#88ccff', width: 80, length: 10 } } } }, moves).ok).toBe(false);
+  });
   it('颜色必须是 #rrggbb，2–3 个', () => {
     expect(validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, colors: ['red', '#ffffff'] }] } } }, moves).ok).toBe(false);
     expect(validateFx({ specVersion: '0.3', moves: { '5L': { emitters: [{ ...em, colors: ['#ffffff'] }] } } }, moves).ok).toBe(false);

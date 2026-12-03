@@ -190,6 +190,7 @@ export class ArenaRenderer {
     this.shakePower = 1;
     this.views.forEach(v => { v.clearFlash(); v.cancelBlend(); });
     this.tone.reset();
+    this.fxView?.clearTrails();
     this.superCam = null;
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };

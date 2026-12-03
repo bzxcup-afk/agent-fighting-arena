@@ -16,5 +16,6 @@ export * from './replay';
 export * from './explain';
 export * from './fx';
 export * from './fx-view';
+export * from './ribbon-trail';
 export * from './frame-panel';
 export * from './presentation';

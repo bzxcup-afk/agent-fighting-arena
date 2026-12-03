@@ -22,7 +22,10 @@ export function fxCues(w: World, fx: readonly [FxFile | null, FxFile | null]) {
     const spec = f.move ? fx[side]?.moves[f.move] : undefined;
     if (!ph || !spec || !f.move) continue;
     spec.emitters?.forEach((e, index) => { if (e.on === ph) streams.push({ side, slot: f.move!, index }); });
-    if (ph === 'active' && spec.trail) trails.push({ side, slot: f.move });
+    const lead = spec.trail?.lead ?? 0;
+    const m = moveOf(f);
+    const early = ph === 'startup' && lead > 0 && !!m && f.mf > m.startup - lead;
+    if ((ph === 'active' || early) && spec.trail) trails.push({ side, slot: f.move });
   }
   for (const e of w.events) {
     if ((e.type !== 'hit' && e.type !== 'block') || e.slot === 'throw') continue;

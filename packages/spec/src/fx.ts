@@ -28,6 +28,10 @@ export const fxTrailSchema = z.object({
   width: int.min(20).max(300),
   /** 拖尾长度（逻辑帧） */
   length: int.min(2).max(30),
+  /** 第二根骨骼：在 bone 与 to 之间画宽幅刀光（不写 = 沿 bone 的细拖尾） */
+  to: z.string().min(1).optional(),
+  /** 提前起画：生效段开始前 lead 帧就出现（0–2） */
+  lead: int.min(0).max(2).optional(),
 }).strict();
 
 export const fxFileSchema = z.object({
@@ -52,6 +56,7 @@ export function validateFx(raw: unknown, moves: MovesFile, bones?: ReadonlySet<s
     spec.emitters?.forEach((e, i) => {
       if (!bones.has(e.bone)) errors.push({ path: `fx.json#moves.${slot}.emitters.${i}.bone`, actual: e.bone, allowed: '标准骨骼或挂点的名字' });
     });
+    if (spec.trail?.to && !bones.has(spec.trail.to)) errors.push({ path: `fx.json#moves.${slot}.trail.to`, actual: spec.trail.to, allowed: '标准骨骼或挂点的名字' });
     if (spec.trail && !bones.has(spec.trail.bone)) errors.push({ path: `fx.json#moves.${slot}.trail.bone`, actual: spec.trail.bone, allowed: '标准骨骼或挂点的名字' });
   }
   return { ok: errors.length === 0, errors, fx: errors.length ? null : r.data };

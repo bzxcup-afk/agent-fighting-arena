@@ -37,6 +37,17 @@ describe('movePhase / fxCues', () => {
     expect(movePhase(f)).toBe('recovery');
     expect(fxCues(w, [FX, null]).streams).toEqual([]);
   });
+  it('lead：生效前 lead 帧就出拖尾，再早不出', () => {
+    const FX2: FxFile = { ...FX, moves: { '5H': { ...FX.moves['5H']!, trail: { ...FX.moves['5H']!.trail!, lead: 2 } } } };
+    const w = W();
+    const f = w.fighters[0];
+    startMove(f, '5H');
+    const su = f.def.moves['5H']!.startup;
+    f.mf = su - 1;
+    expect(fxCues(w, [FX2, null]).trails).toEqual([{ side: 0, slot: '5H' }]);
+    f.mf = su - 2;
+    expect(fxCues(w, [FX2, null]).trails).toEqual([]);
+  });
   it('命中事件触发攻方这一招的 hit 发射器；别人的事件不触发', () => {
     const w = W();
     w.events = [{ type: 'hit', attacker: 0, slot: '5H', damage: 100, counter: false, combo: 1 }];

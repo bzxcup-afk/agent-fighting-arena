@@ -7,6 +7,7 @@ import type { FxEmitter, FxFile, Slot } from '@arena/spec';
 import { dotTexture } from './effects';
 import { fxCues } from './fx';
 import type { FighterView } from './fighter-view';
+import { RibbonTrail } from './ribbon-trail';
 
 const rgb = (hex: string) => Color3.FromHexString(hex);
 const rgba = (hex: string, a = 1) => { const c = rgb(hex); return new Color4(c.r, c.g, c.b, a); };
@@ -14,7 +15,7 @@ const rgba = (hex: string, a = 1) => { const c = rgb(hex); return new Color4(c.r
 /** fx.json 的发射器与拖尾。没有 document（Node 测试）时什么都不做 */
 export class FxView {
   private readonly systems = new Map<string, ParticleSystem>();
-  private readonly trails = new Map<string, { gen: TransformNode; mesh: TrailMesh }>();
+  private readonly trails = new Map<string, { gen: TransformNode | null; mesh: TrailMesh | null; ribbon: RibbonTrail | null; lastFrame: number }>();
   private readonly tex: DynamicTexture | null;
 
   constructor(private readonly scene: Scene, private readonly views: [FighterView, FighterView], private readonly fx: readonly [FxFile | null, FxFile | null]) {
@@ -67,11 +68,17 @@ export class FxView {
       if (ps && this.placeAt(ps, c.side, e.bone)) ps.emitRate = (e.count * 60) / e.lifetime;
     }
     const want = new Set(trails.map(t => `${t.side}:${t.slot}`));
-    for (const [key, t] of this.trails) if (!want.has(key)) { t.mesh.dispose(); t.gen.dispose(); this.trails.delete(key); }
+    for (const [key, t] of this.trails) if (!want.has(key)) { this.disposeTrail(t); this.trails.delete(key); }
     for (const t of trails) {
       const key = `${t.side}:${t.slot}`;
-      if (this.trails.has(key) || !this.tex) continue;
+      if (this.trails.has(key)) continue;
       const spec = this.fx[t.side]!.moves[t.slot]!.trail!;
+      if (spec.to) {
+        if (!this.views[t.side].node(spec.bone) || !this.views[t.side].node(spec.to)) continue;
+        this.trails.set(key, { gen: null, mesh: null, ribbon: new RibbonTrail(`ribbon_${key}`, this.scene, spec.length, rgb(spec.color)), lastFrame: -1 });
+        continue;
+      }
+      if (!this.tex) continue;
       const bone = this.views[t.side].node(spec.bone);
       if (!bone) continue;
       const gen = new TransformNode(`trailgen_${key}`, this.scene);
@@ -82,8 +89,27 @@ export class FxView {
       mat.disableLighting = true;
       mat.alpha = 0.7;
       mesh.material = mat;
-      this.trails.set(key, { gen, mesh });
+      this.trails.set(key, { gen, mesh, ribbon: null, lastFrame: -1 });
     }
+    // 刀光按模拟帧推进（暂停时不增长）
+    for (const [key, t] of this.trails) {
+      if (!t.ribbon || t.lastFrame === w.frame) continue;
+      t.lastFrame = w.frame;
+      const side = Number(key.split(':')[0]) as Side;
+      const slot = key.slice(key.indexOf(':') + 1) as Slot;
+      const spec = this.fx[side]!.moves[slot]!.trail!;
+      t.ribbon.push(this.views[side].worldPos(spec.bone), this.views[side].worldPos(spec.to!));
+    }
+  }
+
+  private disposeTrail(t: { gen: TransformNode | null; mesh: TrailMesh | null; ribbon: RibbonTrail | null }): void {
+    t.mesh?.dispose(); t.gen?.dispose(); t.ribbon?.dispose();
+  }
+
+  /** 清掉所有拖尾（重开 / 拖动时） */
+  clearTrails(): void {
+    for (const t of this.trails.values()) this.disposeTrail(t);
+    this.trails.clear();
   }
 
   /** 每次 step 之后调用：命中 / 被防时在挂点爆发 */
@@ -97,7 +123,7 @@ export class FxView {
 
   dispose(): void {
     for (const ps of this.systems.values()) ps.dispose();
-    for (const t of this.trails.values()) { t.mesh.dispose(); t.gen.dispose(); }
+    this.clearTrails();
   }
 }
 

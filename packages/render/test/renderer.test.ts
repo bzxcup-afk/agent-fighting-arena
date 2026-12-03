@@ -1,9 +1,10 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { Matrix, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
-import { createWorld, hurtBox, moveOf, toWorld } from '@arena/sim';
+import { createWorld, hurtBox, moveOf, startMove, toWorld } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { IMPACT, superStartOf } from '../src/presentation';
+import type { FxFile } from '@arena/spec';
 import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
 import { ProjectileView } from '../src/effects';
 import { loadFighterAsset } from '../src/fighter-view';
@@ -113,6 +114,20 @@ describe('ArenaRenderer', () => {
     expect(r.views.every(v => v.blending)).toBe(true);
     r.reset(w);
     expect(r.views.map(v => v.blending)).toEqual([false, false]);
+  });
+
+  it('刀光（trail.to）随模拟帧增长，reset 后场景里没有 ribbon_ 网格', async () => {
+    const { scene, w } = await setup();
+    const fx: FxFile = { specVersion: '0.3', moves: { '5H': { trail: { bone: 'hand_R', to: 'upperArm_R', color: '#88ccff', width: 80, length: 6 } } } };
+    const glb = await makeRigGlb({ actions: commonActions(4) });
+    const asset = await loadFighterAsset(scene, glb);
+    const r = new ArenaRenderer(scene, [asset, asset], { effects: false, fx: [fx, null] });
+    startMove(w.fighters[0], '5H');
+    w.fighters[0].mf = w.fighters[0].def.moves['5H']!.startup + 1;
+    r.render(w, null, 0);
+    expect(scene.meshes.filter(m => m.name.startsWith('ribbon_'))).toHaveLength(1);
+    r.reset(w);
+    expect(scene.meshes.filter(m => m.name.startsWith('ribbon_'))).toHaveLength(0);
   });
 
   it('onStep 在没有粒子的环境里也不抛异常', async () => {
