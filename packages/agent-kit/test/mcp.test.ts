@@ -91,7 +91,8 @@ describe('MCP 服务', () => {
     writeFileSync(join(dist, 'index.html'), '<html></html>');
     const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     const shooter = async (_u: string, shots: { name: string }[], out: string) => shots.map(s => { const p = join(out, s.name + '.png'); writeFileSync(p, PNG); return p; });
-    const server = createServer({ ws: t.ws, repoRoot: REPO, fightersRoot: t.fightersRoot, builder: fakeBuilder, shooter, dist });
+    const sheet = async (_i: string[], _l: string[], out: string) => { writeFileSync(out, PNG); return out; };
+    const server = createServer({ ws: t.ws, repoRoot: REPO, fightersRoot: t.fightersRoot, builder: fakeBuilder, shooter, sheet, dist });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'test', version: '0' });
     await Promise.all([server.connect(a), client.connect(b)]);

@@ -7,7 +7,7 @@ import { KitError } from './errors';
 import { DIST_DIR, stageFighter, startPreviewServer } from './preview-server';
 import type { Workspace } from './workspace';
 
-export interface ShotSpec { name: string; query: string }
+export interface ShotSpec { name: string; query: string; label?: string }
 export type Shooter = (url: string, shots: ShotSpec[], outDir: string) => Promise<string[]>;
 
 export const chromeShooter: Shooter = async (url, shots, outDir) => {
@@ -30,11 +30,44 @@ export const chromeShooter: Shooter = async (url, shots, outDir) => {
   }
 };
 
-function keyFrames(b: BakedMove): number[] {
-  const total = b.startup + b.active + b.recovery;
-  const ks = [b.startup, b.startup + 1, b.startup + b.active, b.startup + b.active + Math.ceil(b.recovery / 2)];
-  return [...new Set(ks.map(k => Math.min(Math.max(k, 1), total)))];
+/** 连拍帧：起手 / 两张蓄力 / 前摇末 / 首生效 / 最远 / 末生效 / 回收 / 收招；去重后按帧号排 */
+export function sheetFrames(b: BakedMove): { frame: number; label: string }[] {
+  const s = b.startup, a = b.active, total = b.startup + b.active + b.recovery;
+  let peak = b.spawn?.frame ?? s + 1;
+  let far = -Infinity;
+  b.hit.forEach((cs, k) => cs.forEach(c => { if (c.x + c.r > far) { far = c.x + c.r; peak = s + 1 + k; } }));
+  const want: [number, string][] = [
+    [1, '起手'], [Math.ceil(s / 3), '蓄力'], [Math.ceil((2 * s) / 3), '蓄力'], [s, '前摇末'],
+    [s + 1, '首生效'], [peak, '最远'], [s + a, '末生效'], [s + a + Math.ceil(b.recovery / 2), '回收'], [total, '收招'],
+  ];
+  const seen = new Set<number>();
+  const out: { frame: number; label: string }[] = [];
+  for (const [f0, label] of want) {
+    const f = Math.min(Math.max(f0, 1), total);
+    if (seen.has(f)) continue;
+    seen.add(f);
+    out.push({ frame: f, label });
+  }
+  return out.sort((x, y) => x.frame - y.frame);
 }
+
+export type SheetMaker = (images: string[], labels: string[], outPath: string) => Promise<string>;
+
+/** 用无头 Chrome 把截图排成 3 列拼图，每格左上角写标签 */
+export const chromeSheet: SheetMaker = async (images, labels, outPath) => {
+  const cells = images.map((p, i) => `<figure><img src="data:image/png;base64,${readFileSync(p).toString('base64')}"><figcaption>${labels[i] ?? ''}</figcaption></figure>`).join('');
+  const html = `<html><body style="margin:0;background:#111"><div style="display:grid;grid-template-columns:repeat(3,320px);gap:2px">${cells}</div>
+<style>figure{margin:0;position:relative}img{width:320px;height:320px;display:block}figcaption{position:absolute;left:6px;top:4px;font:14px sans-serif;color:#fff;background:#0009;padding:1px 5px}</style></body></html>`;
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 964, height: 200 } });
+    await page.setContent(html);
+    await page.screenshot({ path: outPath, fullPage: true });
+    return outPath;
+  } finally {
+    await browser.close();
+  }
+};
 
 export function planShots(id: string, frames: FramesFile, move?: string): ShotSpec[] {
   const pid = encodeURIComponent(id);
@@ -42,9 +75,10 @@ export function planShots(id: string, frames: FramesFile, move?: string): ShotSp
   if (move !== undefined) {
     const b = moves[move];
     if (!b) throw new KitError('bad_input', `角色 ${id} 没有招式 ${move}`);
-    return keyFrames(b).map(mf => ({
-      name: `${move}-f${mf}`,
-      query: `mode=preview&p1=${pid}&move=${encodeURIComponent(move)}&frame=${mf}&hitbox=1`,
+    return sheetFrames(b).map(({ frame, label }) => ({
+      name: `${move}-f${frame}`,
+      label: `${label} f${frame}`,
+      query: `mode=preview&p1=${pid}&move=${encodeURIComponent(move)}&frame=${frame}&hitbox=1`,
     }));
   }
   const shots: ShotSpec[] = (['front', 'side', 'back'] as const).map(v => ({
@@ -65,7 +99,7 @@ export function planShots(id: string, frames: FramesFile, move?: string): ShotSp
 export async function renderPreview(
   ws: Workspace,
   id: string,
-  o: { move?: string; dist?: string; shooter?: Shooter } = {},
+  o: { move?: string; dist?: string; shooter?: Shooter; sheet?: SheetMaker } = {},
 ): Promise<{ images: string[]; remainingPreviews: number }> {
   const dir = ws.fighterDir(id, { mustExist: true });
   if (o.move !== undefined) {
@@ -97,7 +131,10 @@ export async function renderPreview(
     const n = readdirSync(previewsDir).reduce((m, f) => Math.max(m, /^\d+$/.test(f) ? Number(f) : 0), 0) + 1;
     outDir = join(previewsDir, String(n).padStart(3, '0'));
     mkdirSync(outDir, { recursive: true });
-    const images = await (o.shooter ?? chromeShooter)(srv.url, shots, outDir);
+    const shot = await (o.shooter ?? chromeShooter)(srv.url, shots, outDir);
+    const images = o.move === undefined
+      ? shot
+      : [await (o.sheet ?? chromeSheet)(shot, shots.map(s => s.label ?? s.name), join(outDir, `${o.move}-sheet.png`))];
     return { images, remainingPreviews: ws.status().remaining.preview };
   } catch (e) {
     if (outDir) rmSync(outDir, { recursive: true, force: true });
