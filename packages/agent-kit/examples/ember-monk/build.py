@@ -19,7 +19,7 @@ def both(up, fore, yaw=0, hand=0):
     return {**r, **kit.mirror_pose(r)}
 
 
-def sweep(yaw, pitch=64):
+def sweep(yaw, pitch=66):
     """扫腿直接写骨骼（kit.legs 膝盖总往前弯）：大腿斜到脚擦地、小腿伸直，yaw 绕髋画弧（右腿 -120 身后外侧，0 正前）。"""
     return {'thigh_R': {'pitch': pitch, 'yaw': yaw}, 'shin_R': 0, 'foot_R': -40}
 
@@ -112,13 +112,15 @@ kit.make_action('move_5SP', 49, [
     (41, base(x=.02, twist=5, upperArm_R=50, foreArm_R=90)), (49, S)], active=(21, 23), spawn=21, lock={'L': (1, 49), 'R': (1, 49)})
 LOW = dict(x=.12, z=-.50, lean=30, head=-28, upperArm_L={'pitch': 58, 'yaw': 15}, foreArm_L=5, hand_L=-70)  # 左手撑地
 kit.make_action('move_6SP', 46, [  # 前脚 lx 不动当轴，骨盆压低、拧过去，右腿伸直贴地从身后扫到前面
-    (1, S), (6, base(x=.04, z=-.30, lean=14, twist=-10), 'ease_in'),
-    (11, base(x=.10, z=-.46, lean=26, twist=-24, pelvis={'yaw': -8}, upperArm_L=40, foreArm_L=30, **sweep(-170, 56)), 'ease_in'),
+    (1, S), (6, base(x=.04, z=-.30, lean=14, twist=-10, rz=.24), 'ease_in'),  # 后脚先离地
+    (8, base(x=.07, z=-.38, lean=20, twist=-20, pelvis={'yaw': -4}, upperArm_L=40, foreArm_L=40, **sweep(-110, 72)), 'ease_in'),  # 先把腿向身后外侧甩开，再落到地面
+    (11, base(x=.10, z=-.46, lean=26, twist=-24, pelvis={'yaw': -8}, upperArm_L=40, foreArm_L=30, **sweep(-170, 63)), 'ease_in'),
     (15, base(**LOW, twist=-16, pelvis={'yaw': -10}, upperArm_R=20, foreArm_R=90, **sweep(-125)), 'linear'),
     (17, base(**LOW, twist=4, pelvis={'yaw': 0}, upperArm_R=0, foreArm_R=70, **sweep(-60)), 'linear'),
     (18, base(**LOW, twist=16, pelvis={'yaw': 5}, upperArm_R={'pitch': -10, 'yaw': -30}, foreArm_R=60, **sweep(-30)), 'linear'),
     (20, base(**LOW, twist=30, pelvis={'yaw': 10}, upperArm_R={'pitch': -20, 'yaw': -35}, foreArm_R=50, **sweep(0)), 'ease_out'),
-    (24, kit.prev(**sweep(15, 62), chest={'yaw': 14}), 'ease_out'),  # 扫过头再收住
+    (24, kit.prev(**sweep(15, 66), chest={'yaw': 14}), 'ease_out'),  # 扫过头再收住
+    (27, base(**dict(LOW, z=-.42), twist=20, pelvis={'yaw': 8}, upperArm_R={'pitch': -10, 'yaw': -30}, foreArm_R=60, thigh_R={'pitch': 84, 'yaw': 10}, shin_R=-70, foot_R=-10), 'ease_out'),  # 起身一点、屈膝，脚贴地收回；直腿直接拉回会穿地
     (31, base(x=.08, z=-.44, lean=24, twist=10, upperArm_L=45, foreArm_L=40, rx=.42, rz=.12), 'ease_out'),  # 收腿：脚贴地拉回身前
     (39, base(x=.03, z=-.24, lean=12, rx=-.20, rz=.16)), (46, S)], active=(18, 20))  # 骨盆 yaw 全程在动，所以不开 lock
 kit.make_action('move_2SP', 48, [
