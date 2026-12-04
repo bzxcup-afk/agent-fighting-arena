@@ -1,7 +1,7 @@
 import { startBoard } from './board-ui';
 import { campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
 import { mountMenu } from './menu';
-import { startPlay } from './play';
+import { startLegacyPlay } from './play';
 import { startPreview } from './preview-mode';
 import { startWork } from './work-ui';
 import { startBlind } from './blind-ui';
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   if (mode === 'replay') { await startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null); return; }
   if (mode !== 'local' && mode !== 'cpu' && mode !== 'watch') throw new Error(`未知模式 "${mode}"：可用 local、cpu、watch、duel、replay、preview、board、work、blind`);
   document.body.dataset.mode = mode;
-  return startPlay(mode, q, index);
+  return startLegacyPlay(mode, q, index);
 }
 
 main().catch(e => {

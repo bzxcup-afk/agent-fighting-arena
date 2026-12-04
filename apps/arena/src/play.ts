@@ -9,6 +9,7 @@ import {
 import { sharedSound } from './audio';
 import { HudDom } from './hud-dom';
 import { loadScenery } from './scenery';
+import { legacyHuman } from './fight-model';
 import { displayName, loadFighter, ownStrategy, type FighterEntry } from './load';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -29,11 +30,35 @@ function flash(): void {
   el.classList.add('on');
 }
 
-export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchParams, index: FighterEntry[]): Promise<void> {
-  const fighters = await Promise.all(pick(index, q).map(loadFighter));
-  const seed = q.get('seed') !== null ? Number(q.get('seed')) >>> 0 : randomSeed();
-  const delay = q.get('delay') !== null ? Number(q.get('delay')) : REACTION_DELAY;
-  const human = [mode !== 'watch', mode === 'local'];
+export interface PlayOpts {
+  entries: [FighterEntry, FighterEntry];
+  /** 哪边用键盘：P1 用 P1_KEYS，P2 用 P2_KEYS */
+  human: [boolean, boolean];
+  /** AI 一方的大脑：'self' 或 'generic:<风格>'；undefined = 自带 AI */
+  brains: [string | undefined, string | undefined];
+  seed: number | null;
+  delay: number | null;
+  stage: string | null;
+  /** 按 Esc 时调用（对战页：回到选人）；不给则 Esc 无动作 */
+  onExit?: () => void;
+}
+
+/** 旧网址 mode=local|cpu|watch：角色从本地（或 campaign=）索引里按 id 找 */
+export async function startLegacyPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchParams, index: FighterEntry[]): Promise<void> {
+  return startPlay({
+    entries: pick(index, q), human: legacyHuman(mode),
+    brains: [q.get('p1brain') ?? undefined, q.get('p2brain') ?? undefined],
+    seed: q.get('seed') !== null ? Number(q.get('seed')) >>> 0 : null,
+    delay: q.get('delay') !== null ? Number(q.get('delay')) : null,
+    stage: q.get('stage'),
+  });
+}
+
+export async function startPlay(o: PlayOpts): Promise<void> {
+  const fighters = await Promise.all(o.entries.map(loadFighter));
+  const seed = o.seed ?? randomSeed();
+  const delay = o.delay ?? REACTION_DELAY;
+  const human = o.human;
 
   const ctrls: Controller[] = [];
   const sides: SideMeta[] = [];
@@ -46,7 +71,7 @@ export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchPar
       sides.push({ id: f.id, packHash: f.packHash, brain: 'keyboard', brainHash: '', strategy: {} });
       continue;
     }
-    const c = chooseBrain(q.get(`p${i + 1}brain`) ?? undefined, { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
+    const c = chooseBrain(o.brains[i], { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
     const player = await BrainPlayer.create(c.source, { side: i, seed });
     const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy);
     if (!r.ok) throw new Error(`P${i + 1}（${f.id}）的 AI 初始化失败：${r.error}`);
@@ -63,7 +88,7 @@ export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchPar
   const asset = (url: string) => { if (!cache.has(url)) cache.set(url, loadFighterAsset(scene, url)); return cache.get(url)!; };
   const [assets, scenery] = await Promise.all([
     Promise.all([asset(fighters[0]!.glbUrl), asset(fighters[1]!.glbUrl)]),
-    loadScenery(scene, q.get('stage')),
+    loadScenery(scene, o.stage),
   ]);
 
   const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
@@ -96,6 +121,7 @@ export async function startPlay(mode: 'local' | 'cpu' | 'watch', q: URLSearchPar
   };
 
   addEventListener('keydown', e => {
+    if (e.code === 'Escape' && o.onExit) { e.preventDefault(); o.onExit(); return; }
     if (e.code === 'F1') { e.preventDefault(); renderer.debug = !renderer.debug; debugBox.hidden = !renderer.debug; return; }
     if (e.code === 'F2') { e.preventDefault(); paused = !paused; return; }
     if (e.code === 'F3') { e.preventDefault(); if (paused) stepOnce(); return; }
