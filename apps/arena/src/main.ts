@@ -1,32 +1,39 @@
 import { startBoard } from './board-ui';
+import { startBlind } from './blind-ui';
+import { startCharacter } from './character-ui';
+import { startFight } from './fight-ui';
 import { campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
 import { mountMenu } from './menu';
+import { mountNav } from './nav';
 import { startLegacyPlay } from './play';
 import { startPreview } from './preview-mode';
-import { startWork } from './work-ui';
-import { startBlind } from './blind-ui';
 import { startReplay } from './replay-ui';
-import { startFight } from './fight-ui';
+import { startRoster } from './roster-ui';
+import { routeOf } from './routes';
+import { startWork } from './work-ui';
 
 const errorBox = document.getElementById('error')!;
 const showError = (msg: string) => { errorBox.hidden = false; errorBox.textContent = msg; };
 
 async function main(): Promise<void> {
   const q = new URLSearchParams(location.search);
-  const mode = q.get('mode') ?? 'local';
+  const route = routeOf(q);
+  const legacyPlay = route === 'local' || route === 'cpu' || route === 'watch';
+  mountNav(route, q, { collapsed: legacyPlay || (route === 'fight' && q.get('live') === '1') });
+  if (route === 'roster') return startRoster();
+  if (route === 'character') return startCharacter(q);
+  if (route === 'fight') return startFight(q);
+  if (route === 'board') return startBoard(q);
+  if (route === 'work') return startWork(q);
+  if (route === 'blind') return startBlind(q);
   const campaign = q.get('campaign');
-  if (mode === 'board') return startBoard(q);
-  if (mode === 'work') return startWork(q);
-  if (mode === 'blind') return startBlind(q);
   const ref = campaign ? await resolveCampaign(campaign, q.get('v')) : null;
   const index = ref ? await campaignIndex(ref) : await fighterIndex();
-  if (mode === 'preview') return startPreview(q, index);
-  mountMenu(index, q);
-  if (mode === 'duel' || mode === 'fight') return startFight(q);
-  if (mode === 'replay') { await startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null); return; }
-  if (mode !== 'local' && mode !== 'cpu' && mode !== 'watch') throw new Error(`未知模式 "${mode}"：可用 local、cpu、watch、duel、replay、preview、board、work、blind`);
-  document.body.dataset.mode = mode;
-  return startLegacyPlay(mode, q, index);
+  if (route === 'preview') return startPreview(q, index);
+  if (route === 'replay') { await startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null); return; }
+  mountMenu(index, q); // Esc 设置菜单只在旧 local / cpu / watch 网址下保留
+  document.body.dataset.mode = route;
+  return startLegacyPlay(route, q, index);
 }
 
 main().catch(e => {
