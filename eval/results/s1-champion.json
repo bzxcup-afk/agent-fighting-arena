@@ -1,0 +1,91 @@
+{
+  "name": "s1-champion",
+  "versions": [
+    {
+      "v": 1,
+      "id": "2bdee692630fd58d1688843a823c79936d16ed8b297a09870396de753076f7b5",
+      "publishedAt": "2026-12-04T06:27:49.105Z",
+      "publisher": {
+        "commit": "9180da6cadb1b62c03fb7eba1120217b02149d0d",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.5",
+          "balance": "bal-2",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": {
+            "commit": "9180da6cadb1b62c03fb7eba1120217b02149d0d",
+            "dirty": false
+          },
+          "matches": 180,
+          "replayDigest": "9fc5672a007a5ca8d17458ab632e81c398dc05e3f0306a93d75c5654272ccd32"
+        },
+        "generic": null
+      },
+      "works": [
+        {
+          "key": "deepseek-v4.1-flash@opencode/champion/a1",
+          "hash": "621adf4f73313f456220aa1fb43038e2a1fcf4e7c50ce8222255aba07ad48b8a",
+          "packHash": "f2db64928bae28447b7c38f3e8b211572bb9a7d89877d47d65d67b55186595c8",
+          "imageId": "sha256:72363d9bda3ba685de6e9265515160c3d8f7d6ee504c3eabad5db78cfd86b76b"
+        },
+        {
+          "key": "anchor/utsusemi",
+          "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277",
+          "packHash": "3f5e6bca0d3f08e4d13726b32504d4312bd147080952012e9fa9aa41d6437352",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-hook",
+          "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7",
+          "packHash": "c70d688d99472fdba5da1151758bcb61ad87ee2f681f8c89d469eb85bbe2e5fa",
+          "imageId": null
+        },
+        {
+          "key": "anchor/silk-fox",
+          "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b",
+          "packHash": "3c41da52c2a0938656af78dc1e245ed01b0f1dfaa4990b7cbb08403ad188d820",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-moth",
+          "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f",
+          "packHash": "4e3a4d06442007f11da8e926d5870401b5380903d182eb94e1f06371fe22cea1",
+          "imageId": null
+        },
+        {
+          "key": "anchor/white-fox",
+          "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed",
+          "packHash": "daedb8d652f7adeeab94952a1711067498b03cb90599424c0634061660180902",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek-v4.1-flash@opencode",
+            "works": 1,
+            "mean": 0.8,
+            "ci": [
+              0.7,
+              0.9
+            ],
+            "crossModelMean": null
+          }
+        ],
+        "generic": null
+      }
+    }
+  ]
+}

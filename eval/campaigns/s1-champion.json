@@ -1,0 +1,19 @@
+{
+  "name": "s1-champion",
+  "root": "E:/arena-runs",
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "note": "S1 正式赛季报名；opencode CLI，OpenCode Go 套餐"
+    }
+  ],
+  "tasks": [
+    { "id": "champion", "file": "eval/tasks/public/champion.md" }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50
+}
