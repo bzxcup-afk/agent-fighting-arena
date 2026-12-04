@@ -141,6 +141,9 @@ body[data-mode="character"] #view, body[data-mode="character"] #hud, body[data-m
 .char-ctl { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; align-items: center; background: rgba(0, 0, 0, .6); padding: 6px 8px; }
 .char-ctl button, .char-ctl select { background: #1b2030; color: #ddd; border: 1px solid #456; padding: 4px 10px; font: inherit; cursor: pointer; }
 .char-ctl button.cur { outline: 2px solid #6af; }
+.char-ctl .zoom-ctl { display: flex; gap: 4px; margin-left: 6px; }
+#char-view { touch-action: none; cursor: grab; }
+#char-view:active { cursor: grabbing; }
 .moves tr.clickable { cursor: pointer; }
 .moves tr.clickable:hover { background: #223; }
 .work-meta a.btn { padding: 4px 12px; background: #246; border: 1px solid #6af; color: #fff; text-decoration: none; }

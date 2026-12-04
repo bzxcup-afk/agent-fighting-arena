@@ -2,6 +2,7 @@ import { Engine, Scene, Vector3, type Mesh } from '@babylonjs/core';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import { ALL_SLOTS, type BakedMove, type FramesFile } from '@arena/spec';
 import { pct } from './board-model';
+import { camPose, panBy, zoomAt, ZOOM0, type Lens, type V3, type ZoomState } from './char-camera';
 import { actionOptions, characterHeader, fightHref } from './character-model';
 import { fighterBase, loadBoard, loadFighter } from './load';
 import { mdToHtml } from './md';
@@ -11,7 +12,8 @@ import { drawOverlay } from './preview-mode';
 import { loadRoster } from './roster-load';
 import { moveRows } from './work-model';
 
-const VIEWS: Record<string, [number, number, number] | null> = { turn: null, front: [4, 1.0, 0], side: [0, 1.0, 4], back: [-4, 1.0, 0] };
+const VIEWS: Record<string, V3 | null> = { turn: null, front: [4, 1.0, 0], side: [0, 1.0, 4], back: [-4, 1.0, 0] };
+const TURN_POS: V3 = [0, 1.3, 5.2], LOOK_AT: V3 = [0, 1.0, 0];
 const VIEW_LABEL: Record<string, string> = { turn: '转台', front: '正面', side: '侧面', back: '背面' };
 
 /** 角色页：上半 3D 展示（转台 / 三视图、动作循环、判定圆），下半资料（招式表、设计说明、用它对战） */
@@ -44,6 +46,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
         ${Object.keys(VIEWS).map(v => `<button data-view="${v}">${VIEW_LABEL[v]}</button>`).join('')}
         <select name="action"></select>
         <label><input type="checkbox" name="hitbox"> 显示判定圆</label>
+        <span class="zoom-ctl"><button data-zoom="in" title="放大（也可在画面上滚动滚轮）">＋</button><button data-zoom="out" title="缩小">－</button><button data-zoom="reset" title="复位（也可双击画面）">复位</button></span>
       </div>
     </div>
     <div class="char-info">
@@ -75,15 +78,50 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   sel.innerHTML = actionOptions(fv.lengths, slots).map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
   const hitbox = root.querySelector('[name="hitbox"]') as HTMLInputElement;
   let view = 'turn', angle = 0, frame = 0, overlay: Mesh | null = null;
+  // 缩放 / 平移：切视角时保留，方便从正面、侧面、背面看同一处特写
+  let base: V3 = TURN_POS, zs: ZoomState = ZOOM0;
+  const lens = (): Lens => ({ fovY: camera.fov, aspect: engine.getAspectRatio(camera) });
+  const applyCam = () => {
+    const p = camPose(base, LOOK_AT, zs);
+    camera.position.set(...p.position);
+    camera.setTarget(new Vector3(...p.target));
+  };
+  const setZoom = (next: ZoomState) => { zs = next; applyCam(); };
 
   const setView = (v: string) => {
     view = v;
     for (const b of root.querySelectorAll<HTMLButtonElement>('[data-view]')) b.classList.toggle('cur', b.dataset.view === v);
     const p = VIEWS[v];
-    if (p) { fv.root.rotation.y = 0; camera.position.set(p[0], p[1], p[2]); }
-    else camera.position.set(0, 1.3, 5.2);
-    camera.setTarget(new Vector3(0, 1.0, 0));
+    if (p) fv.root.rotation.y = 0;
+    base = p ?? TURN_POS;
+    applyCam();
   };
+  // 滚轮以光标处为中心缩放；拖动平移；双击复位
+  const ndc = (ev: { clientX: number; clientY: number }) => {
+    const r = canvas.getBoundingClientRect();
+    return [((ev.clientX - r.left) / r.width) * 2 - 1, 1 - ((ev.clientY - r.top) / r.height) * 2] as const;
+  };
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const [x, y] = ndc(ev);
+    setZoom(zoomAt(zs, Math.exp(-ev.deltaY * 0.0015), x, y, base, LOOK_AT, lens()));
+  }, { passive: false });
+  let drag: readonly [number, number] | null = null;
+  canvas.addEventListener('pointerdown', ev => { drag = ndc(ev); canvas.setPointerCapture(ev.pointerId); });
+  canvas.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const cur = ndc(ev);
+    setZoom(panBy(zs, cur[0] - drag[0], cur[1] - drag[1], base, LOOK_AT, lens()));
+    drag = cur;
+  });
+  const endDrag = () => { drag = null; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('dblclick', () => setZoom(ZOOM0));
+  root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.zoom;
+    setZoom(k === 'reset' ? ZOOM0 : zoomAt(zs, k === 'in' ? 1.4 : 1 / 1.4, 0, 0, base, LOOK_AT, lens()));
+  }));
   root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view!)));
   sel.addEventListener('change', () => { frame = 0; });
   // 判定圆画在侧面的平面上，其他视角看不见或错位：勾选时切到侧面，也只在侧面画
