@@ -12,6 +12,13 @@ describe('宿主参数', () => {
       expect(a, s).toContain(s);
     }
   });
+  it('claude：不读用户级 settings（全局 env 可能把 API 指向别的服务），用 CLI 自己的登录', () => {
+    const a = HOSTS.claude.args({ ...o, model: 'claude-sonnet-5-5', effort: 'xhigh' });
+    const i = a.indexOf('--setting-sources');
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(a[i + 1]!.split(',')).not.toContain('user');
+    expect(a.join(' ')).toContain('--model claude-sonnet-5-5');
+  });
   it('grok：无头、禁用文件与命令工具、只开 MCP 通道、关网页搜索 / 子代理 / 记忆、结构化输出', () => {
     const a = HOSTS.grok.args({ ...o, model: 'grok-4.6', effort: 'xhigh' }).join(' ');
     for (const s of [

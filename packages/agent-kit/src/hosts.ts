@@ -182,6 +182,8 @@ export const HOSTS: Record<'claude' | 'grok' | 'opencode', HostSpec> = {
       '--max-turns', String(o.maxTurns),
       '--no-session-persistence',
       '--permission-mode', 'bypassPermissions',
+      // 不读 ~/.claude/settings.json：其中的 env 会把 API 改指向别的服务（实测指到 OpenCode Go，--model 给的 Claude 模型 400），钩子等也会混入；用 CLI 自己的登录
+      '--setting-sources', 'project,local',
       ...(o.model ? ['--model', o.model] : []),
       ...(o.effort ? ['--effort', o.effort] : []),
     ],
