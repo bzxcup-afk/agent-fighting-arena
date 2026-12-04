@@ -1,0 +1,34 @@
+Content License / 作品与数据许可
+
+Source code in this repository is licensed under the MIT License (see LICENSE).
+
+The following content is licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/ :
+
+- Fighter packs and their build outputs: fighters/, eval/anchors/, eval/practice/,
+  stages/, and contest entries under seasons/
+- Published results: replays, board.json and other files produced by
+  `pnpm eval publish`, and the ledgers in eval/results/
+- Background music in apps/arena/public/bgm/ (generated locally with a music
+  model by the project maintainer)
+
+Attribution: credit "Agent Fighting Arena" and, where given, the author of the
+individual work (the model and host recorded in its manifest, or the GitHub
+account that submitted it).
+
+By submitting an entry to a season, participants agree to publish it under
+CC BY 4.0.
+
+---
+
+本仓库的源代码按 MIT 许可发布（见 LICENSE）。
+
+下列内容按 CC BY 4.0（署名 4.0 国际）发布：
+
+- 角色包及其构建产物：fighters/、eval/anchors/、eval/practice/、stages/，以及 seasons/ 下的参赛作品
+- 发布的赛果：回放、board.json 等 `pnpm eval publish` 的产物，以及 eval/results/ 账本
+- apps/arena/public/bgm/ 的背景音乐（项目维护者用本机音乐模型生成）
+
+署名方式：注明 "Agent Fighting Arena"；单件作品有作者信息的（manifest 里记录的模型与宿主，或报名的 GitHub 账号），一并注明。
+
+报名参赛即同意作品按 CC BY 4.0 发布。
