@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { navCurrent, navHtml, NAV, routeOf } from '../src/routes';
+import { navCurrent, navHtml, NAV, pageTitle, routeOf } from '../src/routes';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -29,5 +29,11 @@ describe('导航', () => {
     expect(h).toContain('Agent 格斗台');
     expect(h).toMatch(/<a class="cur" href="\?mode=fight">对战<\/a>/);
     expect(h.match(/class="cur"/g)).toHaveLength(1);
+  });
+  it('标签页标题跟着页面走', () => {
+    expect(pageTitle('roster')).toBe('角色 · Agent 格斗台');
+    expect(pageTitle('fight')).toBe('对战 · Agent 格斗台');
+    expect(pageTitle('work')).toBe('赛事 · Agent 格斗台');
+    expect(pageTitle('preview')).toBe('Agent 格斗台');
   });
 });

@@ -9,7 +9,7 @@ import { startLegacyPlay } from './play';
 import { startPreview } from './preview-mode';
 import { startReplay } from './replay-ui';
 import { startRoster } from './roster-ui';
-import { routeOf } from './routes';
+import { pageTitle, routeOf } from './routes';
 import { startWork } from './work-ui';
 
 const errorBox = document.getElementById('error')!;
@@ -18,6 +18,7 @@ const showError = (msg: string) => { errorBox.hidden = false; errorBox.textConte
 async function main(): Promise<void> {
   const q = new URLSearchParams(location.search);
   const route = routeOf(q);
+  document.title = pageTitle(route);
   const legacyPlay = route === 'local' || route === 'cpu' || route === 'watch';
   mountNav(route, q, { collapsed: legacyPlay || (route === 'fight' && q.get('live') === '1') });
   if (route === 'roster') return startRoster();

@@ -53,4 +53,10 @@ describe('fight-model', () => {
     expect(pickKey('gone', keys, 'a')).toBe('a');
     expect(pickKey(null, keys, 'a')).toBe('a');
   });
+  it('录视频用的 hidenav、场景 stage 在改写网址时保留', () => {
+    const url = fightUrl(base, true, q('mode=fight&hidenav=1&stage=dojo&p1ctl=self'));
+    expect(q(url.slice(1)).get('hidenav')).toBe('1');
+    expect(q(url.slice(1)).get('stage')).toBe('dojo');
+    expect(q(fightUrl(base, false, q('mode=fight')).slice(1)).has('hidenav')).toBe(false);
+  });
 });

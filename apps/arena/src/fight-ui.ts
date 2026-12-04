@@ -42,7 +42,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
       brains: [brain(init.p1ctl), brain(init.p2ctl)],
       seed: init.seed.trim() ? duelSeedFromQuery(init.seed) : null,
       delay: null, stage: q.get('stage'),
-      onExit: () => location.assign(fightUrl(init)),
+      onExit: () => location.assign(fightUrl(init, false, q)),
     });
   }
 
@@ -77,7 +77,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
   for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed'] as const) field(n).value = init[n];
 
   const state = (): FightState => ({ p1: field('p1').value, p2: field('p2').value, p1ctl: field('p1ctl').value, p2ctl: field('p2ctl').value, seed: field('seed').value });
-  const syncUrl = () => history.replaceState(null, '', fightUrl(state()));
+  const syncUrl = () => history.replaceState(null, '', fightUrl(state(), false, q));
   syncUrl();
   for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed']) field(n).addEventListener('change', syncUrl);
 
@@ -131,7 +131,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
 
   go.addEventListener('click', () => {
     const s = state();
-    if (isLive(s)) { location.assign(fightUrl(s, true)); return; }
+    if (isLive(s)) { location.assign(fightUrl(s, true, q)); return; }
     void fight(field('seed').value);
   });
   swap.addEventListener('click', () => {

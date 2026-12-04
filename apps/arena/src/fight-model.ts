@@ -21,7 +21,8 @@ export function parseFight(q: URLSearchParams): FightState {
   };
 }
 
-export function fightUrl(s: FightState, live = false): string {
+/** keep：当前网址，里面录视频用的 hidenav、场景 stage 原样带上 */
+export function fightUrl(s: FightState, live = false, keep?: URLSearchParams): string {
   const q = new URLSearchParams({ mode: 'fight' });
   if (s.p1) q.set('p1', s.p1);
   if (s.p2) q.set('p2', s.p2);
@@ -29,6 +30,7 @@ export function fightUrl(s: FightState, live = false): string {
   q.set('p2ctl', s.p2ctl);
   if (s.seed.trim()) q.set('seed', s.seed.trim());
   if (live) q.set('live', '1');
+  for (const k of ['stage', 'hidenav']) { const v = keep?.get(k); if (v) q.set(k, v); }
   return `?${q.toString()}`;
 }
 
