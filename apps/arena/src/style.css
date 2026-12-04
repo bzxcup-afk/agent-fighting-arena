@@ -125,4 +125,4 @@ body[data-nav="collapsed"] #nav { right: auto; height: auto; padding: 4px; backg
 body[data-nav="collapsed"] #nav .brand, body[data-nav="collapsed"] #nav .items { display: none; }
 body[data-nav="collapsed"] #nav .nav-toggle { display: block; }
 body[data-nav="open"] #board, body[data-nav="open"] #roster, body[data-nav="open"] #character { padding-top: 56px; }
-body[data-nav="open"] #duel { top: 56px; }
+#duel .keys { opacity: .8; font-size: 12px; }
