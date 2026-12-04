@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { HOSTS, opencodeConfig } from '../src/hosts';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { HOSTS, codexSkillPaths, opencodeConfig } from '../src/hosts';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 const o = { ws: 'W', mcpConfig: 'W/.mcp.json', promptFile: 'W/TASK.md', maxTurns: 300 };
 
@@ -78,5 +79,73 @@ describe('opencode 宿主', () => {
   it('事件流被截断（最后一行不完整）：按已收到的部分汇总，不抛错', () => {
     const cut = sample.slice(0, sample.length - 20);
     expect(() => HOSTS.opencode.parseUsage(cut)).not.toThrow();
+  });
+});
+
+const codexSample = readFileSync(resolve(import.meta.dirname, 'fixtures/codex-exec.jsonl'), 'utf8');
+const codexMcp = { command: 'node', args: ['E:/x/cli.ts', 'mcp', '--workspace', 'W'], env: { ARENA_RUN_ID: 'r1' } };
+
+describe('codex 宿主', () => {
+  const a = HOSTS.codex.args({ ...o, model: 'gpt-6.2-astra', effort: 'xhigh', mcp: codexMcp, skillPaths: ['C:/u/.codex/skills/foo/SKILL.md', 'C:/u/.agents/skills/bar/SKILL.md'] });
+  const cfg = (k: string) => a.filter((x, i) => a[i - 1] === '-c' && x.startsWith(k + '=')).map(x => x.slice(k.length + 1));
+  it('无头 exec：json 事件、不留会话、不读用户配置与规则、只读沙箱、工作区、模型与推理强度、提示走标准输入', () => {
+    expect(a[0]).toBe('exec');
+    for (const s of ['--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules']) expect(a, s).toContain(s);
+    expect(a[a.indexOf('-s') + 1]).toBe('read-only');
+    expect(a[a.indexOf('-C') + 1]).toBe('W');
+    expect(a[a.indexOf('-m') + 1]).toBe('gpt-6.2-astra');
+    expect(cfg('model_reasoning_effort')).toEqual(['"xhigh"']);
+    expect(a.at(-1)).toBe('-');
+    expect(HOSTS.codex.stdinPrompt).toBe(true);
+  });
+  it('关掉内置工具：shell、补丁之外的执行、看图、生图、浏览器、电脑操作、应用、插件、钩子、子代理、技能搜索、目标、记忆；网页搜索关', () => {
+    const off = a.filter((x, i) => a[i - 1] === '--disable');
+    for (const f of ['shell_tool', 'unified_exec', 'view_image', 'image_generation', 'browser_use', 'computer_use', 'in_app_browser', 'apps', 'plugins', 'hooks', 'multi_agent', 'skill_search', 'tool_suggest', 'sleep_tool', 'goals', 'memories']) expect(off, f).toContain(f);
+    expect(cfg('web_search')).toEqual(['"disabled"']);
+    expect(cfg('approval_policy')).toEqual(['"never"']);
+  });
+  it('技能：内置技能关，用户技能逐个按路径关', () => {
+    expect(cfg('skills.bundled.enabled')).toEqual(['false']);
+    const s = cfg('skills.config')[0]!;
+    expect(s).toContain('path = "C:/u/.codex/skills/foo/SKILL.md", enabled = false');
+    expect(s).toContain('path = "C:/u/.agents/skills/bar/SKILL.md", enabled = false');
+  });
+  it('arena MCP 经 -c 注入，工具调用自动批准（否则无头模式卡在审批）', () => {
+    expect(cfg('mcp_servers.arena.command')).toEqual(['"node"']);
+    expect(cfg('mcp_servers.arena.args')).toEqual(['["E:/x/cli.ts", "mcp", "--workspace", "W"]']);
+    expect(cfg('mcp_servers.arena.env')).toEqual(['{ ARENA_RUN_ID = "r1" }']);
+    expect(cfg('mcp_servers.arena.default_tools_approval_mode')).toEqual(['"approve"']);
+  });
+  it('没有技能时不写 skills.config', () => {
+    const b = HOSTS.codex.args({ ...o, mcp: codexMcp, skillPaths: [] });
+    expect(b.some(x => x.startsWith('skills.config='))).toBe(false);
+  });
+  it('工具调用：mcp_tool_call 记成 <server>__<tool>，其他条目类型记成 codex:<类型>；只数完成事件', () => {
+    expect(HOSTS.codex.toolCalls(codexSample)).toEqual(['arena__arena_status']);
+    const t = [
+      '{"type":"item.started","item":{"type":"command_execution","command":"ls"}}',
+      '{"type":"item.completed","item":{"type":"command_execution","command":"ls"}}',
+      '{"type":"item.completed","item":{"type":"mcp_tool_call","server":"other","tool":"x"}}',
+      '{"type":"item.completed","item":{"type":"agent_message","text":"hi"}}',
+      '{"type":"item.completed","item":{"type":"reasoning","text":"..."}}',
+      '{"type":"item.completed","item":{"type":"error","message":"warn"}}',
+    ].join('\n');
+    expect(HOSTS.codex.toolCalls(t)).toEqual(['codex:command_execution', 'other__x']);
+  });
+  it('用量：turn.completed 累加；输入不含缓存命中；没有美元成本；轮数 = 工具调用次数', () => {
+    const u = HOSTS.codex.parseUsage(codexSample);
+    expect(u).toEqual({ inputTokens: 54993 - 30080, outputTokens: 59, costUsd: null, model: null, turns: 1 });
+    expect(HOSTS.codex.parseUsage('')).toEqual({ inputTokens: null, outputTokens: null, costUsd: null, model: null, turns: null });
+  });
+});
+
+describe('codex 技能扫描', () => {
+  it('列出各目录下一层的 SKILL.md（正斜杠路径），目录不存在跳过', () => {
+    const root = mkdtempSync(join(tmpdir(), 'cx-'));
+    for (const d of ['a/one', 'a/two', 'b/three']) { mkdirSync(join(root, d), { recursive: true }); writeFileSync(join(root, d, 'SKILL.md'), '#'); }
+    mkdirSync(join(root, 'a/noskill'), { recursive: true });
+    const got = codexSkillPaths([join(root, 'a'), join(root, 'b'), join(root, 'missing')]);
+    expect(got.map(p => p.slice(p.indexOf('/a/') >= 0 ? p.indexOf('/a/') : p.indexOf('/b/')))).toEqual(['/a/one/SKILL.md', '/a/two/SKILL.md', '/b/three/SKILL.md']);
+    expect(got.every(p => !p.includes(String.fromCharCode(92)))).toBe(true); // 不含反斜杠
   });
 });

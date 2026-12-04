@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawn, type SpawnOptions } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { hostEnv, runAttempt } from '../src/runner';
+import { hostEnv, parseCmdShim, runAttempt } from '../src/runner';
 import { writePool } from './fixtures';
 
 describe('hostEnv', () => {
@@ -11,6 +11,21 @@ describe('hostEnv', () => {
     const e = hostEnv({ PATH: 'p', OPENCODE_CONFIG: 'x', OPENCODE_CONFIG_CONTENT: '{}', OPENCODE_CONFIG_DIR: 'd' });
     expect(e).toEqual({ PATH: 'p' });
   });
+});
+
+describe('parseCmdShim（Windows 的 npm .cmd 外壳）', () => {
+  it('指向 .exe 的外壳：直接用 exe', () => {
+    expect(parseCmdShim(String.raw`"%dp0%\node_modules\x\bin\tool.exe" %*`, 'C:/n')).toEqual({ exe: resolve('C:/n', 'node_modules/x/bin/tool.exe') });
+  });
+  it('node + .js 的外壳（如 codex）：用 node 跑 js', () => {
+    // 真实外壳前面还有 IF EXIST "%dp0%\node.exe"：不能把 node.exe 当成目标
+    const body = String.raw`IF EXIST "%dp0%\node.exe" (
+  SET "_prog=%dp0%\node.exe"
+)
+endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\node_modules\@openai\codex\bin\codex.js" %*`;
+    expect(parseCmdShim(body, 'C:/n')).toEqual({ js: resolve('C:/n', 'node_modules/@openai/codex/bin/codex.js') });
+  });
+  it('认不出：null', () => { expect(parseCmdShim('@echo off', 'C:/n')).toBeNull(); });
 });
 
 const FAKE = resolve(import.meta.dirname, 'fake-host.mjs');
@@ -117,6 +132,36 @@ describe('runAttempt：opencode 宿主', () => {
     expect((seen!.stdio as unknown[])[0]).toBe('ignore');
     expect(r.nonArenaToolCalls).toEqual(['bash']);
     expect(r.usage).toMatchObject({ inputTokens: 10, outputTokens: 3, costUsd: 0.001, turns: 1 });
+  });
+});
+
+describe('runAttempt：codex 宿主', () => {
+  it('arena MCP 经 -c 注入（带 ARENA_RUN_ID 与容器模式）；用户技能按路径逐个关；提示走标准输入；arena__* 不算越界，命令执行算', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-cx-'));
+    const skills = mkdtempSync(join(tmpdir(), 'cx-skills-'));
+    mkdirSync(join(skills, 'vid'), { recursive: true });
+    writeFileSync(join(skills, 'vid', 'SKILL.md'), '#');
+    let seenArgs: string[] = [];
+    let seen: SpawnOptions | null = null;
+    const lines = [
+      { type: 'item.completed', item: { type: 'mcp_tool_call', server: 'arena', tool: 'arena_status' } },
+      { type: 'item.completed', item: { type: 'command_execution', command: 'ls' } },
+      { type: 'turn.completed', usage: { input_tokens: 100, cached_input_tokens: 40, output_tokens: 7 } },
+    ].map(x => JSON.stringify(x)).join('\n');
+    const cxSpawn = (_cmd: string, args: string[], opts: SpawnOptions) => {
+      seenArgs = args; seen = opts;
+      return spawn(process.execPath, ['-e', `process.stdin.resume();process.stdin.on('end',()=>process.stdout.write(${JSON.stringify(lines + '\n')}))`], opts);
+    };
+    const r = await runAttempt({ host: 'codex', task: '测试题目', outRoot, attempt: 1, model: 'gpt-6.2-astra', effort: 'xhigh', spawn: cxSpawn, codexSkillDirs: [skills] });
+    const a = seenArgs.join(' ');
+    expect(a).toMatch(/mcp_servers\.arena\.args=\[.*cli\.ts", "mcp", "--workspace"/);
+    expect(a).toMatch(/mcp_servers\.arena\.env=\{ .*ARENA_RUN_ID = "arena-codex-a1-/);
+    expect(a).toContain('ARENA_BUILD_MODE = "container"');
+    expect(a).toContain('/vid/SKILL.md", enabled = false');
+    expect((seen!.stdio as unknown[])[0]).toBe('pipe');
+    expect(r.nonArenaToolCalls).toEqual(['codex:command_execution']);
+    expect(r.usage).toMatchObject({ inputTokens: 60, outputTokens: 7, costUsd: null, turns: 2 });
+    expect(r.model).toBe('gpt-6.2-astra');
   });
 });
 

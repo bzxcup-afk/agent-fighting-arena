@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
+
 export interface Usage {
   inputTokens: number | null;
   outputTokens: number | null;
@@ -13,10 +16,16 @@ export interface HostArgs {
   model?: string;
   effort?: string;
   maxTurns: number;
+  /** codex：arena MCP 的启动方式（codex 只能经 -c 注入，不读 .mcp.json） */
+  mcp?: { command: string; args: string[]; env: Record<string, string> };
+  /** codex：要逐个关掉的用户技能（SKILL.md 路径） */
+  skillPaths?: string[];
 }
 
+export type HostId = 'claude' | 'grok' | 'opencode' | 'codex';
+
 export interface HostSpec {
-  id: 'claude' | 'grok' | 'opencode';
+  id: HostId;
   command: string;
   stdinPrompt?: boolean;
   args(o: HostArgs): string[];
@@ -164,7 +173,54 @@ function opencodeUsage(transcript: string): Usage {
   return { inputTokens: steps ? input : null, outputTokens: steps ? output : null, costUsd: sawCost ? cost : null, model: null, turns: steps || null };
 }
 
-export const HOSTS: Record<'claude' | 'grok' | 'opencode', HostSpec> = {
+/** codex 的内置能力全关，只留 MCP。`exec`（code mode 入口）不能关：模型经它调用 MCP 工具；shell 关了它也碰不到文件 */
+const CODEX_DISABLED_FEATURES = [
+  'shell_tool', 'unified_exec', 'view_image', 'image_generation', 'browser_use', 'computer_use', 'in_app_browser',
+  'apps', 'plugins', 'hooks', 'multi_agent', 'skill_search', 'tool_suggest', 'sleep_tool', 'goals', 'memories',
+];
+
+/** codex 会把这些目录下的技能列进提示：~/.codex/skills、~/.agents/skills（各取下一层的 SKILL.md） */
+export function codexSkillPaths(dirs: string[]): string[] {
+  const out: string[] = [];
+  for (const d of dirs) {
+    if (!existsSync(d)) continue;
+    for (const name of readdirSync(d).sort()) {
+      const f = join(d, name, 'SKILL.md');
+      if (existsSync(f)) out.push(f.split(sep).join('/'));
+    }
+  }
+  return out;
+}
+
+const tomlStr = (v: string) => JSON.stringify(v);
+
+type CxEvent = { type?: unknown; item?: { type?: unknown; server?: unknown; tool?: unknown }; usage?: Record<string, unknown> };
+const CODEX_NON_TOOL_ITEMS = new Set(['agent_message', 'reasoning', 'error', 'todo_list']);
+
+/** codex `exec --json`：工具调用是 item.completed 里的条目；MCP 条目带 server / tool */
+function codexToolCalls(transcript: string): string[] {
+  const out: string[] = [];
+  for (const e of parseJsonLines(transcript) as CxEvent[]) {
+    if (e.type !== 'item.completed' || typeof e.item?.type !== 'string' || CODEX_NON_TOOL_ITEMS.has(e.item.type)) continue;
+    out.push(e.item.type === 'mcp_tool_call' ? `${String(e.item.server)}__${String(e.item.tool)}` : `codex:${e.item.type}`);
+  }
+  return out;
+}
+
+/** codex 的用量：每个 turn.completed 带 input / cached_input / output；输入扣掉缓存命中（与 claude 的 input_tokens 同口径）。ChatGPT 登录不按次计费，没有美元成本 */
+function codexUsage(transcript: string): Usage {
+  let input = 0, output = 0, sawTurn = false;
+  for (const e of parseJsonLines(transcript) as CxEvent[]) {
+    if (e.type !== 'turn.completed' || !e.usage) continue;
+    sawTurn = true;
+    input += (num(e.usage.input_tokens) ?? 0) - (num(e.usage.cached_input_tokens) ?? 0);
+    output += num(e.usage.output_tokens) ?? 0;
+  }
+  const calls = codexToolCalls(transcript).length;
+  return { inputTokens: sawTurn ? input : null, outputTokens: sawTurn ? output : null, costUsd: null, model: null, turns: sawTurn ? calls : null };
+}
+
+export const HOSTS: Record<HostId, HostSpec> = {
   claude: {
     id: 'claude',
     command: 'claude',
@@ -225,5 +281,36 @@ export const HOSTS: Record<'claude' | 'grok' | 'opencode', HostSpec> = {
     ],
     parseUsage: opencodeUsage,
     toolCalls: opencodeToolCalls,
+  },
+  codex: {
+    id: 'codex',
+    command: 'codex',
+    stdinPrompt: true,
+    args: o => {
+      const c = (k: string, v: string) => ['-c', `${k}=${v}`];
+      const skills = o.skillPaths ?? [];
+      const mcp = o.mcp;
+      return [
+        'exec', '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules',
+        '-s', 'read-only', '-C', o.ws,
+        ...(o.model ? ['-m', o.model] : []),
+        ...(o.effort ? c('model_reasoning_effort', tomlStr(o.effort)) : []),
+        ...CODEX_DISABLED_FEATURES.flatMap(f => ['--disable', f]),
+        ...c('web_search', '"disabled"'),
+        ...c('approval_policy', '"never"'),
+        ...c('skills.bundled.enabled', 'false'),
+        ...(skills.length ? c('skills.config', `[${skills.map(p => `{ path = ${tomlStr(p)}, enabled = false }`).join(', ')}]`) : []),
+        ...(mcp ? [
+          ...c('mcp_servers.arena.command', tomlStr(mcp.command)),
+          ...c('mcp_servers.arena.args', `[${mcp.args.map(tomlStr).join(', ')}]`),
+          ...c('mcp_servers.arena.env', `{ ${Object.entries(mcp.env).map(([k, v]) => `${k} = ${tomlStr(v)}`).join(', ')} }`),
+          ...c('mcp_servers.arena.startup_timeout_sec', '60'),
+          ...c('mcp_servers.arena.default_tools_approval_mode', '"approve"'),
+        ] : []),
+        '-',
+      ];
+    },
+    parseUsage: codexUsage,
+    toolCalls: codexToolCalls,
   },
 };

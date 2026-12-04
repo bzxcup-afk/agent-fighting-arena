@@ -10,6 +10,10 @@ const ok = { name: 'c1', contestants: [{ id: 'a@grok', host: 'grok', model: 'm' 
 
 describe('战役配置', () => {
   it('合法配置通过', () => { expect(loadCampaign(write(ok)).contestants[0]!.id).toBe('a@grok'); });
+  it('宿主可以是 codex', () => {
+    const c = loadCampaign(write({ ...ok, contestants: [{ id: 'gpt@codex', host: 'codex', model: 'gpt-6.2-astra', effort: 'xhigh' }] }));
+    expect(c.contestants[0]!.host).toBe('codex');
+  });
   it('次数越界、墙钟越界、题目文件不存在、参赛 id 重复：都拒绝', () => {
     for (const bad of [
       { ...ok, attempts: 0 }, { ...ok, hours: 5 },

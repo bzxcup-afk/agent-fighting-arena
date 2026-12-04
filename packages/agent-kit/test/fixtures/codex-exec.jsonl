@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2413f-392d-7461-a6e5-b038e54703f5"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll check the arena status once."}}
+{"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"arena","tool":"arena_status","arguments":{},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"arena","tool":"arena_status","arguments":{},"result":{"content":[{"type":"text","text":"{\n  \"elapsedMs\": 9198650,\n  \"remainingMs\": 1601350,\n  \"limits\": {\n    \"spar\": 50,\n    \"preview\": 40,\n    \"build\": 30,\n    \"wallMs\": 10800000\n  },\n  \"used\": {\n    \"spar\": 16,\n    \"preview\": 0,\n    \"build\": 1\n  },\n  \"remaining\": {\n    \"spar\": 34,\n    \"preview\": 40,\n    \"build\": 29\n  },\n  \"submitted\": null\n}"}],"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"{\"called\":true,\"remaining_spar\":34,\"tool_name_used\":\"arena_status\"}"}}
+{"type":"turn.completed","usage":{"input_tokens":54993,"cached_input_tokens":30080,"cache_write_input_tokens":0,"output_tokens":59,"reasoning_output_tokens":0}}

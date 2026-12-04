@@ -1,11 +1,12 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { assertImageFresh } from './image-fingerprint';
-import { HOSTS, opencodeConfig, type Usage } from './hosts';
+import { codexSkillPaths, HOSTS, opencodeConfig, type HostId, type Usage } from './hosts';
 import type { Submission } from './submit';
 import { DEFAULT_LIMITS, initWorkspace } from './workspace';
 
@@ -27,7 +28,7 @@ export interface AttemptResult {
 }
 
 export interface RunAttemptOpts {
-  host: 'claude' | 'grok' | 'opencode';
+  host: HostId;
   task: string;
   outRoot: string;
   attempt: number;
@@ -45,6 +46,8 @@ export interface RunAttemptOpts {
   spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
   /** 开跑前核对构建镜像（测试注入）；缺省：真宿主（没注入 spawn）时核对镜像指纹与当前 packages/ 一致 */
   checkImage?: () => void;
+  /** codex：要扫描并逐个关掉的用户技能目录；缺省 ~/.codex/skills、~/.agents/skills */
+  codexSkillDirs?: string[];
 }
 
 function killTree(pid: number): void {
@@ -86,22 +89,30 @@ export function hostSwitches(host: RunAttemptOpts['host']): Record<string, strin
   return {};
 }
 
-function resolveHostCommand(cmd: string): string {
+/** npm 在 Windows 上生成的 .cmd 外壳：指向 .exe（claude 等）或用 node 跑 .js（codex） */
+export function parseCmdShim(body: string, dir: string): { exe: string } | { js: string } | null {
+  // 先找 .js：node 型外壳里还有 IF EXIST "%dp0%\node.exe"，那不是目标
+  const js = body.match(/%dp0%\\([^\s"]+\.(?:c|m)?js)"/i);
+  if (js?.[1]) return { js: resolve(dir, js[1]) };
+  const exe = body.match(/%dp0%\\([^\s"]+\.exe)/i);
+  if (exe?.[1]) return { exe: resolve(dir, exe[1]) };
+  return null;
+}
+
+/** 解析成可直接 spawn 的程序 + 前置参数（spawn 不能直接跑 .cmd） */
+function resolveHostCommand(cmd: string): { cmd: string; pre: string[] } {
   const res = spawnSync('where.exe', [cmd], { encoding: 'utf8', windowsHide: true });
-  if (res.status !== 0 || !res.stdout) return cmd;
+  if (res.status !== 0 || !res.stdout) return { cmd, pre: [] };
   const lines = res.stdout.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   const exe = lines.find(l => /\.exe$/i.test(l));
-  if (exe) return exe;
+  if (exe) return { cmd: exe, pre: [] };
   const cmdFile = lines.find(l => /\.(cmd|bat)$/i.test(l));
   if (cmdFile && existsSync(cmdFile)) {
-    const body = readFileSync(cmdFile, 'utf8');
-    const m = body.match(/%dp0%\\([^\s"]+\.exe)/i);
-    if (m?.[1]) {
-      const target = resolve(dirname(cmdFile), m[1]);
-      if (existsSync(target)) return target;
-    }
+    const t = parseCmdShim(readFileSync(cmdFile, 'utf8'), dirname(cmdFile));
+    if (t && 'exe' in t && existsSync(t.exe)) return { cmd: t.exe, pre: [] };
+    if (t && 'js' in t && existsSync(t.js)) return { cmd: process.execPath, pre: [t.js] };
   }
-  return cmd;
+  return { cmd, pre: [] };
 }
 
 function cleanupContainers(prefix: string): void {
@@ -168,6 +179,14 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     writeFileSync(join(ws.root, '.grok', 'config.toml'), toml);
   }
 
+  // codex 不读 .mcp.json，arena MCP 只能经 -c 注入；用户技能会列进提示，逐个按路径关
+  let codexMcp: { command: string; args: string[]; env: Record<string, string> } | undefined;
+  if (o.host === 'codex') {
+    const a = (JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as { mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } } }).mcpServers.arena;
+    codexMcp = { command: a.command, args: a.args, env: { ...mcpEnv, ...a.env } };
+  }
+  const skillPaths = o.host === 'codex' ? codexSkillPaths(o.codexSkillDirs ?? [join(homedir(), '.codex', 'skills'), join(homedir(), '.agents', 'skills')]) : undefined;
+
   const promptPath = join(ws.root, '.arena', 'prompt.md');
   writeFileSync(promptPath, [
     readFileSync(join(ws.root, 'TASK.md'), 'utf8').trim(),
@@ -180,17 +199,20 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
 
   const spec = HOSTS[o.host];
   const rawCmd = o.command ?? spec.command;
-  const cmd = !o.spawn && process.platform === 'win32' && !rawCmd.includes('/') && !rawCmd.includes('\\') && !/\.exe$/i.test(rawCmd)
+  const resolved = !o.spawn && process.platform === 'win32' && !rawCmd.includes('/') && !rawCmd.includes('\\') && !/\.exe$/i.test(rawCmd)
     ? resolveHostCommand(rawCmd)
-    : rawCmd;
-  const args = spec.args({
+    : { cmd: rawCmd, pre: [] };
+  const cmd = resolved.cmd;
+  const args = [...resolved.pre, ...spec.args({
     ws: ws.root,
     mcpConfig: join(ws.root, '.mcp.json'),
     promptFile: promptPath,
     model: o.model,
     effort: o.effort,
     maxTurns,
-  });
+    ...(codexMcp ? { mcp: codexMcp } : {}),
+    ...(skillPaths ? { skillPaths } : {}),
+  })];
 
   const transcriptPath = join(ws.root, '.arena', 'host-transcript.jsonl');
   const attemptPath = join(ws.root, '.arena', 'attempt.json');
