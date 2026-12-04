@@ -539,4 +539,24 @@ describe('音效', () => {
     r.reset(w);
     expect(heard).toEqual(['block']);
   });
+  it('比赛结束后模拟不再前进（帧号不变）时反复 onStep：KO 声音和危险提示只出一次，帧号变了才处理新事件', async () => {
+    const { scene, w } = await setup();
+    const asset = await loadFighterAsset(scene, await makeRigGlb({ actions: commonActions(4) }));
+    const heard: SoundCue[] = [];
+    const danger: number[] = [];
+    const r = new ArenaRenderer(scene, [asset, asset], { effects: false, sound: new SoundFx(c => heard.push(c)), onDanger: s => danger.push(s) });
+    r.reset(w);
+    w.frame = 500;
+    w.events = [{ type: 'round_end', reason: 'ko' } as never, { type: 'danger', side: 1 } as never];
+    for (let i = 0; i < 60; i++) r.onStep(w); // 人机对局：KO 之后主循环仍每步调用 onStep，World 停在最后一帧
+    expect(heard).toEqual(['ko']);
+    expect(danger).toEqual([1]);
+    w.frame = 501;
+    w.events = [{ type: 'block', attacker: 0, slot: '5L', chip: 0 }];
+    r.onStep(w);
+    expect(heard).toEqual(['ko', 'block']);
+    r.reset(w); // 拖动 / 重开之后同一帧号也要能重新处理
+    r.onStep(w);
+    expect(heard).toEqual(['ko', 'block', 'block']);
+  });
 });

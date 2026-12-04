@@ -71,6 +71,8 @@ export class ArenaRenderer {
   /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
   readonly tone: ScreenTone;
   private superCam: { side: Side; left: number } | null = null;
+  /** 上次处理过事件的帧号：模拟没前进（比赛结束后主循环照常调用 onStep）时不重复出火花、声音 */
+  private lastFrame = -1;
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
 
   constructor(
@@ -101,6 +103,9 @@ export class ArenaRenderer {
     this.tone.tick();
     this.views.forEach(v => v.tickGlow());
     if (this.superCam) { this.superCam.left--; if (this.superCam.left <= 0) this.superCam = null; }
+    // w.events 是“最后一步”的事件：帧号没变说明没有新的一步，再处理就会每秒重放几十次（KO 声一直响）
+    if (w.frame === this.lastFrame) return;
+    this.lastFrame = w.frame;
     for (const e of w.events) {
       const s = sparkAt(w, e);
       const power = e.type === 'hit' ? hitPower(e) : 1;
@@ -191,6 +196,7 @@ export class ArenaRenderer {
     // 拖动 / 重开：清掉上一段的瞬时状态，免得在无关帧放尘土、闪白
     this.flying = [false, false];
     this.pending = [];
+    this.lastFrame = -1;
     this.shakePower = 1;
     this.views.forEach(v => { v.clearFlash(); v.cancelBlend(); });
     this.tone.reset();
