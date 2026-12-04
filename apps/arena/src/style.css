@@ -126,3 +126,34 @@ body[data-nav="collapsed"] #nav .brand, body[data-nav="collapsed"] #nav .items {
 body[data-nav="collapsed"] #nav .nav-toggle { display: block; }
 body[data-nav="open"] #board, body[data-nav="open"] #roster, body[data-nav="open"] #character { padding-top: 56px; }
 #duel .keys { opacity: .8; font-size: 12px; }
+
+/* 角色首页、角色页 */
+body[data-mode="roster"], body[data-mode="character"] { overflow: auto; background: #111; }
+body[data-mode="roster"] #view, body[data-mode="roster"] #hud, body[data-mode="roster"] #help, body[data-mode="roster"] #seed,
+body[data-mode="character"] #view, body[data-mode="character"] #hud, body[data-mode="character"] #help, body[data-mode="character"] #seed { display: none; }
+#roster, #character { max-width: 1200px; margin: 0 auto; padding: 16px 24px 48px; }
+#roster .warn { color: #fa8; white-space: pre-wrap; }
+.char-card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
+.char-card .model { font-size: 12px; color: #9bd; }
+.char-card small { opacity: .6; }
+.char-stage { position: relative; height: 56vh; min-height: 360px; background: #000; }
+#char-view { width: 100%; height: 100%; display: block; }
+.char-ctl { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; align-items: center; background: rgba(0, 0, 0, .6); padding: 6px 8px; }
+.char-ctl button, .char-ctl select { background: #1b2030; color: #ddd; border: 1px solid #456; padding: 4px 10px; font: inherit; cursor: pointer; }
+.char-ctl button.cur { outline: 2px solid #6af; }
+.moves tr.clickable { cursor: pointer; }
+.moves tr.clickable:hover { background: #223; }
+.work-meta a.btn { padding: 4px 12px; background: #246; border: 1px solid #6af; color: #fff; text-decoration: none; }
+:is(#roster, #character) { color: #ddd; font: 14px/1.5 system-ui, sans-serif; }
+:is(#roster, #character) h1 { font-size: 22px; margin: 0 0 8px; }
+:is(#roster, #character) h2 { font-size: 16px; margin: 28px 0 8px; }
+:is(#roster, #character) table { border-collapse: collapse; width: 100%; }
+:is(#roster, #character) th, :is(#roster, #character) td { border-bottom: 1px solid #333; padding: 4px 8px; text-align: left; }
+:is(#roster, #character) .note { color: #999; font-size: 12px; }
+:is(#roster, #character) a { color: #9cf; }
+#roster .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+#roster .card { border: 1px solid #333; border-radius: 6px; padding: 10px; background: #1a1a1a; color: #ddd; }
+#roster .card:hover { border-color: #6af; }
+#character .work-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: #aaa; margin: 0 0 10px; }
+#character .char-info { overflow-x: auto; }
+#character pre { white-space: pre-wrap; background: #1a1a1a; padding: 8px; }

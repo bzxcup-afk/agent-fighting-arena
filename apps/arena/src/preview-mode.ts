@@ -1,4 +1,4 @@
-import { Color4, Engine, MeshBuilder, Scene, Vector3 } from '@babylonjs/core';
+import { Color4, Engine, MeshBuilder, Scene, Vector3, type Mesh } from '@babylonjs/core';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import type { BakedMove, FramesFile } from '@arena/spec';
 import { fighterBase, loadFighter, type FighterEntry } from './load';
@@ -18,8 +18,8 @@ const OVERLAY_COLORS: Record<OverlayCircle['kind'], Color4> = {
 const SEG = 24;
 const OVERLAY_Z = 0.4;
 
-function drawOverlay(scene: Scene, circles: OverlayCircle[]): void {
-  if (!circles.length) return;
+export function drawOverlay(scene: Scene, circles: OverlayCircle[]): Mesh | null {
+  if (!circles.length) return null;
   const lines: Vector3[][] = [];
   const colors: Color4[][] = [];
   for (const c of circles) {
@@ -33,6 +33,7 @@ function drawOverlay(scene: Scene, circles: OverlayCircle[]): void {
   const mesh = MeshBuilder.CreateLineSystem('previewOverlay', { lines, colors, useVertexAlpha: false }, scene);
   mesh.renderingGroupId = 1;
   mesh.isPickable = false;
+  return mesh;
 }
 
 export async function startPreview(q: URLSearchParams, index: FighterEntry[]): Promise<void> {
