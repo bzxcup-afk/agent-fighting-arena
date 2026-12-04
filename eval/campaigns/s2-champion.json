@@ -30,6 +30,13 @@
       "model": "gpt-6.1-terra",
       "effort": "xhigh",
       "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "gpt-6.2-sol-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
     }
   ],
   "tasks": [
