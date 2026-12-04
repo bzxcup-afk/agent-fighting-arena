@@ -1,0 +1,187 @@
+{
+  "name": "v2-blind",
+  "versions": [
+    {
+      "v": 1,
+      "id": "7a17d9c2002fdbbbb3e4baf7bd8974e2ceb5677a723d9f73ec206e042a6bd336",
+      "publishedAt": "2026-12-04T05:03:39.075Z",
+      "publisher": {
+        "commit": "2b433a0762f45ea18710ed78852f8b9bcfd15c74",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.5",
+          "balance": "bal-2",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": {
+            "commit": "2b433a0762f45ea18710ed78852f8b9bcfd15c74",
+            "dirty": false
+          },
+          "matches": 1632,
+          "replayDigest": "cc13bc5448086925dae9d1232fa559472822d53062e40873b72428fdfaea07be"
+        },
+        "generic": null
+      },
+      "works": [
+        {
+          "key": "deepseek-old@opencode/body-and-style/a1",
+          "hash": "db36b10d6ef4c376d66151e72541d6af5810fe079e22ae198998962a8b85e394",
+          "packHash": "4562cdc3846add27e442f06f8b00c36127677272f0337538ccf91eba2572514f",
+          "imageId": "sha256:c25ca0bd3581ba9482f473721c379f9a08470161dd4c383174f7f248aab9037d"
+        },
+        {
+          "key": "deepseek-old@opencode/body-and-style/a2",
+          "hash": "f4400a92844c2ed6031d3d55b9c6f760d1f3d75b426aa6caeb017c2b47b782ee",
+          "packHash": "433b90d9a8533e68530cb40712cdb405b842633da31f35aa79fd91274d849e20",
+          "imageId": "sha256:c25ca0bd3581ba9482f473721c379f9a08470161dd4c383174f7f248aab9037d"
+        },
+        {
+          "key": "deepseek-old@opencode/body-and-style/a3",
+          "hash": "0e09e4c7e702f1d13f8f45b17c418e0af73354a2464daf7fb0b45567f4b310c6",
+          "packHash": "374dafe69be605b5cfaf4019d358c776c28406de473a366f9cef1f537185b260",
+          "imageId": null
+        },
+        {
+          "key": "deepseek-new@opencode/body-and-style/a1",
+          "hash": "f3cbbbf9f2fccbc6044e8536582b2ac6cc7b914db512f206c5e177b94351498e",
+          "packHash": "151b10f45431a1b7b3420df681f60c41bfc499101db40a89476ab1df3003ff0d",
+          "imageId": "sha256:6f3b44f32b815db6cbe859f831bbc0502c2625d6f2ac4b3da499204337dabd04"
+        },
+        {
+          "key": "deepseek-new@opencode/body-and-style/a2",
+          "hash": "34196c8d7f9a20d45076832085cc5b099c7764ef6e1bf01d6e7fac2b9151d636",
+          "packHash": "25e40de50603ea7ad09cae85d5041b57e3008253417d557ac38ae1b869c9bdfe",
+          "imageId": "sha256:6f3b44f32b815db6cbe859f831bbc0502c2625d6f2ac4b3da499204337dabd04"
+        },
+        {
+          "key": "deepseek-new@opencode/body-and-style/a3",
+          "hash": "8b453ec891c7b02384281768769a01e026933d641fe4a2fae57563f1cb8e6f54",
+          "packHash": "3e7eeee551c51c764f2241e1c73eaa08355ae0a795e8c59dab0eb7811775159f",
+          "imageId": "sha256:6f3b44f32b815db6cbe859f831bbc0502c2625d6f2ac4b3da499204337dabd04"
+        },
+        {
+          "key": "grok-old@grok/body-and-style/a1",
+          "hash": "c3297cbc5e1c23c6f43b22379a24504c6bdb49eb4728e8edf27fb6ced695e66e",
+          "packHash": "d13ecf9c39964d90c3edefd517da4f4a739184d244f8e3a63e05f365403713e5",
+          "imageId": "sha256:c25ca0bd3581ba9482f473721c379f9a08470161dd4c383174f7f248aab9037d"
+        },
+        {
+          "key": "grok-old@grok/body-and-style/a2",
+          "hash": "1ff0b0d5aeb38441f03518d09b35d8bca7e1ae92bd0f9bdaeff193d498e680cd",
+          "packHash": "57c57b67ab8f4b28d4ef6c12db2bd211025d56e5fb65608f123f16b0e42cb003",
+          "imageId": "sha256:c25ca0bd3581ba9482f473721c379f9a08470161dd4c383174f7f248aab9037d"
+        },
+        {
+          "key": "grok-old@grok/body-and-style/a3",
+          "hash": "3d13d60be1ce6be78a33dbb04469fb49f0f101a6118be99adc31556c09c98ade",
+          "packHash": "f8e8fbb435bd1ce87cd849bfc0de9d93b8b7443f4c98aa787acb38ce20d82de4",
+          "imageId": "sha256:c25ca0bd3581ba9482f473721c379f9a08470161dd4c383174f7f248aab9037d"
+        },
+        {
+          "key": "grok-new@grok/body-and-style/a1",
+          "hash": "3be7b2e348b6a9237f43de2ce704d6771037f94d4a11ef5a19280bf277e19309",
+          "packHash": "bca58bff714e516b2d799066afe93d21f43888d5195c96fa81a97faf59054444",
+          "imageId": "sha256:6f3b44f32b815db6cbe859f831bbc0502c2625d6f2ac4b3da499204337dabd04"
+        },
+        {
+          "key": "grok-new@grok/body-and-style/a2",
+          "hash": "acd5d87f24cd3fb8435e97dd7de1601b648d8167e21119c41ce7d2f34c959722",
+          "packHash": "d01adebd042f0e3b94cefaecad856821cb7ff94c4b7bec696d1a4529a535699a",
+          "imageId": "sha256:6f3b44f32b815db6cbe859f831bbc0502c2625d6f2ac4b3da499204337dabd04"
+        },
+        {
+          "key": "grok-new@grok/body-and-style/a3",
+          "hash": "f1f7d0cad1a728a515ee99a4668e53fc6b2a57a3160a7072949bc35607a7e7ae",
+          "packHash": "654c4fb4923d41463d9b9c345251f6198daea43ee444aae2ab2ec7290a696820",
+          "imageId": "sha256:6f3b44f32b815db6cbe859f831bbc0502c2625d6f2ac4b3da499204337dabd04"
+        },
+        {
+          "key": "anchor/utsusemi",
+          "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277",
+          "packHash": "3f5e6bca0d3f08e4d13726b32504d4312bd147080952012e9fa9aa41d6437352",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-hook",
+          "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7",
+          "packHash": "c70d688d99472fdba5da1151758bcb61ad87ee2f681f8c89d469eb85bbe2e5fa",
+          "imageId": null
+        },
+        {
+          "key": "anchor/silk-fox",
+          "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b",
+          "packHash": "3c41da52c2a0938656af78dc1e245ed01b0f1dfaa4990b7cbb08403ad188d820",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-moth",
+          "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f",
+          "packHash": "4e3a4d06442007f11da8e926d5870401b5380903d182eb94e1f06371fe22cea1",
+          "imageId": null
+        },
+        {
+          "key": "anchor/white-fox",
+          "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed",
+          "packHash": "daedb8d652f7adeeab94952a1711067498b03cb90599424c0634061660180902",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek-old@opencode",
+            "works": 3,
+            "mean": 0.4583333333333333,
+            "ci": [
+              0.3541666666666667,
+              0.585112847222222
+            ],
+            "crossModelMean": 0.4012345679012346
+          },
+          {
+            "contestant": "deepseek-new@opencode",
+            "works": 3,
+            "mean": 0.671875,
+            "ci": [
+              0.53125,
+              0.8385850694444442
+            ],
+            "crossModelMean": 0.7314814814814814
+          },
+          {
+            "contestant": "grok-old@grok",
+            "works": 3,
+            "mean": 0.5746527777777778,
+            "ci": [
+              0.3125,
+              0.78125
+            ],
+            "crossModelMean": 0.5617283950617283
+          },
+          {
+            "contestant": "grok-new@grok",
+            "works": 3,
+            "mean": 0.39409722222222227,
+            "ci": [
+              0.293359375,
+              0.5104166666666666
+            ],
+            "crossModelMean": 0.3055555555555555
+          }
+        ],
+        "generic": null
+      }
+    }
+  ]
+}

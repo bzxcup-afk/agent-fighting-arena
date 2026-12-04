@@ -19,7 +19,7 @@
   "tasks": [
     { "id": "body-and-style", "file": "eval/tasks/public/body-and-style.md" }
   ],
-  "attempts": 1,
+  "attempts": 3,
   "maxTurns": 300,
   "hours": 3,
   "spar": 50
