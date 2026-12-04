@@ -23,7 +23,7 @@ export async function loadRoster(): Promise<{ roster: RosterItem[]; warnings: st
       const v = pickVersion(await campaignVersions(name), null);
       const ref = { name, v };
       const [entries, board] = await Promise.all([campaignIndex(ref), loadBoard(ref)]);
-      return campaignItems(name, v, board.snapshot.tournament?.own.rules ?? null, entries, board.works);
+      return campaignItems(name, v, board.snapshot.tournament?.own.rules ?? null, entries, board.works, board.contestants);
     } catch (e) {
       warnings.push(`战役 ${name} 没能读出来，已跳过：${(e as Error).message}`);
       return [];

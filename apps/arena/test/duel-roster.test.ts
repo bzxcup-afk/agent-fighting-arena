@@ -46,6 +46,29 @@ describe('战役作品', () => {
   });
 });
 
+describe('战役作品的模型名以参赛配置为准', () => {
+  const es = [entry('cx-a1'), entry('anchor-fox')];
+  const ws = [
+    work({ entryId: 'cx-a1', name: '断潮', author: { model: 'GPT-6', host: 'Codex' }, contestant: 'gpt-6.1-terra-xhigh@codex' }),
+    work({ entryId: 'anchor-fox', kind: 'anchor', name: '银狐', author: { model: 'claude', host: 'x' }, attempt: null, contestant: null }),
+  ];
+  const cs = [{ id: 'gpt-6.1-terra-xhigh@codex', host: 'codex', model: 'gpt-6.1-terra', effort: 'xhigh' }];
+  it('角色清单里自报的模型名（GPT-6）换成配置里的具体型号和推理强度', () => {
+    const items = campaignItems('s2-champion', 3, 'rules-0.5', es, ws, cs);
+    expect(items[0]!.model).toBe('gpt-6.1-terra · xhigh');
+    expect(items[0]!.label).toBe('断潮 · gpt-6.1-terra · xhigh #1');
+  });
+  it('型号前面的路由前缀（opencode-go/）不显示', () => {
+    const c = [{ id: 'gpt-6.1-terra-xhigh@codex', host: 'opencode', model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' }];
+    expect(campaignItems('c', 1, null, es, ws, c)[0]!.model).toBe('deepseek-v4.1-flash · max');
+  });
+  it('没有推理强度只写型号；配置里找不到或锚点：仍用角色清单里的作者模型', () => {
+    expect(campaignItems('c', 1, null, es, ws, [{ id: 'gpt-6.1-terra-xhigh@codex', host: 'codex', model: 'gpt-6.1-terra' }])[0]!.model).toBe('gpt-6.1-terra');
+    expect(campaignItems('c', 1, null, es, ws, [])[0]!.model).toBe('GPT-6');
+    expect(campaignItems('c', 1, null, es, ws, cs)[1]!.model).toBe('claude');
+  });
+});
+
 describe('作者模型归类', () => {
   it('同一家的不同写法和版本放进同一组；认不出的保持原样', () => {
     expect(['Grok 4.6', 'grok-4.6'].map(modelFamily)).toEqual(['grok', 'grok']);

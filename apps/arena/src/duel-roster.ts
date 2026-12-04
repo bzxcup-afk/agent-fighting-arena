@@ -58,16 +58,25 @@ export function localItems(index: FighterEntry[], meta: Map<string, Meta | null>
   });
 }
 
-/** 一个已发布战役版本里的作品；works 来自它的 board.json */
-export function campaignItems(campaign: string, v: number, rules: string | null, entries: FighterEntry[], works: CampaignWork[]): RosterItem[] {
+/** 参赛配置（board.json 的 contestants）：模型名以它为准，角色清单里的作者模型是模型自己填的，可能只写到大版本 */
+export interface ContestantInfo { id: string; host: string; model: string; effort?: string }
+const contestantModel = (c: ContestantInfo) => {
+  const m = c.model.slice(c.model.lastIndexOf('/') + 1); // 去掉路由前缀，如 opencode-go/
+  return c.effort ? `${m} · ${c.effort}` : m;
+};
+
+/** 一个已发布战役版本里的作品；works、contestants 来自它的 board.json */
+export function campaignItems(campaign: string, v: number, rules: string | null, entries: FighterEntry[], works: CampaignWork[], contestants: ContestantInfo[] = []): RosterItem[] {
   const by = new Map(works.map(w => [w.entryId, w]));
+  const cfg = new Map(contestants.map(c => [c.id, c]));
   const source = `${campaign} v${v}${rules ? ` · ${rules}` : ''}`;
   return entries.map(e => {
     const w = by.get(e.id);
     const key = `${campaign}:${e.id}`;
     const base = { key, entry: { ...e, id: key }, source, origId: e.id, campaign: { name: campaign, v } };
     if (!w) return { ...base, name: e.id, model: null, group: G_OTHER, label: e.id, dedupe: false };
-    const model = w.author?.model ?? null;
+    const c = w.kind === 'entry' && w.contestant ? cfg.get(w.contestant) : undefined;
+    const model = c ? contestantModel(c) : w.author?.model ?? null;
     if (w.kind === 'anchor') {
       const baseline = e.id.startsWith('baseline-');
       return {

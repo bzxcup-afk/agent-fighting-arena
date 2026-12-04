@@ -29,6 +29,11 @@ describe('角色页', () => {
     expect(h.workHref).toContain('campaign=s1-champion');
     expect(h.workHref).toContain('entry=ds-a1');
   });
+  it('战役作品头部的模型名用对战台条目里的（参赛配置），不用角色自报的', () => {
+    const work = { name: '断潮', author: { model: 'GPT-6', host: 'Codex' }, own: { rate: 0.7 }, cost: null } as never;
+    const h = characterHeader(item({ name: '断潮', model: 'gpt-6.1-terra · xhigh', campaign: { name: 's2-champion', v: 3 }, origId: 'cx-a1' }), work);
+    expect(h.model).toBe('gpt-6.1-terra · xhigh');
+  });
   it('"用它对战"链接', () => expect(fightHref('c:a')).toBe('?mode=fight&p1=c%3Aa'));
   it('没有使用统计、没有成本（本地角色）时招式表只出帧数据', () => {
     const def = makeTestFighter('t');

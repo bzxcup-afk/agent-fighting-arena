@@ -15,7 +15,8 @@ export interface CharacterHeader { name: string; model: string | null; host: str
 export function characterHeader(item: RosterItem, work: BoardWork | null): CharacterHeader {
   return {
     name: item.name,
-    model: work?.author?.model ?? item.model,
+    // 对战台条目里的模型名已按参赛配置校正；本地角色两者一样
+    model: item.model ?? work?.author?.model ?? null,
     host: work?.author?.host ?? null,
     source: item.source ?? '本地',
     rate: work?.own?.rate ?? null,
