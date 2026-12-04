@@ -1,8 +1,9 @@
 import GENERIC from '@arena/ai-runtime/brains/generic.js?raw';
 import type { MatchRecord } from '@arena/harness';
 import { duelSeedFromQuery, duelUrl, runDuel, type DuelSide } from './duel-model';
-import { buildRoster, campaignItems, groupRoster, localItems, type Meta, type RosterItem } from './duel-roster';
-import { campaignIndex, campaignList, campaignVersions, fighterBase, fighterIndex, loadBoard, loadFighter, ownStrategy, pickVersion, type FighterEntry, type LoadedFighter } from './load';
+import { groupRoster } from './duel-roster';
+import { loadRoster } from './roster-load';
+import { loadFighter, ownStrategy, type LoadedFighter } from './load';
 import { startReplay } from './replay-ui';
 
 const BRAINS = ['self', 'generic:balanced', 'generic:pressure', 'generic:zoner', 'generic:counter'];
@@ -10,37 +11,6 @@ const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 const sideOf = (f: LoadedFighter): DuelSide => ({ id: f.id, packHash: f.packHash, def: f.def, brainSource: f.brainSource, strategy: ownStrategy(f) });
-
-async function manifestMeta(e: FighterEntry): Promise<Meta | null> {
-  if (!e.files.includes('manifest.json')) return null;
-  try {
-    const r = await fetch(fighterBase(e) + 'manifest.json');
-    return r.ok ? ((await r.json()) as Meta) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** 所有能选的角色：本地 fighters/ + 每个已发布战役的最新版本（某个战役读不出来就跳过并记一条提示） */
-async function loadRoster(): Promise<{ roster: RosterItem[]; warnings: string[] }> {
-  const warnings: string[] = [];
-  const local = await fighterIndex();
-  const meta = new Map(await Promise.all(local.map(async e => [e.id, await manifestMeta(e)] as const)));
-  const names = await campaignList().catch(() => [] as string[]);
-  // 新战役在前：锚点 / 基线重复时留最新那份
-  const groups = await Promise.all([...names].reverse().map(async name => {
-    try {
-      const v = pickVersion(await campaignVersions(name), null);
-      const ref = { name, v };
-      const [entries, board] = await Promise.all([campaignIndex(ref), loadBoard(ref)]);
-      return campaignItems(name, v, board.snapshot.tournament?.own.rules ?? null, entries, board.works);
-    } catch (e) {
-      warnings.push(`战役 ${name} 没能读出来，已跳过：${(e as Error).message}`);
-      return [];
-    }
-  }));
-  return { roster: buildRoster(localItems(local, meta), groups), warnings };
-}
 
 /** 对战台：选两个角色 → 网页里跑完整场（无界面，几秒）→ 自动进回放并开播 */
 export async function startDuel(q: URLSearchParams): Promise<void> {

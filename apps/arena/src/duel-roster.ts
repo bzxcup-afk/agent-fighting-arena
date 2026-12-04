@@ -1,3 +1,4 @@
+import type { CampaignRef } from './board-model';
 import type { FighterEntry } from './load';
 
 /** 对战台里的一个角色：选的是角色本身，战役只是出处 */
@@ -16,6 +17,8 @@ export interface RosterItem {
   /** 锚点 / 基线内容固定，不同战役里出现多次时只留一份 */
   dedupe: boolean;
   origId: string;
+  /** 出处战役（找排名、成本、作品页用）；本地角色为 null */
+  campaign: CampaignRef | null;
 }
 
 export interface Meta { name?: string; author?: { model: string; host?: string } | null }
@@ -48,7 +51,7 @@ export function localItems(index: FighterEntry[], meta: Map<string, Meta | null>
     const model = m?.author?.model ?? null;
     const name = m?.name ?? e.id;
     return {
-      key: e.id, entry: e, name, model, origId: e.id, dedupe: false, source: null,
+      key: e.id, entry: e, name, model, origId: e.id, dedupe: false, source: null, campaign: null,
       group: model ? modelFamily(model) : e.id.startsWith('spar-') ? G_SPAR : G_PUBLIC,
       label: withModel(name, model),
     };
@@ -62,7 +65,7 @@ export function campaignItems(campaign: string, v: number, rules: string | null,
   return entries.map(e => {
     const w = by.get(e.id);
     const key = `${campaign}:${e.id}`;
-    const base = { key, entry: { ...e, id: key }, source, origId: e.id };
+    const base = { key, entry: { ...e, id: key }, source, origId: e.id, campaign: { name: campaign, v } };
     if (!w) return { ...base, name: e.id, model: null, group: G_OTHER, label: e.id, dedupe: false };
     const model = w.author?.model ?? null;
     if (w.kind === 'anchor') {

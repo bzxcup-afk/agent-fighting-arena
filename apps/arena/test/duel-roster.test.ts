@@ -101,3 +101,12 @@ describe('对战台网址（选的是角色，不带战役）', () => {
     expect([q.has('p1brain'), q.has('seed'), q.has('campaign')]).toEqual([false, false, false]);
   });
 });
+
+describe('RosterItem.campaign（出处，角色页用来找排名和成本）', () => {
+  it('战役作品带战役名和版本，本地角色是 null', () => {
+    const [c] = campaignItems('s1-champion', 2, 'rules-0.5', [entry('ds-a1')], [work({ entryId: 'ds-a1' })]);
+    expect(c!.campaign).toEqual({ name: 's1-champion', v: 2 });
+    const [l] = localItems([entry('crane')], new Map());
+    expect(l!.campaign).toBeNull();
+  });
+});
