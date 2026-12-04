@@ -1,0 +1,31 @@
+export type Route = 'roster' | 'character' | 'fight' | 'board' | 'work' | 'blind' | 'replay' | 'preview' | 'local' | 'cpu' | 'watch';
+const ROUTES: Route[] = ['roster', 'character', 'fight', 'board', 'work', 'blind', 'replay', 'preview', 'local', 'cpu', 'watch'];
+
+/** 不带 mode 是角色首页；旧的 duel 网址进对战页；其余旧 mode 原样保留 */
+export function routeOf(q: URLSearchParams): Route {
+  const m = q.get('mode');
+  if (!m) return 'roster';
+  if (m === 'duel') return 'fight';
+  if ((ROUTES as string[]).includes(m)) return m as Route;
+  throw new Error(`未知模式 "${m}"：可用 ${[...ROUTES, 'duel'].join('、')}`);
+}
+
+export const NAV: { route: Route; label: string; href: string }[] = [
+  { route: 'roster', label: '角色', href: '?mode=roster' },
+  { route: 'fight', label: '对战', href: '?mode=fight' },
+  { route: 'board', label: '赛事', href: '?mode=board' },
+  { route: 'replay', label: '回放', href: '?mode=replay' },
+];
+
+const PARENT: Partial<Record<Route, Route>> = { character: 'roster', work: 'board', blind: 'board', local: 'fight', cpu: 'fight', watch: 'fight' };
+
+/** 导航里该高亮哪一项：子页面高亮所属的那一项；预览等无归属的页面不高亮 */
+export function navCurrent(r: Route): Route | null {
+  if (NAV.some(n => n.route === r)) return r;
+  return PARENT[r] ?? null;
+}
+
+export function navHtml(cur: Route | null): string {
+  const items = NAV.map(n => `<a${n.route === cur ? ' class="cur"' : ''} href="${n.href}">${n.label}</a>`).join('<span class="dot">·</span>');
+  return `<button class="nav-toggle" type="button" title="展开 / 收起导航">☰</button><a class="brand" href="?mode=roster">Agent 格斗台</a><span class="items">${items}</span>`;
+}
