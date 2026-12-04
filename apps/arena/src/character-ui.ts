@@ -86,8 +86,8 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   };
   root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view!)));
   sel.addEventListener('change', () => { frame = 0; });
-  // 判定圆画在固定平面上，转台时会和角色错开：勾选时离开转台
-  hitbox.addEventListener('change', () => { if (hitbox.checked && view === 'turn') setView('side'); });
+  // 判定圆画在侧面的平面上，其他视角看不见或错位：勾选时切到侧面，也只在侧面画
+  hitbox.addEventListener('change', () => { if (hitbox.checked && view !== 'side') setView('side'); });
   root.querySelector('.moves')!.addEventListener('click', ev => {
     const slot = (ev.target as HTMLElement).closest<HTMLElement>('tr[data-slot]')?.dataset.slot;
     if (slot) { sel.value = `move_${slot}`; frame = 0; canvas.scrollIntoView({ behavior: 'smooth' }); }
@@ -106,7 +106,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
     frame %= len;
     fv.show({ group, frame });
     const b = group.startsWith('move_') ? (frames?.moves as Record<string, BakedMove | undefined> | undefined)?.[group.slice(5)] : undefined;
-    const want = hitbox.checked && view !== 'turn' && b ? `${group}:${frame}` : '';
+    const want = hitbox.checked && view === 'side' && b ? `${group}:${frame}` : '';
     if (want !== drawn) { // 只在帧变化时重画判定圆
       overlay?.dispose();
       overlay = want && b ? drawOverlay(scene, overlayAt(b, frame + 1)) : null;
