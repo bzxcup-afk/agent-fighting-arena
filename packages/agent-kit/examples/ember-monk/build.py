@@ -1,6 +1,6 @@
-# 炭火拳僧 ember-monk：赤铜僧袍、黑腰带与绑腿、斜挂念珠；正架左脚在前，右手后手重拳，掷火球牵制。
+# 炭火拳僧 ember-monk：赤铜僧袍、黑腰带与绑腿、斜挂念珠；正架左脚在前，右手后手重拳、右腿后腿回旋踢，掷火球牵制。
 # 范例写法：① 带参数的站姿函数 base()，所有关键帧从它派生；② kit.pose_from 局部改动、kit.prev 沿用上一键；
-# ③ 关键帧第三项写缓动；④ 蓄力时躯干反拧、头补偿；⑤ 生效帧前后密键；⑥ kit.legs 定脚踝、lock= 让支撑脚锁地；⑦ 自制 idle / 走路。
+# ③ 关键帧第三项写缓动；④ 蓄力时躯干反拧、头补偿；⑤ 生效帧前后密键；⑥ kit.legs 定脚踝、lock= 让支撑脚锁地；⑦ 自制 idle / 走路；⑧ 回旋踢（move_5H）：提膝 → 转髋拧前脚、上身后仰 → 小腿最后甩开，转髋段不锁地。
 
 
 def base(x=0.0, z=-.08, twist=0, lean=4, rx=-.26, lx=.24, rz=.10, lz=.10, **bones):
@@ -73,16 +73,23 @@ kit.make_action('move_5L', 30, [
     (14, kit.prev(chest={'yaw': 14}), 'ease_out'),  # 拳到了，胸口晚两帧跟上
     (19, base(x=.03, twist=10, upperArm_R=62, foreArm_R=70), 'ease_out'), (24, base(twist=3, upperArm_R=48, foreArm_R=95)), (30, S)],
     active=(12, 14), lock={'L': (1, 30), 'R': (1, 30)})  # 双脚整招不动，骨盆前送时也不滑
-kit.make_action('move_5H', 46, [
-    (1, S), (6, base(z=-.12, twist=-20, lean=0, upperArm_R={'pitch': 10, 'yaw': -20}, foreArm_R=125), 'ease_in'),
-    (12, base(z=-.14, twist=-26, lean=-2, lx=.30, lz=.16, upperArm_R={'pitch': 0, 'yaw': -25}, foreArm_R=130), 'ease_in'),  # 抬前脚
-    (16, base(x=.08, z=-.15, twist=-10, lx=.40, upperArm_R=30, foreArm_R=110), 'snap'),  # 踏进，重心前送
-    (18, base(x=.14, z=-.15, twist=20, lean=10, lx=.40, upperArm_R=70, foreArm_R=40), 'linear'),
-    (19, base(x=.18, z=-.16, twist=34, lean=14, lx=.40, upperArm_R={'pitch': 84, 'yaw': 10}, foreArm_R=0, upperArm_L=15, foreArm_L=120), 'linear'),
-    (22, kit.prev(chest={'yaw': 18}, head={'pitch': -8}), 'ease_out'),
-    (30, base(x=.12, z=-.13, twist=16, lx=.40, upperArm_R=60, foreArm_R=70), 'ease_out'),
-    (38, base(x=.04, z=-.10, twist=6, lx=.30, lz=.14, upperArm_R=48, foreArm_R=95)), (46, S)],
-    active=(19, 22), lock={'R': (1, 46), 'L': (16, 30)})  # 后脚整招撑地；前脚踏进后踩住
+def kick(pitch, yaw, shin, roll=-70, foot=-30):
+    """右腿回旋踢直接写骨骼：大腿 pitch 抬起、yaw 向外开、roll 把膝盖翻成朝侧面，小腿 shin 负值 = 屈膝（0 = 伸直）。"""
+    return {'thigh_R': {'pitch': pitch, 'yaw': yaw, 'roll': roll}, 'shin_R': shin, 'foot_R': foot}
+
+
+GUARD = dict(upperArm_L={'pitch': 70, 'yaw': 20}, foreArm_L=120, upperArm_R={'pitch': -30, 'yaw': -30}, foreArm_R=40)  # 前手护脸，后手向后甩配重
+kit.make_action('move_5H', 46, [  # 后腿回旋踢：重心移到前脚 → 提膝 → 转髋、前脚拧、上身后仰 → 小腿最后甩开 → 收回提膝 → 落地
+    (1, S), (5, base(x=.06, z=-.12, twist=-16, lean=2, lx=.22), 'ease_in'),  # 重心压到前脚，上身反拧蓄力
+    (10, base(x=.08, z=-.06, twist=-12, lean=-4, pelvis={'yaw': 15}, upperArm_R=20, foreArm_R=110, **kick(70, -20, -125, -30)), 'ease_in'),  # 提膝收腿
+    (14, base(x=.08, z=-.05, twist=-6, lean=-12, pelvis={'yaw': 45}, foot_L={'yaw': 35}, **GUARD, **kick(82, -45, -115)), 'snap'),  # 转髋，前脚脚尖外转
+    (17, base(x=.06, z=-.05, twist=0, lean=-18, pelvis={'yaw': 65}, foot_L={'yaw': 50}, **GUARD, **kick(88, -50, -60)), 'linear'),
+    (19, base(x=.05, z=-.06, twist=4, lean=-22, pelvis={'yaw': 75}, foot_L={'yaw': 55}, **GUARD, **kick(90, -45, -5, foot=-45)), 'linear'),  # 小腿最后甩开
+    (22, kit.prev(pelvis={'yaw': 85}, thigh_R={'yaw': -35}), 'ease_out'),  # 踢穿过去
+    (27, base(x=.06, z=-.06, twist=-4, lean=-10, pelvis={'yaw': 55}, foot_L={'yaw': 40}, upperArm_R=20, foreArm_R=110, **kick(72, -40, -120)), 'ease_out'),  # 收回提膝
+    (34, base(x=.04, z=-.12, twist=-8, lean=0, pelvis={'yaw': 20}, foot_L={'yaw': 15}, rx=-.30, rz=.14), 'ease_out'),  # 落回后方
+    (40, base(z=-.10, twist=-3, rx=-.28)), (46, S)],
+    active=(19, 22), lock={'L': (1, 5), 'R': (1, 4)})  # 5 帧以后骨盆开始转、前脚要拧，不能再锁地
 kit.make_action('move_2L', 37, [
     (1, S), (5, base(z=-.22, lean=12, twist=-6), 'ease_in'), (10, base(x=-.04, z=-.28, lean=18, twist=-12, rx=-.08, rz=.24), 'ease_in'),
     (13, base(z=-.28, lean=22, twist=2, rx=.30, rz=.20), 'snap'),  # 先提膝再弹出
