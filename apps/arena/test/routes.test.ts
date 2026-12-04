@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { navCurrent, navHtml, NAV, pageTitle, routeOf } from '../src/routes';
+import { navCollapsed, navCurrent, navHtml, NAV, pageTitle, routeOf } from '../src/routes';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -35,5 +35,15 @@ describe('导航', () => {
     expect(pageTitle('fight')).toBe('对战 · Agent 格斗台');
     expect(pageTitle('work')).toBe('赛事 · Agent 格斗台');
     expect(pageTitle('preview')).toBe('Agent 格斗台');
+  });
+  it('有对局画面的页面导航收起（不挡 HUD）：回放、实时对局、旧 local/cpu/watch', () => {
+    const c = (s: string) => navCollapsed(routeOf(q(s)), q(s));
+    expect(c('mode=replay')).toBe(true);
+    expect(c('mode=fight&live=1')).toBe(true);
+    expect(c('mode=local')).toBe(true);
+    expect(c('mode=watch')).toBe(true);
+    expect(c('mode=fight')).toBe(false);
+    expect(c('')).toBe(false);
+    expect(c('mode=board')).toBe(false);
   });
 });

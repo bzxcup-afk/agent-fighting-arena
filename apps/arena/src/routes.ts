@@ -25,6 +25,11 @@ export function navCurrent(r: Route): Route | null {
   return PARENT[r] ?? null;
 }
 
+/** 有对局画面的页面一开始就把导航收起成左上角 ☰，不挡 HUD */
+export function navCollapsed(r: Route, q: URLSearchParams): boolean {
+  return r === 'replay' || r === 'local' || r === 'cpu' || r === 'watch' || (r === 'fight' && q.get('live') === '1');
+}
+
 /** 浏览器标签页标题：所属导航项 + 站名 */
 export function pageTitle(r: Route): string {
   const n = NAV.find(x => x.route === navCurrent(r));
