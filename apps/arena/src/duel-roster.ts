@@ -34,6 +34,11 @@ export function modelFamily(model: string): string {
   return model;
 }
 
+/** 正式赛季：战役名 s<N>- 开头（如 s1-champion），参赛作品单独成组、排最前；其余角色都是参考 */
+const SEASON = /^s(\d+)-/;
+const seasonGroup = (campaign: string) => { const m = SEASON.exec(campaign); return m ? `S${m[1]} 正式参赛` : null; };
+const SEASON_GROUP = /^S(\d+) 正式参赛$/;
+
 const withModel = (name: string, model: string | null) => (model ? `${name} · ${model}` : name);
 
 /** 本地 fighters/ 目录里的角色；meta 是各自 manifest.json 里的名字和作者（没有清单的不给） */
@@ -70,7 +75,7 @@ export function campaignItems(campaign: string, v: number, rules: string | null,
     }
     return {
       ...base, name: w.name, model, dedupe: false,
-      group: model ? modelFamily(model) : w.contestant ?? G_OTHER,
+      group: seasonGroup(campaign) ?? (model ? modelFamily(model) : w.contestant ?? G_OTHER),
       label: withModel(w.name, model) + (w.attempt !== null ? ` #${w.attempt}` : ''),
     };
   });
@@ -93,10 +98,13 @@ export function buildRoster(local: RosterItem[], campaigns: RosterItem[][]): Ros
 const FIXED_HEAD = [G_PUBLIC, G_SPAR];
 const FIXED_TAIL = [G_ANCHOR, G_BASELINE, G_OTHER];
 
-/** 按分组整理下拉框：公共角色、陪练、各作者模型（字典序）、锚点、基线、其他；组内保持原顺序 */
+/** 按分组整理下拉框：正式赛季（新赛季在前）、公共角色、陪练、各作者模型（字典序）、锚点、基线、其他；组内保持原顺序。
+ * 有正式赛季时，其余各组都标成“参考 · …” */
 export function groupRoster(items: RosterItem[]): { group: string; items: RosterItem[] }[] {
   const groups = new Map<string, RosterItem[]>();
   for (const it of items) groups.set(it.group, [...(groups.get(it.group) ?? []), it]);
-  const models = [...groups.keys()].filter(g => !FIXED_HEAD.includes(g) && !FIXED_TAIL.includes(g)).sort();
-  return [...FIXED_HEAD, ...models, ...FIXED_TAIL].filter(g => groups.has(g)).map(g => ({ group: g, items: groups.get(g)! }));
+  const season = [...groups.keys()].filter(g => SEASON_GROUP.test(g)).sort((a, b) => Number(SEASON_GROUP.exec(b)![1]) - Number(SEASON_GROUP.exec(a)![1]));
+  const models = [...groups.keys()].filter(g => !season.includes(g) && !FIXED_HEAD.includes(g) && !FIXED_TAIL.includes(g)).sort();
+  const rest = [...FIXED_HEAD, ...models, ...FIXED_TAIL].filter(g => groups.has(g)).map(g => ({ group: season.length ? `参考 · ${g}` : g, items: groups.get(g)! }));
+  return [...season.map(g => ({ group: g, items: groups.get(g)! })), ...rest];
 }

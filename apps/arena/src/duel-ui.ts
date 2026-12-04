@@ -75,7 +75,7 @@ export async function startDuel(q: URLSearchParams): Promise<void> {
   for (const t of ['keydown', 'keyup'] as const) panel.addEventListener(t, e => e.stopPropagation());
 
   const pickKey = (v: string | null, fallback: string) => (v && byKey.has(v) ? v : fallback);
-  const first = roster.find(i => i.key === 'iron-tide')?.key ?? roster[0]!.key;
+  const first = (groupRoster(roster)[0]?.group.endsWith('正式参赛') ? groupRoster(roster)[0]!.items[0]!.key : null) ?? roster.find(i => i.key === 'iron-tide')?.key ?? roster[0]!.key;  // 有正式赛季时默认选赛季第一位
   field('p1').value = pickKey(q.get('p1'), first);
   field('p2').value = pickKey(q.get('p2'), roster.find(i => i.key !== field('p1').value)?.key ?? first);
   for (const n of ['p1brain', 'p2brain']) field(n).value = BRAINS.includes(q.get(n) ?? '') ? q.get(n)! : 'self';

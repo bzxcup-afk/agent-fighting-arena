@@ -74,6 +74,26 @@ describe('合并与分组', () => {
   });
 });
 
+describe('正式赛季（战役名 s<N>- 开头）', () => {
+  const season = campaignItems('s1-champion', 2, 'rules-0.5', [entry('ds-a1'), entry('anchor-fox')], [
+    work({ entryId: 'ds-a1', name: '烈拳', author: { model: 'deepseek-v4.1-flash', host: 'opencode' } }),
+    work({ entryId: 'anchor-fox', kind: 'anchor', name: '白狐', author: { model: 'claude', host: 'h' } }),
+  ]);
+  const old = campaignItems('r05-fighter', 1, null, [entry('g-a1')], [work({ entryId: 'g-a1', author: { model: 'grok-4.6', host: 'x' } })]);
+  const local = localItems([entry('crane')], new Map());
+  it('赛季参赛作品单独一组“S1 正式参赛”；赛季里的锚点仍归锚点', () => {
+    expect(season.map(i => i.group)).toEqual(['S1 正式参赛', '锚点']);
+  });
+  it('有正式赛季时：赛季组排最前，其余各组标成“参考 · …”', () => {
+    const g = groupRoster(buildRoster(local, [season, old]));
+    expect(g.map(x => x.group)).toEqual(['S1 正式参赛', '参考 · 公共角色', '参考 · grok', '参考 · 锚点']);
+  });
+  it('多个赛季：新赛季在前', () => {
+    const s2 = campaignItems('s2-x', 1, null, [entry('e')], [work({ entryId: 'e' })]);
+    expect(groupRoster(buildRoster([], [season, s2])).map(x => x.group).slice(0, 2)).toEqual(['S2 正式参赛', 'S1 正式参赛']);
+  });
+});
+
 describe('对战台网址（选的是角色，不带战役）', () => {
   it('p1 / p2 是角色键；自带 AI 和空种子不写', () => {
     const q = new URLSearchParams(duelUrl({ p1: 'r05-fighter:a', p2: 'iron-tide', p1brain: 'self', p2brain: 'generic:zoner', seed: '' }));
