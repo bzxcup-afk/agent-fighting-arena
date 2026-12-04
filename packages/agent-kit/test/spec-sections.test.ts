@@ -35,8 +35,17 @@ describe('arena_get_spec 分节', () => {
   });
   it('examples 是新范例 ember-monk：用新接口、不超过 150 行', () => {
     const t = text('examples');
-    for (const s of ['## ember-monk/build.py', '## ember-monk/moves.json', 'kit.pose_from', 'kit.prev(', "'ease_in'", "'snap'", 'kit.legs(', 'lock=', "make_action('idle'", "make_action('walk_f'", '"moves"']) expect(t, s).toContain(s);
+    for (const s of ['## ember-monk/build.py', 'kit.pose_from', 'kit.prev(', "'ease_in'", "'snap'", 'kit.legs(', 'lock=', "make_action('idle'", "make_action('walk_f'"]) expect(t, s).toContain(s);
     expect(t).not.toContain('paper-crane');
+  });
+  it('examples 只教动作写法，不给招式表和设计说明，避免照抄招式布局', () => {
+    const t = text('examples');
+    expect(t).not.toContain('## ember-monk/moves.json');
+    expect(t).not.toContain('## ember-monk/DESIGN.md');
+    expect(t).not.toContain('"damage"');
+    expect(t).toContain('不要照搬');
+  });
+  it('examples 的 build.py 仍不超过 150 行', () => {
     const src = readFileSync(resolve(import.meta.dirname, '../examples/ember-monk/build.py'), 'utf8');
     expect(src.split('\n').length).toBeLessThanOrEqual(150);
   });

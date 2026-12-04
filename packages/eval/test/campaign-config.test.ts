@@ -32,6 +32,17 @@ describe('战役配置', () => {
   });
 });
 
+describe('S2 正式赛季配置', () => {
+  it('s2-champion 用 champion 题、带练习池 fighter-pool-1，其余条件与 S1 相同', () => {
+    const s2 = loadCampaign(join(REPO_ROOT, 'eval', 'campaigns', 's2-champion.json'));
+    const s1 = loadCampaign(join(REPO_ROOT, 'eval', 'campaigns', 's1-champion.json'));
+    expect(practiceId(s2)).toBe('fighter-pool-1');
+    expect(practiceId(s1)).toBeNull();
+    expect(s2.tasks).toEqual(s1.tasks);
+    expect([s2.attempts, s2.maxTurns, s2.hours, s2.spar]).toEqual([s1.attempts, s1.maxTurns, s1.hours, s1.spar]);
+  });
+});
+
 describe('战役配置：practice', () => {
   it('写池 id 通过；"none" 或没写 = 旧条件；非法 id 拒绝', () => {
     expect(loadCampaign(write({ ...ok, practice: 'fighter-pool-1' })).practice).toBe('fighter-pool-1');

@@ -1,0 +1,24 @@
+{
+  "name": "s2-champion",
+  "root": "E:/arena-runs",
+  "practice": "fighter-pool-1",
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "note": "S2 首个占位条目（配置要求至少一名参赛者）；尚未运行，开跑须用户确认并先给成本估算"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50
+}

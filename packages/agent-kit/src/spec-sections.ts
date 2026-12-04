@@ -21,7 +21,7 @@ const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { gen: ai } },
   { id: 'skeleton', title: '标准骨架：26 根骨骼 + 8 根可选骨骼、父子关系、坐标约定', src: { gen: skeleton } },
   { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
-  { id: 'examples', title: '示例角色 ember-monk 的全部源文件（站姿函数 + 局部覆盖 + 缓动 + 锁脚）', src: { gen: examples } },
+  { id: 'examples', title: '动作写法范例 ember-monk 的 build.py 与 fx.json（站姿函数 + 局部覆盖 + 缓动 + 锁脚；不含招式表）', src: { gen: examples } },
 ];
 export const SPEC_SECTIONS = DEFS.map(({ id, title }) => ({ id, title }));
 
@@ -97,11 +97,21 @@ function motion(repo: string): string {
   return readFileSync(join(dir, 'motion-guide.md'), 'utf8').replace('{{POSE_HELPERS}}', () => readFileSync(join(dir, 'pose-helpers.py'), 'utf8').trim()).trim();
 }
 
+/** 只给动作写法，不给招式表和设计说明：S1 两个参赛角色的槽位与机制几乎照搬了范例，见 docs/eval/2026-12-04-design-diversity.md */
+export const EXAMPLES_NOTE = [
+  '这是**动作写法**的范例：看它怎么用站姿函数派生关键帧、怎么做局部覆盖、缓动和锁脚。它的招式表（moves.json）和设计说明不提供——招式布局、机制和数值请按你自己的角色来设计，不要照搬范例里的招式和动作名。',
+  '',
+  '设计上的自由：',
+  '- 必杀槽位 `5SP` / `6SP` / `2SP` 没有固定含义：放什么积木、打什么距离都由你定；可以空着，把省下的点数给别的招式。',
+  '- "飞行道具 + 无敌对空升龙"是已有角色里最常见的布局，不是必选项。投技为核心、贴身连段、突进压制、当身反击、无飞行道具的纯近战……都可以，选和你的角色设定、体型相符的打法。',
+  '- 各积木的字段和最小写法见 `blocks` 分节；`arena_scaffold_fighter` 生成的 4 个普通技是一份能通过校验的 moves.json 起点。',
+].join('\n');
+
 function examples(repo: string): string {
   const d = join(repo, EXAMPLE);
-  return ['DESIGN.md', 'moves.json', 'build.py', 'fx.json']
-    .map(f => `## ember-monk/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : f.endsWith('.json') ? 'json' : 'markdown'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``)
-    .join('\n\n');
+  const files = ['build.py', 'fx.json']
+    .map(f => `## ember-monk/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : 'json'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``);
+  return [EXAMPLES_NOTE, ...files].join('\n\n');
 }
 
 export const SKELETON_PATH = resolve(import.meta.dirname, '../examples/brain-skeleton.js');
