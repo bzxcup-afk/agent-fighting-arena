@@ -1612,6 +1612,274 @@
         ],
         "generic": null
       }
+    },
+    {
+      "v": 10,
+      "id": "334d15aa3d0e56724f94721d6c5b05d633328721eb12b0e42e59ed268192f552",
+      "publishedAt": "2026-12-05T10:30:05.746Z",
+      "publisher": {
+        "commit": "8688009c22ece7f01f52982fac734242383e0940",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.5",
+          "balance": "bal-2",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": {
+            "commit": "8688009c22ece7f01f52982fac734242383e0940",
+            "dirty": false
+          },
+          "matches": 1632,
+          "replayDigest": "73c9315e43d31612269be389df973a3b04967eb226ee4376dfaf3b31a3d4bc29"
+        },
+        "generic": null
+      },
+      "practice": {
+        "id": "fighter-pool-1",
+        "hash": "ce432a7819db9aa0ea06a5d4f75cdc131c9d8e7a82a064535b007b187c22ce65",
+        "kind": "fighter",
+        "entries": 8
+      },
+      "works": [
+        {
+          "key": "deepseek-v4.1-flash-max@opencode/champion/a1",
+          "hash": "2abca94775cf747dfa1d42ee7fc10616309b5fe9f5d1bf4e2ee5534695487054",
+          "packHash": "be02808dfa36909e8dbd2cc5085fa035137b0bc2a7faded5fad1b1a2d6f7c7f4",
+          "imageId": "sha256:04839ba81e4f024aeb9f070aa490c4b2c462abef1673e41429469786e0c9d640"
+        },
+        {
+          "key": "grok-4.6-xhigh@grok/champion/a1",
+          "hash": "65b7197b56dcbc55add6f688e10b658138e8a2db2586942f70de60fb7b3ff9f8",
+          "packHash": "a4c2c670d478aa4968b9eab3f10add0bb76ba1f8d18cc08fe3280f14c84c9098",
+          "imageId": "sha256:04839ba81e4f024aeb9f070aa490c4b2c462abef1673e41429469786e0c9d640"
+        },
+        {
+          "key": "claude-sonnet-5-5-xhigh@claude/champion/a1",
+          "hash": "89ddd99d90c8a66de0a194dadb3797e686c117b8d4d58f803d6ddf64afca33eb",
+          "packHash": "e8ad6f847630b3d1bfc8901054f6b8039d8409b7049499bc5c957757647e7480",
+          "imageId": "sha256:ba6b999da6cda56a5b12e4c3ab270e2fdb68b5c2a29185a081e78b5c520def14"
+        },
+        {
+          "key": "gpt-6.1-terra-xhigh@codex/champion/a1",
+          "hash": "57b6fe462a3db50db7b6f9e1c5b402525910f53f949e2f34e16f36bf84811052",
+          "packHash": "e60d74c415a00b4e3761b81c0e5e13280752ed901037b9fa9988c371e02c2cb6",
+          "imageId": "sha256:3b7e7bada6e9a7dad92145018dc728a2470cf8b472283158fa3f2b27fac7679d"
+        },
+        {
+          "key": "gpt-6.2-sol-xhigh@codex/champion/a1",
+          "hash": "6d2e353f30cb599f611b4f035e359341b011bf93a762547c6bbb7097e4754d23",
+          "packHash": "735d3b4932c59b13933d6af9741f54392263a5c1384dac9353a2eca006cb7a2f",
+          "imageId": "sha256:3b7e7bada6e9a7dad92145018dc728a2470cf8b472283158fa3f2b27fac7679d"
+        },
+        {
+          "key": "claude-opus-5-5-xhigh@claude/champion/a1",
+          "hash": "a81d49e78a1795cbfaa022714ab7e25e646cf75a02b3383585b28c8d5fd72443",
+          "packHash": "667a51fdd7e58ecb8c6a1caa519abb2b9fd12584089e7505ee3e98f5f53db107",
+          "imageId": "sha256:614d0f94b505928d536304b2aa6e407b9791a7597d6d5cf6e308c4a1ec0693d5"
+        },
+        {
+          "key": "gpt-6.2-astra-xhigh@codex/champion/a1",
+          "hash": "96791e3c93ee96ad653d1f18aef5778cbe399e6d98b05242a0082a5586bcb69c",
+          "packHash": "ad6ab663d29dda03e88dfde464614fb842d8e273fe5c8be9e736aff4e47bd33a",
+          "imageId": "sha256:614d0f94b505928d536304b2aa6e407b9791a7597d6d5cf6e308c4a1ec0693d5"
+        },
+        {
+          "key": "gemini-4-hydrogen@antigravity/champion/a1",
+          "hash": "706cee6041f31cb5f1e414f4ecca98fcfbc6260239b23c0510cb0599a4ba4fa4",
+          "packHash": "0ab15d7b87e06b86a58e812b3cac7df2106d96d37b4a2c726095768af62c8809",
+          "imageId": "sha256:8816f873c08e98443a8bee0e8d6546fe192074dda41fff764dc842229edf8f03"
+        },
+        {
+          "key": "glm-5.3-flash-max@opencode/champion/a1",
+          "hash": "ebda9476fe8b61b260ee48e07a65a2502cde8c902f51c0110e96224fe7e7a74b",
+          "packHash": "624e97882dd63c8338ab293f210ea16dc68b95f430ea2d2e58ed245f708281c7",
+          "imageId": "sha256:8816f873c08e98443a8bee0e8d6546fe192074dda41fff764dc842229edf8f03"
+        },
+        {
+          "key": "mimo-v2.6-pro-high@opencode/champion/a1",
+          "hash": "568a8c58fcbb7e0be4255b1f8714636970d0bab6a057af933e621a68eb12169a",
+          "packHash": "04c31595ec0ed46ed95b2f58d319fd6f7fb206c5486b92ec05eb6f66c1d377de",
+          "imageId": "sha256:3a23bdb5d4c140518f1c63f9adba6022676fdceac17ff117037fbd27299615f5"
+        },
+        {
+          "key": "minimax-m4-max@opencode/champion/a1",
+          "hash": "a805c5b8edb62b7d6f8e68a98dbc294b53d45fc9749a55d18eee837bb352d3a8",
+          "packHash": "c6f95d43b136b2c124f24032836041ec58a3ad020f21a6e05a0f6e093ef016c8",
+          "imageId": "sha256:3a23bdb5d4c140518f1c63f9adba6022676fdceac17ff117037fbd27299615f5"
+        },
+        {
+          "key": "gemini-4-neon@antigravity/champion/a1",
+          "hash": "9388c3d0b98332fe0ebc8bb3adc6b099b8d27d62e0bb0dcaa894a5970d8eb096",
+          "packHash": "b8fc47e5cf7e594b9dfb9ba4de1efb6b73bd4169b7bbf060e94cc73db340f350",
+          "imageId": "sha256:3a23bdb5d4c140518f1c63f9adba6022676fdceac17ff117037fbd27299615f5"
+        },
+        {
+          "key": "anchor/utsusemi",
+          "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277",
+          "packHash": "3f5e6bca0d3f08e4d13726b32504d4312bd147080952012e9fa9aa41d6437352",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-hook",
+          "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7",
+          "packHash": "c70d688d99472fdba5da1151758bcb61ad87ee2f681f8c89d469eb85bbe2e5fa",
+          "imageId": null
+        },
+        {
+          "key": "anchor/silk-fox",
+          "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b",
+          "packHash": "3c41da52c2a0938656af78dc1e245ed01b0f1dfaa4990b7cbb08403ad188d820",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-moth",
+          "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f",
+          "packHash": "4e3a4d06442007f11da8e926d5870401b5380903d182eb94e1f06371fe22cea1",
+          "imageId": null
+        },
+        {
+          "key": "anchor/white-fox",
+          "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed",
+          "packHash": "daedb8d652f7adeeab94952a1711067498b03cb90599424c0634061660180902",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek-v4.1-flash-max@opencode",
+            "works": 1,
+            "mean": 0.3203125,
+            "ci": [
+              0.2552083333333333,
+              0.3854166666666667
+            ],
+            "crossModelMean": 0.1893939393939394
+          },
+          {
+            "contestant": "grok-4.6-xhigh@grok",
+            "works": 1,
+            "mean": 0.4270833333333333,
+            "ci": [
+              0.3541666666666667,
+              0.4947916666666667
+            ],
+            "crossModelMean": 0.25757575757575757
+          },
+          {
+            "contestant": "claude-sonnet-5-5-xhigh@claude",
+            "works": 1,
+            "mean": 0.8125,
+            "ci": [
+              0.7552083333333334,
+              0.8645833333333334
+            ],
+            "crossModelMean": 0.7272727272727273
+          },
+          {
+            "contestant": "gpt-6.1-terra-xhigh@codex",
+            "works": 1,
+            "mean": 0.625,
+            "ci": [
+              0.5572916666666666,
+              0.6901041666666666
+            ],
+            "crossModelMean": 0.5227272727272727
+          },
+          {
+            "contestant": "gpt-6.2-sol-xhigh@codex",
+            "works": 1,
+            "mean": 0.5572916666666666,
+            "ci": [
+              0.4895833333333333,
+              0.6223958333333334
+            ],
+            "crossModelMean": 0.5681818181818182
+          },
+          {
+            "contestant": "claude-opus-5-5-xhigh@claude",
+            "works": 1,
+            "mean": 0.8645833333333334,
+            "ci": [
+              0.8125,
+              0.9114583333333334
+            ],
+            "crossModelMean": 0.8181818181818182
+          },
+          {
+            "contestant": "gpt-6.2-astra-xhigh@codex",
+            "works": 1,
+            "mean": 0.7708333333333334,
+            "ci": [
+              0.7134114583333333,
+              0.8333333333333334
+            ],
+            "crossModelMean": 0.6666666666666666
+          },
+          {
+            "contestant": "gemini-4-hydrogen@antigravity",
+            "works": 1,
+            "mean": 0.5520833333333334,
+            "ci": [
+              0.4791666666666667,
+              0.625
+            ],
+            "crossModelMean": 0.36363636363636365
+          },
+          {
+            "contestant": "glm-5.3-flash-max@opencode",
+            "works": 1,
+            "mean": 0.2864583333333333,
+            "ci": [
+              0.22395833333333334,
+              0.3489583333333333
+            ],
+            "crossModelMean": 0.1590909090909091
+          },
+          {
+            "contestant": "mimo-v2.6-pro-high@opencode",
+            "works": 1,
+            "mean": 0.234375,
+            "ci": [
+              0.18229166666666666,
+              0.296875
+            ],
+            "crossModelMean": 0.17424242424242425
+          },
+          {
+            "contestant": "minimax-m4-max@opencode",
+            "works": 1,
+            "mean": 0.8854166666666666,
+            "ci": [
+              0.8385416666666666,
+              0.9270833333333334
+            ],
+            "crossModelMean": 0.8333333333333334
+          },
+          {
+            "contestant": "gemini-4-neon@antigravity",
+            "works": 1,
+            "mean": 0.8072916666666666,
+            "ci": [
+              0.75,
+              0.859375
+            ],
+            "crossModelMean": 0.7196969696969697
+          }
+        ],
+        "generic": null
+      }
     }
   ]
 }
