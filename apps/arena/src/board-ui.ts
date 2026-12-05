@@ -96,7 +96,7 @@ export async function startBoard(q: URLSearchParams): Promise<void> {
   if (!campaign) {
     const list = await campaignList();
     if (list.length !== 1) {
-      root.innerHTML = `<h1>战役</h1><ul>${list.map(n => `<li><a href="?${new URLSearchParams({ mode: 'board', campaign: n })}">${esc(n)}</a></li>`).join('')}</ul>`;
+      root.innerHTML = `<h1>战役</h1><p class="note">选一个战役看排名、对阵和溯源。正式赛季（s 开头）标金色。</p><div class="cards campaigns">${list.map(n => `<a class="card${/^s\d+-/.test(n) ? ' season' : ''}" href="?${new URLSearchParams({ mode: 'board', campaign: n })}">${esc(n)}</a>`).join('')}</div>`;
       return;
     }
     campaign = list[0]!;

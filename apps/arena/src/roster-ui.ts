@@ -12,7 +12,10 @@ export async function startRoster(): Promise<void> {
   const { roster, warnings } = await loadRoster();
   root.innerHTML = `
     ${warnings.map(w => `<p class="warn">${esc(w)}</p>`).join('')}
-    <h1>角色</h1>
-    <p class="note">共 ${roster.length} 个角色。点卡片看外形、招式和设计说明；去"对战"选两个角色开打。</p>
+    <header class="page-head">
+      <div class="eyebrow">FIGHTERS</div>
+      <h1>角色</h1>
+      <p class="note">共 ${roster.length} 个角色。点卡片看外形、招式和设计说明；去"对战"选两个角色开打。</p>
+    </header>
     ${rosterCardsHtml(groupRoster(roster))}`;
 }
