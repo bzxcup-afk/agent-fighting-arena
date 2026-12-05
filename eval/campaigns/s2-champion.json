@@ -37,6 +37,20 @@
       "model": "gpt-6.2-sol",
       "effort": "xhigh",
       "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "claude-opus-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "note": "S2 报名；claude CLI（不读用户级 settings，用 CLI 自己的登录），effort xhigh"
+    },
+    {
+      "id": "gpt-6.2-astra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
     }
   ],
   "tasks": [
