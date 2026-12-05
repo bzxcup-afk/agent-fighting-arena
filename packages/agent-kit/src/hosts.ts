@@ -20,9 +20,11 @@ export interface HostArgs {
   mcp?: { command: string; args: string[]; env: Record<string, string> };
   /** codex：要逐个关掉的用户技能（SKILL.md 路径） */
   skillPaths?: string[];
+  /** dsh：任务正文（headless 只收命令行参数；模型没有文件工具，读不到 TASK.md） */
+  prompt?: string;
 }
 
-export type HostId = 'claude' | 'grok' | 'opencode' | 'codex' | 'antigravity';
+export type HostId = 'claude' | 'grok' | 'opencode' | 'codex' | 'dsh' | 'antigravity';
 /** 由运行器启动进程的宿主；antigravity 是手动宿主（人在桌面应用里开对话），没有命令行 */
 export type AutoHostId = Exclude<HostId, 'antigravity'>;
 
@@ -222,6 +224,50 @@ function codexUsage(transcript: string): Usage {
   return { inputTokens: sawTurn ? input : null, outputTokens: sawTurn ? output : null, costUsd: null, model: null, turns: sawTurn ? calls : null };
 }
 
+/** dsh（DeepSeek Harness）要关的插件：命令行、文件、搜索、网页、技能、说明文件、子代理、工作流、待办、目标、计划模式，以及额外调模型起标题 */
+const DSH_DISABLED = [
+  'tool-bash', 'tool-pwsh', 'tool-jobs', 'tool-fs', 'tool-fs-search', 'agent-instructions', 'skill-filesystem', 'tool-skill',
+  'tool-subagent', 'tool-subagent-fork', 'tool-subagent-control', 'tool-subagent-list-agents', 'tool-workflow', 'tool-todo',
+  'tool-goal', 'tool-ralph', 'tool-web', 'web-search-deepseek', 'web-fetch-http', 'plan-mode', 'session-title-llm',
+];
+
+/**
+ * dsh 工作区 patch（叠加在 headless profile 之上，按 id 整条替换 config）：内置工具全关，只插入 arena MCP；
+ * 会话日志不压缩、写到工作区，运行器结束后从里面读工具调用和用量。写成 JSON（YAML 的子集）
+ */
+export function dshPatch(o: { mcp: { command: string; args: string[]; env: Record<string, string> }; model: string; effort?: string; sessionsRoot: string }): object[] {
+  return [
+    ...DSH_DISABLED.map(id => ({ id, disabled: true })),
+    { id: 'session-persistence-jsonl', config: { root: o.sessionsRoot, compression: 'none' } },
+    { id: 'agent-default-model', config: { provider: 'deepseek-official', model: o.model } },
+    ...(o.effort ? [{ id: 'llm-deepseek', config: { reasoningEffort: o.effort } }] : []),
+    { insert: [{ id: 'mcp-arena', name: '@deepseek-ai/dsh-mcp-client', config: { serverName: 'arena', transport: 'stdio', command: o.mcp.command, args: o.mcp.args, env: o.mcp.env } }] },
+  ];
+}
+
+type DshEvent = { type?: unknown; data?: { name?: unknown; usage?: Record<string, unknown>; header?: { config?: { model?: unknown } } } };
+
+/** dsh 会话日志：工具调用是 tool/call 事件的 data.name（MCP 工具形如 mcp__arena__arena_spar） */
+function dshToolCalls(transcript: string): string[] {
+  return (parseJsonLines(transcript) as DshEvent[])
+    .filter(e => e.type === 'tool/call' && typeof e.data?.name === 'string')
+    .map(e => e.data!.name as string);
+}
+
+/** dsh 的用量：每步 assistant/message 带 usage；inputTokens 已不含缓存命中，outputTokens 含推理。按 token 计费但不报美元 */
+function dshUsage(transcript: string): Usage {
+  let input = 0, output = 0, steps = 0;
+  let model: string | null = null;
+  for (const e of parseJsonLines(transcript) as DshEvent[]) {
+    if (e.type === 'request/header' && typeof e.data?.header?.config?.model === 'string') model = e.data.header.config.model;
+    if (e.type !== 'assistant/message' || !e.data?.usage) continue;
+    steps++;
+    input += num(e.data.usage.inputTokens) ?? 0;
+    output += num(e.data.usage.outputTokens) ?? 0;
+  }
+  return { inputTokens: steps ? input : null, outputTokens: steps ? output : null, costUsd: null, model, turns: steps || null };
+}
+
 export const HOSTS: Record<AutoHostId, HostSpec> = {
   claude: {
     id: 'claude',
@@ -314,5 +360,13 @@ export const HOSTS: Record<AutoHostId, HostSpec> = {
     },
     parseUsage: codexUsage,
     toolCalls: codexToolCalls,
+  },
+  dsh: {
+    id: 'dsh',
+    command: 'dsh',
+    // headless 没有步数上限，靠墙钟；patch 由运行器写进工作区
+    args: o => ['--profile', 'headless', '--patch', join(o.ws, '.arena', 'dsh.patch.yml'), o.prompt ?? ''],
+    parseUsage: dshUsage,
+    toolCalls: dshToolCalls,
   },
 };

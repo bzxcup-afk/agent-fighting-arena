@@ -1,12 +1,12 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { assertImageFresh } from './image-fingerprint';
-import { codexSkillPaths, HOSTS, opencodeConfig, type HostId, type Usage } from './hosts';
+import { codexSkillPaths, dshPatch, HOSTS, opencodeConfig, type HostId, type Usage } from './hosts';
 import type { Submission } from './submit';
 import { DEFAULT_LIMITS, initWorkspace } from './workspace';
 
@@ -81,7 +81,8 @@ function killTree(pid: number): void {
  * 否则 claude CLI 会用调用方的 ANTHROPIC_* 覆盖它自己的配置（实测 401），会话令牌也不该交给参评的宿主。
  */
 // OPENCODE_*：调用方的 OPENCODE_CONFIG / _CONTENT / _CONFIG_DIR 等会把别的配置、说明注入 opencode 宿主；运行器需要的开关另行设置
-const INHERITED_SESSION_VAR = /^(ANTHROPIC_|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|CLAUDECODE$|CLAUDE_PID$|CLAUDE_EFFORT$|CLAUDE_PREVIEW_|OPENCODE_)/;
+// DSH_*：调用方的 DSH_HOME / DSH_PERMISSION_MODE / DSH_TOOLS_MODE 会改 dsh 宿主的数据目录、权限与工具呈现
+const INHERITED_SESSION_VAR = /^(ANTHROPIC_|CLAUDE_CODE_|CLAUDE_AGENT_SDK_|CLAUDECODE$|CLAUDE_PID$|CLAUDE_EFFORT$|CLAUDE_PREVIEW_|OPENCODE_|DSH_)/;
 export function hostEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([k]) => !INHERITED_SESSION_VAR.test(k)));
 }
@@ -91,7 +92,9 @@ export function hostEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
  * grok：评测工作区在仓库外、不在信任列表里，grok 不会启动工作区 .grok/config.toml 里的 arena MCP（p3d-mirror 首跑三次全因此空跑）；
  * GROK_FOLDER_TRUST=0 取消信任门（工作区里只有组织方写的文件）。同时关掉对 ~/.claude、~/.cursor 的兼容扫描（技能、规则、说明、MCP、钩子）。
  */
-export function hostSwitches(host: RunAttemptOpts['host']): Record<string, string> {
+export function hostSwitches(host: RunAttemptOpts['host'], ws?: string): Record<string, string> {
+  // dsh：数据目录放进工作区（不读 ~/.dsh 里的全局 AGENTS.md、技能与设置，会话日志也留在工作区）；遥测默认会上传会话，关掉
+  if (host === 'dsh') return { DSH_HOME: dshHome(ws ?? '.'), DSH_TELEMETRY_MODE: 'DISABLED' };
   // opencode 默认单次输出上限 32000（含推理）：MiMo high 一次思考用满后回复被截断（length、无工具调用），opencode 当正常结束退出。
   // 放到 131072；opencode 取它与模型自身输出上限的较小值
   if (host === 'opencode') return { OPENCODE_DISABLE_CLAUDE_CODE: '1', OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX: '131072' };
@@ -101,6 +104,18 @@ export function hostSwitches(host: RunAttemptOpts['host']): Record<string, strin
     return env;
   }
   return {};
+}
+
+const dshHome = (ws: string) => join(ws, '.arena', 'dsh-home');
+
+/** dsh 写在隔离数据目录里的会话日志（纯文本 JSONL），按路径排序拼接 */
+function dshSessionLogs(ws: string): string {
+  const root = join(dshHome(ws), 'sessions');
+  if (!existsSync(root)) return '';
+  const files = (readdirSync(root, { recursive: true }) as string[])
+    .filter(f => /session\.v\d+\.jsonl$/.test(f))
+    .sort();
+  return files.map(f => readFileSync(join(root, f), 'utf8')).join('');
 }
 
 /** npm 在 Windows 上生成的 .cmd 外壳：指向 .exe（claude 等）或用 node 跑 .js（codex） */
@@ -199,6 +214,12 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     const a = (JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as { mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } } }).mcpServers.arena;
     codexMcp = { command: a.command, args: a.args, env: { ...mcpEnv, ...a.env } };
   }
+  if (o.host === 'dsh') {
+    // 组织方文件：模型没有文件工具，看不到也改不了
+    const a = (JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as { mcpServers: { arena: { command: string; args: string[]; env?: Record<string, string> } } }).mcpServers.arena;
+    const patch = dshPatch({ mcp: { command: a.command, args: a.args, env: { ...mcpEnv, ...a.env } }, model: o.model ?? 'deepseek-v4-pro', ...(o.effort ? { effort: o.effort } : {}), sessionsRoot: join(dshHome(ws.root), 'sessions') });
+    writeFileSync(join(ws.root, '.arena', 'dsh.patch.yml'), JSON.stringify(patch, null, 2) + '\n');
+  }
   const skillPaths = o.host === 'codex' ? codexSkillPaths(o.codexSkillDirs ?? [join(homedir(), '.codex', 'skills'), join(homedir(), '.agents', 'skills')]) : undefined;
 
   const promptPath = join(ws.root, '.arena', 'prompt.md');
@@ -233,6 +254,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     maxTurns,
     ...(codexMcp ? { mcp: codexMcp } : {}),
     ...(skillPaths ? { skillPaths } : {}),
+    ...(o.host === 'dsh' ? { prompt: readFileSync(promptPath, 'utf8') } : {}),
   })];
 
   const transcriptPath = join(ws.root, '.arena', 'host-transcript.jsonl');
@@ -244,7 +266,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   const exitCode = await new Promise<number | null>((ok, fail) => {
     const proc = spawnFn(cmd, args, {
       cwd: ws.root,
-      env: { ...hostEnv(process.env), ...hostSwitches(o.host) },
+      env: { ...hostEnv(process.env), ...hostSwitches(o.host, ws.root) },
       stdio: [spec.stdinPrompt ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
       windowsHide: true,
@@ -270,6 +292,11 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   });
 
   cleanupContainers(runId);
+  // dsh 的标准输出只有最终回答：工具调用和用量在会话日志里，接到对话记录后面
+  if (o.host === 'dsh') {
+    const logs = dshSessionLogs(ws.root);
+    if (logs) appendFileSync(transcriptPath, '\n' + logs);
+  }
   const endedAt = Date.now();
   const transcript = existsSync(transcriptPath) ? readFileSync(transcriptPath, 'utf8') : '';
   const usage = spec.parseUsage(transcript);

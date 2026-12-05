@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { REPO_ROOT } from './anchors';
 import { checkScoring, type Scoring } from './overall';
 
-export interface Contestant { id: string; host: 'claude' | 'grok' | 'opencode' | 'codex' | 'antigravity'; model: string; effort?: string; note?: string }
+export interface Contestant { id: string; host: 'claude' | 'grok' | 'opencode' | 'codex' | 'dsh' | 'antigravity'; model: string; effort?: string; note?: string }
 export interface CampaignConfig {
   name: string;
   contestants: Contestant[];
@@ -29,7 +29,7 @@ const id = z.string().regex(ID, '只能用小写字母、数字和 . @ _ -，且
 const schema = z.object({
   name: id,
   contestants: z.array(z.object({
-    id, host: z.enum(['claude', 'grok', 'opencode', 'codex', 'antigravity']), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
+    id, host: z.enum(['claude', 'grok', 'opencode', 'codex', 'dsh', 'antigravity']), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
   }).strict()).min(1),
   tasks: z.array(z.object({ id, file: z.string().min(1), kind: z.enum(['fighter', 'ai']).optional(), fighter: id.optional() }).strict()).min(1),
   spar: z.number().int().min(1).max(200).optional(),

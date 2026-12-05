@@ -137,6 +137,45 @@ describe('runAttempt：opencode 宿主', () => {
   });
 });
 
+describe('runAttempt：dsh 宿主', () => {
+  it('写 .arena/dsh.patch.yml；DSH_HOME 指向工作区、遥测关、调用方的 DSH_* 不继承；任务正文作参数；用量与工具调用取自会话日志', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-dsh-'));
+    let seen: { args: string[]; opts: SpawnOptions } | null = null;
+    process.env.DSH_PERMISSION_MODE = 'danger-full-access';
+    const session = [
+      { type: 'request/header', data: { header: { config: { provider: 'deepseek-official', model: 'deepseek-v4-pro' }, tools: [] } } },
+      { type: 'tool/call', data: { name: 'mcp__arena__arena_status' } },
+      { type: 'tool/call', data: { name: 'pwsh' } },
+      { type: 'assistant/message', data: { usage: { inputTokens: 10, outputTokens: 3, cacheReadTokens: 5 } } },
+    ].map(x => JSON.stringify(x)).join('\n') + '\n';
+    const sp = (_cmd: string, args: string[], opts: SpawnOptions) => {
+      seen = { args, opts };
+      const dir = join(String(opts.env!.DSH_HOME), 'sessions', '--W--', 'session-1');
+      const script = `const fs=require('fs');fs.mkdirSync(${JSON.stringify(dir)},{recursive:true});fs.writeFileSync(${JSON.stringify(join(dir, 'session.v3.jsonl'))},${JSON.stringify(session)});process.stdout.write('done')`;
+      return spawn(process.execPath, ['-e', script], opts);
+    };
+    try {
+      const r = await runAttempt({ host: 'dsh', task: '测试题目', outRoot, attempt: 1, model: 'deepseek-v4-pro', effort: 'max', spawn: sp });
+      const patch = readFileSync(join(r.workspace, '.arena', 'dsh.patch.yml'), 'utf8');
+      const entries = JSON.parse(patch);
+      expect(entries.find((e: { insert?: unknown }) => e.insert).insert[0].config.env.ARENA_RUN_ID).toMatch(/^arena-dsh-a1-/);
+      expect(entries.find((e: { id?: string }) => e.id === 'session-persistence-jsonl').config.root).toBe(join(r.workspace, '.arena', 'dsh-home', 'sessions'));
+      expect(seen!.opts.env!.DSH_HOME).toBe(join(r.workspace, '.arena', 'dsh-home'));
+      expect(seen!.opts.env!.DSH_TELEMETRY_MODE).toBe('DISABLED');
+      expect(seen!.opts.env!.DSH_PERMISSION_MODE).toBeUndefined();
+      expect((seen!.opts.stdio as unknown[])[0]).toBe('ignore');
+      expect(seen!.args.slice(-5, -1)).toEqual(['--profile', 'headless', '--patch', join(r.workspace, '.arena', 'dsh.patch.yml')]);
+      expect(seen!.args.at(-1)).toContain('测试题目');
+      expect(r.nonArenaToolCalls).toEqual(['pwsh']);
+      expect(r.usage).toEqual({ inputTokens: 10, outputTokens: 3, costUsd: null, model: 'deepseek-v4-pro', turns: 1 });
+      expect(r.model).toBe('deepseek-v4-pro');
+      expect(readFileSync(join(r.workspace, '.arena', 'host-transcript.jsonl'), 'utf8')).toContain('mcp__arena__arena_status');
+    } finally {
+      delete process.env.DSH_PERMISSION_MODE;
+    }
+  });
+});
+
 describe('runAttempt：codex 宿主', () => {
   it('arena MCP 经 -c 注入（带 ARENA_RUN_ID 与容器模式）；用户技能按路径逐个关；提示走标准输入；arena__* 不算越界，命令执行算', async () => {
     const outRoot = mkdtempSync(join(tmpdir(), 'run-cx-'));

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HOSTS, codexSkillPaths, opencodeConfig } from '../src/hosts';
+import { HOSTS, codexSkillPaths, dshPatch, opencodeConfig } from '../src/hosts';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -147,5 +147,39 @@ describe('codex 技能扫描', () => {
     const got = codexSkillPaths([join(root, 'a'), join(root, 'b'), join(root, 'missing')]);
     expect(got.map(p => p.slice(p.indexOf('/a/') >= 0 ? p.indexOf('/a/') : p.indexOf('/b/')))).toEqual(['/a/one/SKILL.md', '/a/two/SKILL.md', '/b/three/SKILL.md']);
     expect(got.every(p => !p.includes(String.fromCharCode(92)))).toBe(true); // 不含反斜杠
+  });
+});
+
+const dshSample = readFileSync(resolve(import.meta.dirname, 'fixtures/dsh-session.jsonl'), 'utf8');
+
+describe('dsh 宿主（DeepSeek Harness）', () => {
+  it('启动参数：headless 一次性运行、叠加工作区 patch、任务正文作为最后一个参数；不给标准输入', () => {
+    const a = HOSTS.dsh.args({ ws: 'W', mcpConfig: 'M', promptFile: 'P', prompt: '任务正文', maxTurns: 300 });
+    expect(a).toEqual(['--profile', 'headless', '--patch', join('W', '.arena', 'dsh.patch.yml'), '任务正文']);
+    expect(HOSTS.dsh.stdinPrompt).toBeFalsy();
+  });
+  it('patch：内置工具与技能、说明文件、计划模式、标题模型全关；arena MCP 插入；模型与推理强度；会话日志不压缩、写到指定目录', () => {
+    const p = dshPatch({ mcp: { command: 'node', args: ['cli.ts', 'mcp'], env: { A: '1' } }, model: 'deepseek-v4-pro', effort: 'max', sessionsRoot: 'W/.arena/dsh-home/sessions' }) as Record<string, any>[];
+    const disabled = p.filter(e => e.disabled === true).map(e => e.id);
+    for (const id of ['tool-bash', 'tool-pwsh', 'tool-jobs', 'tool-fs', 'tool-fs-search', 'agent-instructions', 'skill-filesystem', 'tool-skill',
+      'tool-subagent', 'tool-subagent-fork', 'tool-subagent-control', 'tool-subagent-list-agents', 'tool-workflow', 'tool-todo', 'tool-goal', 'tool-ralph',
+      'tool-web', 'web-search-deepseek', 'web-fetch-http', 'plan-mode', 'session-title-llm']) expect(disabled).toContain(id);
+    expect(p.find(e => e.id === 'session-persistence-jsonl')?.config).toEqual({ root: 'W/.arena/dsh-home/sessions', compression: 'none' });
+    expect(p.find(e => e.id === 'agent-default-model')?.config).toEqual({ provider: 'deepseek-official', model: 'deepseek-v4-pro' });
+    expect(p.find(e => e.id === 'llm-deepseek')?.config).toEqual({ reasoningEffort: 'max' });
+    const ins = p.find(e => e.insert)?.insert[0];
+    expect(ins).toEqual({ id: 'mcp-arena', name: '@deepseek-ai/dsh-mcp-client', config: { serverName: 'arena', transport: 'stdio', command: 'node', args: ['cli.ts', 'mcp'], env: { A: '1' } } });
+  });
+  it('patch：没给推理强度就不改 llm-deepseek（用它的默认）', () => {
+    const p = dshPatch({ mcp: { command: 'node', args: [], env: {} }, model: 'deepseek-v4-pro', sessionsRoot: 'S' }) as Record<string, any>[];
+    expect(p.find(e => e.id === 'llm-deepseek')).toBeUndefined();
+  });
+  it('会话日志：工具调用取 tool/call 的 name；用量按每步 assistant/message 累加（输入不含缓存命中，输出含推理）；模型取请求头', () => {
+    expect(HOSTS.dsh.toolCalls(dshSample)).toEqual(['mcp__arena__arena_get_spec', 'mcp__arena__arena_read_file']);
+    expect(HOSTS.dsh.parseUsage(dshSample)).toEqual({ inputTokens: 2768 + 1369, outputTokens: 826 + 4124, costUsd: null, model: 'deepseek-v4-pro', turns: 2 });
+  });
+  it('没有会话日志（只有最终回答文本）：用量为空，不抛错', () => {
+    expect(HOSTS.dsh.parseUsage('final answer only')).toEqual({ inputTokens: null, outputTokens: null, costUsd: null, model: null, turns: null });
+    expect(HOSTS.dsh.toolCalls('final answer only')).toEqual([]);
   });
 });
