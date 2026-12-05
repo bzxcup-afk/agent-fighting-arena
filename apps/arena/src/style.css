@@ -117,8 +117,10 @@ body[data-nav="collapsed"] #hud { left: 64px; right: 64px; }
 #flash { position: fixed; inset: 0; pointer-events: none; background: rgba(255, 40, 40, 0); }
 #flash.on { animation: danger .35s ease-out; }
 @keyframes danger { 0% { background: rgba(255, 40, 40, .45); } 100% { background: rgba(255, 40, 40, 0); } }
-#debug { position: fixed; left: 12px; bottom: 40px; margin: 0; padding: 8px 10px; background: rgba(0, 0, 0, .7); border: 1px solid var(--line-2); border-radius: var(--radius-sm); font: 12px/1.4 var(--font-mono); }
-#help { position: fixed; bottom: 8px; width: 100%; text-align: center; font-size: 12px; color: var(--text-2); text-shadow: 0 1px 3px #000; }
+#debug { position: fixed; left: 12px; bottom: 60px; margin: 0; padding: 8px 10px; background: rgba(0, 0, 0, .7); border: 1px solid var(--line-2); border-radius: var(--radius-sm); font: 12px/1.4 var(--font-mono); }
+#help { position: fixed; bottom: 6px; left: 12px; right: 12px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--text-2); text-shadow: 0 1px 3px #000; }
+#help b { color: var(--text); }
+#help em { font-style: normal; color: var(--gold); }
 #seed { position: fixed; top: 6px; right: 12px; font: 11px var(--font-mono); color: var(--text-3); }
 #error {
   position: fixed; inset: 20% 10% auto; padding: 16px 18px; z-index: 100; white-space: pre-wrap; font: 14px/1.5 var(--font-mono);
@@ -138,27 +140,38 @@ body[data-nav="collapsed"] #hud { left: 64px; right: 64px; }
 #replay-drop input::file-selector-button { font: inherit; color: var(--text); background: var(--panel-3); border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 5px 12px; margin-right: 10px; cursor: pointer; }
 #replay-status { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); font-size: 13px; color: var(--text-2); text-shadow: 0 1px 3px #000; }
 #replay-status.bad { color: var(--bad); }
-#replay-bar { position: fixed; bottom: 28px; left: 16px; right: 16px; display: flex; gap: 6px; align-items: center; padding: 5px 8px; }
+#replay-bar { position: fixed; bottom: 48px; left: 16px; right: 16px; display: flex; gap: 6px; align-items: center; padding: 5px 8px; }
 #replay-bar button { min-width: 36px; padding: 4px 10px; }
 #replay-bar button[data-act="play"] { background: linear-gradient(100deg, var(--p1), var(--p1-2)); border: none; color: #fff; }
 #replay-bar select { padding: 4px 6px; }
 #replay-bar input[type=range] { flex: 1; margin: 0 6px; }
 #replay-frame { font: 12px var(--font-mono); color: var(--text-2); min-width: 7em; }
 #analysis-toggle { margin-left: 8px; }
+
+/* 音乐控制条：在回放条里时贴着"分析"按钮，没有回放条时浮在右下角 */
+#bgm-ctl { display: flex; align-items: center; gap: 4px; margin-left: 8px; padding-left: 10px; border-left: 1px solid var(--line-2); }
+#bgm-ctl.floating { position: fixed; right: 16px; bottom: 50px; z-index: 6; margin: 0; padding: 4px 6px 4px 8px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 999px; backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); box-shadow: var(--shadow); }
+#bgm-ctl button { display: grid; place-items: center; min-width: 32px; min-height: 30px; padding: 0 7px; }
+#bgm-ctl.floating button { border-radius: 999px; }
+#bgm-ctl svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#bgm-ctl button.off { color: var(--text-3); }
+#bgm-ctl .bgm-title { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-2); padding: 0 4px; }
+#bgm-ctl .bgm-title::before { content: "♪ "; color: var(--gold); }
+#bgm-ctl.muted .bgm-title { color: var(--text-3); text-decoration: line-through; }
 body[data-analysis] #analysis-toggle { background: var(--gold); border-color: var(--gold); color: #1a1205; font-weight: 700; }
 #explain { position: fixed; right: 12px; top: 90px; width: 320px; padding: 12px; font-size: 13px; white-space: pre-line; }
-#timeline { position: fixed; right: 12px; top: 300px; bottom: 84px; width: 320px; overflow-y: auto; margin: 0; padding: 8px 8px 8px 30px; font-size: 12px; color: var(--text-2); }
+#timeline { position: fixed; right: 12px; top: 300px; bottom: 104px; width: 320px; overflow-y: auto; margin: 0; padding: 8px 8px 8px 30px; font-size: 12px; color: var(--text-2); }
 #timeline li { cursor: pointer; padding: 1px 0; }
 #timeline li:hover { color: var(--text); }
 #timeline li.cur { color: var(--gold); font-weight: 600; }
-#frame-panel { position: fixed; left: 16px; right: 370px; bottom: 140px; margin: 0; padding: 6px 10px; font: 12px/1.5 var(--font-mono); color: #c8d0e0; white-space: pre-wrap; }
-#hp-curve { position: fixed; left: 16px; right: 370px; bottom: 78px; width: calc(100vw - 386px); height: 56px; background: rgba(10, 14, 24, .85); border: 1px solid var(--line-2); border-radius: var(--radius-sm); cursor: pointer; display: block; }
+#frame-panel { position: fixed; left: 16px; right: 370px; bottom: 160px; margin: 0; padding: 6px 10px; font: 12px/1.5 var(--font-mono); color: #c8d0e0; white-space: pre-wrap; }
+#hp-curve { position: fixed; left: 16px; right: 370px; bottom: 98px; width: calc(100vw - 386px); height: 56px; background: rgba(10, 14, 24, .85); border: 1px solid var(--line-2); border-radius: var(--radius-sm); cursor: pointer; display: block; }
 #hp-curve path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #hp-curve path.p1 { stroke: var(--p1); }
 #hp-curve path.p2 { stroke: var(--p2); }
 #hp-curve line.round { stroke: #4a5570; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 #hp-curve #hp-cur { stroke: #fff; vector-effect: non-scaling-stroke; }
-#board-back { position: fixed; left: 16px; bottom: 190px; padding: 4px 12px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 999px; backdrop-filter: var(--glass); }
+#board-back { position: fixed; left: 16px; bottom: 210px; padding: 4px 12px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 999px; backdrop-filter: var(--glass); }
 
 /* 回放页默认干净：分析内容（帧数据、血量曲线、解说、事件日志）收起，按 A 或"分析"展开 */
 body[data-mode="replay"]:not([data-analysis]) #frame-panel,
@@ -172,7 +185,12 @@ body[data-mode="replay"]:not([data-analysis]) #timeline { display: none; }
 #blind-labels span:last-child { color: var(--p2); text-shadow: 0 0 24px rgba(47, 198, 255, .6); }
 #blind-panel { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(780px, 96vw); padding: 12px 16px; font-size: 14px; box-sizing: border-box; }
 #blind-panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
-#blind-panel .q b { width: 9em; font-weight: 600; }
+#blind-panel .q { padding: 3px 8px; margin: 2px -8px; border-radius: var(--radius-sm); border-left: 3px solid transparent; }
+#blind-panel .q.active { background: rgba(47, 198, 255, .08); border-left-color: var(--p2); }
+#blind-panel .q b { width: 9.5em; font-weight: 600; cursor: pointer; }
+#blind-panel .q.done b::after { content: " ✓"; color: var(--p2); font-weight: 400; }
+#blind-panel .q small { color: var(--text-3); font-size: 12px; flex: 1; min-width: 12em; }
+#blind-panel .tip { color: var(--text-3); font-size: 12px; }
 #blind-panel button { padding: 4px 14px; }
 #blind-panel button.cur { background: rgba(47, 198, 255, .22); border-color: var(--p2); color: #fff; }
 #blind-panel .file { cursor: pointer; color: var(--p2); }
@@ -195,8 +213,19 @@ body[data-mode="replay"]:not([data-analysis]) #timeline { display: none; }
 #duel .status { min-height: 1.4em; font-size: 13px; color: var(--p2); white-space: pre-wrap; }
 #duel .status.bad { color: var(--bad); }
 #duel p { font-size: 12px; color: var(--text-3); margin: 0; line-height: 1.6; }
-#duel .keys { color: var(--text-2); padding: 8px 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: var(--radius-sm); }
-#duel-bar { position: fixed; bottom: 84px; left: 16px; display: flex; gap: 8px; align-items: center; z-index: 4; font-size: 13px; padding: 6px 8px; max-width: calc(100vw - 32px); box-sizing: border-box; }
+#duel .keys { color: var(--text-2); padding: 6px 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 12.5px; }
+#duel .keys summary { cursor: pointer; color: var(--text); font-weight: 600; padding: 2px 0; }
+#duel .controls { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
+#duel .controls th, #duel .controls td { padding: 4px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
+#duel .controls tr:first-child th { border-top: none; font-size: 11.5px; color: var(--text-3); font-weight: 600; }
+#duel .controls tr:first-child th:nth-child(2) { color: var(--p1); }
+#duel .controls tr:first-child th:nth-child(3) { color: var(--p2); }
+#duel .controls th { color: var(--text); font-weight: 600; white-space: nowrap; }
+#duel .controls td:nth-child(2), #duel .controls td:nth-child(3) { white-space: nowrap; }
+#duel .controls tr:last-child th { color: var(--gold); }
+#duel .controls-tip { margin: 2px 0 0; }
+kbd { display: inline-block; font: 600 12px/1.5 var(--font-mono); color: #fff; background: var(--panel-3); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; }
+#duel-bar { position: fixed; bottom: 104px; left: 16px; display: flex; gap: 8px; align-items: center; z-index: 4; font-size: 13px; padding: 6px 8px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 #duel-bar span { color: var(--text-2); padding: 0 6px; }
 body[data-analysis] #duel-bar { bottom: auto; top: 96px; } /* 分析面板展开时让出底部给帧数据和血量曲线 */
 body[data-duel] #replay-drop { display: none; }
@@ -320,9 +349,11 @@ body[data-nav="open"] :is(#board, #roster, #character) { padding-top: 76px; }
 #board .old a { color: #ffe9a8; }
 #board .work-cols { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 24px; align-items: start; }
 #board .design { background: rgba(17, 24, 39, .55); border: 1px solid var(--line); padding: 4px 18px 14px; border-radius: var(--radius); overflow-wrap: anywhere; }
-#board .design table td, #board .design table th { font-size: 13px; }
+#board .design table { display: block; overflow-x: auto; } /* 设计说明里的表格太宽时横向滚动，不把文字列挤成一字一行 */
+#board .design table td, #board .design table th { font-size: 13px; white-space: normal; min-width: 3em; vertical-align: top; }
+#board .design table td:last-child { min-width: 14em; }
 #board .actual { overflow-x: auto; min-width: 0; }
-@media (max-width: 900px) { #board .work-cols, #board .pair { grid-template-columns: 1fr; } }
+@media (max-width: 1180px) { #board .work-cols, #board .pair { grid-template-columns: 1fr; } }
 
 /* 招式表 */
 .moves th { white-space: nowrap; }
@@ -373,3 +404,40 @@ body[data-nav="open"] :is(#board, #roster, #character) { padding-top: 76px; }
 .char-ctl .zoom-ctl { display: flex; gap: 4px; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line-2); }
 #character .char-info { overflow-x: auto; margin-top: 26px; }
 #character .char-info h1 { font-size: 40px; }
+
+/* ---- 赛季总评柱状图（overall-ui.ts）---- */
+#board .overall-chart { display: grid; gap: 6px; margin: 10px 0 6px; max-width: 1100px; }
+#board .orow { display: grid; grid-template-columns: 3em minmax(10em, 16em) 1fr 4em 7.5em; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 6px; }
+#board .orow:hover { background: rgba(255, 255, 255, .04); }
+#board .orow .rank { font-family: var(--font-display); font-style: italic; color: var(--gold); }
+#board .orow .oname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board .orow .oval { font-family: var(--font-display); font-size: 1.15em; text-align: right; color: #fff; }
+#board .orow.missing .oval { color: var(--text-3); font-weight: normal; font-size: .95em; }
+#board .orow .oci { font-family: var(--font-mono); font-size: .8em; color: var(--text-3); }
+#board .track { position: relative; display: flex; height: 18px; background: rgba(255, 255, 255, .05); border-radius: 3px; overflow: visible; }
+#board .seg { display: inline-block; height: 100%; font-style: normal; }
+#board .seg.s-battle { background: var(--p1); }
+#board .seg.s-looks { background: var(--p2); }
+#board .seg.s-read { background: var(--gold); }
+#board .seg.s-appeal { background: color-mix(in srgb, var(--gold) 70%, #000); }
+#board .seg.s-smooth { background: color-mix(in srgb, var(--gold) 45%, #000); }
+#board .seg.pending { box-sizing: border-box; border: 1px dashed var(--line-strong, rgba(255, 255, 255, .3)); color: var(--text-3); font-size: 11px; line-height: 16px; text-align: center; overflow: hidden; white-space: nowrap; }
+#board .track .err { position: absolute; top: 50%; height: 0; border-top: 2px solid rgba(255, 255, 255, .85); pointer-events: none; }
+#board .track .err::before, #board .track .err::after { content: ''; position: absolute; top: -6px; height: 10px; border-left: 2px solid rgba(255, 255, 255, .85); }
+#board .track .err::before { left: -1px; }
+#board .track .err::after { right: -1px; }
+#board .track .anchor { position: absolute; top: -3px; bottom: -3px; border-left: 2px dotted var(--text-2); pointer-events: none; }
+#board .olegend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85em; color: var(--text-2); margin: 4px 0; }
+#board .olegend span { display: inline-flex; align-items: center; gap: 6px; }
+#board .olegend .seg { width: 14px; height: 10px; border-radius: 2px; }
+#board .olegend .anchor-key { width: 0; height: 12px; border-left: 2px dotted var(--text-2); }
+#board .olegend .err-key { width: 16px; height: 0; border-top: 2px solid rgba(255, 255, 255, .85); }
+#board .work-scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 18px; align-items: center; margin: 10px 0; max-width: 1100px; }
+#board .wbar { display: grid; grid-template-columns: 2.5em 1fr 2.6em; gap: 8px; align-items: center; }
+#board .wbar .track { height: 10px; }
+#board .wbar .seg.pending { font-size: 0; }
+#board .wbar b { font-family: var(--font-display); text-align: right; }
+#board .wtotal { font-family: var(--font-display); }
+#board .wtotal b { font-size: 1.4em; color: var(--gold); margin-left: 6px; }
+#board .wtotal small { display: block; font-family: var(--font-body); color: var(--text-3); }
+@media (max-width: 760px) { #board .orow { grid-template-columns: 2.5em 1fr 3.5em; } #board .orow .track { grid-column: 1 / -1; grid-row: 2; } #board .orow .oci { display: none; } }

@@ -1,23 +1,38 @@
 import { SoundFx, webAudioPlayer } from '@arena/render';
+import { mountBgmControl } from './bgm-ui';
+import { BATTLE_TRACKS, LOBBY_TRACK, parseTrackIndex, wrapIndex } from './bgm-model';
 
-const KEY = 'arena.muted';
+const MUTE_KEY = 'arena.muted';
+/** 上次选的战斗曲序号：F8 或点"下一首"时记下，下次打开页面从这首开始 */
+const BATTLE_KEY = 'arena.bgm.battle';
 const BGM_VOLUME = 0.32;
-const BATTLE_TRACKS = [
-  '/bgm/meridian_court_cyber_dojo.mp3',
-  '/bgm/neon_overdrive_rush.mp3',
-  '/bgm/crimson_boss_showdown.mp3',
-] as const;
-const LOBBY_TRACK = '/bgm/character_select_lobby.mp3';
+
+export type BgmKind = 'lobby' | 'battle';
+export interface BgmState { kind: BgmKind | null; title: string; muted: boolean }
 
 let shared: SoundFx | null = null;
 let bgmAudio: HTMLAudioElement | null = null;
 let bgmUrl: string | null = null;
-let battleIndex = 0;
+let bgmKind: BgmKind | null = null;
+let battleIndex: number | null = null;
 let listenersAttached = false;
 let unlockAttached = false;
+const subscribers = new Set<() => void>();
 
-function isMuted(): boolean {
-  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
+const notify = () => { for (const f of subscribers) f(); };
+
+function load(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function save(key: string, v: string): void {
+  try { localStorage.setItem(key, v); } catch { /* 受限环境存不了就算了 */ }
+}
+
+function isMuted(): boolean { return load(MUTE_KEY) === '1'; }
+
+function currentBattle(): number {
+  if (battleIndex === null) battleIndex = parseTrackIndex(load(BATTLE_KEY));
+  return battleIndex;
 }
 
 function setMuted(muted: boolean): void {
@@ -26,12 +41,16 @@ function setMuted(muted: boolean): void {
     bgmAudio.muted = muted;
     if (!muted && bgmAudio.paused && bgmUrl) tryPlay(bgmAudio);
   }
-  try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch { /* 存不了就算了 */ }
+  save(MUTE_KEY, muted ? '1' : '0');
+  notify();
 }
+
+export function toggleMute(): void { setMuted(!(shared?.muted ?? isMuted())); }
 
 function tryPlay(el: HTMLAudioElement): void {
   if (isMuted()) return;
   void el.play().catch(() => {
+    // 浏览器拦了自动播放：等第一次点击或按键再放
     if (unlockAttached) return;
     unlockAttached = true;
     const resume = () => {
@@ -48,18 +67,15 @@ function tryPlay(el: HTMLAudioElement): void {
 function attachGlobalKeys(): void {
   if (listenersAttached) return;
   listenersAttached = true;
+  // 捕获阶段监听：对战面板会拦下冒泡的按键，焦点在面板里时 F7 / F8 也要能用
   window.addEventListener('keydown', e => {
-    if (e.code === 'F7') {
-      e.preventDefault();
-      setMuted(!(shared?.muted ?? isMuted()));
-    } else if (e.code === 'F8') {
-      e.preventDefault();
-      nextBgm();
-    }
-  });
+    if (e.repeat) return;
+    if (e.code === 'F7') { e.preventDefault(); toggleMute(); }
+    else if (e.code === 'F8') { e.preventDefault(); nextBgm(); }
+  }, true);
 }
 
-/** 整个页面共用一个音效器；F7 切换静音（含 BGM），F8 切换战斗 BGM，记在 localStorage */
+/** 整个页面共用一个音效器；F7 切换静音（含 BGM），F8 切换战斗 BGM，都记在 localStorage */
 export function sharedSound(): SoundFx {
   if (shared) return shared;
   const s = new SoundFx(webAudioPlayer());
@@ -69,13 +85,26 @@ export function sharedSound(): SoundFx {
   return s;
 }
 
-/** 播放循环背景音乐（lobby: 选人/准备；battle: 对战/回放） */
-export function playBgm(kind: 'lobby' | 'battle', trackIndex?: number): void {
+export function bgmState(): BgmState {
+  const title = bgmKind === 'lobby' ? LOBBY_TRACK.title : BATTLE_TRACKS[currentBattle()]!.title;
+  return { kind: bgmKind, title, muted: shared?.muted ?? isMuted() };
+}
+
+/** 背景音乐或静音状态变化时回调（页面上的音乐控制条用）；返回取消订阅的函数 */
+export function onBgmChange(f: () => void): () => void {
+  subscribers.add(f);
+  return () => subscribers.delete(f);
+}
+
+/** 播放循环背景音乐（lobby: 选人 / 准备；battle: 对战 / 回放）。战斗曲默认接着上次选的那首 */
+export function playBgm(kind: BgmKind, trackIndex?: number): void {
   attachGlobalKeys();
   if (kind === 'battle' && trackIndex !== undefined) {
-    battleIndex = ((trackIndex % BATTLE_TRACKS.length) + BATTLE_TRACKS.length) % BATTLE_TRACKS.length;
+    battleIndex = wrapIndex(trackIndex);
+    save(BATTLE_KEY, String(battleIndex));
   }
-  const url = kind === 'lobby' ? LOBBY_TRACK : BATTLE_TRACKS[battleIndex]!;
+  bgmKind = kind;
+  const url = kind === 'lobby' ? LOBBY_TRACK.url : BATTLE_TRACKS[currentBattle()]!.url;
   if (!bgmAudio) {
     bgmAudio = new Audio();
     bgmAudio.loop = true;
@@ -87,10 +116,11 @@ export function playBgm(kind: 'lobby' | 'battle', trackIndex?: number): void {
     bgmAudio.src = url;
   }
   tryPlay(bgmAudio);
+  mountBgmControl({ state: bgmState, next: nextBgm, toggleMute, subscribe: onBgmChange });
+  notify();
 }
 
-/** 切换到下一首战斗背景音乐 */
+/** 切换到下一首战斗背景音乐并记住；正在放大厅曲时先切到上次选的那首战斗曲 */
 export function nextBgm(): void {
-  battleIndex = (battleIndex + 1) % BATTLE_TRACKS.length;
-  playBgm('battle', battleIndex);
+  playBgm('battle', bgmKind === 'battle' ? currentBattle() + 1 : currentBattle());
 }

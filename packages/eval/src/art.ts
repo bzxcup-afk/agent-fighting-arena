@@ -1,20 +1,30 @@
 import { z } from 'zod';
+import type { Overall } from './overall';
 import { seededRandom } from './score';
 
 export type Choice = 'a' | 'b' | 'tie';
-export type Criterion = 'looks' | 'read';
-export const CRITERIA: readonly Criterion[] = ['looks', 'read'];
+/** 盲评四题：外形、招式好读、招式好看（表现力）、动作流畅。规格见 docs/specs/2026-12-05-season-overall-score-design.md */
+export type Criterion = 'looks' | 'read' | 'appeal' | 'smooth';
+export const CRITERIA: readonly Criterion[] = ['looks', 'read', 'appeal', 'smooth'];
+export const CRITERION_LABEL: Record<Criterion, string> = { looks: '外形', read: '好读', appeal: '好看', smooth: '流畅' };
 
 const choice = z.enum(['a', 'b', 'tie']);
-const voteSchema = z.object({ a: z.string().min(1), b: z.string().min(1), looks: choice, read: choice, at: z.string() }).strict();
-const fileSchema = z.object({ version: z.literal(1), campaign: z.string().min(1), votes: z.array(voteSchema) }).strict();
-export type Vote = z.infer<typeof voteSchema>;
-export type VotesFile = z.infer<typeof fileSchema>;
+const voteV1 = z.object({ a: z.string().min(1), b: z.string().min(1), looks: choice, read: choice, at: z.string() }).strict();
+/** v2：四题都可选，每票至少答一题；没答的题不计入该项 */
+const voteV2 = z.object({ a: z.string().min(1), b: z.string().min(1), at: z.string(), looks: choice.optional(), read: choice.optional(), appeal: choice.optional(), smooth: choice.optional() }).strict()
+  .refine(v => CRITERIA.some(c => v[c] !== undefined), { message: '每票至少要答一题' });
+const fileSchema = z.union([
+  z.object({ version: z.literal(1), campaign: z.string().min(1), votes: z.array(voteV1) }).strict(),
+  z.object({ version: z.literal(2), campaign: z.string().min(1), votes: z.array(voteV2) }).strict(),
+]);
+export type Vote = z.infer<typeof voteV2>;
+/** 读进来的投票文件一律按 v2 表示：v1 的 looks / read 原样保留，appeal / smooth 视为未答 */
+export interface VotesFile { version: 2; campaign: string; votes: Vote[] }
 
 export function parseVotes(raw: unknown): VotesFile {
   const r = fileSchema.safeParse(raw);
   if (!r.success) throw new Error(`投票文件格式不对：${r.error.issues.map(i => `${i.path.join('.') || '（根）'} ${i.message}`).join('；')}`);
-  return r.data;
+  return { version: 2, campaign: r.data.campaign, votes: r.data.votes };
 }
 
 /**
@@ -50,9 +60,12 @@ export interface ArtWork { alias: string; key: string; name: string; contestant:
 export interface ArtModel { contestant: string; works: number; mean: number; ci: [number, number] | null }
 export interface ArtCriterion { works: ArtWork[]; models: ArtModel[] }
 export interface ArtResult {
-  version: 1; campaign: string; boardVersion: number; votes: number; rater: 'single';
-  criteria: Record<Criterion, ArtCriterion>;
+  /** 2：四题都有；旧的 1 只有 looks / read（网页照常读，只显示这两题） */
+  version: 1 | 2; campaign: string; boardVersion: number; votes: number; rater: 'single';
+  criteria: Record<'looks' | 'read', ArtCriterion> & Partial<Record<'appeal' | 'smooth', ArtCriterion>>;
   excluded: { key: string; reason: string }[];
+  /** 赛季总评（2026-12-05 起）；旧结果没有 */
+  overall?: Overall;
 }
 
 const pctl = (xs: number[], q: number) => {
@@ -61,8 +74,8 @@ const pctl = (xs: number[], q: number) => {
 };
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-/** 两项分别出分；区间按票重抽（自助法）；模型分 = 该模型参赛作品评分的平均（锚点不计） */
-export function artScores(works: { alias: string; key: string; name: string; contestant: string | null }[], votes: Vote[], o: { iterations: number; seed: number }): Record<Criterion, ArtCriterion> {
+/** 各题分别出分（只用答了这一题的票）；区间按票重抽（自助法）；模型分 = 该模型参赛作品评分的平均（锚点不计） */
+export function artScores(works: { alias: string; key: string; name: string; contestant: string | null }[], votes: Vote[], o: { iterations: number; seed: number; onSample?: (crit: Criterion, k: number, ratings: Map<string, number>) => void }): Record<Criterion, ArtCriterion> {
   const ids = works.map(w => w.alias);
   const known = new Set(ids);
   for (const x of votes) {
@@ -72,7 +85,7 @@ export function artScores(works: { alias: string; key: string; name: string; con
   const contestants = [...new Set(works.map(w => w.contestant).filter((c): c is string => c !== null))].sort();
   const out = {} as Record<Criterion, ArtCriterion>;
   for (const crit of CRITERIA) {
-    const cmp = votes.map(x => ({ a: x.a, b: x.b, result: x[crit] }));
+    const cmp = votes.flatMap(x => (x[crit] ? [{ a: x.a, b: x.b, result: x[crit] }] : []));
     const point = bradleyTerry(ids, cmp);
     const rnd = seededRandom(o.seed);
     const samples = new Map(ids.map(id => [id, [] as number[]]));
@@ -81,6 +94,7 @@ export function artScores(works: { alias: string; key: string; name: string; con
       for (let k = 0; k < o.iterations; k++) {
         const re = cmp.map(() => cmp[Math.floor(rnd() * cmp.length)]!);
         const r = bradleyTerry(ids, re);
+        o.onSample?.(crit, k, r);
         for (const id of ids) samples.get(id)!.push(r.get(id)!);
         for (const c of contestants) modelSamples.get(c)!.push(mean(works.filter(w => w.contestant === c).map(w => r.get(w.alias)!)));
       }

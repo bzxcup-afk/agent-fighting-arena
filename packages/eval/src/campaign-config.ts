@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { REPO_ROOT } from './anchors';
+import { checkScoring, type Scoring } from './overall';
 
 export interface Contestant { id: string; host: 'claude' | 'grok' | 'opencode' | 'codex' | 'antigravity'; model: string; effort?: string; note?: string }
 export interface CampaignConfig {
@@ -19,6 +20,8 @@ export interface CampaignConfig {
   root: string;
   /** 键 `<contestant>/<task>` → 已有工作区（相对 root）；给出时该组只读这些工作区，不运行（无付费演练用） */
   workspaces?: Record<string, string[]>;
+  /** 赛季总评权重（缺省见 overall.ts 的 DEFAULT_SCORING） */
+  scoring?: Scoring;
 }
 
 const ID = /^[a-z0-9][a-z0-9.@_-]*$/;
@@ -36,6 +39,10 @@ const schema = z.object({
   hours: z.number().min(0.1).max(3),
   root: z.string().optional(),
   workspaces: z.record(z.array(z.string().min(1)).min(1)).optional(),
+  scoring: z.object({
+    weights: z.object({ battle: z.number(), looks: z.number(), action: z.number() }).strict(),
+    action: z.object({ read: z.number(), appeal: z.number(), smooth: z.number() }).strict(),
+  }).strict().optional(),
 }).strict();
 
 export function loadCampaign(file: string): CampaignConfig {
@@ -48,6 +55,9 @@ export function loadCampaign(file: string): CampaignConfig {
   if (dc) throw new Error(`参赛配置 id 重复：${dc}`);
   const dt = dup(c.tasks.map(x => x.id));
   if (dt) throw new Error(`题目 id 重复：${dt}`);
+  if (c.scoring) {
+    try { checkScoring(c.scoring); } catch (e) { throw new Error(`战役配置 ${file}：${(e as Error).message}`); }
+  }
   for (const t of c.tasks) if (!existsSync(join(REPO_ROOT, t.file))) throw new Error(`题目文件不存在：${t.file}`);
   for (const t of c.tasks) if (t.kind === 'ai' && !t.fighter) throw new Error(`战役配置 ${file}：题目 ${t.id} 是 ai 题，必须给 fighter（公共角色 id）`);
   if (new Set(c.tasks.map(t => t.kind ?? 'fighter')).size > 1) throw new Error(`战役配置 ${file}：一个战役里不能混合造角色题和 ai 题`);

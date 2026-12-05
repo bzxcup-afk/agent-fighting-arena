@@ -80,3 +80,27 @@ describe('parseVotes', () => {
     expect(() => parseVotes({ votes: [] })).toThrow(/投票文件格式不对/);
   });
 });
+
+describe('投票格式 v2：四题、可只答部分题', () => {
+  const at = '2026-12-05T00:00:00Z';
+  it('v1 文件读成 v2：looks / read 保留，appeal / smooth 未答', () => {
+    const f = parseVotes({ version: 1, campaign: 'c', votes: [v('a', 'b', 'a', 'b')] });
+    expect(f.version).toBe(2);
+    expect(f.votes[0]).toMatchObject({ looks: 'a', read: 'b' });
+    expect(f.votes[0]!.appeal).toBeUndefined();
+  });
+  it('v2 四题齐全、只答部分题都合法；一题都没答报错', () => {
+    expect(parseVotes({ version: 2, campaign: 'c', votes: [{ a: 'a', b: 'b', at, looks: 'a', read: 'tie', appeal: 'b', smooth: 'a' }] }).votes).toHaveLength(1);
+    expect(parseVotes({ version: 2, campaign: 'c', votes: [{ a: 'a', b: 'b', at, smooth: 'b' }] }).votes).toHaveLength(1);
+    expect(() => parseVotes({ version: 2, campaign: 'c', votes: [{ a: 'a', b: 'b', at }] })).toThrow(/至少要答一题/);
+    expect(() => parseVotes({ version: 2, campaign: 'c', votes: [{ a: 'a', b: 'b', at, smooth: 'left' }] })).toThrow(/投票文件格式不对/);
+  });
+  it('每题只用答了这一题的票：旧票不影响好看 / 流畅', () => {
+    const votes: Vote[] = [v('x1', 'y1', 'a', 'a'), v('x1', 'y1', 'a', 'a'), { a: 'x1', b: 'y1', at, appeal: 'b', smooth: 'b' }];
+    const r = artScores(W, votes, O);
+    expect(r.looks.works.find(w => w.alias === 'x1')).toMatchObject({ wins: 2, losses: 0 });
+    expect(r.appeal.works.find(w => w.alias === 'x1')).toMatchObject({ wins: 0, losses: 1 });
+    expect(r.smooth.works.find(w => w.alias === 'y1')).toMatchObject({ wins: 1, losses: 0 });
+    expect(r.appeal.works.find(w => w.alias === 'x2')!.ci).toBeNull();
+  });
+});

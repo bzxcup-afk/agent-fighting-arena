@@ -2,10 +2,14 @@ import { Engine, Scene, Vector3, type AssetContainer } from '@babylonjs/core';
 import type { Vote } from '@arena/eval';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import { ALL_SLOTS } from '@arena/spec';
-import { exportVotes, importVotes, loadGate, loadVotes, nextPair, progress, saveVotes } from './blind-model';
+import { chainAt, chainPlan, exportVotes, importVotes, loadGate, loadVotes, nextPair, progress, QUESTIONS, saveVotes, type QuestionKey } from './blind-model';
+import { shouldHandleHotkey } from './hotkey';
 import { blindIndex, loadFighter, type FighterEntry } from './load';
 
-type Choice = Vote['looks'];
+type Choice = NonNullable<Vote['looks']>;
+type ViewMode = 'looks' | 'move' | 'chain';
+const DIGIT_CHOICE: Record<string, Choice> = { '1': 'a', '2': 'tie', '3': 'b' };
+const CHOICE_LABEL: [Choice, string][] = [['a', 'A'], ['tie', '差不多'], ['b', 'B']];
 const $ = (id: string) => document.getElementById(id)!;
 
 export async function startBlind(q: URLSearchParams): Promise<void> {
@@ -25,10 +29,18 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   let scene: Scene | null = null;
   let views: [FighterView, FighterView] | null = null;
   let pair: { a: string; b: string } | null = null;
-  let mode: 'looks' | 'move' = 'looks';
+  let mode: ViewMode = 'looks';
+  let plans: [ReturnType<typeof chainPlan>, ReturnType<typeof chainPlan>] = [[], []];
   let frame = 0;
   let angle = 0;
-  const answer: { looks: Choice | null; read: Choice | null } = { looks: null, read: null };
+  const answer = Object.fromEntries(QUESTIONS.map(q => [q.key, null])) as Record<QuestionKey, Choice | null>;
+  /** 键盘 1/2/3 回答的那一题 */
+  let active = 0;
+  const allAnswered = () => QUESTIONS.every(q => answer[q.key]);
+  const clearAnswers = () => { for (const q of QUESTIONS) answer[q.key] = null; active = 0; };
+
+  $('blind-qs').innerHTML = QUESTIONS.map((q, i) => `<div class="row q" data-q="${q.key}" data-i="${i}"><b title="${q.hint}">${i + 1}. ${q.title}</b>${
+    CHOICE_LABEL.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}<small>${q.hint}</small></div>`).join('');
 
   const entry = (id: string): FighterEntry => index.find(e => e.id === id)!;
   const refreshProgress = () => {
@@ -37,15 +49,26 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   };
   const refreshButtons = () => {
     for (const row of document.querySelectorAll<HTMLElement>('#blind .q')) {
-      const k = row.dataset.q as 'looks' | 'read';
+      const k = row.dataset.q as QuestionKey;
       for (const b of row.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('cur', b.dataset.v === answer[k]);
+      row.classList.toggle('active', Number(row.dataset.i) === active);
+      row.classList.toggle('done', !!answer[k]);
     }
-    ($('blind-submit') as HTMLButtonElement).disabled = !(pair && answer.looks && answer.read);
+    ($('blind-submit') as HTMLButtonElement).disabled = !(pair && allAnswered());
   };
 
-  /** 两边各自当前要显示的动画：外形 = 待机；招式 = 选中的槽（没有就待机并提示） */
+  /** 两边各自当前要显示的动画：外形 = 待机；招式 = 选中的槽（没有就待机并提示）；连播 = 各自按顺序串播 */
   const pose = () => {
     if (!views) return;
+    if (mode === 'chain') {
+      const now = views.map((fv, i) => {
+        const at = chainAt(plans[i as 0 | 1], frame);
+        fv.show(at ? { group: at.group, frame: at.frame } : { group: 'idle', frame: 0 });
+        return at ? `${i ? 'B' : 'A'}：${at.group.replace(/^move_/, '')}（${at.step + 1}/${plans[i as 0 | 1].length}）` : '';
+      });
+      $('blind-missing').textContent = now.join('　');
+      return;
+    }
     const slot = ($('blind-move') as HTMLSelectElement).value;
     const missing: string[] = [];
     views.forEach((fv, i) => {
@@ -73,8 +96,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   async function show(p: { a: string; b: string }): Promise<void> {
     const t = gate.start();
     pair = null;
-    answer.looks = null;
-    answer.read = null;
+    clearAnswers();
     (document.activeElement as HTMLElement | null)?.blur();
     refreshButtons();
     const [fa, fb] = await Promise.all([loadFighter(entry(p.a)), loadFighter(entry(p.b))]);
@@ -99,6 +121,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
     const keep = sel.value;
     sel.innerHTML = slots.map(s => `<option value="${s}">${s}</option>`).join('');
     if (slots.includes(keep as never)) sel.value = keep;
+    plans = [chainPlan(views[0].lengths, slots), chainPlan(views[1].lengths, slots)];
     frame = 0;
     layout();
     pose();
@@ -112,7 +135,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
 
   for (const b of document.querySelectorAll<HTMLButtonElement>('#blind [data-view]')) {
     b.addEventListener('click', () => {
-      mode = b.dataset.view as 'looks' | 'move';
+      mode = b.dataset.view as ViewMode;
       for (const x of document.querySelectorAll('#blind [data-view]')) x.classList.toggle('cur', x === b);
       frame = 0;
       layout();
@@ -120,14 +143,27 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
     });
   }
   $('blind-move').addEventListener('change', () => { frame = 0; pose(); });
+  /** 回答第 i 题，然后跳到下一道还没答的题（都答完就停在最后答的那题） */
+  const choose = (i: number, c: Choice) => {
+    answer[QUESTIONS[i]!.key] = c;
+    const rest = QUESTIONS.map((_, j) => (i + 1 + j) % QUESTIONS.length).find(j => !answer[QUESTIONS[j]!.key]);
+    active = rest ?? i;
+    refreshButtons();
+  };
   for (const row of document.querySelectorAll<HTMLElement>('#blind .q')) {
-    for (const b of row.querySelectorAll<HTMLButtonElement>('button')) {
-      b.addEventListener('click', () => { answer[row.dataset.q as 'looks' | 'read'] = b.dataset.v as Choice; refreshButtons(); });
-    }
+    const i = Number(row.dataset.i);
+    for (const b of row.querySelectorAll<HTMLButtonElement>('button')) b.addEventListener('click', () => { choose(i, b.dataset.v as Choice); b.blur(); });
+    row.querySelector('b')!.addEventListener('click', () => { active = i; refreshButtons(); });
   }
+  addEventListener('keydown', e => {
+    const c = DIGIT_CHOICE[e.key];
+    if (!c || !pair || !shouldHandleHotkey(e)) return;
+    e.preventDefault();
+    choose(active, c);
+  });
   const submit = async () => {
-    if (!pair || !answer.looks || !answer.read) return;
-    votes = [...votes, { a: pair.a, b: pair.b, looks: answer.looks, read: answer.read, at: new Date().toISOString() }];
+    if (!pair || !allAnswered()) return;
+    votes = [...votes, { a: pair.a, b: pair.b, at: new Date().toISOString(), ...Object.fromEntries(QUESTIONS.map(q => [q.key, answer[q.key]!])) }];
     saveVotes(localStorage, name, votes);
     refreshProgress();
     await next();

@@ -3,7 +3,9 @@ import type { MatchRecord } from '@arena/harness';
 import { duelSeedFromQuery, runDuel, type DuelSide } from './duel-model';
 import { groupRoster } from './duel-roster';
 import { CTL_LABEL, CTLS, fightUrl, humanSides, isLive, parseFight, pickKey, type FightState } from './fight-model';
+import { P1_KEYS, P2_KEYS } from '@arena/render';
 import { playBgm } from './audio';
+import { controlsTableHtml } from './controls';
 import { setNavCollapsed } from './nav';
 import { startPlay } from './play';
 import { loadRoster } from './roster-load';
@@ -67,7 +69,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
     <div class="side"><b>P2</b><select name="p2">${fighters}</select><select name="p2ctl">${ctls}</select></div>
     <div class="row"><label>种子 <input name="seed" placeholder="留空随机" size="12"></label><button data-act="go">开打</button><button data-act="swap">互换 P1 / P2</button></div>
     <div class="status"></div>
-    <p class="keys">P1：WASD 移动，J 轻 · K 重 · L 必杀 · U 防御 ｜ P2：方向键移动，小键盘 1 轻 · 2 重 · 3 必杀 · 0 防御（或 , . / M） ｜ 对局中 Esc 返回选人</p>
+    <details class="keys" open><summary>操作说明（对局中 Esc 返回选人）</summary>${controlsTableHtml(P1_KEYS, P2_KEYS)}</details>
     <p>有玩家一方时实时开打；两边都是 AI 时网页里直接打完整场，打完自动回放（空格播放 / 暂停，←/→ 逐帧，A 分析面板）。同样的种子和选择得到同样的结果。共 ${roster.length} 个角色；旧赛季的角色按当前规则重打，结果可能与当年榜上不同。</p>`;
   const field = (n: string) => panel.querySelector(`[name="${n}"]`) as HTMLInputElement | HTMLSelectElement;
   const status = panel.querySelector('.status') as HTMLElement;

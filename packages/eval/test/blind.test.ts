@@ -94,4 +94,24 @@ describe('blindWorks', () => {
     const r = blindWorks({ works: [{ key: 'k', entryId: 'e', hash: 'h' }] } as never);
     expect(r.picked.map(p => p.alias)).toEqual([blindAlias('h')]);
   });
+  it('锚点不进盲评，只评正式参赛作品', () => {
+    const r = blindWorks({ works: [{ key: 'anchor/x', entryId: 'a', kind: 'anchor', hash: 'h1' }, { key: 'm/1', entryId: 'e', kind: 'entry', hash: 'h2' }] } as never);
+    expect(r.picked.map(p => p.work.key)).toEqual(['m/1']);
+    expect(r.excluded[0]!.key).toBe('anchor/x');
+  });
+});
+
+describe('moveDir', () => {
+  it('改名被占用（Windows 上 Vite 监视 public/ 时 EPERM）：退回复制', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { moveDir } = await import('../src/blind');
+    const d = mkdtempSync(join(tmpdir(), 'movedir-'));
+    mkdirSync(join(d, 'a'));
+    writeFileSync(join(d, 'a', 'x.json'), '1');
+    moveDir(join(d, 'a'), join(d, 'b'), () => { throw Object.assign(new Error('busy'), { code: 'EPERM' }); });
+    expect(readFileSync(join(d, 'b', 'x.json'), 'utf8')).toBe('1');
+    expect(() => moveDir(join(d, 'a'), join(d, 'c'), () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }); })).toThrow('x');
+  });
 });

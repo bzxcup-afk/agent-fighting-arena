@@ -1,6 +1,8 @@
 import { startBoard } from './board-ui';
+import { P1_KEYS, P2_KEYS } from '@arena/render';
 import { startBlind } from './blind-ui';
 import { startCharacter } from './character-ui';
+import { helpHtml } from './controls';
 import { startFight } from './fight-ui';
 import { campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
 import { mountMenu } from './menu';
@@ -19,6 +21,7 @@ async function main(): Promise<void> {
   const q = new URLSearchParams(location.search);
   const route = routeOf(q);
   document.title = pageTitle(route);
+  document.getElementById('help')!.innerHTML = helpHtml(P1_KEYS, P2_KEYS);
   mountNav(route, q, { collapsed: navCollapsed(route, q) });
   if (route === 'roster') return startRoster();
   if (route === 'character') return startCharacter(q);

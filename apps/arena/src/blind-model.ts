@@ -1,19 +1,52 @@
 import type { Vote, VotesFile } from '@arena/eval';
 
+/** 盲评四题（与 @arena/eval 的 CRITERIA 同序同名）；网页里的题目文字和判断标准 */
+export const QUESTIONS = [
+  { key: 'looks', title: '外形更好看？', hint: '造型、配色、比例，有没有角色感' },
+  { key: 'read', title: '招式更好读？', hint: '看得出什么时候出、打哪儿、该怎么防' },
+  { key: 'appeal', title: '招式更好看？', hint: '蓄力 → 爆发 → 收招有没有力量感，动作有没有个性' },
+  { key: 'smooth', title: '动作更流畅？', hint: '衔接自然，不抽帧、不瞬移、不穿模、脚不打滑（用"连播"看）' },
+] as const;
+export type QuestionKey = (typeof QUESTIONS)[number]['key'];
+const KEYS: readonly string[] = QUESTIONS.map(q => q.key);
 const CHOICES = ['a', 'b', 'tie'];
+
+/** v1 票：a、b、at、looks、read 五个字段齐全；v2 票：四题可选、至少答一题 */
 const isVote = (x: unknown): x is Vote => {
   const v = x as Record<string, unknown>;
-  return !!v && typeof v === 'object' && Object.keys(v).length === 5
-    && typeof v.a === 'string' && !!v.a && typeof v.b === 'string' && !!v.b
-    && CHOICES.includes(v.looks as string) && CHOICES.includes(v.read as string) && typeof v.at === 'string';
+  if (!v || typeof v !== 'object' || typeof v.a !== 'string' || !v.a || typeof v.b !== 'string' || !v.b || typeof v.at !== 'string') return false;
+  const extra = Object.keys(v).filter(k => k !== 'a' && k !== 'b' && k !== 'at');
+  return extra.length > 0 && extra.every(k => KEYS.includes(k) && CHOICES.includes(v[k] as string));
 };
-/** 投票文件校验：与 eval 包里的 parseVotes 同口径（前端不能运行时导入 @arena/eval） */
+/** 投票文件校验：与 eval 包里的 parseVotes 同口径（前端不能运行时导入 @arena/eval）。v1 文件照常读入 */
 export function parseVotesFile(raw: unknown): VotesFile {
   const f = raw as Record<string, unknown>;
-  if (!f || typeof f !== 'object' || f.version !== 1 || typeof f.campaign !== 'string' || !f.campaign || !Array.isArray(f.votes) || !f.votes.every(isVote)) {
-    throw new Error('投票文件格式不对：需要 { version: 1, campaign, votes: [{ a, b, looks, read, at }] }，looks / read 只能是 a、b、tie');
+  const v1 = f?.version === 1 && Array.isArray(f.votes) && f.votes.every(x => isVote(x) && Object.keys(x).length === 5 && 'looks' in x && 'read' in x);
+  if (!f || typeof f !== 'object' || typeof f.campaign !== 'string' || !f.campaign || !(v1 || (f.version === 2 && Array.isArray(f.votes) && f.votes.every(isVote)))) {
+    throw new Error('投票文件格式不对：需要 { version: 2, campaign, votes: [{ a, b, at, looks?, read?, appeal?, smooth? }] }，每票至少答一题，答案只能是 a、b、tie（也接受旧的 version 1）');
   }
-  return f as unknown as VotesFile;
+  return { version: 2, campaign: f.campaign, votes: f.votes as Vote[] };
+}
+
+/** 连播：按 待机 → 走 → 冲刺 → 各招式 → 受击 → 倒地 → 起身 → 胜利 → 待机 的顺序把动作串起来，看衔接是否流畅 */
+const CHAIN_HEAD = ['idle', 'walk_f', 'walk_b', 'dash_f', 'dash_b', 'crouch', 'jump'];
+const CHAIN_TAIL = ['throw', 'hitstun', 'knockdown', 'wakeup', 'win', 'idle'];
+/** 待机这类循环动作在连播里至少放这么多帧，不然一闪而过看不出衔接 */
+const MIN_LOOP = 30;
+export function chainPlan(lengths: Record<string, number>, slots: readonly string[]): { group: string; len: number }[] {
+  const names = [...CHAIN_HEAD, ...slots.map(s => `move_${s}`), ...CHAIN_TAIL];
+  return names.filter(n => lengths[n]).map(n => ({ group: n, len: ['idle', 'walk_f', 'walk_b', 'crouch'].includes(n) ? Math.max(lengths[n]!, MIN_LOOP) : lengths[n]! }));
+}
+/** 连播第 frame 帧（循环）落在哪个动作的第几帧 */
+export function chainAt(plan: { group: string; len: number }[], frame: number): { group: string; frame: number; step: number } | null {
+  const total = plan.reduce((n, p) => n + p.len, 0);
+  if (!total) return null;
+  let f = ((frame % total) + total) % total;
+  for (let i = 0; i < plan.length; i++) {
+    if (f < plan[i]!.len) return { group: plan[i]!.group, frame: f, step: i };
+    f -= plan[i]!.len;
+  }
+  return null;
 }
 
 export function allPairs(ids: string[]): [string, string][] {
@@ -66,7 +99,7 @@ export function saveVotes(store: Pick<Storage, 'setItem'>, campaign: string, vot
   store.setItem(KEY(campaign), JSON.stringify(votes));
 }
 
-export const exportVotes = (campaign: string, votes: Vote[]) => JSON.stringify({ version: 1, campaign, votes }, null, 2) + '\n';
+export const exportVotes = (campaign: string, votes: Vote[]) => JSON.stringify({ version: 2, campaign, votes }, null, 2) + '\n';
 
 /** 导入投票文件并与现有投票合并（同一对、同一时刻的票去重）；出错时抛错，不改现有投票 */
 export function importVotes(campaign: string, text: string, current: Vote[]): Vote[] {

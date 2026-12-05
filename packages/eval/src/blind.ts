@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Board, BoardWork, VersionEntry } from './publish';
 
@@ -19,6 +19,7 @@ export function blindWorks(board: Board): { picked: BlindPick[]; excluded: { key
   const picked: BlindPick[] = [];
   const excluded: { key: string; reason: string }[] = [];
   for (const w of board.works) {
+    if (w.kind === 'anchor') { excluded.push({ key: w.key, reason: '赛季锚点，只评正式参赛作品' }); continue; }
     if (!w.hash) { excluded.push({ key: w.key, reason: '没有作品哈希' }); continue; }
     if (w.defaultBody === true) { excluded.push({ key: w.key, reason: '使用默认人偶（不进美术榜，spec D9）' }); continue; }
     picked.push({ alias: blindAlias(w.hash), work: w });
@@ -39,6 +40,19 @@ export function latestBoard(publicDir: string, name: string): { v: number; dir: 
   const v = Math.max(...readJson<VersionEntry[]>(vf).map(e => e.v));
   const dir = join(root, `v${v}`);
   return { v, dir, board: readJson<Board>(join(dir, 'board.json')) };
+}
+
+/**
+ * 把临时目录改名到位。Windows 上开发服务器（Vite）监视着 public/，刚写好的目录常被占用，改名报 EPERM / EBUSY / EACCES；
+ * 这时退回复制一份（调用方的 finally 会删掉临时目录）
+ */
+export function moveDir(from: string, to: string, rename: typeof renameSync = renameSync): void {
+  try {
+    rename(from, to);
+  } catch (e) {
+    if (!['EPERM', 'EBUSY', 'EACCES'].includes((e as NodeJS.ErrnoException).code ?? '')) throw e;
+    cpSync(from, to, { recursive: true });
+  }
 }
 
 /** 从最新发布的版本生成盲评集 public/campaigns/<名>/blind/（整体替换；先写临时目录再改名） */
@@ -62,7 +76,7 @@ export function prepareBlind(publicDir: string, name: string): { v: number; entr
     mkdirSync(tmp, { recursive: true });
     writeFileSync(join(tmp, 'index.json'), JSON.stringify(entries));
     rmSync(join(root, 'blind'), { recursive: true, force: true });
-    renameSync(tmp, join(root, 'blind'));
+    moveDir(tmp, join(root, 'blind'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

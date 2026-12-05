@@ -98,7 +98,7 @@ export async function loadArt(name: string): Promise<ArtResult | null> {
   if (!r.ok) return null;
   try {
     const a = JSON.parse(await r.text()) as ArtResult;
-    return a.version === 1 ? a : null;
+    return a.version === 1 || a.version === 2 ? a : null; // v1 只有外形、好读两题
   } catch {
     return null;
   }

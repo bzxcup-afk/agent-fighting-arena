@@ -1,6 +1,7 @@
 import type { BoardMode, BoardWork } from '@arena/eval';
 import { boardHref, pct, previewHref, replayHref, type CampaignRef } from './board-model';
-import { campaignIndex, campaignVersions, fighterBase, loadBoard, loadFighter, pickVersion } from './load';
+import { campaignIndex, campaignVersions, fighterBase, loadArt, loadBoard, loadFighter, pickVersion } from './load';
+import { workScoreBars } from './overall-ui';
 import { mdToHtml } from './md';
 import { esc, moveTable, num } from './move-table';
 import { moveRows, opponents, usageSummary, workHref } from './work-model';
@@ -14,7 +15,7 @@ export async function startWork(q: URLSearchParams): Promise<void> {
   if (!name || !entry) throw new Error('作品页需要 campaign 和 entry 参数');
   const versions = await campaignVersions(name);
   const ref: CampaignRef = { name, v: pickVersion(versions, q.get('v')) };
-  const [board, index] = await Promise.all([loadBoard(ref), campaignIndex(ref)]);
+  const [board, index, art] = await Promise.all([loadBoard(ref), campaignIndex(ref), loadArt(name)]);
   const w: BoardWork | undefined = board.works.find(x => x.entryId === entry);
   const e = index.find(x => x.id === entry);
   if (!w || !e) throw new Error(`战役 ${name} v${ref.v} 里没有作品 "${entry}"`);
@@ -39,6 +40,7 @@ export async function startWork(q: URLSearchParams): Promise<void> {
       ${w.defaultBody ? '<span class="flag">默认人偶</span>' : ''}
       <span>看外形：${['side', 'front', 'back'].map(v => `<a href="${previewHref(ref, entry).replace('view=side', `view=${v}`)}">${{ side: '侧面', front: '正面', back: '背面' }[v]}</a>`).join(' · ')}</span>
     </div>
+    ${art?.overall && art.boardVersion === ref.v ? workScoreBars(art.overall.works.find(x => x.id === w.key)) : ''}
     <div class="tabs">${tab('own', '自带 AI')}${tab('generic', '通用 AI')}</div>
     <div class="work-cols">
       <section class="design"><h2>设计说明</h2>${design !== null ? mdToHtml(design) : `<p class="note">${w.usage ? '没有提交设计说明（DESIGN.md）。' : '此版本（P3b 之前发布）没有附带设计说明。'}</p>`}</section>

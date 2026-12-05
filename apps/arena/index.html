@@ -28,10 +28,10 @@
         <button data-view="looks" class="cur">外形（转台）</button>
         <button data-view="move">招式</button>
         <select id="blind-move"></select>
+        <button data-view="chain" title="把待机、走、冲刺、各招式、受击、倒地、起身、胜利依次串起来播，看衔接是否流畅">连播</button>
         <span id="blind-missing"></span>
       </div>
-      <div class="row q" data-q="looks"><b>外形更好看？</b><button data-v="a">A</button><button data-v="tie">差不多</button><button data-v="b">B</button></div>
-      <div class="row q" data-q="read"><b>招式更好读？</b><button data-v="a">A</button><button data-v="tie">差不多</button><button data-v="b">B</button></div>
+      <div id="blind-qs"></div>
       <div class="row">
         <button id="blind-submit" disabled>提交，下一对（Enter）</button>
         <button id="blind-skip">跳过</button>
@@ -39,6 +39,7 @@
         <button id="blind-export">导出投票</button>
         <label class="file">导入<input id="blind-import" type="file" accept=".json" hidden></label>
       </div>
+      <div class="row tip">键盘：1 = A　2 = 差不多　3 = B，答完自动跳到下一题；点题目可以回去改。</div>
     </div>
   </div>
   <div id="replay" hidden>
@@ -57,7 +58,7 @@
   </div>
   <div id="seed"></div>
   <pre id="debug" hidden></pre>
-  <div id="help">P1：WASD 移动 · J 轻 · K 重 · L 必杀 · U 投　｜　P2：方向键 · 小键盘 1/2/3/0（或 , . / M）　｜　F1 判定 · F2 暂停 · F3 步进 · Enter 重开 · F6 导出回放 · F7 静音 · F8 切歌 · Esc 菜单</div>
+  <div id="help"></div><!-- 内容由 src/controls.ts 按键位表生成 -->
   <div id="error" hidden></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -10,7 +10,8 @@ import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campa
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
 import { publishCampaign } from './publish';
-import { artScores, parseVotes, type ArtResult } from './art';
+import { artScores, CRITERIA, CRITERION_LABEL, parseVotes, type ArtResult, type Criterion, type VotesFile } from './art';
+import { DEFAULT_SCORING, overallScores } from './overall';
 import { blindWorks, latestBoard, prepareBlind } from './blind';
 import { collectMetrics, summarizeMetrics } from './expr-metrics';
 import { modelScores, subScores, workScores, type Pricing } from './score';
@@ -148,19 +149,29 @@ ${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回�
     const cfg = loadCampaign(file);
     const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
     const votesFile = values.votes ?? join(REPO_ROOT, 'eval', 'art', `${cfg.name}.json`);
-    if (!existsSync(votesFile)) throw new Error(`没有投票文件 ${votesFile}：在盲评页导出投票后放到这里`);
-    const votes = parseVotes(JSON.parse(readFileSync(votesFile, 'utf8')));
+    let votes: VotesFile = { version: 2, campaign: cfg.name, votes: [] };
+    if (existsSync(votesFile)) votes = parseVotes(JSON.parse(readFileSync(votesFile, 'utf8')));
+    else console.warn(`没有投票文件 ${votesFile}：盲评各项记为“待评”，只算战斗分。在盲评页导出投票后放到这里再重跑`);
     if (votes.campaign !== cfg.name) throw new Error(`投票文件属于战役 ${votes.campaign}，不是 ${cfg.name}`);
     const { v, board } = latestBoard(publicDir, cfg.name);
     const { picked, excluded } = blindWorks(board);
     const works = picked.map(p => ({ alias: p.alias, key: p.work.key, name: p.work.name, contestant: p.work.contestant }));
-    const criteria = artScores(works, votes.votes, { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED });
-    const result: ArtResult = { version: 1, campaign: cfg.name, boardVersion: v, votes: votes.votes.length, rater: 'single', criteria, excluded };
+    const samples = Object.fromEntries(CRITERIA.map(c => [c, [] as Map<string, number>[]])) as Record<Criterion, Map<string, number>[]>;
+    const criteria = artScores(works, votes.votes, { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED, onSample: (c, k, r) => { samples[c][k] = r; } });
+    const overall = overallScores({
+      works: board.works, matches: board.matches.own,
+      contestants: cfg.contestants.map(c => ({ id: c.id, name: c.effort ? `${c.model} (${c.effort})` : c.model })),
+      art: { criteria, samples, aliasOf: new Map(picked.map(p => [p.work.key, p.alias])) },
+      scoring: cfg.scoring ?? DEFAULT_SCORING, iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED,
+    });
+    const result: ArtResult = { version: 2, campaign: cfg.name, boardVersion: v, votes: votes.votes.length, rater: 'single', criteria, excluded, overall };
     writeFileSync(join(publicDir, 'campaigns', cfg.name, 'art.json'), JSON.stringify(result));
     const line = (w: ArtResult['criteria']['looks']['works'][number]) => `  ${w.rating.toFixed(0).padStart(5)}  ${w.ci ? `[${w.ci[0].toFixed(0)}–${w.ci[1].toFixed(0)}]` : '未被比较'}  ${w.wins}胜${w.losses}负${w.ties}平  ${w.name}（${w.key}）`;
+    const f = (x: number | null) => (x === null ? ' 待评' : x.toFixed(1).padStart(5));
     console.log(`美术盲评：${cfg.name}（v${v}），${votes.votes.length} 票，单人评审
-外形：\n${criteria.looks.works.map(line).join('\n')}
-好读：\n${criteria.read.works.map(line).join('\n')}
+${CRITERIA.map(c => `${CRITERION_LABEL[c]}：\n${criteria[c].works.map(line).join('\n')}`).join('\n')}
+总评（总分 / 战斗 / 外形 / 动作）：
+${overall.models.map((m, i) => `  #${i + 1} ${f(m.scores.total)} ${f(m.scores.battle)} ${f(m.scores.looks)} ${f(m.scores.action)}  ${m.name}`).join('\n')}
 结果写在 ${join(publicDir, 'campaigns', cfg.name, 'art.json')}`);
     return 0;
   }

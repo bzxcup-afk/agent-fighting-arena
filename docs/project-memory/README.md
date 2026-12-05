@@ -17,3 +17,5 @@
 - 审查 Blender 导出、动作采样或角色构建失败时，查阅 [P0b 烘焙验证记录](P0B_BAKE.md)。
 - 导入已有报名包做网页回放时，把角色放进 `fighters/`。[`arena:prepare` 会清空并重建网页角色目录](../../apps/arena/scripts/prepare.ts)。校验旧回放时使用与记录哈希相符的 `moves.json` 和 `frames.json`，回放入口见[竞技场说明](../../apps/arena/README.md)。
 - 修改竞技场网页样式、新增页面或面板时，查阅[竞技场网页视觉风格](arena-ui-style.md)：统一的设计变量、双色语义和回放页底部布局。
+- 改赛季总评、盲评题目或评分权重前，查阅[赛季总评设计](../specs/2026-12-05-season-overall-score-design.md)：战斗 50 / 外形 20 / 动作 30，动作内部好读 40 / 好看 35 / 流畅 25，统一换算到 0–100（对上平均水平对手的胜出把握）。计算在 `packages/eval/src/overall.ts`，由 `pnpm eval art` 写进 `art.json` 的 `overall`；没有投票文件时只算战斗分。盲评只收正式参赛作品，锚点只有战斗分。
+- Windows 上 `pnpm eval blind` 报 `EPERM: operation not permitted, rename ... .tmp-blind-...`：根因是开着的 Vite 开发服务器监视 `public/`，占住了刚写好的临时目录。`moveDir`（`packages/eval/src/blind.ts`）遇到 EPERM / EBUSY / EACCES 时退回复制，开着开发服务器也能生成；以后在 `public/` 里“先写临时目录再改名”的地方都用它。

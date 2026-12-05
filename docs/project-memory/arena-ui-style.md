@@ -14,3 +14,9 @@
 ## 布局注意
 
 回放页底部从上到下依次是 `#frame-panel`、`#hp-curve`、`#replay-bar`、`#help`，都是 fixed 定位。改其中一个的高度或内边距，要同步调整其余几个的 `bottom`。展开分析面板时，`#duel-bar` 移到左上，给底部腾出位置。
+
+音乐控制条 `#bgm-ctl` 由 [bgm-ui.ts](../../apps/arena/src/bgm-ui.ts) 在第一次放音乐时挂上。如果当时回放条可见，就放进回放条、排在「分析」前面；否则加 `floating` 类，浮在右下角、`#help` 上方。选中的战斗曲序号记在 localStorage 的 `arena.bgm.battle`，曲目表在 [bgm-model.ts](../../apps/arena/src/bgm-model.ts)，加歌只改这个文件。
+
+`#help` 现在是两行，约 36px 高：第一行写键位，第二行写出招方法。它和对战面板的操作说明表都由 [controls.ts](../../apps/arena/src/controls.ts) 生成，键名直接读 `P1_KEYS` / `P2_KEYS`。改键位或出招规则（`packages/sim/src/act.ts`）时，只需要同步改这一个文件，不要在 HTML 里手写操作说明。
+
+赛季页最上面的「总评」柱状图和作品页的五项小条在 [overall-ui.ts](../../apps/arena/src/overall-ui.ts)，用纯 HTML/CSS 画，不引图表库。颜色：战斗 `--p1`，外形 `--p2`，好读 / 好看 / 流畅是 `--gold` 由浅到深；缺数据的段画虚线空框“待评”。
