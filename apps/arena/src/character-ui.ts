@@ -10,6 +10,7 @@ import { esc, moveTable } from './move-table';
 import { overlayAt } from './overlay';
 import { drawOverlay } from './preview-mode';
 import { loadRoster } from './roster-load';
+import { loadScenery } from './scenery';
 import { moveRows } from './work-model';
 
 const VIEWS: Record<string, V3 | null> = { turn: null, front: [4, 1.0, 0], side: [0, 1.0, 4], back: [-4, 1.0, 0] };
@@ -69,8 +70,10 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   addEventListener('resize', () => engine.resize());
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  const { camera, shadow } = createStage(scene, { shadows: true });
-  const fv = new FighterView(scene, await loadFighterAsset(scene, fighter.glbUrl), 'c_', { hideProjectiles: false });
+  // 背景用对战场景（?stage= 可换，stage=practice 回到练习台）
+  const [scenery, asset] = await Promise.all([loadScenery(scene, q.get('stage')), loadFighterAsset(scene, fighter.glbUrl)]);
+  const { camera, shadow } = createStage(scene, { shadows: true, scenery });
+  const fv = new FighterView(scene, asset, 'c_', { hideProjectiles: false });
   if (shadow) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
   fv.place(0, 0, 1);
 
