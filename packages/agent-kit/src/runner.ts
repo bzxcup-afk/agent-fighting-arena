@@ -25,6 +25,8 @@ export interface AttemptResult {
   submission: Submission | null;
   /** 这次尝试用的练习池；没配池时没有这个键 */
   practice?: { id: string; hash: string; kind: 'fighter' | 'brain' };
+  /** 手动宿主（antigravity）：内置工具无法关闭、没有对话记录和用量，nonArenaToolCalls 无从核对 */
+  manual?: true;
 }
 
 export interface RunAttemptOpts {
@@ -48,6 +50,16 @@ export interface RunAttemptOpts {
   checkImage?: () => void;
   /** codex：要扫描并逐个关掉的用户技能目录；缺省 ~/.codex/skills、~/.agents/skills */
   codexSkillDirs?: string[];
+  /** 手动宿主的等待参数（测试注入）：轮询间隔、说明输出、每次轮询前的回调 */
+  manual?: { pollMs?: number; log?: (s: string) => void; onWait?: (ws: string) => void };
+}
+
+/** 手动宿主在工作区里放的放弃标记：模型中途停了、不打算报名时建这个文件，运行器就不再等墙钟 */
+export const MANUAL_STOP = 'manual-stop';
+
+/** Antigravity 的工作区级 MCP 配置（`.agents/mcp_config.json`）：图形界面程序不一定继承命令行的 PATH，node 用绝对路径 */
+export function antigravityMcpConfig(a: { args: string[]; env: Record<string, string> }, node = process.execPath): object {
+  return { mcpServers: { arena: { command: node, args: a.args, env: a.env } } };
 }
 
 function killTree(pid: number): void {
@@ -197,6 +209,13 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     '',
   ].join('\n'));
 
+  if (o.host === 'antigravity') {
+    const a = (JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as { mcpServers: { arena: { args: string[]; env?: Record<string, string> } } }).mcpServers.arena;
+    mkdirSync(join(ws.root, '.agents'), { recursive: true });
+    writeFileSync(join(ws.root, '.agents', 'mcp_config.json'), JSON.stringify(antigravityMcpConfig({ args: a.args, env: { ...mcpEnv, ...a.env } }), null, 2) + '\n');
+    return runManual(o, ws, wallMs);
+  }
+
   const spec = HOSTS[o.host];
   const rawCmd = o.command ?? spec.command;
   const resolved = !o.spawn && process.platform === 'win32' && !rawCmd.includes('/') && !rawCmd.includes('\\') && !/\.exe$/i.test(rawCmd)
@@ -278,5 +297,47 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     ...(ws.state().practice ? { practice: { id: ws.state().practice!.id, hash: ws.state().practice!.hash, kind: ws.state().practice!.kind } } : {}),
   };
   writeFileSync(attemptPath, JSON.stringify(result, null, 2));
+  return result;
+}
+
+/** 手动宿主：不启动进程。打印操作说明，然后等到报名、放弃标记或墙钟用完，再写 attempt.json */
+async function runManual(o: RunAttemptOpts, ws: ReturnType<typeof initWorkspace>, wallMs: number): Promise<AttemptResult> {
+  const log = o.manual?.log ?? ((s: string) => console.log(s));
+  const pollMs = o.manual?.pollMs ?? 10_000;
+  const stopFile = join(ws.root, '.arena', MANUAL_STOP);
+  log([
+    '',
+    `== 手动宿主 ${o.host}${o.model ? `（${o.model}）` : ''}：工作区已就绪，墙钟已开始（${Math.round(wallMs / 60_000)} 分钟）`,
+    `1. 在 Antigravity 里打开文件夹：${ws.root}`,
+    '   （arena MCP 已写在工作区的 .agents/mcp_config.json；确认 MCP Servers 里出现 arena）',
+    `2. 新开对话，选模型${o.model ? ` ${o.model}` : ''}，输入：按 TASK.md 完成任务`,
+    '3. 中途需要回复时只说"继续"；不要给任何提示或建议',
+    `4. 模型报名后这里自动结束；中途放弃就新建文件 ${stopFile}`,
+    '',
+  ].join('\n'));
+  const startedAt = Date.now();
+  let status: AttemptResult['status'];
+  for (;;) {
+    o.manual?.onWait?.(ws.root);
+    if (ws.state().submitted) { status = 'submitted'; break; }
+    if (existsSync(stopFile)) { status = 'not_submitted'; break; }
+    if (ws.status().remainingMs <= 0) { status = 'timeout'; break; }
+    await new Promise(r => setTimeout(r, pollMs));
+  }
+  const result: AttemptResult = {
+    host: o.host,
+    model: o.model ?? null,
+    workspace: ws.root,
+    status,
+    exitCode: null,
+    startedAt,
+    endedAt: Date.now(),
+    usage: { inputTokens: null, outputTokens: null, costUsd: null, model: null, turns: null },
+    nonArenaToolCalls: [],
+    submission: ws.state().submitted,
+    ...(ws.state().practice ? { practice: { id: ws.state().practice!.id, hash: ws.state().practice!.hash, kind: ws.state().practice!.kind } } : {}),
+    manual: true,
+  };
+  writeFileSync(join(ws.root, '.arena', 'attempt.json'), JSON.stringify(result, null, 2));
   return result;
 }

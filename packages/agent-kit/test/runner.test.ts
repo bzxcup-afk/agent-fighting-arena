@@ -214,3 +214,73 @@ describe('runAttempt：练习池记录', () => {
     expect('practice' in JSON.parse(readFileSync(join(b.workspace, '.arena', 'attempt.json'), 'utf8'))).toBe(false);
   });
 });
+
+describe('runAttempt：antigravity 手动宿主（不启动进程，等人在 Antigravity 里跑完）', () => {
+  const noImage = () => {};
+  const fakeSubmission = { id: 'storm-crow', hash: 'h', hashVersion: 2, at: 1, files: [], cost: null, author: { model: 'Gemini', host: 'Antigravity' } };
+
+  it('写工作区自己的 .agents/mcp_config.json：arena 服务用 node 绝对路径、带 ARENA_RUN_ID 与容器模式；不写全局配置', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-agy-cfg-'));
+    let ws = '';
+    const r = await runAttempt({
+      host: 'antigravity', task: '测试题目', outRoot, attempt: 1, model: 'Gemini 4 Hydrogen', checkImage: noImage,
+      manual: { pollMs: 5, log: () => {}, onWait: dir => { ws = dir; writeFileSync(join(dir, '.arena', 'manual-stop'), ''); } },
+    });
+    expect(ws).toBe(r.workspace);
+    const cfg = JSON.parse(readFileSync(join(r.workspace, '.agents', 'mcp_config.json'), 'utf8'));
+    const a = cfg.mcpServers.arena;
+    expect(a.command).toBe(process.execPath);
+    expect(a.args.join(' ')).toMatch(/tsx.*cli\.mjs .*agent-kit.*cli\.ts mcp --workspace/);
+    expect(a.env).toMatchObject({ ARENA_BUILD_MODE: 'container', ARENA_SUBMIT_MODE: 'container', ARENA_BLENDER_MODE: 'container' });
+    expect(a.env.ARENA_RUN_ID).toMatch(/^arena-antigravity-a1-/);
+  });
+
+  it('等到报名出现：status=submitted，manual=true，用量全空，模型取配置里的名字', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-agy-ok-'));
+    let polls = 0;
+    const r = await runAttempt({
+      host: 'antigravity', task: '测试题目', outRoot, attempt: 1, model: 'Gemini 4 Hydrogen', checkImage: noImage,
+      manual: { pollMs: 5, log: () => {}, onWait: dir => {
+        if (++polls === 3) {
+          const p = join(dir, '.arena', 'state.json');
+          const s = JSON.parse(readFileSync(p, 'utf8'));
+          writeFileSync(p, JSON.stringify({ ...s, submitted: fakeSubmission }));
+        }
+      } },
+    });
+    expect(polls).toBeGreaterThanOrEqual(3);
+    expect(r.status).toBe('submitted');
+    expect(r.manual).toBe(true);
+    expect(r.model).toBe('Gemini 4 Hydrogen');
+    expect(r.usage).toEqual({ inputTokens: null, outputTokens: null, costUsd: null, model: null, turns: null });
+    expect(r.nonArenaToolCalls).toEqual([]);
+    expect(JSON.parse(readFileSync(join(r.workspace, '.arena', 'attempt.json'), 'utf8')).status).toBe('submitted');
+  });
+
+  it('放弃标记 .arena/manual-stop：status=not_submitted', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-agy-stop-'));
+    const r = await runAttempt({
+      host: 'antigravity', task: '测试题目', outRoot, attempt: 1, checkImage: noImage,
+      manual: { pollMs: 5, log: () => {}, onWait: dir => writeFileSync(join(dir, '.arena', 'manual-stop'), '') },
+    });
+    expect(r.status).toBe('not_submitted');
+  });
+
+  it('墙钟用完还没报名：status=timeout', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-agy-to-'));
+    const r = await runAttempt({ host: 'antigravity', task: '测试题目', outRoot, attempt: 1, checkImage: noImage, wallMs: 30, manual: { pollMs: 5, log: () => {} } });
+    expect(r.status).toBe('timeout');
+  });
+
+  it('打印给人看的操作说明：工作区路径和提示词', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'run-agy-log-'));
+    const out: string[] = [];
+    const r = await runAttempt({
+      host: 'antigravity', task: '测试题目', outRoot, attempt: 1, checkImage: noImage,
+      manual: { pollMs: 5, log: s => out.push(s), onWait: dir => writeFileSync(join(dir, '.arena', 'manual-stop'), '') },
+    });
+    const text = out.join('\n');
+    expect(text).toContain(r.workspace);
+    expect(text).toContain('按 TASK.md 完成任务');
+  });
+});

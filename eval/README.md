@@ -62,7 +62,9 @@
 
 ## 宿主与隔离
 
-参赛配置的 `host` 可选 `claude`、`grok`、`opencode`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前（只在真的要启动宿主时）检查工作区各级父目录里有没有宿主会读的说明文件——`AGENTS.md`、`AGENT.md`、`CLAUDE.md`、`CLAUDE.local.md`、`GROK.md`、`CONTEXT.md`、`.claude/CLAUDE*.md`、`.claude` / `.cursor` / `.grok` 的 `rules/`——以及 `.git`、opencode 配置，有就拒绝运行。有 opencode 参赛者时还检查 opencode 全局配置（`~/.config/opencode/AGENTS.md`，全局配置里的 `instructions` / `agent` / `mode`），并去掉调用方的 `OPENCODE_*` 环境变量。
+参赛配置的 `host` 可选 `claude`、`grok`、`opencode`、`codex`、`antigravity`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前（只在真的要启动宿主时）检查工作区各级父目录里有没有宿主会读的说明文件——`AGENTS.md`、`AGENT.md`、`CLAUDE.md`、`CLAUDE.local.md`、`GROK.md`、`CONTEXT.md`、`.claude/CLAUDE*.md`、`.claude` / `.cursor` / `.grok` 的 `rules/`——以及 `.git`、opencode 配置，有就拒绝运行。有 opencode 参赛者时还检查 opencode 全局配置（`~/.config/opencode/AGENTS.md`，全局配置里的 `instructions` / `agent` / `mode`），并去掉调用方的 `OPENCODE_*` 环境变量。
+
+`antigravity` 是**手动宿主**：Antigravity 没有能接进评测的无头命令行，运行器不启动进程。`pnpm eval campaign … --only <id>` 照常建工作区（练习池、限额、墙钟、镜像检查都一样），在工作区写 `.agents/mcp_config.json`（arena 服务，node 用绝对路径，带 `ARENA_RUN_ID` 与容器模式），打印操作说明后等待：人在 Antigravity 里打开该文件夹、选模型、输入「按 TASK.md 完成任务」，中途只回复「继续」。模型报名后自动结束；墙钟用完记 `timeout`；中途放弃就在工作区建 `.arena/manual-stop`，记 `not_submitted`。`attempt.json` 带 `manual: true`：Antigravity 的内置工具（终端、读写文件、浏览器）关不掉，没有对话记录和用量，`nonArenaToolCalls` 无从核对，成绩要单独标注。开跑前还检查 Antigravity 全局规则 `~/.gemini/GEMINI.md`，父目录说明文件里加查 `GEMINI.md` 与 `.agents/rules`、`.agents/workflows`。
 
 grok 宿主：grok 只在"已信任"的文件夹里启动工作区 `.grok/config.toml` 里的 MCP 服务器，而信任只在同一个 git 仓库内向下继承；仓库外的评测工作区默认不受信任，arena 工具一个都不会加载（p3d-mirror 首跑 grok 三次都因此空跑）。运行器给 grok 子进程设 `GROK_FOLDER_TRUST=0`（取消信任门，工作区里只有组织方写的文件），并设 `GROK_CLAUDE_*_ENABLED=false`、`GROK_CURSOR_*_ENABLED=false`（`AGENTS` / `HOOKS` / `MCPS` / `RULES` / `SKILLS`）关掉对 `~/.claude`、`~/.cursor` 的兼容扫描。这些只作用于子进程，不写 `~/.grok/trusted_folders.toml` 或任何全局配置。
 

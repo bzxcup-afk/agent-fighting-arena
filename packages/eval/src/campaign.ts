@@ -56,7 +56,15 @@ function save(cfg: CampaignConfig, rows: AttemptRow[]): void {
 const INSTRUCTION_MARKERS = [
   'AGENTS.md', 'AGENT.md', 'CLAUDE.md', 'CLAUDE.local.md', 'GROK.md', 'CONTEXT.md', '.git', 'opencode.json', 'opencode.jsonc', '.opencode',
   join('.claude', 'CLAUDE.md'), join('.claude', 'CLAUDE.local.md'), join('.claude', 'rules'), join('.cursor', 'rules'), join('.grok', 'rules'),
+  // Antigravity：工作区规则 GEMINI.md 与 .agents 下的 rules / workflows
+  'GEMINI.md', join('.agents', 'rules'), join('.agents', 'workflows'),
 ];
+
+/** Antigravity 的全局规则：~/.gemini/GEMINI.md 会注入每个对话，工作区无法抵消 */
+export function antigravityGlobalLeaks(home: string): string[] {
+  const p = join(home, '.gemini', 'GEMINI.md');
+  return existsSync(p) ? [p] : [];
+}
 
 /** opencode 的全局说明来源：全局 AGENTS.md，以及全局配置里的 instructions / agent / mode（会与工作区配置合并，工作区无法抵消） */
 export function opencodeGlobalLeaks(configDir: string): string[] {
@@ -85,7 +93,7 @@ export function instructionFilesAbove(dir: string): string[] {
   return found;
 }
 
-export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean; /** 练习池所在目录（测试注入；缺省 eval/practice） */ practiceRoot?: string; /** 锚点目录（测试注入；缺省构建并核对 eval/anchors） */ anchors?: { id: string; dir: string }[]; /** opencode 全局配置目录（测试注入；缺省 ~/.config/opencode） */ opencodeConfigDir?: string } = {}): Promise<AttemptRow[]> {
+export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean; /** 练习池所在目录（测试注入；缺省 eval/practice） */ practiceRoot?: string; /** 锚点目录（测试注入；缺省构建并核对 eval/anchors） */ anchors?: { id: string; dir: string }[]; /** opencode 全局配置目录（测试注入；缺省 ~/.config/opencode） */ opencodeConfigDir?: string; /** 用户主目录（测试注入；缺省 os.homedir()） */ home?: string } = {}): Promise<AttemptRow[]> {
   const run = o.run ?? runAttempt;
   const rows = planCampaign(cfg);
   if (o.only && !cfg.contestants.some(c => c.id === o.only)) throw new Error(`没有参赛配置 ${o.only}`);
@@ -101,6 +109,10 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
     if (hosts.has('opencode')) {
       const g = opencodeGlobalLeaks(o.opencodeConfigDir ?? join(homedir(), '.config', 'opencode'));
       if (g.length) throw new Error(`opencode 全局配置里有会注入参赛宿主的说明：${g.join('、')}。先移走或删掉这些设置再运行`);
+    }
+    if (hosts.has('antigravity')) {
+      const g = antigravityGlobalLeaks(o.home ?? homedir());
+      if (g.length) throw new Error(`Antigravity 的全局规则会注入参赛对话：${g.join('、')}。先移走再运行`);
     }
   }
   const placeholder = cfg.contestants.find(c => (!o.only || c.id === o.only) && /[<>]/.test(c.model));

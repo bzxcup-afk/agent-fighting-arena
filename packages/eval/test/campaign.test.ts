@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { runAttempt } from '@arena/agent-kit';
-import { planCampaign, runCampaign } from '../src/campaign';
+import { antigravityGlobalLeaks, instructionFilesAbove, planCampaign, runCampaign } from '../src/campaign';
 import { writePoolFor } from './fixtures';
 
 type RunOpts = Parameters<typeof runAttempt>[0];
@@ -141,5 +141,24 @@ describe('练习池', () => {
   it('dryRun 只展开计划，不检查池', async () => {
     const rows = await runCampaign({ ...cfg(campRoot()), practice: 'nope' } as never, { dryRun: true });
     expect(rows).toHaveLength(6);
+  });
+});
+
+describe('antigravity 手动宿主的隔离检查', () => {
+  it('全局规则 ~/.gemini/GEMINI.md 会注入每个对话：有就报出来；没有就是空', () => {
+    const home = mkdtempSync(join(tmpdir(), 'agy-home-'));
+    expect(antigravityGlobalLeaks(home)).toEqual([]);
+    mkdirSync(join(home, '.gemini'), { recursive: true });
+    writeFileSync(join(home, '.gemini', 'GEMINI.md'), '# 全局规则');
+    expect(antigravityGlobalLeaks(home)).toEqual([join(home, '.gemini', 'GEMINI.md')]);
+  });
+  it('父目录里的 GEMINI.md 与 .agents 的 rules / workflows 也算说明来源', () => {
+    const root = mkdtempSync(join(tmpdir(), 'agy-above-'));
+    writeFileSync(join(root, 'GEMINI.md'), 'x');
+    mkdirSync(join(root, '.agents', 'rules'), { recursive: true });
+    mkdirSync(join(root, '.agents', 'workflows'), { recursive: true });
+    const ws = join(root, 'camp', 'ws');
+    mkdirSync(ws, { recursive: true });
+    expect(instructionFilesAbove(ws)).toEqual(expect.arrayContaining([join(root, 'GEMINI.md'), join(root, '.agents', 'rules'), join(root, '.agents', 'workflows')]));
   });
 });

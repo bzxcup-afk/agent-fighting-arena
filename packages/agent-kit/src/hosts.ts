@@ -22,10 +22,12 @@ export interface HostArgs {
   skillPaths?: string[];
 }
 
-export type HostId = 'claude' | 'grok' | 'opencode' | 'codex';
+export type HostId = 'claude' | 'grok' | 'opencode' | 'codex' | 'antigravity';
+/** 由运行器启动进程的宿主；antigravity 是手动宿主（人在桌面应用里开对话），没有命令行 */
+export type AutoHostId = Exclude<HostId, 'antigravity'>;
 
 export interface HostSpec {
-  id: HostId;
+  id: AutoHostId;
   command: string;
   stdinPrompt?: boolean;
   args(o: HostArgs): string[];
@@ -220,7 +222,7 @@ function codexUsage(transcript: string): Usage {
   return { inputTokens: sawTurn ? input : null, outputTokens: sawTurn ? output : null, costUsd: null, model: null, turns: sawTurn ? calls : null };
 }
 
-export const HOSTS: Record<HostId, HostSpec> = {
+export const HOSTS: Record<AutoHostId, HostSpec> = {
   claude: {
     id: 'claude',
     command: 'claude',
