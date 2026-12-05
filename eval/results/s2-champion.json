@@ -700,6 +700,210 @@
         ],
         "generic": null
       }
+    },
+    {
+      "v": 6,
+      "id": "2c2560b0e91a0cc34d43878c6f288df59dd1411c6069e4413ded0caaf87157ee",
+      "publishedAt": "2026-12-05T03:19:20.336Z",
+      "publisher": {
+        "commit": "dadd4b354de74bf400b8ae6ee34bb35b0e7cd50e",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.5",
+          "balance": "bal-2",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": {
+            "commit": "dadd4b354de74bf400b8ae6ee34bb35b0e7cd50e",
+            "dirty": false
+          },
+          "matches": 936,
+          "replayDigest": "9d77894b4651729cdb14661cd635d81721d6167e46eb1a4c82c0624b3ac49057"
+        },
+        "generic": null
+      },
+      "practice": {
+        "id": "fighter-pool-1",
+        "hash": "ce432a7819db9aa0ea06a5d4f75cdc131c9d8e7a82a064535b007b187c22ce65",
+        "kind": "fighter",
+        "entries": 8
+      },
+      "works": [
+        {
+          "key": "deepseek-v4.1-flash-max@opencode/champion/a1",
+          "hash": "2abca94775cf747dfa1d42ee7fc10616309b5fe9f5d1bf4e2ee5534695487054",
+          "packHash": "be02808dfa36909e8dbd2cc5085fa035137b0bc2a7faded5fad1b1a2d6f7c7f4",
+          "imageId": "sha256:04839ba81e4f024aeb9f070aa490c4b2c462abef1673e41429469786e0c9d640"
+        },
+        {
+          "key": "grok-4.6-xhigh@grok/champion/a1",
+          "hash": "65b7197b56dcbc55add6f688e10b658138e8a2db2586942f70de60fb7b3ff9f8",
+          "packHash": "a4c2c670d478aa4968b9eab3f10add0bb76ba1f8d18cc08fe3280f14c84c9098",
+          "imageId": "sha256:04839ba81e4f024aeb9f070aa490c4b2c462abef1673e41429469786e0c9d640"
+        },
+        {
+          "key": "claude-sonnet-5-5-xhigh@claude/champion/a1",
+          "hash": "89ddd99d90c8a66de0a194dadb3797e686c117b8d4d58f803d6ddf64afca33eb",
+          "packHash": "e8ad6f847630b3d1bfc8901054f6b8039d8409b7049499bc5c957757647e7480",
+          "imageId": "sha256:ba6b999da6cda56a5b12e4c3ab270e2fdb68b5c2a29185a081e78b5c520def14"
+        },
+        {
+          "key": "gpt-6.1-terra-xhigh@codex/champion/a1",
+          "hash": "57b6fe462a3db50db7b6f9e1c5b402525910f53f949e2f34e16f36bf84811052",
+          "packHash": "e60d74c415a00b4e3761b81c0e5e13280752ed901037b9fa9988c371e02c2cb6",
+          "imageId": "sha256:3b7e7bada6e9a7dad92145018dc728a2470cf8b472283158fa3f2b27fac7679d"
+        },
+        {
+          "key": "gpt-6.2-sol-xhigh@codex/champion/a1",
+          "hash": "6d2e353f30cb599f611b4f035e359341b011bf93a762547c6bbb7097e4754d23",
+          "packHash": "735d3b4932c59b13933d6af9741f54392263a5c1384dac9353a2eca006cb7a2f",
+          "imageId": "sha256:3b7e7bada6e9a7dad92145018dc728a2470cf8b472283158fa3f2b27fac7679d"
+        },
+        {
+          "key": "claude-opus-5-5-xhigh@claude/champion/a1",
+          "hash": "a81d49e78a1795cbfaa022714ab7e25e646cf75a02b3383585b28c8d5fd72443",
+          "packHash": "667a51fdd7e58ecb8c6a1caa519abb2b9fd12584089e7505ee3e98f5f53db107",
+          "imageId": "sha256:614d0f94b505928d536304b2aa6e407b9791a7597d6d5cf6e308c4a1ec0693d5"
+        },
+        {
+          "key": "gpt-6.2-astra-xhigh@codex/champion/a1",
+          "hash": "96791e3c93ee96ad653d1f18aef5778cbe399e6d98b05242a0082a5586bcb69c",
+          "packHash": "ad6ab663d29dda03e88dfde464614fb842d8e273fe5c8be9e736aff4e47bd33a",
+          "imageId": "sha256:614d0f94b505928d536304b2aa6e407b9791a7597d6d5cf6e308c4a1ec0693d5"
+        },
+        {
+          "key": "gemini-4-hydrogen@antigravity/champion/a1",
+          "hash": "706cee6041f31cb5f1e414f4ecca98fcfbc6260239b23c0510cb0599a4ba4fa4",
+          "packHash": "0ab15d7b87e06b86a58e812b3cac7df2106d96d37b4a2c726095768af62c8809",
+          "imageId": "sha256:8816f873c08e98443a8bee0e8d6546fe192074dda41fff764dc842229edf8f03"
+        },
+        {
+          "key": "anchor/utsusemi",
+          "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277",
+          "packHash": "3f5e6bca0d3f08e4d13726b32504d4312bd147080952012e9fa9aa41d6437352",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-hook",
+          "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7",
+          "packHash": "c70d688d99472fdba5da1151758bcb61ad87ee2f681f8c89d469eb85bbe2e5fa",
+          "imageId": null
+        },
+        {
+          "key": "anchor/silk-fox",
+          "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b",
+          "packHash": "3c41da52c2a0938656af78dc1e245ed01b0f1dfaa4990b7cbb08403ad188d820",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-moth",
+          "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f",
+          "packHash": "4e3a4d06442007f11da8e926d5870401b5380903d182eb94e1f06371fe22cea1",
+          "imageId": null
+        },
+        {
+          "key": "anchor/white-fox",
+          "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed",
+          "packHash": "daedb8d652f7adeeab94952a1711067498b03cb90599424c0634061660180902",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek-v4.1-flash-max@opencode",
+            "works": 1,
+            "mean": 0.3020833333333333,
+            "ci": [
+              0.22916666666666666,
+              0.3819444444444444
+            ],
+            "crossModelMean": 0.10714285714285714
+          },
+          {
+            "contestant": "grok-4.6-xhigh@grok",
+            "works": 1,
+            "mean": 0.4722222222222222,
+            "ci": [
+              0.3887152777777778,
+              0.5555555555555556
+            ],
+            "crossModelMean": 0.2261904761904762
+          },
+          {
+            "contestant": "claude-sonnet-5-5-xhigh@claude",
+            "works": 1,
+            "mean": 0.8055555555555556,
+            "ci": [
+              0.7430555555555556,
+              0.8680555555555556
+            ],
+            "crossModelMean": 0.6785714285714286
+          },
+          {
+            "contestant": "gpt-6.1-terra-xhigh@codex",
+            "works": 1,
+            "mean": 0.6875,
+            "ci": [
+              0.6145833333333334,
+              0.7604166666666666
+            ],
+            "crossModelMean": 0.5357142857142857
+          },
+          {
+            "contestant": "gpt-6.2-sol-xhigh@codex",
+            "works": 1,
+            "mean": 0.5555555555555556,
+            "ci": [
+              0.4756944444444444,
+              0.6284722222222222
+            ],
+            "crossModelMean": 0.5833333333333334
+          },
+          {
+            "contestant": "claude-opus-5-5-xhigh@claude",
+            "works": 1,
+            "mean": 0.9375,
+            "ci": [
+              0.8958333333333334,
+              0.9722222222222222
+            ],
+            "crossModelMean": 0.8928571428571429
+          },
+          {
+            "contestant": "gpt-6.2-astra-xhigh@codex",
+            "works": 1,
+            "mean": 0.7847222222222222,
+            "ci": [
+              0.7152777777777778,
+              0.8541666666666666
+            ],
+            "crossModelMean": 0.6309523809523809
+          },
+          {
+            "contestant": "gemini-4-hydrogen@antigravity",
+            "works": 1,
+            "mean": 0.6041666666666666,
+            "ci": [
+              0.5277777777777778,
+              0.6805555555555556
+            ],
+            "crossModelMean": 0.34523809523809523
+          }
+        ],
+        "generic": null
+      }
     }
   ]
 }

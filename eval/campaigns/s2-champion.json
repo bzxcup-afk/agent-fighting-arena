@@ -51,6 +51,12 @@
       "model": "gpt-6.2-astra",
       "effort": "xhigh",
       "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "gemini-4-hydrogen@antigravity",
+      "host": "antigravity",
+      "model": "Gemini 4 Hydrogen",
+      "note": "S2 报名；Antigravity 手动宿主（内置工具无法关闭、无对话记录与用量，成绩单独标注）"
     }
   ],
   "tasks": [
