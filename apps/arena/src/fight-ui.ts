@@ -3,6 +3,7 @@ import type { MatchRecord } from '@arena/harness';
 import { duelSeedFromQuery, runDuel, type DuelSide } from './duel-model';
 import { groupRoster } from './duel-roster';
 import { CTL_LABEL, CTLS, fightUrl, humanSides, isLive, parseFight, pickKey, type FightState } from './fight-model';
+import { playBgm } from './audio';
 import { setNavCollapsed } from './nav';
 import { startPlay } from './play';
 import { loadRoster } from './roster-load';
@@ -47,6 +48,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
   }
 
   const replay = await startReplay(new URLSearchParams(q.has('stage') ? { stage: q.get('stage')! } : {}), roster.map(i => i.entry), null);
+  playBgm('lobby');
   const loaded = new Map<string, Promise<LoadedFighter>>();
   const getFighter = (key: string) => {
     if (!loaded.has(key)) loaded.set(key, loadFighter(byKey.get(key)!.entry));

@@ -4,7 +4,7 @@ import { ArenaRenderer, explain, FixedStep, hpPath, loadFighterAsset, ReplayPlay
 import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
-import { sharedSound } from './audio';
+import { playBgm, sharedSound } from './audio';
 import { HudDom } from './hud-dom';
 import { loadScenery } from './scenery';
 import { shouldHandleHotkey } from './hotkey';
@@ -75,6 +75,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     ]);
     if (scene !== target) return;
     renderer = new ArenaRenderer(scene, assets, { scenery, fx: [fighters[0]!.fx, fighters[1]!.fx], sound: sharedSound() });
+    playBgm('battle');
     renderer.debug = document.body.hasAttribute('data-analysis'); // 默认干净；展开分析面板时一并打开判定框
     renderer.reset(player.w);
     slider.max = String(player.length);
