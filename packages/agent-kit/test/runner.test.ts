@@ -129,6 +129,8 @@ describe('runAttempt：opencode 宿主', () => {
     expect(cfg.mcp.arena.command.join(' ')).toMatch(/tsx.*cli\.mjs .*agent-kit.*cli\.ts mcp --workspace/);
     expect(cfg.mcp.arena.environment.ARENA_RUN_ID).toMatch(/^arena-opencode-a1-/);
     expect(seen!.env!.OPENCODE_DISABLE_CLAUDE_CODE).toBe('1');
+    // 默认单次输出上限 32000：长思考会被截断（结束原因 length、无工具调用），opencode 当正常结束退出
+    expect(seen!.env!.OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX).toBe('131072');
     expect((seen!.stdio as unknown[])[0]).toBe('ignore');
     expect(r.nonArenaToolCalls).toEqual(['bash']);
     expect(r.usage).toMatchObject({ inputTokens: 10, outputTokens: 3, costUsd: 0.001, turns: 1 });

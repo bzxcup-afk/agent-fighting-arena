@@ -92,7 +92,9 @@ export function hostEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
  * GROK_FOLDER_TRUST=0 取消信任门（工作区里只有组织方写的文件）。同时关掉对 ~/.claude、~/.cursor 的兼容扫描（技能、规则、说明、MCP、钩子）。
  */
 export function hostSwitches(host: RunAttemptOpts['host']): Record<string, string> {
-  if (host === 'opencode') return { OPENCODE_DISABLE_CLAUDE_CODE: '1' };
+  // opencode 默认单次输出上限 32000（含推理）：MiMo high 一次思考用满后回复被截断（length、无工具调用），opencode 当正常结束退出。
+  // 放到 131072；opencode 取它与模型自身输出上限的较小值
+  if (host === 'opencode') return { OPENCODE_DISABLE_CLAUDE_CODE: '1', OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX: '131072' };
   if (host === 'grok') {
     const env: Record<string, string> = { GROK_FOLDER_TRUST: '0' };
     for (const v of ['CLAUDE', 'CURSOR']) for (const c of ['AGENTS', 'HOOKS', 'MCPS', 'RULES', 'SKILLS']) env[`GROK_${v}_${c}_ENABLED`] = 'false';
