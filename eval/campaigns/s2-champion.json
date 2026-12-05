@@ -71,6 +71,13 @@
       "model": "xiaomi-token-plan-cn/mimo-v2.6-pro",
       "effort": "high",
       "note": "S2 报名；opencode CLI，小米 Token Plan，思考 high（该来源最高档）"
+    },
+    {
+      "id": "minimax-m4-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/minimax-m4",
+      "effort": "max",
+      "note": "S2 报名；opencode CLI，OpenCode Go 套餐，思考 max"
     }
   ],
   "tasks": [
