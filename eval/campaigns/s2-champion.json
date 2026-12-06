@@ -111,6 +111,13 @@
       "model": "grok-4.7",
       "effort": "xhigh",
       "note": "S2 报名；grok CLI（Grok Build），推理强度 xhigh"
+    },
+    {
+      "id": "deepseek-v4.1-flash-max@dsh",
+      "host": "dsh",
+      "model": "deepseek-flash",
+      "effort": "max",
+      "note": "S2 报名；DeepSeek Harness（dsh），官方 DeepSeek API，思考 max"
     }
   ],
   "tasks": [
