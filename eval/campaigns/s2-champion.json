@@ -90,6 +90,13 @@
       "host": "opencode",
       "model": "volcengine/doubao-seed-2-1-pro-260915",
       "note": "S2 报名；opencode CLI，火山引擎，豆包 Seed 2.1 Pro（260915）"
+    },
+    {
+      "id": "hy4-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/hy4",
+      "effort": "max",
+      "note": "S2 报名；opencode CLI，OpenCode Go 套餐，思考 max"
     }
   ],
   "tasks": [
