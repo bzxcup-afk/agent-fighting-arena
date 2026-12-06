@@ -15,6 +15,7 @@ import { DEFAULT_SCORING, overallScores } from './overall';
 import { blindWorks, latestBoard, prepareBlind } from './blind';
 import { collectMetrics, summarizeMetrics } from './expr-metrics';
 import { modelScores, subScores, workScores, type Pricing } from './score';
+import { listCustom } from './custom/registry';
 import { assertTournamentMode, collectWorks, runTournament, type Work } from './tournament';
 
 const USAGE = `用法：
@@ -58,9 +59,10 @@ async function main(): Promise<number> {
     const publicDir = resolve(REPO_ROOT, values.public ?? 'apps/arena/public');
     // 禁用集合：锚点（造角色池）；已提交的参赛作品由开跑前 / 发布时再查
     const anchors = kind === 'fighter' ? await ensureAnchorsBuilt() : [];
+    const customs = listCustom().map(c => c.dir);
     const m = buildPool({
       campaigns: camps, kind, size: posInt(values.size, 'size'), seed: values.seed === undefined ? POOL_SEED : posInt(values.seed, 'seed'),
-      publicDir, outDir: resolve(REPO_ROOT, values.out), forbidden: kind === 'fighter' ? [forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir))] : [],
+      publicDir, outDir: resolve(REPO_ROOT, values.out), forbidden: kind === 'fighter' ? [forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir)), ...(customs.length ? [forbiddenFromDirs('fighter', '定制作品', customs)] : [])] : [],
     });
     console.log(`练习池 ${m.id}（${m.kind}）：${m.entries.length} 个条目，哈希 ${poolHash(m).slice(0, 12)}\n${m.entries.map(e => `  ${e.id}  ${e.tier}  来自 ${e.origin.campaign}/${e.origin.entryId}（得分率 ${e.origin.rate.toFixed(3)}）`).join('\n')}`);
     return 0;

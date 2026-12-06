@@ -5,6 +5,7 @@ import { loadPack, runBatch, type BatchEntrant, type MatchSummary } from '@arena
 import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, REPO_ROOT, sourceFiles } from './anchors';
 import { isAiCampaign, type CampaignConfig } from './campaign-config';
 import { planCampaign } from './campaign';
+import { assertNotCustom } from './custom/registry';
 import type { EngineState } from './provenance';
 
 /** 循环赛里的一件作品。键不用角色 id——不同尝试的角色 id 可能相同 */
@@ -26,7 +27,7 @@ export interface Work {
 export const workKey = (contestant: string, task: string, attempt: number) => `${contestant}/${task}/a${attempt}`;
 
 /** 收集战役里全部报名作品（校验哈希）+ 锚点；与某个参赛作品完全相同的锚点不再出场 */
-export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string; fightersRoot?: string } = {}): Promise<Work[]> {
+export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string; fightersRoot?: string; /** 定制作品根目录（测试注入；缺省 custom/） */ customRoot?: string } = {}): Promise<Work[]> {
   const entries: (Work & { v2: string })[] = [];
   const fighter = isAiCampaign(cfg);
   for (const r of planCampaign(cfg)) {
@@ -51,6 +52,7 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
     for (const e of entries) {
       if (loadPack(e.dir).packHash !== pub) throw new Error(`${e.key} 驾驶的角色与公共角色 ${fighter} 不是同一个角色（帧表哈希不同）：公共角色可能在报名之后改过或重建过，不跑非镜像的对局`);
     }
+    assertNotCustom(entries.map(e => ({ label: e.key, dir: e.dir })), o.customRoot);
     const baselines: Work[] = GENERIC_STYLES.map(s => ({ key: `baseline/${s}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir, fighterId: fighter, brain: `generic:${s}`, label: `通用 AI（${s}）` }));
     return [...entries.map(({ v2: _v2, ...w }) => w), ...baselines];
   }
@@ -60,6 +62,7 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
   const anchors: Work[] = loadAnchors(anchorsDir)
     .filter(a => !taken.has(a.hash))
     .map(a => ({ key: `anchor/${a.id}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir: built.find(b => b.id === a.id)!.dir, fighterId: a.id }));
+  assertNotCustom([...entries, ...anchors].map(e => ({ label: e.key, dir: e.dir })), o.customRoot);
   return [...entries.map(({ v2: _v2, ...w }) => w), ...anchors];
 }
 

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadPool, type AttemptResult, type LoadedPool, type PoolKind } from '@arena/agent-kit';
 import { ensureAnchorsBuilt } from './anchors';
+import { listCustom } from './custom/registry';
 import { isAiCampaign, practiceId, type CampaignConfig } from './campaign-config';
 import { assertDisjoint, forbiddenFromDirs, PRACTICE_DIR, type Forbidden } from './practice';
 
@@ -21,9 +22,9 @@ export function submittedDirs(rows: { status: string; workspace: string }[]): st
  * （放在单独文件里，且 rows 由调用方传入，避免 practice ↔ campaign 的循环导入）
  */
 export async function assertPracticeReady(
-  cfg: CampaignConfig,
+  cfg: Pick<CampaignConfig, 'name' | 'practice' | 'tasks'>,
   rows: { status: string; workspace: string }[],
-  o: { practiceRoot?: string; anchors?: { id: string; dir: string }[] } = {},
+  o: { practiceRoot?: string; anchors?: { id: string; dir: string }[]; /** 定制作品根目录（测试注入；缺省 custom/） */ customRoot?: string } = {},
 ): Promise<LoadedPool | null> {
   const id = practiceId(cfg);
   const pool0 = id ? loadPool(join(o.practiceRoot ?? PRACTICE_DIR, id), { verify: false }).hash : null;
@@ -42,6 +43,8 @@ export async function assertPracticeReady(
   if (pool.manifest.kind !== want) throw new Error(`战役 ${cfg.name} 是${want === 'brain' ? '只写 AI' : '造角色'}题，练习池 ${id} 却是 ${pool.manifest.kind} 池`);
   const forbidden: Forbidden[] = [];
   if (want === 'fighter') forbidden.push(forbiddenFromDirs('fighter', '赛季锚点', (o.anchors ?? await ensureAnchorsBuilt()).map(a => a.dir)));
+  const customs = listCustom(o.customRoot).map(c => c.dir);
+  if (want === 'fighter' && customs.length) forbidden.push(forbiddenFromDirs('fighter', '定制作品', customs));
   const mine = submittedDirs(rows);
   if (mine.length) forbidden.push(forbiddenFromDirs(want, '本战役已有的参赛作品', mine));
   assertDisjoint(pool, forbidden);
