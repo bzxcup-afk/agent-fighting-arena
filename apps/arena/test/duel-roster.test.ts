@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildRoster, campaignItems, groupRoster, localItems, modelFamily, type CampaignWork } from '../src/duel-roster';
+import { buildRoster, campaignItems, customItems, G_CUSTOM, groupRoster, localItems, modelFamily, type CampaignWork } from '../src/duel-roster';
 import { duelUrl } from '../src/duel-model';
 
 const entry = (id: string, base?: string) => ({ id, files: ['manifest.json', 'brain.js'], ...(base ? { base } : {}) });
@@ -131,5 +131,26 @@ describe('RosterItem.campaign（出处，角色页用来找排名和成本）', 
     expect(c!.campaign).toEqual({ name: 's1-champion', v: 2 });
     const [l] = localItems([entry('crane')], new Map());
     expect(l!.campaign).toBeNull();
+  });
+});
+
+describe('定制角色', () => {
+  const items = customItems([{ id: 'thunder-monk', files: ['manifest.json', 'order.md'], name: '雷霆武僧', host: 'opencode', model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' }]);
+  it('键、加载条目、标签、出处', () => {
+    expect(items[0]).toMatchObject({
+      key: 'custom:thunder-monk', group: G_CUSTOM, name: '雷霆武僧', model: 'deepseek-v4.1-flash · max',
+      label: '雷霆武僧 · deepseek-v4.1-flash · max · 定制', source: '定制 · opencode', campaign: null, dedupe: false,
+    });
+    expect(items[0]!.entry).toEqual({ id: 'custom:thunder-monk', files: ['manifest.json', 'order.md'], base: '/custom/thunder-monk/' });
+  });
+  it('分组顺序：正式赛季 → 定制角色 → 参考；定制组不加“参考 ·”前缀', () => {
+    const season = campaignItems('s2-champion', 1, null, [entry('x-a1', '/c/x/')], [work({ entryId: 'x-a1' })]);
+    const local = localItems([entry('paper-crane')], new Map());
+    const g = groupRoster(buildRoster(local, [season], items)).map(x => x.group);
+    expect(g).toEqual(['S2 正式参赛', '定制角色', '参考 · 公共角色']);
+  });
+  it('没有正式赛季时定制角色排第一', () => {
+    const local = localItems([entry('paper-crane')], new Map());
+    expect(groupRoster(buildRoster(local, [], items)).map(x => x.group)).toEqual(['定制角色', '公共角色']);
   });
 });

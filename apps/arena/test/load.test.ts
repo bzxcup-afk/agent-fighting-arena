@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { campaignBase, displayName, fighterBase, pickVersion } from '../src/load';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { campaignBase, customIndex, displayName, fighterBase, pickVersion } from '../src/load';
 
 describe('fighterBase', () => {
   it('普通角色在 /fighters/<id>/；战役作品用条目里的 base', () => {
@@ -31,5 +31,27 @@ describe('顶栏显示名', () => {
     expect(displayName({ name: '纸鹤', manifest: m('deepseek-v4.1-flash') })).toBe('纸鹤 · deepseek-v4.1-flash');
     expect(displayName({ name: '纸鹤', manifest: null })).toBe('纸鹤');
     expect(displayName({ name: '纸鹤', manifest: { name: 'x' } as never })).toBe('纸鹤');
+  });
+});
+
+describe('customIndex', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stub = (r: Response | Error) => vi.stubGlobal('fetch', async () => { if (r instanceof Error) throw r; return r; });
+  it('404：没下过单，返回空', async () => {
+    stub(new Response('', { status: 404 }));
+    expect(await customIndex()).toEqual([]);
+  });
+  it('开发服务器回退成 index.html（200 但不是 JSON）：返回空', async () => {
+    stub(new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+    expect(await customIndex()).toEqual([]);
+  });
+  it('网络错误：返回空', async () => {
+    stub(new Error('offline'));
+    expect(await customIndex()).toEqual([]);
+  });
+  it('正常列表原样返回', async () => {
+    const list = [{ id: 'a', files: [], name: 'A', host: 'claude', model: 'm' }];
+    stub(new Response(JSON.stringify(list), { status: 200 }));
+    expect(await customIndex()).toEqual(list);
   });
 });

@@ -2,6 +2,7 @@ import { compileFighter, strategyDefaults, validateFx, validateManifest, type Co
 import { sha256Hex } from '@arena/render';
 import type { ArtResult, Board, VersionEntry } from '@arena/eval';
 import type { CampaignRef } from './board-model';
+import type { CustomEntry } from './duel-roster';
 
 export interface FighterEntry { id: string; files: string[]; /** 产物目录 URL（战役作品）；缺省为 /fighters/<id>/ */ base?: string }
 export interface LoadedFighter {
@@ -24,6 +25,18 @@ export async function fighterIndex(): Promise<FighterEntry[]> {
   const list = JSON.parse(raw) as FighterEntry[];
   if (!Array.isArray(list) || !list.length || typeof list[0] !== 'object') throw new Error('角色列表为空或是旧格式。请重新运行：pnpm arena:prepare');
   return list;
+}
+
+/** 定制角色列表（arena:prepare 生成）；本机没下过单时为空——404，或开发服务器把缺的文件回退成 index.html */
+export async function customIndex(): Promise<CustomEntry[]> {
+  try {
+    const r = await fetch('/custom/index.json');
+    if (!r.ok) return [];
+    const list = JSON.parse(await r.text()) as unknown;
+    return Array.isArray(list) ? (list as CustomEntry[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** 角色产物目录的 URL */

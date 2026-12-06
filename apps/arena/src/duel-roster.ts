@@ -65,6 +65,23 @@ const contestantModel = (c: ContestantInfo) => {
   return c.effort ? `${m} · ${c.effort}` : m;
 };
 
+/** public/custom/index.json 的一条（由 arena:prepare 从 custom/<id>/custom.json 生成） */
+export interface CustomEntry { id: string; files: string[]; name: string; model: string; host: string; effort?: string }
+export const G_CUSTOM = '定制角色';
+
+/** 定制角色（custom/，见 docs/specs/2026-12-06-custom-fighters-design.md）：不参加正式赛 */
+export function customItems(list: CustomEntry[]): RosterItem[] {
+  return list.map(c => {
+    const key = `custom:${c.id}`;
+    const model = contestantModel({ id: c.id, host: c.host, model: c.model, effort: c.effort });
+    return {
+      key, entry: { id: key, files: c.files, base: `/custom/${encodeURIComponent(c.id)}/` },
+      name: c.name, model, group: G_CUSTOM, label: `${withModel(c.name, model)} · 定制`,
+      source: `定制 · ${c.host}`, dedupe: false, origId: c.id, campaign: null,
+    };
+  });
+}
+
 /** 一个已发布战役版本里的作品；works、contestants 来自它的 board.json */
 export function campaignItems(campaign: string, v: number, rules: string | null, entries: FighterEntry[], works: CampaignWork[], contestants: ContestantInfo[] = []): RosterItem[] {
   const by = new Map(works.map(w => [w.entryId, w]));
@@ -93,8 +110,8 @@ export function campaignItems(campaign: string, v: number, rules: string | null,
   });
 }
 
-/** 合并：本地在前；锚点 / 基线在多个战役里重复时只留先出现的 */
-export function buildRoster(local: RosterItem[], campaigns: RosterItem[][]): RosterItem[] {
+/** 合并：本地在前，定制角色在最后；锚点 / 基线在多个战役里重复时只留先出现的 */
+export function buildRoster(local: RosterItem[], campaigns: RosterItem[][], custom: RosterItem[] = []): RosterItem[] {
   const seen = new Set<string>();
   const out = [...local];
   for (const it of campaigns.flat()) {
@@ -104,19 +121,20 @@ export function buildRoster(local: RosterItem[], campaigns: RosterItem[][]): Ros
     }
     out.push(it);
   }
-  return out;
+  return [...out, ...custom];
 }
 
 const FIXED_HEAD = [G_PUBLIC, G_SPAR];
 const FIXED_TAIL = [G_ANCHOR, G_BASELINE, G_OTHER];
 
-/** 按分组整理下拉框：正式赛季（新赛季在前）、公共角色、陪练、各作者模型（字典序）、锚点、基线、其他；组内保持原顺序。
- * 有正式赛季时，其余各组都标成“参考 · …” */
+/** 按分组整理下拉框：正式赛季（新赛季在前）、定制角色、公共角色、陪练、各作者模型（字典序）、锚点、基线、其他；组内保持原顺序。
+ * 有正式赛季时，除定制角色外的其余各组都标成“参考 · …” */
 export function groupRoster(items: RosterItem[]): { group: string; items: RosterItem[] }[] {
   const groups = new Map<string, RosterItem[]>();
   for (const it of items) groups.set(it.group, [...(groups.get(it.group) ?? []), it]);
   const season = [...groups.keys()].filter(g => SEASON_GROUP.test(g)).sort((a, b) => Number(SEASON_GROUP.exec(b)![1]) - Number(SEASON_GROUP.exec(a)![1]));
-  const models = [...groups.keys()].filter(g => !season.includes(g) && !FIXED_HEAD.includes(g) && !FIXED_TAIL.includes(g)).sort();
+  const models = [...groups.keys()].filter(g => g !== G_CUSTOM && !season.includes(g) && !FIXED_HEAD.includes(g) && !FIXED_TAIL.includes(g)).sort();
   const rest = [...FIXED_HEAD, ...models, ...FIXED_TAIL].filter(g => groups.has(g)).map(g => ({ group: season.length ? `参考 · ${g}` : g, items: groups.get(g)! }));
-  return [...season.map(g => ({ group: g, items: groups.get(g)! })), ...rest];
+  const custom = groups.has(G_CUSTOM) ? [{ group: G_CUSTOM, items: groups.get(G_CUSTOM)! }] : [];
+  return [...season.map(g => ({ group: g, items: groups.get(g)! })), ...custom, ...rest];
 }

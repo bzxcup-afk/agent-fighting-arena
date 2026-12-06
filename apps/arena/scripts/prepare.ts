@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildFighter } from '@arena/bake';
+import { prepareCustom } from './custom-prepare';
 import { needsBuild } from './freshness';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -41,3 +42,5 @@ for (const id of ids) {
 }
 writeFileSync(join(PUB, 'index.json'), JSON.stringify(ok));
 console.log(`共 ${ok.length} 个角色 → ${PUB}`);
+const custom = prepareCustom(join(ROOT, 'custom'), resolve(import.meta.dirname, '../public/custom'));
+console.log(`定制角色 ${custom.length} 个${custom.length ? `：${custom.map(c => c.id).join('、')}` : ''}`);

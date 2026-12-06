@@ -1,5 +1,5 @@
-import { buildRoster, campaignItems, localItems, type Meta, type RosterItem } from './duel-roster';
-import { campaignIndex, campaignList, campaignVersions, fighterBase, fighterIndex, loadBoard, pickVersion, type FighterEntry } from './load';
+import { buildRoster, campaignItems, customItems, localItems, type Meta, type RosterItem } from './duel-roster';
+import { campaignIndex, campaignList, customIndex, campaignVersions, fighterBase, fighterIndex, loadBoard, pickVersion, type FighterEntry } from './load';
 
 export async function manifestMeta(e: FighterEntry): Promise<Meta | null> {
   if (!e.files.includes('manifest.json')) return null;
@@ -29,5 +29,6 @@ export async function loadRoster(): Promise<{ roster: RosterItem[]; warnings: st
       return [];
     }
   }));
-  return { roster: buildRoster(localItems(local, meta), groups), warnings };
+  const custom = customItems(await customIndex());
+  return { roster: buildRoster(localItems(local, meta), groups, custom), warnings };
 }

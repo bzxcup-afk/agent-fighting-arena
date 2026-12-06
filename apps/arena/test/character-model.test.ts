@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeTestFighter } from '@arena/spec/testing';
-import { actionOptions, characterHeader, fightHref } from '../src/character-model';
+import { actionOptions, characterHeader, fightHref, orderBody } from '../src/character-model';
 import type { RosterItem } from '../src/duel-roster';
 import { moveRows } from '../src/work-model';
 
@@ -42,3 +42,16 @@ describe('角色页', () => {
     expect(rows.every(r => r.uses === null && r.cost === null && r.flags.length === 0)).toBe(true);
   });
 });
+
+describe('orderBody', () => {
+  it('去掉 frontmatter 与 HTML 注释，CRLF 也行', () => {
+    expect(orderBody('---\r\nid: a\r\n---\r\n## 招式\r\n<!-- 提示 -->\r\n- 掌心雷\r\n')).toBe('## 招式\n\n- 掌心雷');
+  });
+  it('没填内容的节（只剩标题）不显示，与任务说明一致', () => {
+    expect(orderBody('## 招式\n- 上勾拳\n\n## 外形\n<!-- 提示 -->\n\n## 其他\n')).toBe('## 招式\n- 上勾拳');
+  });
+  it('没有 frontmatter 时原样（去注释、修剪）', () => {
+    expect(orderBody('  ## 外形\n瘦高 ')).toBe('## 外形\n瘦高');
+  });
+});
+

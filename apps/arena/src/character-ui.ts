@@ -3,7 +3,8 @@ import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import { ALL_SLOTS, type BakedMove, type FramesFile } from '@arena/spec';
 import { pct } from './board-model';
 import { camPose, panBy, zoomAt, ZOOM0, type Lens, type V3, type ZoomState } from './char-camera';
-import { actionOptions, characterHeader, fightHref } from './character-model';
+import { actionOptions, characterHeader, fightHref, orderBody } from './character-model';
+import { G_CUSTOM } from './duel-roster';
 import { fighterBase, loadBoard, loadFighter } from './load';
 import { mdToHtml } from './md';
 import { esc, moveTable } from './move-table';
@@ -29,11 +30,12 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   if (!item) { root.innerHTML = `<p>没有角色 "${esc(key)}"。<a href="?mode=roster">回到角色列表</a></p>`; return; }
 
   const e = item.entry;
-  const [fighter, board, design, frames] = await Promise.all([
+  const [fighter, board, design, frames, order] = await Promise.all([
     loadFighter(e),
     item.campaign ? loadBoard(item.campaign).catch(() => null) : Promise.resolve(null),
     e.files.includes('DESIGN.md') ? fetch(fighterBase(e) + 'DESIGN.md').then(r => (r.ok ? r.text() : null)).catch(() => null) : Promise.resolve(null),
     fetch(fighterBase(e) + 'frames.json').then(r => (r.ok ? (r.json() as Promise<FramesFile>) : null)).catch(() => null),
+    item.group === G_CUSTOM && e.files.includes('order.md') ? fetch(fighterBase(e) + 'order.md').then(r => (r.ok ? r.text() : null)).catch(() => null) : Promise.resolve(null),
   ]);
   const work = board?.works.find(w => w.entryId === item.origId) ?? null;
   const h = characterHeader(item, work);
@@ -62,6 +64,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
       </div>
       <h2>招式</h2>${moveTable(rows, false, { clickable: new Set(slots) })}
       <p class="note">点某一行，上方播放这一招。</p>
+      ${order !== null ? `<h2>委托要求</h2>${mdToHtml(orderBody(order))}` : ''}
       <h2>设计说明</h2>${design !== null ? mdToHtml(design) : '<p class="note">没有提交设计说明。</p>'}
     </div>`;
 
