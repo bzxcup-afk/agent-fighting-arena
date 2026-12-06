@@ -19,3 +19,4 @@
 - 修改竞技场网页样式、新增页面或面板时，查阅[竞技场网页视觉风格](arena-ui-style.md)：统一的设计变量、双色语义和回放页底部布局。
 - 改赛季总评、盲评题目或评分权重前，查阅[赛季总评设计](../specs/2026-12-05-season-overall-score-design.md)：战斗 50 / 外形 20 / 动作 30，动作内部好读 40 / 好看 35 / 流畅 25，统一换算到 0–100（对上平均水平对手的胜出把握）。计算在 `packages/eval/src/overall.ts`，由 `pnpm eval art` 写进 `art.json` 的 `overall`；没有投票文件时只算战斗分。盲评只收正式参赛作品，锚点只有战斗分。
 - Windows 上 `pnpm eval blind` 报 `EPERM: operation not permitted, rename ... .tmp-blind-...`：根因是开着的 Vite 开发服务器监视 `public/`，占住了刚写好的临时目录。`moveDir`（`packages/eval/src/blind.ts`）遇到 EPERM / EBUSY / EACCES 时退回复制，开着开发服务器也能生成；以后在 `public/` 里“先写临时目录再改名”的地方都用它。
+- 设计或实现「定制角色」（按需求单指定宿主和模型造角色，`pnpm custom order`）时，查阅[定制角色设计](../specs/2026-12-06-custom-fighters-design.md)。用户 2026-12-06 确认：定制角色**不参加正式赛**（锚点、练习池、发布都拒收）；平衡规则照常约束；要求只写进任务说明，不做自动核对；`custom/orders/` 进 git，作品目录 `custom/<id>/` 不进 git。
