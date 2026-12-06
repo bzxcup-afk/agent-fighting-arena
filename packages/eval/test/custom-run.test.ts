@@ -94,6 +94,12 @@ describe('runOrder', () => {
     await expect(runOrder(e.file, { ...e.opts, run: f.run })).rejects.toThrow(/崩了/);
     expect(existsSync(join(e.customRoot, 'thunder-monk'))).toBe(false);
   });
+  it('run 抛错时报错里带工作区路径，并说明删掉工作区才能用同一个 id 重跑', async () => {
+    const e = env(); const f = fakeRun('throw');
+    const err = await runOrder(e.file, { ...e.opts, run: f.run }).catch((x: Error) => x);
+    expect((err as Error).message).toContain(join(e.runRoot, 'runs', 'custom', 'thunder-monk'));
+    expect((err as Error).message).toMatch(/删掉/);
+  });
   it('哈希不符：拒绝落盘', async () => {
     const e = env(); const f = fakeRun('submitted', true);
     await expect(runOrder(e.file, { ...e.opts, run: f.run })).rejects.toThrow(/哈希/);

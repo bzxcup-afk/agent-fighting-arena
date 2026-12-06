@@ -50,6 +50,9 @@ describe('orderBody', () => {
   it('没填内容的节（只剩标题）不显示，与任务说明一致', () => {
     expect(orderBody('## 招式\n- 上勾拳\n\n## 外形\n<!-- 提示 -->\n\n## 其他\n')).toBe('## 招式\n- 上勾拳');
   });
+  it('UTF-8 BOM 也能去掉 frontmatter', () => {
+    expect(orderBody('\uFEFF---\nid: a\n---\n## 招式\n- 掌心雷\n')).toBe('## 招式\n- 掌心雷');
+  });
   it('没有 frontmatter 时原样（去注释、修剪）', () => {
     expect(orderBody('  ## 外形\n瘦高 ')).toBe('## 外形\n瘦高');
   });

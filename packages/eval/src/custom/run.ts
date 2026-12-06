@@ -46,11 +46,17 @@ export async function runOrder(file: string, o: RunOrderOpts = {}): Promise<RunO
   const workspace = join(outRoot, `${order.host}-a1`);
   if (o.dryRun) return { kind: 'dry-run', task, workspace };
 
-  const res = await (o.run ?? runAttempt)({
-    host: order.host, task, outRoot, attempt: 1, model: order.model, effort: order.effort,
-    maxTurns: order.maxTurns, wallMs: Math.round(order.hours * 3_600_000), spar: order.spar,
-    ...(pool ? { practice: { dir: pool.dir } } : {}),
-  });
+  let res: Awaited<ReturnType<typeof runAttempt>>;
+  try {
+    res = await (o.run ?? runAttempt)({
+      host: order.host, task, outRoot, attempt: 1, model: order.model, effort: order.effort,
+      maxTurns: order.maxTurns, wallMs: Math.round(order.hours * 3_600_000), spar: order.spar,
+      ...(pool ? { practice: { dir: pool.dir } } : {}),
+    });
+  } catch (e) {
+    // 宿主没装、启动失败等：工作区可能已经建好，同一个 id 会被“工作区已存在”拦住
+    throw new Error(`${(e as Error).message}\n工作区：${outRoot}（查明原因后，删掉这个目录即可用同一个 id 重跑）`);
+  }
   const sub = res.submission;
   if (res.status !== 'submitted' || !sub) return { kind: 'failed', status: res.status, workspace: res.workspace };
 

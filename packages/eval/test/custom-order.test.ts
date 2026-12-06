@@ -23,6 +23,13 @@ describe('parseOrder', () => {
   it('CRLF', () => {
     expect(parseOrder(ok.replace(/\n/g, '\r\n')).sections[0]!.body).toBe('- 掌心雷');
   });
+  it('UTF-8 BOM（记事本 / PowerShell 保存）', () => {
+    expect(parseOrder('\uFEFF' + ok).id).toBe('thunder-monk');
+  });
+  it('值两边成对的引号去掉（像 YAML 那样写也行）', () => {
+    const o = parseOrder(fm('id: "a"\nhost: \'claude\'\nmodel: "claude-opus-5-5"  # 注释\neffort: "xhigh"') + '## 招式\n- a\n');
+    expect(o).toMatchObject({ id: 'a', host: 'claude', model: 'claude-opus-5-5', effort: 'xhigh' });
+  });
   it('正文 # 不受影响', () => {
     const o = parseOrder(fm('id: a\nhost: claude\nmodel: m') + '## 招式\n- #1 号技：上勾拳  # 要能浮空\n');
     expect(o.sections[0]!.body).toBe('- #1 号技：上勾拳  # 要能浮空');

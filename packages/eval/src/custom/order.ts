@@ -27,7 +27,7 @@ const schema = z.object({
 export const stripComments = (md: string) => md.replace(/<!--[\s\S]*?-->/g, '');
 
 export function parseOrder(text: string): Order {
-  const t = text.replace(/\r\n/g, '\n');
+  const t = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(t);
   if (!m) throw new Error('需求单开头要有 frontmatter（--- 包起来的 id / host / model 等）');
   const raw: Record<string, string> = {};
@@ -36,7 +36,7 @@ export function parseOrder(text: string): Order {
     if (!l || l.startsWith('#')) continue;
     const kv = /^([A-Za-z]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(l);
     if (!kv) throw new Error(`frontmatter 这一行看不懂：${l}`);
-    raw[kv[1]!] = kv[2]!;
+    raw[kv[1]!] = kv[2]!.replace(/^(["'])(.*)\1$/, '$2'); // 像 YAML 那样加了引号也行
   }
   const p = schema.safeParse(raw);
   if (!p.success) throw new Error(`需求单不合法：${p.error.issues.map(i => `${i.path.join('.') || '需求单'}: ${i.message}`).join('；')}`);

@@ -27,7 +27,7 @@ export function characterHeader(item: RosterItem, work: BoardWork | null): Chara
 
 /** 需求单正文：去掉 frontmatter、HTML 注释（模板提示）和没填内容的节，用于角色页「委托要求」 */
 export function orderBody(md: string): string {
-  const body = md.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/<!--[\s\S]*?-->/g, '');
+  const body = md.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/<!--[\s\S]*?-->/g, '');
   const [pre, ...parts] = body.split(/^(?=## )/m);
   const kept = parts.filter(p => p.slice(p.indexOf('\n') + 1).trim() !== '' && p.includes('\n'));
   return [pre!, ...kept].join('').replace(/\n{3,}/g, '\n\n').trim();
