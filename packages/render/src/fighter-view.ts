@@ -4,8 +4,19 @@ import {
   type AnimationGroup, type AssetContainer, type Node, type Scene,
 } from '@babylonjs/core';
 import type { Fighter } from '@arena/sim';
+import { ALL_SLOTS } from '@arena/spec';
 import { pickAnim, type AnimPick } from './anim-map';
 import type { Pose } from './presentation';
+
+const SLOTS = new Set<string>(ALL_SLOTS);
+/**
+ * GLB 节点名 → 飞行道具原型的槽位（规范 §4.4：projectile_<槽位>，可带 Blender 重名后缀 .001）。
+ * 多材质原型被 glTF 拆成 projectile_<槽位>_primitive<N> 子网格，它们不是原型：当成原型隐藏会让克隆出来的道具看不见。
+ */
+export function projectileSlotOf(name: string): string | null {
+  const m = /^projectile_(.+?)(\.\d+)?$/.exec(name);
+  return m && SLOTS.has(m[1]!) ? m[1]! : null;
+}
 
 /** 没有环境图时纯金属只剩高光、整体发黑；压到这个上限保留一部分漫反射 */
 export const METAL_CAP = 0.75;
@@ -60,9 +71,9 @@ export class FighterView {
     }
     // 飞行道具原型（规范 §4.4：GLB 里的 projectile_<槽位>）：常态隐藏，由 ProjectileView 克隆
     for (const [name, n] of this.nodes) {
-      const m = /^projectile_(.+?)(\.\d+)?$/.exec(name);
-      if (!m || this.protos.has(m[1]!)) continue;
-      this.protos.set(m[1]!, n);
+      const slot = projectileSlotOf(name);
+      if (!slot || this.protos.has(slot)) continue;
+      this.protos.set(slot, n);
       if (opts.hideProjectiles !== false) n.setEnabled(false);
     }
     for (const g of inst.animationGroups) {

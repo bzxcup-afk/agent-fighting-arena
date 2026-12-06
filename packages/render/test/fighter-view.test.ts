@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect } from 'vitest';
 import { NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { frameTime, readRig, sampleWorld } from '@arena/bake/gltf';
-import { BLEND_FRAMES, FighterView, loadFighterAsset, METAL_CAP } from '../src/fighter-view';
+import { BLEND_FRAMES, FighterView, loadFighterAsset, METAL_CAP, projectileSlotOf } from '../src/fighter-view';
 
 let engine: NullEngine | null = null;
 afterEach(() => { engine?.dispose(); engine = null; });
@@ -224,5 +224,21 @@ describe('动作过渡混合', () => {
     v.cancelBlend();
     v.show({ group: 'idle', frame: 0 });
     expect(armX(v)).toBeCloseTo(idleX, 4);
+  });
+});
+
+describe('projectileSlotOf', () => {
+  it('GLB 节点名 projectile_<槽位> → 槽位；Blender 重名后缀 .001 也认', () => {
+    expect(projectileSlotOf('projectile_5SP')).toBe('5SP');
+    expect(projectileSlotOf('projectile_j.H')).toBe('j.H');
+    expect(projectileSlotOf('projectile_super.001')).toBe('super');
+  });
+  it('多材质原型被 glTF 拆出的子网格（_primitive<N>）不是原型，不能被当成原型隐藏', () => {
+    expect(projectileSlotOf('projectile_5SP_primitive0')).toBeNull();
+    expect(projectileSlotOf('projectile_super_primitive2')).toBeNull();
+  });
+  it('不是槽位名的不认', () => {
+    expect(projectileSlotOf('projectile_fan')).toBeNull();
+    expect(projectileSlotOf('hand_R')).toBeNull();
   });
 });
