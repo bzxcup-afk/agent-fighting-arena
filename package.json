@@ -17,7 +17,8 @@
     "fight": "tsx packages/harness/src/cli.ts",
     "balance": "tsx packages/balance/src/cli.ts",
     "docker:image": "tsx scripts/docker-image.mjs",
-    "eval": "tsx packages/eval/src/cli.ts"
+    "eval": "tsx packages/eval/src/cli.ts",
+    "custom": "tsx packages/eval/src/custom/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
