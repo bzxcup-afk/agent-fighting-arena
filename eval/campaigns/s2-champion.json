@@ -84,6 +84,12 @@
       "host": "antigravity",
       "model": "Gemini 4 Neon",
       "note": "S2 报名；Antigravity 手动宿主（内置工具无法关闭、无对话记录与用量，成绩单独标注）"
+    },
+    {
+      "id": "doubao-seed-2.1-pro@opencode",
+      "host": "opencode",
+      "model": "volcengine/doubao-seed-2-1-pro-260915",
+      "note": "S2 报名；opencode CLI，火山引擎，豆包 Seed 2.1 Pro（260915）"
     }
   ],
   "tasks": [

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { loadPool, type AttemptResult, type PoolKind } from '@arena/agent-kit';
 import { loadPack, resolveBrain, type MatchSummary, type RoundTelemetry, type SlotStats } from '@arena/harness';
 import { ANCHORS_DIR, loadAnchors } from './anchors';
+import { moveDir } from './blind';
 import { practiceId, type CampaignConfig } from './campaign-config';
 import { campaignDir, planCampaign } from './campaign';
 import { assertDisjoint, forbiddenFromDirs, PRACTICE_DIR } from './practice';
@@ -468,7 +469,7 @@ export async function publishCampaign(cfg: CampaignConfig, o: PublishOpts): Prom
   const tmp = join(root, `.tmp-${process.pid}-${randomUUID().slice(0, 8)}`);
   try {
     writeVersion(tmp, `/campaigns/${cfg.name}/v${v}/`, plan);
-    renameSync(tmp, join(root, `v${v}`));
+    moveDir(tmp, join(root, `v${v}`));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
