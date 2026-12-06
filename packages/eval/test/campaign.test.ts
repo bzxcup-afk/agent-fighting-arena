@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { runAttempt } from '@arena/agent-kit';
-import { antigravityGlobalLeaks, instructionFilesAbove, planCampaign, runCampaign } from '../src/campaign';
+import { antigravityGlobalLeaks, assertHostIsolation, instructionFilesAbove, planCampaign, runCampaign } from '../src/campaign';
 import { writePoolFor } from './fixtures';
 
 type RunOpts = Parameters<typeof runAttempt>[0];
@@ -160,5 +160,22 @@ describe('antigravity 手动宿主的隔离检查', () => {
     const ws = join(root, 'camp', 'ws');
     mkdirSync(ws, { recursive: true });
     expect(instructionFilesAbove(ws)).toEqual(expect.arrayContaining([join(root, 'GEMINI.md'), join(root, '.agents', 'rules'), join(root, '.agents', 'workflows')]));
+  });
+});
+
+describe('assertHostIsolation', () => {
+  it('父目录有说明文件时报错，干净目录放行', () => {
+    const root = mkdtempSync(join(tmpdir(), 'iso-'));
+    expect(() => assertHostIsolation(join(root, 'a', 'b'), ['claude'], { home: root })).not.toThrow();
+    writeFileSync(join(root, 'AGENTS.md'), 'x');
+    expect(() => assertHostIsolation(join(root, 'a', 'b'), ['claude'], { home: root })).toThrow(/说明文件/);
+  });
+  it('antigravity 全局规则只在有 antigravity 宿主时检查', () => {
+    const root = mkdtempSync(join(tmpdir(), 'iso-'));
+    const home = mkdtempSync(join(tmpdir(), 'home-'));
+    mkdirSync(join(home, '.gemini'));
+    writeFileSync(join(home, '.gemini', 'GEMINI.md'), 'x');
+    expect(() => assertHostIsolation(join(root, 'w'), ['claude'], { home })).not.toThrow();
+    expect(() => assertHostIsolation(join(root, 'w'), ['antigravity'], { home })).toThrow(/Antigravity/);
   });
 });

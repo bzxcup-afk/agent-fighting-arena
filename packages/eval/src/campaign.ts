@@ -93,6 +93,21 @@ export function instructionFilesAbove(dir: string): string[] {
   return found;
 }
 
+/** 开跑前的宿主隔离检查（战役与定制下单共用）：工作区父目录不能有说明文件，参赛宿主的全局配置不能注入说明 */
+export function assertHostIsolation(dir: string, hosts: Iterable<string>, o: { opencodeConfigDir?: string; home?: string } = {}): void {
+  const leaks = instructionFilesAbove(dir);
+  if (leaks.length) throw new Error(`工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把 root 改到仓库之外的干净目录（例如 E:/arena-runs）`);
+  const hs = new Set(hosts);
+  if (hs.has('opencode')) {
+    const g = opencodeGlobalLeaks(o.opencodeConfigDir ?? join(homedir(), '.config', 'opencode'));
+    if (g.length) throw new Error(`opencode 全局配置里有会注入参赛宿主的说明：${g.join('、')}。先移走或删掉这些设置再运行`);
+  }
+  if (hs.has('antigravity')) {
+    const g = antigravityGlobalLeaks(o.home ?? homedir());
+    if (g.length) throw new Error(`Antigravity 的全局规则会注入参赛对话：${g.join('、')}。先移走再运行`);
+  }
+}
+
 export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAttempt; only?: string; dryRun?: boolean; /** 练习池所在目录（测试注入；缺省 eval/practice） */ practiceRoot?: string; /** 锚点目录（测试注入；缺省构建并核对 eval/anchors） */ anchors?: { id: string; dir: string }[]; /** opencode 全局配置目录（测试注入；缺省 ~/.config/opencode） */ opencodeConfigDir?: string; /** 用户主目录（测试注入；缺省 os.homedir()） */ home?: string } = {}): Promise<AttemptRow[]> {
   const run = o.run ?? runAttempt;
   const rows = planCampaign(cfg);
@@ -102,19 +117,7 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
   // 只在真的要启动宿主时检查隔离：只读已有工作区的演练战役可以留在仓库里
   const mappedKeys = new Set(Object.keys(cfg.workspaces ?? {}));
   const toRun = rows.filter(r => r.status === 'pending' && !mappedKeys.has(`${r.contestant}/${r.task}`) && (!o.only || r.contestant === o.only));
-  if (toRun.length) {
-    const leaks = instructionFilesAbove(campaignDir(cfg));
-    if (leaks.length) throw new Error(`战役工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把配置的 root 改到仓库之外的干净目录（例如 E:/arena-runs）`);
-    const hosts = new Set(toRun.map(r => cfg.contestants.find(c => c.id === r.contestant)!.host));
-    if (hosts.has('opencode')) {
-      const g = opencodeGlobalLeaks(o.opencodeConfigDir ?? join(homedir(), '.config', 'opencode'));
-      if (g.length) throw new Error(`opencode 全局配置里有会注入参赛宿主的说明：${g.join('、')}。先移走或删掉这些设置再运行`);
-    }
-    if (hosts.has('antigravity')) {
-      const g = antigravityGlobalLeaks(o.home ?? homedir());
-      if (g.length) throw new Error(`Antigravity 的全局规则会注入参赛对话：${g.join('、')}。先移走再运行`);
-    }
-  }
+  if (toRun.length) assertHostIsolation(campaignDir(cfg), toRun.map(r => cfg.contestants.find(c => c.id === r.contestant)!.host), { opencodeConfigDir: o.opencodeConfigDir, home: o.home });
   const placeholder = cfg.contestants.find(c => (!o.only || c.id === o.only) && /[<>]/.test(c.model));
   if (placeholder) throw new Error(`参赛配置 ${placeholder.id} 的模型还是占位符（${placeholder.model}），先在配置里填上真实模型再运行`);
   const mapped = new Set(Object.keys(cfg.workspaces ?? {}));
