@@ -104,6 +104,13 @@
       "model": "opencode-go/kimi-k3.1-pro",
       "effort": "max",
       "note": "S2 报名；opencode CLI，OpenCode Go 套餐，思考 max"
+    },
+    {
+      "id": "grok-4.7-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.7",
+      "effort": "xhigh",
+      "note": "S2 报名；grok CLI（Grok Build），推理强度 xhigh"
     }
   ],
   "tasks": [
