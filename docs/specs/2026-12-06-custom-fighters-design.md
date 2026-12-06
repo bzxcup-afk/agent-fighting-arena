@@ -1,7 +1,7 @@
 # 定制角色：按需求单指定宿主和模型生成、不参加正式赛的角色
 
 - 日期：2026-12-06
-- 状态：设计已确认，待写实施计划
+- 状态：已实现（实施计划 [docs/plans/2026-12-06-custom-fighters.md](../plans/2026-12-06-custom-fighters.md)）
 - 范围：`packages/eval`（新命令 `pnpm custom order`、需求单解析、任务说明拼装、落盘、正式流程拒收）、`apps/arena`（`arena:prepare`、对战台分组、角色页）、`eval/tasks/public/`（通用模板）
 
 ## 1. 目标

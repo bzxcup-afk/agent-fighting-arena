@@ -60,6 +60,20 @@
 
 题目配置里写 `"kind": "ai", "fighter": "<公共角色 id>"`（例如 `eval/campaigns/p3d-mirror.json`）。每次尝试的工作区预置公共角色（`fighters/mirror/`），模型只能写 `brain.js`、`manifest.json`、`DESIGN.md`，建角色、构建、Blender、预览工具关闭；报名时角色文件取组织方的原件，只带走模型写的 AI。循环赛作品 = 各次报名 + 4 个基线（通用 AI 的 balanced / pressure / zoner / counter 驾驶同一个角色）；只跑 `--mode own`。发布、版本、账本、排名页与造角色战役相同。
 
+## 定制角色（`custom/`）
+
+按需求单指定宿主和模型造一个角色，**不参加正式赛**。设计见 `docs/specs/2026-12-06-custom-fighters-design.md`。
+
+    pnpm custom new <id> [--host <宿主>] [--model <模型>]   # 由 custom/orders/_template.md 生成需求单
+    pnpm custom order custom/orders/<id>.md [--dry-run]     # 下单；--dry-run 只检查并打印 TASK.md
+
+- 需求单：改 frontmatter（id、宿主、模型、推理强度、时长、对练次数、练习池），在「角色设定 / 外形 / 招式 / 打法 / 其他」各节下面写要求；HTML 注释是提示，会被去掉；空着的节 = 自由发挥。
+- 需求单进 git；作品 `custom/<id>/`（源文件、冻结的 `out/`、`order.md`、`custom.json`）不进 git。
+- 运行根在 `custom/config.json`，必须在仓库之外；工作区 `<root>/runs/custom/<id>/`。开跑前检查与战役相同（说明文件、宿主全局配置、Docker 镜像指纹）。
+- `custom/<id>/` 或工作区已存在时拒绝；没报名时 `custom/` 不写任何东西。
+- 锚点、参赛作品（`collectWorks`）、练习池（开跑前与 `pool build`）遇到定制作品（目录有 `custom.json` 或帧表哈希相同）一律拒收。
+- `pnpm arena:prepare` 把作品拷到 `apps/arena/public/custom/`，对战台与角色列表里是「定制角色」分组，角色页显示「委托要求」。
+
 ## 宿主与隔离
 
 参赛配置的 `host` 可选 `claude`、`grok`、`opencode`、`codex`、`antigravity`。opencode 宿主在工作区写 `opencode.json`，只开放 arena MCP 工具（内置工具全部关闭），并设 `OPENCODE_DISABLE_CLAUDE_CODE=1`；模型写法为 `<provider>/<model>`（例如 `opencode-go/deepseek-v4.1-flash`）。战役的 `root` 必须在任何仓库之外：开跑前（只在真的要启动宿主时）检查工作区各级父目录里有没有宿主会读的说明文件——`AGENTS.md`、`AGENT.md`、`CLAUDE.md`、`CLAUDE.local.md`、`GROK.md`、`CONTEXT.md`、`.claude/CLAUDE*.md`、`.claude` / `.cursor` / `.grok` 的 `rules/`——以及 `.git`、opencode 配置，有就拒绝运行。有 opencode 参赛者时还检查 opencode 全局配置（`~/.config/opencode/AGENTS.md`，全局配置里的 `instructions` / `agent` / `mode`），并去掉调用方的 `OPENCODE_*` 环境变量。
