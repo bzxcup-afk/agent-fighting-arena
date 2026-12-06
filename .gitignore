@@ -11,3 +11,7 @@ runs/
 docker/cache/
 eval/tasks/private/
 videos/
+custom/*
+!custom/orders/
+!custom/config.json
+apps/arena/public/custom/
