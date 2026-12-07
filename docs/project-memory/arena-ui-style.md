@@ -20,3 +20,10 @@
 `#help` 现在是两行，约 36px 高：第一行写键位，第二行写出招方法。它和对战面板的操作说明表都由 [controls.ts](../../apps/arena/src/controls.ts) 生成，键名直接读 `P1_KEYS` / `P2_KEYS`。改键位或出招规则（`packages/sim/src/act.ts`）时，只需要同步改这一个文件，不要在 HTML 里手写操作说明。
 
 赛季页最上面的「总评」柱状图和作品页的五项小条在 [overall-ui.ts](../../apps/arena/src/overall-ui.ts)，用纯 HTML/CSS 画，不引图表库。颜色：战斗 `--p1`，外形 `--p2`，好读 / 好看 / 流畅是 `--gold` 由浅到深；缺数据的段画虚线空框“待评”。
+
+## 3D 画面风格
+
+用 `?look=classic|pbr|toon` 选择角色与舞台的画面风格。战斗、回放、角色页、预览和盲评共用 `createStage` 与 `FighterView`。默认由 `packages/render/src/look.ts` 管理，候选效果、曝光区间和设备实测见[三种风格对照](../eval/2026-12-07-render-look-comparison.md)。
+
+- 盲评同一批截图使用固定 `--look` 和独立的 `--out` 目录。截图设置写入 `shot-settings.json`，`--only-missing` 按机位、尺寸和风格复用。
+- Windows 若遇到截图已输出、命令却在清理 `arena-shots-*` 浏览器临时目录时报 `EPERM`，根因是 Chrome 主进程退出后子进程仍短暂占用配置目录。`captureBlindShots` 已改为等主进程退出并重试临时目录清理。用完整的 `pnpm eval blind-shots` 跑一轮确认退出码及输出张数。
