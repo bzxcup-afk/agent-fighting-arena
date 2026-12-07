@@ -61,4 +61,35 @@ describe('overall', () => {
     // 同输入结果可复现
     expect(run([v('bb', 'aa', 'a'), v('bb', 'aa', 'a'), v('aa', 'bb', 'b')])).toEqual(o);
   });
+  it('动作默认分：只有外形票（如 AI 外形初评）时，动作取默认 50 分并算出总分；人工补投动作后自动覆盖', () => {
+    const blind = [{ alias: 'aa', key: 'm1/a1', name: 'A', contestant: 'm1' }, { alias: 'bb', key: 'm2/a1', name: 'B', contestant: 'm2' }];
+    const runWithDefault = (votes: Vote[]) => {
+      const samples = Object.fromEntries(CRITERIA.map(c => [c, [] as Map<string, number>[]])) as Record<Criterion, Map<string, number>[]>;
+      const criteria = artScores(blind, votes, { iterations: 50, seed: 1, onSample: (c, k, r) => { samples[c][k] = r; } });
+      return overallScores({
+        works, matches, contestants,
+        art: { criteria, samples, aliasOf: new Map([['m1/a1', 'aa'], ['m2/a1', 'bb']]) },
+        scoring: DEFAULT_SCORING, iterations: 50, seed: 1, defaultActionScore: 50,
+      });
+    };
+    // 只有 AI 外形票
+    const o1 = runWithDefault([{ a: 'aa', b: 'bb', at: 't', looks: 'a', source: 'ai' }]);
+    const m1 = o1.models.find(m => m.id === 'm1')!;
+    expect(m1.scores.action).toBeCloseTo(50);
+    expect(m1.scores.total).not.toBeNull();
+    expect(m1.ci.action).toBeUndefined();
+    expect(m1.meta).toMatchObject({ aiLooks: 1, humanLooks: 0, humanAction: 0, defaulted: ['read', 'appeal', 'smooth'] });
+    // 锚点不套用动作默认分
+    expect(o1.anchorMean!.action).toBeNull();
+
+    // 人工补投动作后，动作分不再是默认 50
+    const o2 = runWithDefault([
+      { a: 'aa', b: 'bb', at: 't', looks: 'a', source: 'ai' },
+      { a: 'aa', b: 'bb', at: 't', read: 'a', appeal: 'a', smooth: 'a', source: 'human' },
+    ]);
+    const m1After = o2.models.find(m => m.id === 'm1')!;
+    expect(m1After.scores.action!).toBeGreaterThan(50);
+    expect(m1After.meta!.defaulted).toEqual([]);
+    expect(m1After.meta!.humanAction).toBe(3);
+  });
 });

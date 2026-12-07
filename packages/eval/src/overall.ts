@@ -16,12 +16,24 @@ export const DEFAULT_SCORING: Scoring = {
 export const SCORE_KEYS = ['battle', 'looks', 'read', 'appeal', 'smooth', 'action', 'total'] as const;
 export type ScoreKey = (typeof SCORE_KEYS)[number];
 export type Scores = Record<ScoreKey, number | null>;
+export type ActionKey = 'read' | 'appeal' | 'smooth';
+export const ACTION_KEYS: readonly ActionKey[] = ['read', 'appeal', 'smooth'];
+export interface OverallRowMeta {
+  /** 外形收到的人工票数 / AI 票数 */
+  humanLooks: number; aiLooks: number;
+  /** 动作三题合计收到的人工票数 */
+  humanAction: number;
+  /** 使用了默认分的动作子项 */
+  defaulted: ActionKey[];
+}
 export interface OverallRow {
   id: string; name: string; kind: 'model' | 'work' | 'anchor'; contestant: string | null;
   works: number; scores: Scores; ci: Partial<Record<ScoreKey, [number, number]>>;
+  meta?: OverallRowMeta;
 }
 export interface Overall {
   weights: Scoring['weights']; actionWeights: Scoring['action'];
+  defaultActionScore?: number | null;
   works: OverallRow[]; models: OverallRow[]; anchorMean: Scores | null;
 }
 
@@ -59,11 +71,14 @@ export interface OverallInput {
   /** 盲评结果（没有投票时为 null）；aliasOf：作品 key → 盲评别名 */
   art: { criteria: Record<Criterion, ArtCriterion>; samples: Record<Criterion, Map<string, number>[]>; aliasOf: Map<string, string> } | null;
   scoring: Scoring; iterations: number; seed: number;
+  /** 动作（好读 / 好看 / 流畅）尚未人工盲评时的默认分（0–100，如 50）；不设则缺项记 null */
+  defaultActionScore?: number;
 }
 
 /**
  * 作品分与模型分。战斗分 = 自带 AI 循环赛得分率 ×100，区间用两层自助法（重抽作品、再重抽对局）；
  * 盲评四项 = 评分换算的 0–100，区间取盲评按票重抽的样本。两路样本按序号配对合成动作分和总分的区间。
+ * 指定 defaultActionScore 时，非锚点作品在某动作项无盲评票时按默认分计入（一旦有人工票即自动覆盖）。
  */
 export function overallScores(o: OverallInput): Overall {
   checkScoring(o.scoring);
@@ -73,10 +88,13 @@ export function overallScores(o: OverallInput): Overall {
     games.get(m.p1)?.push(m.winner === null ? 0.5 : m.winner === 0 ? 1 : 0);
     games.get(m.p2)?.push(m.winner === null ? 0.5 : m.winner === 1 ? 1 : 0);
   }
+  const artWorkOf = (crit: Criterion, key: string) => {
+    const alias = o.art?.aliasOf.get(key);
+    return alias ? o.art!.criteria[crit].works.find(x => x.alias === alias) : undefined;
+  };
   // 盲评：某题里被比较过的作品才有分
   const artOf = (crit: Criterion, key: string): number | null => {
-    const alias = o.art?.aliasOf.get(key);
-    const w = alias ? o.art!.criteria[crit].works.find(x => x.alias === alias) : undefined;
+    const w = artWorkOf(crit, key);
     return w && w.wins + w.losses + w.ties > 0 ? w.rating : null;
   };
 
@@ -86,9 +104,29 @@ export function overallScores(o: OverallInput): Overall {
       battle: played.length ? 100 * mean(played.map(k => mean(games.get(k)!))) : null, looks: null, read: null, appeal: null, smooth: null,
     };
     const artKeys = {} as Record<Criterion, string[]>;
+    const defaulted: ActionKey[] = [];
+    const allowDefault = kind !== 'anchor' && o.defaultActionScore !== undefined;
     for (const c of CRITERIA) {
       artKeys[c] = keys.filter(k => artOf(c, k) !== null);
-      base[c] = artKeys[c].length ? mean(artKeys[c].map(k => ratingToPct(artOf(c, k)!))) : null;
+      if (artKeys[c].length) {
+        base[c] = mean(artKeys[c].map(k => ratingToPct(artOf(c, k)!)));
+      } else if (allowDefault && c !== 'looks') {
+        base[c] = o.defaultActionScore!;
+        defaulted.push(c);
+      }
+    }
+    // 统计来源票数（便于前端区分 AI 初评 / 人工修正 / 动作默认分）
+    let humanLooks = 0, aiLooks = 0, humanAction = 0;
+    for (const k of keys) {
+      const lw = artWorkOf('looks', k);
+      if (lw) {
+        humanLooks += lw.humanVotes ?? (lw.wins + lw.losses + lw.ties);
+        aiLooks += lw.aiVotes ?? 0;
+      }
+      for (const c of ACTION_KEYS) {
+        const aw = artWorkOf(c, k);
+        if (aw) humanAction += aw.humanVotes ?? (aw.wins + aw.losses + aw.ties);
+      }
     }
     // 自助样本：第 i 个战斗样本与第 i 个盲评样本配对
     const rnd = seededRandom(o.seed);
@@ -109,13 +147,19 @@ export function overallScores(o: OverallInput): Overall {
       for (const c of CRITERIA) {
         const r = o.art?.samples[c][i];
         if (artKeys[c].length && r) s[c] = mean(artKeys[c].map(k => ratingToPct(r.get(o.art!.aliasOf.get(k)!)!)));
+        else if (allowDefault && c !== 'looks') s[c] = o.defaultActionScore!;
       }
       const all = combine(s, o.scoring);
       for (const k of SCORE_KEYS) if (all[k] !== null) samples[k].push(all[k]!);
     }
     const ci: OverallRow['ci'] = {};
-    for (const k of SCORE_KEYS) if (samples[k].length === o.iterations) ci[k] = [quantile(samples[k], 0.025), quantile(samples[k], 0.975)];
-    return { id, name, kind, contestant, works: keys.length, scores: combine(base, o.scoring), ci };
+    for (const k of SCORE_KEYS) {
+      // 全默认动作项不输出伪零宽区间
+      if (k !== 'total' && k !== 'battle' && k !== 'looks' && ((k === 'action' && defaulted.length === ACTION_KEYS.length) || defaulted.includes(k as ActionKey))) continue;
+      if (samples[k].length === o.iterations) ci[k] = [quantile(samples[k], 0.025), quantile(samples[k], 0.975)];
+    }
+    const meta: OverallRowMeta | undefined = kind === 'anchor' ? undefined : { humanLooks, aiLooks, humanAction, defaulted };
+    return { id, name, kind, contestant, works: keys.length, scores: combine(base, o.scoring), ci, ...(meta ? { meta } : {}) };
   };
 
   const works = o.works.map(w => row(w.key, w.name, w.kind === 'anchor' ? 'anchor' : 'work', w.contestant, [w.key]));
@@ -132,7 +176,9 @@ export function overallScores(o: OverallInput): Overall {
     return xs.length ? mean(xs) : null;
   };
   return {
-    weights: o.scoring.weights, actionWeights: o.scoring.action, works, models,
+    weights: o.scoring.weights, actionWeights: o.scoring.action,
+    ...(o.defaultActionScore !== undefined ? { defaultActionScore: o.defaultActionScore } : {}),
+    works, models,
     anchorMean: anchors.length ? (Object.fromEntries(SCORE_KEYS.map(k => [k, avg(k)])) as Scores) : null,
   };
 }

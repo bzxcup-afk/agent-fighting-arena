@@ -88,7 +88,10 @@ function artSection(art: ArtResult | null, name: string): string {
   const table = (title: string, c: ArtResult['criteria']['looks']) => `<h3>${title}</h3>
     <table><tr><th>作品</th><th>参赛配置</th><th>评分（95% 区间）</th><th>胜 / 负 / 平</th></tr>${c.works.map(w => `<tr><td>${esc(w.name)}</td><td>${w.contestant ? esc(w.contestant) : '锚点'}</td><td>${artLabel(w.rating, w.ci)}</td><td>${w.wins} / ${w.losses} / ${w.ties}</td></tr>`).join('')}</table>
     <table><tr><th>参赛配置</th><th>作品数</th><th>平均评分（95% 区间）</th></tr>${c.models.map(m => `<tr><td>${esc(m.contestant)}</td><td>${m.works}</td><td>${artLabel(m.mean, m.ci)}</td></tr>`).join('')}</table>`;
-  return `<p class="note">单人盲评，${art.votes} 票，基于 v${art.boardVersion} 的作品；不计入主分。评分 1000 = 虚拟平均对手，高 400 分约等于 10 倍的"被选中"强度。${art.excluded.length ? `不参加：${art.excluded.map(e => `${esc(e.key)}（${esc(e.reason)}）`).join('、')}。` : ''}<a href="?${new URLSearchParams({ mode: 'blind', campaign: name })}">继续盲评</a></p>
+  const raterDesc = art.sources
+    ? `${art.sources.humanVotes ? `人工 ${art.sources.humanVotes} 票` : ''}${art.sources.humanVotes && art.sources.aiVotes ? ' + ' : ''}${art.sources.aiVotes ? `AI 外形初评 ${art.sources.aiVotes} 票（权重 ${art.sources.aiWeight}）` : ''}`
+    : `单人盲评，${art.votes} 票`;
+  return `<p class="note">${raterDesc}，基于 v${art.boardVersion} 的作品；不计入主分。评分 1000 = 虚拟平均对手，高 400 分约等于 10 倍的"被选中"强度。${art.excluded.length ? `不参加：${art.excluded.map(e => `${esc(e.key)}（${esc(e.reason)}）`).join('、')}。` : ''}<a href="?${new URLSearchParams({ mode: 'blind', campaign: name })}">继续盲评</a></p>
     ${ART_TABLES.filter(([k]) => art.criteria[k]).map(([k, t]) => table(t, art.criteria[k]!)).join('')}`;
 }
 
@@ -125,7 +128,7 @@ export async function startBoard(q: URLSearchParams): Promise<void> {
     <h2>分项分</h2>${subTable(board)}
     <h2>美术盲评</h2>${artSection(art, ref.name)}
     <h2>溯源</h2>${provenance(board)}`;
-  bindOverall(root, art?.overall, hrefOf);
+  bindOverall(root, art, hrefOf);
   root.querySelector('#ver')!.addEventListener('change', e => {
     location.search = boardHref({ name: ref.name, v: Number((e.target as HTMLSelectElement).value) }, set);
   });

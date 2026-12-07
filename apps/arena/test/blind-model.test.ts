@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Vote } from '@arena/eval';
-import { allPairs, chainAt, chainPlan, exportVotes, importVotes, loadGate, loadVotes, nextPair, pairCount, progress, QUESTIONS, saveVotes } from '../src/blind-model';
+import { allPairs, chainAt, chainPlan, exportVotes, importVotes, loadGate, loadVotes, nextPair, pairCount, progress, QUESTIONS, saveVotes, smartNextPair } from '../src/blind-model';
 
 const v = (a: string, b: string, at = '2026-11-29T00:00:00Z'): Vote => ({ a, b, looks: 'a', read: 'tie', at });
 const ids = ['p', 'q', 'r'];
@@ -25,6 +25,15 @@ describe('选对', () => {
   });
   it('progress：比较过的对数、总对数、票数', () => {
     expect(progress(ids, [v('p', 'q'), v('q', 'p')])).toEqual({ pairs: 1, total: 3, votes: 2 });
+  });
+  it('smartNextPair：优先挑选人工票数最少且估算分最接近的同梯队对子', () => {
+    const hint = {
+      rating: new Map([['p', 1200], ['q', 800], ['r', 1180]]),
+      humanVotes: new Map([['p', 10], ['q', 10], ['r', 0]]),
+    };
+    // r 是 0 票新模型，且 r(1180) 与 p(1200) 分差 20 远小于 r 与 q(800) 的 380
+    const pick = smartNextPair(ids, [], hint, () => 0)!;
+    expect([pick.a, pick.b].sort()).toEqual(['p', 'r']);
   });
 });
 

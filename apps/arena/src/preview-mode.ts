@@ -8,6 +8,7 @@ const VIEW_POS: Record<string, [number, number, number]> = {
   front: [4, 1.0, 0],
   side: [0, 1.0, 4],
   back: [-4, 1.0, 0],
+  hero: [2.4, 1.15, 2.7],
 };
 
 const OVERLAY_COLORS: Record<OverlayCircle['kind'], Color4> = {
@@ -47,7 +48,12 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
 
     const move = q.get('move');
     const view = q.get('view') ?? 'side';
-    if (!move && !(view in VIEW_POS)) throw new Error(`未知机位 "${view}"：可用 front、side、back`);
+    const clean = q.get('clean') === '1';
+    if (!move && !(view in VIEW_POS)) throw new Error(`未知机位 "${view}"：可用 front、side、back、hero`);
+    if (clean) {
+      const nav = document.getElementById('nav');
+      if (nav) nav.hidden = true;
+    }
     const frame = move ? Number(q.get('frame') ?? '1') : 0;
     const hitbox = q.get('hitbox') === '1';
 
@@ -84,11 +90,13 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     }
     camera.setTarget(new Vector3(0, 1.0, 0));
 
-    const label = document.createElement('div');
-    label.id = 'preview-label';
-    label.style.cssText = 'position:fixed;top:10px;left:12px;padding:4px 8px;background:rgba(0,0,0,.6);font:13px/1.4 Consolas,"Microsoft YaHei",sans-serif;pointer-events:none;z-index:10';
-    label.textContent = `${entry.id} · ${move ?? view} · 第 ${frame} 帧`;
-    document.body.appendChild(label);
+    if (!clean) {
+      const label = document.createElement('div');
+      label.id = 'preview-label';
+      label.style.cssText = 'position:fixed;top:10px;left:12px;padding:4px 8px;background:rgba(0,0,0,.6);font:13px/1.4 Consolas,"Microsoft YaHei",sans-serif;pointer-events:none;z-index:10';
+      label.textContent = `${entry.id} · ${move ?? view} · 第 ${frame} 帧`;
+      document.body.appendChild(label);
+    }
 
     await scene.whenReadyAsync();
     scene.render();

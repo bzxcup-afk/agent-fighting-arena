@@ -10,13 +10,22 @@ export const QUESTIONS = [
 export type QuestionKey = (typeof QUESTIONS)[number]['key'];
 const KEYS: readonly string[] = QUESTIONS.map(q => q.key);
 const CHOICES = ['a', 'b', 'tie'];
+const SOURCES = ['human', 'ai'];
 
-/** v1 票：a、b、at、looks、read 五个字段齐全；v2 票：四题可选、至少答一题 */
+/** v1 票：a、b、at、looks、read 五个字段齐全；v2 票：四题可选、至少答一题，可选 source / rater / weight */
 const isVote = (x: unknown): x is Vote => {
   const v = x as Record<string, unknown>;
   if (!v || typeof v !== 'object' || typeof v.a !== 'string' || !v.a || typeof v.b !== 'string' || !v.b || typeof v.at !== 'string') return false;
-  const extra = Object.keys(v).filter(k => k !== 'a' && k !== 'b' && k !== 'at');
-  return extra.length > 0 && extra.every(k => KEYS.includes(k) && CHOICES.includes(v[k] as string));
+  let answered = 0;
+  for (const k of Object.keys(v)) {
+    if (k === 'a' || k === 'b' || k === 'at') continue;
+    if (KEYS.includes(k)) { if (!CHOICES.includes(v[k] as string)) return false; answered++; continue; }
+    if (k === 'source') { if (!SOURCES.includes(v[k] as string)) return false; continue; }
+    if (k === 'rater') { if (typeof v[k] !== 'string' || !v[k]) return false; continue; }
+    if (k === 'weight') { if (typeof v[k] !== 'number' || !Number.isFinite(v[k]) || (v[k] as number) <= 0) return false; continue; }
+    return false;
+  }
+  return answered > 0;
 };
 /** 投票文件校验：与 eval 包里的 parseVotes 同口径（前端不能运行时导入 @arena/eval）。v1 文件照常读入 */
 export function parseVotesFile(raw: unknown): VotesFile {
@@ -68,6 +77,45 @@ export function nextPair(ids: string[], votes: Vote[], rand: () => number = Math
   const pool = pairs.filter((_, i) => counts[i] === min);
   const [x, y] = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
   return rand() < 0.5 ? { a: x, b: y } : { a: y, b: x };
+}
+
+export interface PairHint {
+  /** 每件作品（按盲评别名）的当前估算评分（例如外形 BT 分） */
+  rating: Map<string, number>;
+  /** 每件作品已有的历史人工票数（不含当前浏览器本地票） */
+  humanVotes: Map<string, number>;
+}
+
+/**
+ * 主动学习选对（AI 基线 + 人工增量修正）：
+ * 1. 先挑比较次数最少的未评对子；
+ * 2. 优先包含「总人工票数最少（尤其是 0 票新模型）」的对子；
+ * 3. 同梯队优先：在候选里优先挑估算评分最接近的 3 对之一，减少毫无悬念的垃圾对决。
+ */
+export function smartNextPair(ids: string[], votes: Vote[], hint: PairHint | null, rand: () => number = Math.random): { a: string; b: string } | null {
+  if (!hint) return nextPair(ids, votes, rand);
+  const pairs = allPairs(ids);
+  if (!pairs.length) return null;
+  const counts = pairs.map(([x, y]) => pairCount(votes, x, y));
+  const minPair = Math.min(...counts);
+  const localCount = new Map<string, number>();
+  for (const v of votes) {
+    localCount.set(v.a, (localCount.get(v.a) ?? 0) + 1);
+    localCount.set(v.b, (localCount.get(v.b) ?? 0) + 1);
+  }
+  const totalHuman = (id: string) => (hint.humanVotes.get(id) ?? 0) + (localCount.get(id) ?? 0);
+  const scored = pairs
+    .filter((_, i) => counts[i] === minPair)
+    .map(([x, y]) => ({
+      x, y,
+      minH: Math.min(totalHuman(x), totalHuman(y)),
+      gap: Math.abs((hint.rating.get(x) ?? 1000) - (hint.rating.get(y) ?? 1000)),
+    }));
+  const lowestH = Math.min(...scored.map(s => s.minH));
+  const pool = scored.filter(s => s.minH === lowestH).sort((a, b) => a.gap - b.gap);
+  const top = pool.slice(0, Math.min(3, pool.length));
+  const pick = top[Math.min(top.length - 1, Math.floor(rand() * top.length))]!;
+  return rand() < 0.5 ? { a: pick.x, b: pick.y } : { a: pick.y, b: pick.x };
 }
 
 export function progress(ids: string[], votes: Vote[]): { pairs: number; total: number; votes: number } {

@@ -2,9 +2,9 @@ import { Engine, Scene, Vector3, type AssetContainer } from '@babylonjs/core';
 import type { Vote } from '@arena/eval';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import { ALL_SLOTS } from '@arena/spec';
-import { chainAt, chainPlan, exportVotes, importVotes, loadGate, loadVotes, nextPair, progress, QUESTIONS, saveVotes, type QuestionKey } from './blind-model';
+import { chainAt, chainPlan, exportVotes, importVotes, loadGate, loadVotes, progress, QUESTIONS, saveVotes, smartNextPair, type PairHint, type QuestionKey } from './blind-model';
 import { shouldHandleHotkey } from './hotkey';
-import { blindIndex, loadFighter, type FighterEntry } from './load';
+import { blindIndex, loadArt, loadFighter, type FighterEntry } from './load';
 
 type Choice = NonNullable<Vote['looks']>;
 type ViewMode = 'looks' | 'move' | 'chain';
@@ -19,8 +19,12 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   $('hud').hidden = true;
   $('help').hidden = true;
   $('blind').hidden = false;
-  const index = await blindIndex(name);
+  const [index, art] = await Promise.all([blindIndex(name), loadArt(name).catch(() => null)]);
   const ids = index.map(e => e.id);
+  const pairHint: PairHint | null = art ? {
+    rating: new Map(art.criteria.looks.works.map(w => [w.alias, w.rating])),
+    humanVotes: new Map(art.criteria.looks.works.map(w => [w.alias, w.humanVotes ?? (w.wins + w.losses + w.ties)])),
+  } : null;
   let votes = loadVotes(localStorage, name);
 
   const canvas = $('view') as HTMLCanvasElement;
@@ -128,7 +132,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   }
 
   const next = async () => {
-    const p = nextPair(ids, votes);
+    const p = smartNextPair(ids, votes, pairHint);
     if (!p) throw new Error('盲评集里少于两件作品，无法比较');
     await show(p);
   };
@@ -168,7 +172,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
     refreshProgress();
     await next();
   };
-  const fail = (e: unknown) => { const el = $('error'); el.hidden = false; el.textContent = (e as Error).message; };
+  const fail = (e: unknown) => { console.error(e); const el = $('error'); el.hidden = false; el.textContent = (e as Error).message; };
   $('blind-submit').addEventListener('click', () => void submit().catch(fail));
   $('blind-skip').addEventListener('click', () => void next().catch(fail));
   // 阻止默认动作：否则 Enter 还会"点击"当前聚焦的答案按钮，把答案预填到下一对上

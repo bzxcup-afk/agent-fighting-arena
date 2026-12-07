@@ -14,6 +14,12 @@
 
 战役每次尝试都读启动目录的现行代码。跑的过程中往该目录合并代码，后面的尝试就会拿到不同的工具（ab2 的 deepseek 就跨了第一批的两次合并）。对照实验应在固定提交的独立工作树里跑；跑的期间不要往启动目录合并。
 
+## OpenCode Go 周额度耗尽时，正式运行可能没有输出
+
+2026-12-07 跑 S2 的 GLM 5.4 时，OpenCode 进程已创建会话，`.arena/state.json` 的工具调用仍全为零，`host-transcript.jsonl` 没有生成。在仓库外另开目录，用同一个模型和推理档位跑短提示并加 `--pure --print-logs --log-level INFO`，可在诊断日志中看到 `OpenCode Go usage limit reached (weekly, resets in …)`。当次等待周额度重置后，原会话自动继续，`host-transcript.jsonl` 出现成功的 `arena_get_spec` 调用。墙钟限额允许时，可以先等服务端给出的重置时间，并以正式工作区出现首个工具事件为准确认恢复。
+
+同一次运行在生成「雷牙」后触发月额度限制，短提示报 `OpenCode Go usage limit reached (monthly, resets in 10d 11h)`。此时正式日志也可能停更；角色即使已构建并完成陪练，仍以 `state.json` 的 `submitted` 或最终 `attempt.json` 为准确认报名。
+
 ## 省 grok 额度
 
 grok 用量按尝试计（`attempt.json` 的 `usage`）。参考：fighter 题每次约 90–115 轮、$2.2–2.9；mirror 题约 30 轮、$0.7–1.1。花费主要随轮数涨（每轮重读整个上下文）。

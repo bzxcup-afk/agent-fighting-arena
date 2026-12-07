@@ -7,6 +7,7 @@ export * from './report';
 export * from './publish';
 export * from './provenance';
 export * from './blind';
+export * from './blind-shots';
 export * from './art';
 export * from './practice';
 export * from './practice-check';

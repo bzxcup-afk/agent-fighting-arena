@@ -10,9 +10,10 @@ import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campa
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
 import { publishCampaign } from './publish';
-import { artScores, CRITERIA, CRITERION_LABEL, parseVotes, type ArtResult, type Criterion, type VotesFile } from './art';
+import { artScores, CRITERIA, CRITERION_LABEL, DEFAULT_AI_VOTE_WEIGHT, loadCampaignVotes, type ArtResult, type Criterion, type Vote } from './art';
 import { DEFAULT_SCORING, overallScores } from './overall';
 import { blindWorks, latestBoard, prepareBlind } from './blind';
+import { captureBlindShots } from './blind-shots';
 import { collectMetrics, summarizeMetrics } from './expr-metrics';
 import { modelScores, subScores, workScores, type Pricing } from './score';
 import { listCustom } from './custom/registry';
@@ -24,8 +25,9 @@ const USAGE = `用法：
   pnpm eval score <配置文件>
   pnpm eval publish <配置文件> [--out apps/arena/public]
   pnpm eval blind <配置文件> [--out apps/arena/public]
+  pnpm eval blind-shots <配置文件> [--url http://127.0.0.1:5191] [--view hero|front|side|back] [--size 640] [--only-missing] [--out apps/arena/public]
   pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N] [--public apps/arena/public]
-  pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--out apps/arena/public]
+  pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--ai-weight 0.25] [--default-action 50|none] [--out apps/arena/public]
   pnpm eval metrics <配置文件>（表现力自动指标：默认动作、判定错位、脚滑、花费；结果写进战役目录 metrics.json / metrics.md）`;
 
 /** 自助法：2000 次，固定种子 */
@@ -40,6 +42,8 @@ const [cmd, ...rest] = process.argv.slice(2);
 const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: {
   'dry-run': { type: 'boolean' }, only: { type: 'string' },
   mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' }, out: { type: 'string' }, votes: { type: 'string' },
+  'ai-weight': { type: 'string' }, 'default-action': { type: 'string' },
+  url: { type: 'string' }, view: { type: 'string' }, 'only-missing': { type: 'boolean' },
   kind: { type: 'string' }, size: { type: 'string', default: '8' }, seed: { type: 'string' }, public: { type: 'string' },
 } });
 
@@ -147,33 +151,68 @@ ${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回�
 打开 http://127.0.0.1:5190/?mode=blind&campaign=${encodeURIComponent(cfg.name)}`);
     return 0;
   }
+  if (cmd === 'blind-shots' && file) {
+    const cfg = loadCampaign(file);
+    const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
+    const view = (values.view ?? 'hero') as 'hero' | 'front' | 'side' | 'back';
+    if (!['hero', 'front', 'side', 'back'].includes(view)) throw new Error(`--view 只能是 hero|front|side|back：${view}`);
+    const shotSize = rest.includes('--size') ? posInt(values.size!, 'size') : 640;
+    const r = await captureBlindShots(publicDir, cfg.name, {
+      baseUrl: values.url ?? 'http://127.0.0.1:5191',
+      view,
+      size: shotSize,
+      onlyMissing: Boolean(values['only-missing']),
+    });
+    console.log(`盲评外形图：${cfg.name}，共 ${r.files.length} 张（新拍 ${r.files.length - r.skipped}、跳过 ${r.skipped}），目录 ${r.dir}`);
+    return 0;
+  }
   if (cmd === 'art' && file) {
     const cfg = loadCampaign(file);
     const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
-    const votesFile = values.votes ?? join(REPO_ROOT, 'eval', 'art', `${cfg.name}.json`);
-    let votes: VotesFile = { version: 2, campaign: cfg.name, votes: [] };
-    if (existsSync(votesFile)) votes = parseVotes(JSON.parse(readFileSync(votesFile, 'utf8')));
-    else console.warn(`没有投票文件 ${votesFile}：盲评各项记为“待评”，只算战斗分。在盲评页导出投票后放到这里再重跑`);
-    if (votes.campaign !== cfg.name) throw new Error(`投票文件属于战役 ${votes.campaign}，不是 ${cfg.name}`);
+    const aiWeight = values['ai-weight'] !== undefined ? Number(values['ai-weight']) : DEFAULT_AI_VOTE_WEIGHT;
+    if (!(aiWeight > 0)) throw new Error(`--ai-weight 必须是正数：${values['ai-weight']}`);
+    const defaultActionScore = values['default-action'] !== undefined ? (values['default-action'] === 'none' ? undefined : Number(values['default-action'])) : 50;
+    if (defaultActionScore !== undefined && !(defaultActionScore >= 0 && defaultActionScore <= 100)) throw new Error(`--default-action 必须在 0–100 之间或 none：${values['default-action']}`);
+    const { votes, files } = loadCampaignVotes(join(REPO_ROOT, 'eval', 'art'), cfg.name, values.votes);
+    if (!votes.length) console.warn(`没有找到投票文件（eval/art/${cfg.name}.json 或 eval/art/${cfg.name}/*.json）：盲评外形记为“待评”，只算战斗分。`);
     const { v, board } = latestBoard(publicDir, cfg.name);
     const { picked, excluded } = blindWorks(board);
     const works = picked.map(p => ({ alias: p.alias, key: p.work.key, name: p.work.name, contestant: p.work.contestant }));
-    const samples = Object.fromEntries(CRITERIA.map(c => [c, [] as Map<string, number>[]])) as Record<Criterion, Map<string, number>[]>;
-    const criteria = artScores(works, votes.votes, { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED, onSample: (c, k, r) => { samples[c][k] = r; } });
-    const overall = overallScores({
-      works: board.works, matches: board.matches.own,
-      contestants: cfg.contestants.map(c => ({ id: c.id, name: c.effort ? `${c.model} (${c.effort})` : c.model })),
-      art: { criteria, samples, aliasOf: new Map(picked.map(p => [p.work.key, p.alias])) },
-      scoring: cfg.scoring ?? DEFAULT_SCORING, iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED,
-    });
-    const result: ArtResult = { version: 2, campaign: cfg.name, boardVersion: v, votes: votes.votes.length, rater: 'single', criteria, excluded, overall };
+    const aliasOf = new Map(picked.map(p => [p.work.key, p.alias]));
+    const contestants = cfg.contestants.map(c => ({ id: c.id, name: c.effort ? `${c.model} (${c.effort})` : c.model }));
+    const scoring = cfg.scoring ?? DEFAULT_SCORING;
+
+    const compute = (subset: Vote[], defAct: number | undefined) => {
+      const samples = Object.fromEntries(CRITERIA.map(c => [c, [] as Map<string, number>[]])) as Record<Criterion, Map<string, number>[]>;
+      const criteria = artScores(works, subset, { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED, aiWeight, onSample: (c, k, r) => { samples[c][k] = r; } });
+      const overall = overallScores({
+        works: board.works, matches: board.matches.own, contestants,
+        art: { criteria, samples, aliasOf }, scoring, iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED,
+        ...(defAct !== undefined ? { defaultActionScore: defAct } : {}),
+      });
+      return { criteria, overall };
+    };
+
+    const humanList = votes.filter(x => (x.source ?? 'human') === 'human');
+    const aiList = votes.filter(x => x.source === 'ai');
+    const combined = compute(votes, defaultActionScore);
+    const humanView = humanList.length ? compute(humanList, undefined).overall : undefined;
+    const aiView = aiList.length ? compute(aiList, defaultActionScore).overall : undefined;
+    const raters = [...new Set(votes.map(x => x.rater ?? (x.source === 'ai' ? 'ai' : 'author')))];
+    const rater: ArtResult['rater'] = aiList.length && humanList.length ? 'hybrid' : aiList.length ? 'ai' : raters.length > 1 ? 'multi' : 'single';
+    const result: ArtResult = {
+      version: 2, campaign: cfg.name, boardVersion: v, votes: votes.length, rater,
+      criteria: combined.criteria, excluded, overall: combined.overall,
+      sources: { humanVotes: humanList.length, aiVotes: aiList.length, aiWeight, raters, defaultActionScore: defaultActionScore ?? null },
+      overallViews: { combined: combined.overall, ...(humanView ? { human: humanView } : {}), ...(aiView ? { ai: aiView } : {}) },
+    };
     writeFileSync(join(publicDir, 'campaigns', cfg.name, 'art.json'), JSON.stringify(result));
     const line = (w: ArtResult['criteria']['looks']['works'][number]) => `  ${w.rating.toFixed(0).padStart(5)}  ${w.ci ? `[${w.ci[0].toFixed(0)}–${w.ci[1].toFixed(0)}]` : '未被比较'}  ${w.wins}胜${w.losses}负${w.ties}平  ${w.name}（${w.key}）`;
     const f = (x: number | null) => (x === null ? ' 待评' : x.toFixed(1).padStart(5));
-    console.log(`美术盲评：${cfg.name}（v${v}），${votes.votes.length} 票，单人评审
-${CRITERIA.map(c => `${CRITERION_LABEL[c]}：\n${criteria[c].works.map(line).join('\n')}`).join('\n')}
+    console.log(`美术盲评：${cfg.name}（v${v}），共 ${votes.length} 票（人工 ${humanList.length}、AI ${aiList.length}，AI 权重 ${aiWeight}，动作默认分 ${defaultActionScore ?? '无'}），来源文件 ${files.length} 个
+${CRITERIA.map(c => `${CRITERION_LABEL[c]}：\n${combined.criteria[c].works.map(line).join('\n')}`).join('\n')}
 总评（总分 / 战斗 / 外形 / 动作）：
-${overall.models.map((m, i) => `  #${i + 1} ${f(m.scores.total)} ${f(m.scores.battle)} ${f(m.scores.looks)} ${f(m.scores.action)}  ${m.name}`).join('\n')}
+${combined.overall.models.map((m, i) => `  #${i + 1} ${f(m.scores.total)} ${f(m.scores.battle)} ${f(m.scores.looks)} ${f(m.scores.action)}  ${m.name}`).join('\n')}
 结果写在 ${join(publicDir, 'campaigns', cfg.name, 'art.json')}`);
     return 0;
   }

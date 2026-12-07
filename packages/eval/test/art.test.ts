@@ -104,3 +104,27 @@ describe('投票格式 v2：四题、可只答部分题', () => {
     expect(r.appeal.works.find(w => w.alias === 'x2')!.ci).toBeNull();
   });
 });
+
+describe('加权 Bradley–Terry 与 AI/人工混合投票', () => {
+  const at = '2026-12-07T00:00:00Z';
+  it('高权重人工票能压过低权重 AI 票', () => {
+    // AI 投 2 票给 x1（每票权重 0.25，共 0.5）；人工投 1 票给 y1（权重 1.0）
+    const votes: Vote[] = [
+      { a: 'x1', b: 'y1', at, looks: 'a', source: 'ai', rater: 'ai:test' },
+      { a: 'x1', b: 'y1', at, looks: 'a', source: 'ai', rater: 'ai:test' },
+      { a: 'x1', b: 'y1', at, looks: 'b', source: 'human', rater: 'author' },
+    ];
+    const r = artScores(W, votes, { ...O, aiWeight: 0.25 });
+    const x1 = r.looks.works.find(w => w.alias === 'x1')!;
+    const y1 = r.looks.works.find(w => w.alias === 'y1')!;
+    expect(y1.rating).toBeGreaterThan(x1.rating);
+    expect(x1).toMatchObject({ humanVotes: 1, aiVotes: 2 });
+  });
+  it('文件级 source / rater / weight 自动继承到每条票', () => {
+    const f = parseVotes({
+      version: 2, campaign: 'c', source: 'ai', rater: 'ai:gemini', weight: 0.3,
+      votes: [{ a: 'x1', b: 'y1', at, looks: 'a' }],
+    });
+    expect(f.votes[0]).toMatchObject({ source: 'ai', rater: 'ai:gemini', weight: 0.3 });
+  });
+});

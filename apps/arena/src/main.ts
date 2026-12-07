@@ -4,7 +4,7 @@ import { startBlind } from './blind-ui';
 import { startCharacter } from './character-ui';
 import { helpHtml } from './controls';
 import { startFight } from './fight-ui';
-import { campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
+import { blindIndex, campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
 import { mountMenu } from './menu';
 import { mountNav } from './nav';
 import { startLegacyPlay } from './play';
@@ -29,6 +29,8 @@ async function main(): Promise<void> {
   if (route === 'board') return startBoard(q);
   if (route === 'work') return startWork(q);
   if (route === 'blind') return startBlind(q);
+  const blindCamp = q.get('blind');
+  if (route === 'preview' && blindCamp) return startPreview(q, await blindIndex(blindCamp));
   const campaign = q.get('campaign');
   const ref = campaign ? await resolveCampaign(campaign, q.get('v')) : null;
   const index = ref ? await campaignIndex(ref) : await fighterIndex();
@@ -40,6 +42,7 @@ async function main(): Promise<void> {
 }
 
 main().catch(e => {
+  console.error(e);
   const msg = (e as Error).message;
   if (new URLSearchParams(location.search).get('mode') === 'preview') document.body.dataset.error = msg;
   showError(msg);
