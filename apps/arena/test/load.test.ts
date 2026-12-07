@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { campaignBase, customIndex, displayName, fighterBase, pickVersion } from '../src/load';
+import { campaignBase, customIndex, displayName, fighterBase, normalizeBase, pickVersion, resolveDataUrl } from '../src/load';
 
 describe('fighterBase', () => {
   it('普通角色在 /fighters/<id>/；战役作品用条目里的 base', () => {
@@ -53,5 +53,28 @@ describe('customIndex', () => {
     const list = [{ id: 'a', files: [], name: 'A', host: 'claude', model: 'm' }];
     stub(new Response(JSON.stringify(list), { status: 200 }));
     expect(await customIndex()).toEqual(list);
+  });
+});
+
+describe('外部数据基址 resolveDataUrl', () => {
+  it('normalizeBase 去掉首尾空白与末尾斜杠', () => {
+    expect(normalizeBase(undefined)).toBe('');
+    expect(normalizeBase('   ')).toBe('');
+    expect(normalizeBase('https://data.example.com/')).toBe('https://data.example.com');
+    expect(normalizeBase(' https://data.example.com/// ')).toBe('https://data.example.com');
+  });
+
+  it('未配置 dataBase 时所有路径原样返回', () => {
+    expect(resolveDataUrl('/campaigns/s2-champion/art.json', '')).toBe('/campaigns/s2-champion/art.json');
+    expect(resolveDataUrl('/fighters/paper-crane/', '')).toBe('/fighters/paper-crane/');
+  });
+
+  it('配置 dataBase 后只重写 /campaigns/*，保留同源与绝对 URL', () => {
+    const base = 'https://data.example.com/';
+    expect(resolveDataUrl('/campaigns/index.json', base)).toBe('https://data.example.com/campaigns/index.json');
+    expect(resolveDataUrl('/campaigns/s2-champion/v15/fighters/a/', base)).toBe('https://data.example.com/campaigns/s2-champion/v15/fighters/a/');
+    expect(resolveDataUrl('/fighters/paper-crane/', base)).toBe('/fighters/paper-crane/');
+    expect(resolveDataUrl('/custom/cloud-falcon/', base)).toBe('/custom/cloud-falcon/');
+    expect(resolveDataUrl('https://other.example.com/campaigns/x.json', base)).toBe('https://other.example.com/campaigns/x.json');
   });
 });

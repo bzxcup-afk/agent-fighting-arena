@@ -8,7 +8,7 @@ import { playBgm, sharedSound } from './audio';
 import { HudDom } from './hud-dom';
 import { loadScenery } from './scenery';
 import { shouldHandleHotkey } from './hotkey';
-import { campaignBase, displayName, loadFighter, type FighterEntry } from './load';
+import { campaignBase, displayName, loadFighter, resolveDataUrl, type FighterEntry } from './load';
 
 const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'throw_tech', 'round_end', 'match_end'];
 const $ = (id: string) => document.getElementById(id)!;
@@ -166,7 +166,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
   const match = q.get('match');
   const src = campaign && match !== null
     ? `${campaignBase(campaign.ref)}${q.get('set') === 'generic' ? 'generic' : 'own'}/${encodeURIComponent(match)}.json`
-    : q.get('src');
+    : (q.get('src') ? resolveDataUrl(q.get('src')!) : null);
   if (campaign) {
     const back = document.createElement('a');
     back.id = 'board-back';

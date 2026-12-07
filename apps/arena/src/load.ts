@@ -10,6 +10,22 @@ export interface LoadedFighter {
   manifest: Manifest | null; brainSource: string | null; fx: FxFile | null; glbUrl: string;
 }
 
+export function normalizeBase(raw?: string): string {
+  if (!raw) return '';
+  return raw.trim().replace(/\/+$/, '');
+}
+
+/** 外部数据基址（用于将体积庞大的 /campaigns/* 拆分到 R2 / S3 等对象存储） */
+export const DATA_BASE = normalizeBase(import.meta.env?.VITE_DATA_BASE);
+
+/** 当配置了 DATA_BASE 时，将 /campaigns/* 路径重写到对象存储域名；其他静态路径保持同源 */
+export function resolveDataUrl(path: string, dataBase = DATA_BASE): string {
+  const base = normalizeBase(dataBase);
+  if (!base || /^https?:\/\//i.test(path)) return path;
+  if (path.startsWith('/campaigns/')) return `${base}${path}`;
+  return path;
+}
+
 /** 顶栏显示名：角色名，有作者模型时加上"· 模型"（镜像战里两边同名，靠它分清是谁） */
 export const displayName = (f: Pick<LoadedFighter, 'name' | 'manifest'>): string =>
   f.manifest?.author?.model ? `${f.name} · ${f.manifest.author.model}` : f.name;
@@ -40,7 +56,7 @@ export async function customIndex(): Promise<CustomEntry[]> {
 }
 
 /** 角色产物目录的 URL */
-export const fighterBase = (e: FighterEntry) => e.base ?? `/fighters/${encodeURIComponent(e.id)}/`;
+export const fighterBase = (e: FighterEntry) => resolveDataUrl(e.base ?? `/fighters/${encodeURIComponent(e.id)}/`);
 
 export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   const base = fighterBase(e);
@@ -73,7 +89,7 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   }
 }
 
-const campaignRoot = (name: string) => `/campaigns/${encodeURIComponent(name)}/`;
+const campaignRoot = (name: string) => resolveDataUrl(`/campaigns/${encodeURIComponent(name)}/`);
 export const campaignBase = (r: CampaignRef) => `${campaignRoot(r.name)}v${r.v}/`;
 
 /** 从已发布的版本里挑一个：不指定取最新；指定的版本不存在时报错并列出现有版本 */
@@ -97,7 +113,7 @@ export async function campaignIndex(r: CampaignRef): Promise<FighterEntry[]> {
 }
 /** 盲评集（pnpm eval blind 生成）：条目 id 是别名 */
 export async function blindIndex(name: string): Promise<FighterEntry[]> {
-  const raw = await text(`/campaigns/${encodeURIComponent(name)}/blind/index.json`).catch(() => { throw new Error(`战役 "${name}" 还没有盲评集。请先运行：pnpm eval blind eval/campaigns/${name}.json`); });
+  const raw = await text(resolveDataUrl(`/campaigns/${encodeURIComponent(name)}/blind/index.json`)).catch(() => { throw new Error(`战役 "${name}" 还没有盲评集。请先运行：pnpm eval blind eval/campaigns/${name}.json`); });
   return JSON.parse(raw) as FighterEntry[];
 }
 export async function loadBoard(r: CampaignRef): Promise<Board> {
@@ -107,7 +123,7 @@ export async function loadBoard(r: CampaignRef): Promise<Board> {
 }
 /** 美术盲评结果（pnpm eval art 生成）；还没有时返回 null */
 export async function loadArt(name: string): Promise<ArtResult | null> {
-  const r = await fetch(`/campaigns/${encodeURIComponent(name)}/art.json`);
+  const r = await fetch(resolveDataUrl(`/campaigns/${encodeURIComponent(name)}/art.json`));
   if (!r.ok) return null;
   try {
     const a = JSON.parse(await r.text()) as ArtResult;
@@ -117,7 +133,7 @@ export async function loadArt(name: string): Promise<ArtResult | null> {
   }
 }
 export async function campaignList(): Promise<string[]> {
-  const raw = await text('/campaigns/index.json').catch(() => { throw new Error('还没有发布任何战役。请先运行：pnpm eval publish <配置文件>'); });
+  const raw = await text(resolveDataUrl('/campaigns/index.json')).catch(() => { throw new Error('还没有发布任何战役。请先运行：pnpm eval publish <配置文件>'); });
   return JSON.parse(raw) as string[];
 }
 

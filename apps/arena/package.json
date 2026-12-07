@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "prepare-fighters": "tsx scripts/prepare.ts",
+    "sync-r2": "tsx scripts/sync-r2.ts",
     "dev": "vite",
     "build": "vite build"
   },
