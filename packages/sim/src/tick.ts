@@ -1,4 +1,5 @@
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
+import { relDir } from './input';
 import { RULES } from './rules';
 import { isV6, R06 } from './rules06';
 import type { Fighter, Side, World } from './types';
@@ -54,7 +55,19 @@ export function tickFighter(w: World, i: Side): void {
       if (f.t >= f.dur) { toNeutral(f); f.throwProt = R06.throwProt.rise; }
       break;
     case 'roll':
-      if (f.t >= f.dur) { toNeutral(f); }
+      if (f.t >= f.dur) {
+        const dx = w.fighters[1 - i]!.x - f.x;
+        if (dx * f.facing < 0) {
+          f.facing = dx > 0 ? 1 : -1;
+          // 当前输入已经按旧朝向解读，换边后把方向与冲刺缓冲一起转换。
+          const input = f.inp;
+          input.dir = relDir(input.dir, -1);
+          input.prevRel = input.dir;
+          if (input.dash) input.dash = input.dash === 4 ? 6 : 4;
+          [input.lastTap4, input.lastTap6] = [input.lastTap6, input.lastTap4];
+        }
+        toNeutral(f);
+      }
       break;
   }
   if (f.mode !== 'hitstun' && f.mode !== 'launched') {

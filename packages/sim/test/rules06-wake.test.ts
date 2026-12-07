@@ -63,6 +63,17 @@ describe('rules-0.6 倒地与起身', () => {
     expect(Math.abs(p2.x - p1.x)).toBeGreaterThanOrEqual(500);
     expect(p2.facing).toBe(1);
   });
+  it('前滚穿身后，结束当帧就能朝向对手出招', () => {
+    const w = duel6(300);
+    const [opponent, roller] = w.fighters;
+    down(w, 'soft', 1);
+    run(w, 1, N, IN(4));
+    run(w, R06.roll.frames - 1);
+    run(w, 1, N, IN(5, 'L'));
+    expect(roller.x).toBeLessThan(opponent.x);
+    expect(roller.move).toBe('5L');
+    expect(roller.facing).toBe(1);
+  });
   it('角落后滚滚不出墙', () => {
     const w = duel6();
     w.fighters[1].x = 4600;
