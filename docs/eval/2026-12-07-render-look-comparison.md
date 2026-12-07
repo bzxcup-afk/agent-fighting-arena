@@ -45,4 +45,4 @@ PBR 在这组样本的平均 fps 和 P95 均达到 60 fps 目标，保留 SSAO �
 
 启动竞技场 Vite 服务，然后对每个风格分别执行 `pnpm eval blind-shots eval/campaigns/s2-champion.json --url http://127.0.0.1:5193 --look <风格> --out E:/fg-scratch/look/<风格>`。没有本地盲评索引的输出目录会读取正在运行的站点的索引。`--only-missing` 会检查已有图的机位、尺寸和风格是否相同。
 
-默认仍为 Classic，选定默认风格后再统一重拍供新一轮盲评使用。
+2026-12-07 用户选定 PBR 为默认风格。S2 本地盲评目录的 17 张截图已统一重拍为 PBR，旧图存放在 `E:/fg-scratch/look/s2-shots-before-pbr-default`。既有投票继续按投票时所看到的画面记录，换图前后已核对投票和索引文件的哈希。

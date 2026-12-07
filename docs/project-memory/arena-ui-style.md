@@ -23,7 +23,7 @@
 
 ## 3D 画面风格
 
-用 `?look=classic|pbr|toon` 选择角色与舞台的画面风格。战斗、回放、角色页、预览和盲评共用 `createStage` 与 `FighterView`。默认由 `packages/render/src/look.ts` 管理，候选效果、曝光区间和设备实测见[三种风格对照](../eval/2026-12-07-render-look-comparison.md)。
+用 `?look=classic|pbr|toon` 选择角色与舞台的画面风格。战斗、回放、角色页、预览和盲评共用 `createStage` 与 `FighterView`。S3 默认风格为 `pbr`（2026-12-07 用户选定），由 `packages/render/src/look.ts` 管理，候选效果、曝光区间和设备实测见[三种风格对照](../eval/2026-12-07-render-look-comparison.md)。
 
 - 盲评同一批截图使用固定 `--look` 和独立的 `--out` 目录。截图设置写入 `shot-settings.json`，`--only-missing` 按机位、尺寸和风格复用。
 - Windows 若遇到截图已输出、命令却在清理 `arena-shots-*` 浏览器临时目录时报 `EPERM`，根因是 Chrome 主进程退出后子进程仍短暂占用配置目录。`captureBlindShots` 已改为等主进程退出并重试临时目录清理。用完整的 `pnpm eval blind-shots` 跑一轮确认退出码及输出张数。

@@ -13,9 +13,9 @@ describe('画面风格', () => {
     expect(c.bloom).toBeNull();
     expect(c.outline).toBeNull();
   });
-  it('拍板前默认仍是 classic', () => {
-    expect(DEFAULT_LOOK).toBe('classic');
-    expect(currentLook().id).toBe('classic');
+  it('S3 默认采用 pbr', () => {
+    expect(DEFAULT_LOOK).toBe('pbr');
+    expect(currentLook().id).toBe('pbr');
   });
   it('pbr 打开环境贴图、色调映射，不压金属度', () => {
     const p = LOOKS.pbr;
@@ -37,7 +37,7 @@ describe('画面风格', () => {
     expect(parseLook(undefined)).toBe(DEFAULT_LOOK);
   });
   it('setLook 改变 currentLook', () => {
-    setLook('pbr');
-    expect(currentLook().id).toBe('pbr');
+    setLook('classic');
+    expect(currentLook().id).toBe('classic');
   });
 });

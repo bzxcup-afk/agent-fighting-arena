@@ -178,6 +178,7 @@ describe('金属度上限', () => {
     source.material = metal;
     const materialOf = (view: FighterView) =>
       view.root.getChildMeshes().find(m => m.getTotalVertices() > 0)!.material as PBRMaterial;
+    setLook('classic');
     expect(materialOf(new FighterView(scene, asset, 'classic_')).metallic).toBe(0.75);
     setLook('pbr');
     expect(materialOf(new FighterView(scene, asset, 'pbr_')).metallic).toBe(1);
@@ -188,7 +189,8 @@ describe('金属度上限', () => {
     expect(materialOf(toon).metallic).toBe(0.3);
     expect(toon.root.getChildMeshes().filter(m => m.getTotalVertices() > 0).every(m => m.renderOutline)).toBe(true);
   });
-  it('金属度高于上限的材质压到 METAL_CAP，避免没有环境图时发黑', async () => {
+  it('classic 将高金属度的材质压到 METAL_CAP，避免没有环境图时发黑', async () => {
+    setLook('classic');
     const engine = new NullEngine();
     try {
       const scene = new Scene(engine);

@@ -27,6 +27,7 @@ describe('createStage 打光', () => {
 
 describe('createStage 画面风格', () => {
   it('classic：灯光强度与现状一致，不开色调映射', () => {
+    setLook('classic');
     engine = new NullEngine();
     const scene = new Scene(engine);
     createStage(scene, { shadows: false });

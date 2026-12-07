@@ -27,7 +27,7 @@ export const LOOKS: Record<LookId, Look> = {
   toon: { id: 'toon', hemi: 0.8, sun: 0.7, rim: 0.6, exposure: 1, contrast: 1.1, toneMapping: false, environment: 0, metalCap: 0.5, ssao: false, bloom: null, outline: { width: 0.008, color: [0.05, 0.05, 0.08] } },
 };
 
-export const DEFAULT_LOOK: LookId = 'classic';
+export const DEFAULT_LOOK: LookId = 'pbr';
 
 export const parseLook = (v: string | null | undefined): LookId => (v && Object.hasOwn(LOOKS, v) ? (v as LookId) : DEFAULT_LOOK);
 

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DEFAULT_LOOK, type LookId } from '@arena/render/look';
 import type { BlindEntry } from './blind';
 
 const CHROME_CANDIDATES = [
@@ -77,7 +78,7 @@ export interface BlindShotOptions {
   timeoutMs?: number;
   /** 只重拍缺失的图 */
   onlyMissing?: boolean;
-  look?: 'classic' | 'pbr' | 'toon';
+  look?: LookId;
 }
 
 export function shotUrl(baseUrl: string, campaign: string, id: string, view: string, look?: BlindShotOptions['look']): string {
@@ -115,10 +116,10 @@ export async function captureBlindShots(
   const timeoutMs = opts.timeoutMs ?? 20_000;
 
   const settingsFile = join(blindDir, 'shot-settings.json');
-  const settings = JSON.stringify({ look: opts.look ?? null, view, size });
+  const look = opts.look ?? DEFAULT_LOOK;
+  const settings = JSON.stringify({ look, view, size });
   const previous = existsSync(settingsFile) ? readFileSync(settingsFile, 'utf8').trim() : null;
-  const compatible = previous === settings || (previous === null && opts.look === undefined && view === 'hero' && size === 640);
-  const todo = opts.onlyMissing && compatible
+  const todo = opts.onlyMissing && previous === settings
     ? entries.filter(e => !existsSync(join(blindDir, e.id, 'shot.png')))
     : entries;
   const skipped = entries.length - todo.length;
@@ -173,7 +174,7 @@ export async function captureBlindShots(
 
       let settingsChanged = previous !== settings;
       for (const e of todo) {
-        const url = shotUrl(baseUrl, campaign, e.id, view, opts.look);
+        const url = shotUrl(baseUrl, campaign, e.id, view, look);
         await cdp.send('Page.navigate', { url });
         const deadline = Date.now() + timeoutMs;
         let ready = false;
