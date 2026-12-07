@@ -249,7 +249,7 @@ export const english: Readonly<Record<string, string>> = {
   "锚点不参加盲评": "Anchors do not enter blind judging.",
   "没有角色 \"{0}\"。可选：{1}": "Fighter \"{0}\" was not found. Available: {1}",
   "种子 {0}": "Seed {0}",
-  "未知机位 \"{0}\"：可用 front、side、back、hero": "Unknown camera angle \"{0}\". Use front, side, back, or hero.",
+  "未知机位 \"{0}\"：可用 front、side、back、hero、closeup": "Unknown camera angle \"{0}\". Use front, side, back, hero, or closeup.",
   "读取 frames.json 失败：HTTP {0}": "Failed to load frames.json (HTTP {0}).",
   "角色 \"{0}\" 没有招式 \"{1}\"": "Fighter \"{0}\" has no move \"{1}\".",
   "{0} · {1} · 第 {2} 帧": "{0} · {1} · Frame {2}",

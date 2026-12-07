@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { cpSync, existsSync, mkdtempSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { buildFighter } from '@arena/bake';
 import { renderPreview, DIST_DIR } from '../../src';
 import { initWorkspace } from '../../src/workspace';
@@ -16,9 +16,12 @@ describe.skipIf(!existsSync(join(DIST_DIR, 'index.html')))('arena_render_preview
     cpSync(src, dst, { recursive: true, filter: f => relative(src, f).split(sep)[0] !== 'out' });
     expect((await buildFighter(dst)).ok).toBe(true);
   }, 600_000);
-  it('三视图 + 每招一张；5H 关键帧', async () => {
+  it('三视图、上半身近景和招式帧都能截图', async () => {
     const all = await renderPreview(ws, 'crane', {});
-    expect(all.images.length).toBeGreaterThanOrEqual(3 + 7);
+    expect(all.images.slice(0, 4).map(p => basename(p))).toEqual([
+      'view-front.png', 'view-side.png', 'view-back.png', 'view-closeup.png',
+    ]);
+    expect(all.images.length).toBeGreaterThanOrEqual(4 + 7);
     for (const p of all.images) expect(statSync(p).size, p).toBeGreaterThan(5000);
     const mv = await renderPreview(ws, 'crane', { move: '5H' });
     expect(mv.images).toHaveLength(1);

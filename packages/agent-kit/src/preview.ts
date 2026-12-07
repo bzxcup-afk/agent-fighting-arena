@@ -80,7 +80,7 @@ export function planShots(id: string, frames: FramesFile, move?: string): ShotSp
       query: `mode=preview&p1=${pid}&move=${encodeURIComponent(move)}&frame=${frame}&hitbox=1`,
     }));
   }
-  const shots: ShotSpec[] = (['front', 'side', 'back'] as const).map(v => ({
+  const shots: ShotSpec[] = (['front', 'side', 'back', 'closeup'] as const).map(v => ({
     name: `view-${v}`,
     query: `mode=preview&p1=${pid}&view=${v}`,
   }));
