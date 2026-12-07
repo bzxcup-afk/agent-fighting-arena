@@ -15,8 +15,9 @@ import { loadRoster } from './roster-load';
 import { loadScenery } from './scenery';
 import { moveRows } from './work-model';
 
-const VIEWS: Record<string, V3 | null> = { turn: null, front: [4, 1.0, 0], side: [0, 1.0, 4], back: [-4, 1.0, 0] };
-const TURN_POS: V3 = [0, 1.3, 5.2], LOOK_AT: V3 = [0, 1.0, 0];
+// 角色默认朝 +X，相机在 +Z。旋转角色让镜头始终朝向布景。
+const VIEW_YAW: Record<string, number | null> = { turn: null, front: -Math.PI / 2, side: 0, back: Math.PI / 2 };
+const CAMERA_POS: V3 = [0, 1.3, 5.2], LOOK_AT: V3 = [0, 1.0, 0];
 const VIEW_LABEL: Record<string, string> = { turn: t("转台"), front: t("正面"), side: t("侧面"), back: t("背面") };
 
 /** 角色页：上半 3D 展示（转台 / 三视图、动作循环、判定圆），下半资料（招式表、设计说明、用它对战） */
@@ -47,7 +48,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   root.innerHTML = `
     <div class="char-stage"><canvas id="char-view"></canvas>
       <div class="char-ctl">
-        ${Object.keys(VIEWS).map(v => `<button data-view="${v}">${VIEW_LABEL[v]}</button>`).join('')}
+        ${Object.keys(VIEW_YAW).map(v => `<button data-view="${v}">${VIEW_LABEL[v]}</button>`).join('')}
         <select name="action"></select>
         <label><input type="checkbox" name="hitbox"> ${t("显示判定圆")}</label>
         <span class="zoom-ctl"><button data-zoom="in" title="${t("放大（也可在画面上滚动滚轮）")}">＋</button><button data-zoom="out" title="${t("缩小")}">－</button><button data-zoom="reset" title="${t("复位（也可双击画面）")}">${t("复位")}</button></span>
@@ -86,10 +87,10 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   const hitbox = root.querySelector('[name="hitbox"]') as HTMLInputElement;
   let view = 'turn', angle = 0, frame = 0, overlay: Mesh | null = null;
   // 缩放 / 平移：切视角时保留，方便从正面、侧面、背面看同一处特写
-  let base: V3 = TURN_POS, zs: ZoomState = ZOOM0;
+  let zs: ZoomState = ZOOM0;
   const lens = (): Lens => ({ fovY: camera.fov, aspect: engine.getAspectRatio(camera) });
   const applyCam = () => {
-    const p = camPose(base, LOOK_AT, zs);
+    const p = camPose(CAMERA_POS, LOOK_AT, zs);
     camera.position.set(...p.position);
     camera.setTarget(new Vector3(...p.target));
   };
@@ -98,10 +99,8 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   const setView = (v: string) => {
     view = v;
     for (const b of root.querySelectorAll<HTMLButtonElement>('[data-view]')) b.classList.toggle('cur', b.dataset.view === v);
-    const p = VIEWS[v];
-    if (p) fv.root.rotation.y = 0;
-    base = p ?? TURN_POS;
-    applyCam();
+    const yaw = VIEW_YAW[v];
+    if (yaw != null) fv.root.rotation.y = yaw;
   };
   // 滚轮以光标处为中心缩放；拖动平移；双击复位
   const ndc = (ev: { clientX: number; clientY: number }) => {
@@ -111,14 +110,14 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   canvas.addEventListener('wheel', ev => {
     ev.preventDefault();
     const [x, y] = ndc(ev);
-    setZoom(zoomAt(zs, Math.exp(-ev.deltaY * 0.0015), x, y, base, LOOK_AT, lens()));
+    setZoom(zoomAt(zs, Math.exp(-ev.deltaY * 0.0015), x, y, CAMERA_POS, LOOK_AT, lens()));
   }, { passive: false });
   let drag: readonly [number, number] | null = null;
   canvas.addEventListener('pointerdown', ev => { drag = ndc(ev); canvas.setPointerCapture(ev.pointerId); });
   canvas.addEventListener('pointermove', ev => {
     if (!drag) return;
     const cur = ndc(ev);
-    setZoom(panBy(zs, cur[0] - drag[0], cur[1] - drag[1], base, LOOK_AT, lens()));
+    setZoom(panBy(zs, cur[0] - drag[0], cur[1] - drag[1], CAMERA_POS, LOOK_AT, lens()));
     drag = cur;
   });
   const endDrag = () => { drag = null; };
@@ -127,7 +126,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   canvas.addEventListener('dblclick', () => setZoom(ZOOM0));
   root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.zoom;
-    setZoom(k === 'reset' ? ZOOM0 : zoomAt(zs, k === 'in' ? 1.4 : 1 / 1.4, 0, 0, base, LOOK_AT, lens()));
+    setZoom(k === 'reset' ? ZOOM0 : zoomAt(zs, k === 'in' ? 1.4 : 1 / 1.4, 0, 0, CAMERA_POS, LOOK_AT, lens()));
   }));
   root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view!)));
   sel.addEventListener('change', () => { frame = 0; });
@@ -137,6 +136,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
     const slot = (ev.target as HTMLElement).closest<HTMLElement>('tr[data-slot]')?.dataset.slot;
     if (slot) { sel.value = `move_${slot}`; frame = 0; canvas.scrollIntoView({ behavior: 'smooth' }); }
   });
+  applyCam();
   setView('turn');
 
   let last = performance.now(), acc = 0, drawn = '';
