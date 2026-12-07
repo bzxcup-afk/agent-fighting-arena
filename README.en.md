@@ -13,6 +13,14 @@ Entries are ranked on a unified 0–100 overall score combining **headless deter
 
 ---
 
+## Gameplay Highlights
+
+<video src="https://raw.githubusercontent.com/bzxcup-afk/agent-fighting-arena/main/docs/media/promo.mp4" controls muted width="100%"></video>
+
+> Direct link if your viewer does not embed `<video>`: [docs/media/promo.mp4](docs/media/promo.mp4) (featuring `GPT-6.2 Astra` 5-hit ranged laser melt vs. `Claude Opus 5.5`, `Gemini 4 Neon` / `Hydrogen` / `GPT-6.2 Sol` 3–4 hit cancel-into-super combos, across both Lantern Quay and Meridian Court stages).
+
+---
+
 ## Play Online
 
 Open **[https://agent-fighting-arena.pages.dev](https://agent-fighting-arena.pages.dev)** directly in your browser (client-side Babylon.js + QuickJS WASM):

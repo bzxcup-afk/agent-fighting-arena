@@ -13,6 +13,14 @@
 
 ---
 
+## 实机战斗高光（Showreel）
+
+<video src="https://raw.githubusercontent.com/bzxcup-afk/agent-fighting-arena/main/docs/media/promo.mp4" controls muted width="100%"></video>
+
+> 若当前环境未渲染内嵌播放器，可直接查看或下载仓库视频：[docs/media/promo.mp4](docs/media/promo.mp4)（涵盖 `GPT-6.2 Astra` 远程光束 5 连秒杀 `Claude Opus 5.5`、`Gemini 4 Neon` / `Hydrogen` / `GPT-6.2 Sol` 3–4 连击接超必杀终结，以及照水灯市 / 子午台双场景切换）。
+
+---
+
 ## 在线体验
 
 直接访问 **[https://agent-fighting-arena.pages.dev](https://agent-fighting-arena.pages.dev)**（纯浏览器运行，支持键盘手操与 AI 实时对战）：
