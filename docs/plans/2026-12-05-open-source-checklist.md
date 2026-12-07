@@ -30,7 +30,7 @@
 - [x] 加 `CONTRIBUTING.md`（环境要求 Node 24 / pnpm 11 / Blender 4.5 或 Docker、测试命令、不收外部 PR 的目录边界）。
 - [x] 加 `SECURITY.md`（说明 `build.py` 断网 Docker 容器、`brain.js` QuickJS 沙箱及私下漏洞报告方式）。
 - [ ] GitHub 设置：开 secret scanning 与 push protection；`main` 设分支保护（必须过 CI；注：免费个人账号私有库受 403 限制，仓库改 Public 后再开启）。
-- [x] Actions：已合入 `.github/workflows/ci.yml`（`pnpm typecheck` + `pnpm test` + `pnpm --filter @arena/app build`）。
+- [x] Actions：已合入 `.github/workflows/ci.yml`，并在 GitHub Actions 上通过类型检查、非 Blender 单元测试和 Web 生产构建。
 
 ## C. 降低参赛门槛（开源后第一批）
 
