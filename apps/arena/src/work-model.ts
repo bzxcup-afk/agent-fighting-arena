@@ -1,3 +1,4 @@
+import { withLanguage } from './i18n';
 import { moveInfo } from '@arena/ai-runtime';
 import type { Board, BoardMode, WorkCost, WorkUsage } from '@arena/eval';
 import type { CompiledFighter, CompiledMove } from '@arena/spec';
@@ -75,4 +76,4 @@ export function opponents(board: Board, mode: BoardMode, key: string): OpponentR
 }
 
 export const workHref = (r: CampaignRef, entry: string, set?: BoardMode) =>
-  `?${new URLSearchParams({ mode: 'work', campaign: r.name, v: String(r.v), entry, ...(set ? { set } : {}) })}`;
+  withLanguage(`?${new URLSearchParams({ mode: 'work', campaign: r.name, v: String(r.v), entry, ...(set ? { set } : {}) })}`);

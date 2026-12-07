@@ -1,3 +1,4 @@
+import { formatText, type Translate } from './text';
 import { hurtBox, hurtExt, moveOf, statsOf, toWorld, type Box, type C, type Side, type World } from '@arena/sim';
 
 export type DebugShape =
@@ -41,10 +42,10 @@ export function shiftShapes(shapes: DebugShape[], off: ShapeOffsets): DebugShape
   });
 }
 
-export function debugRows(w: World): string[] {
+export function debugRows(w: World, t: Translate = formatText): string[] {
   return [
-    `帧 ${w.frame}  有效帧 ${w.af}  停顿 ${w.hitstop}  阶段 ${w.phase}`,
+    t("帧 {0}  有效帧 {1}  停顿 {2}  阶段 {3}", w.frame, w.af, w.hitstop, w.phase),
     ...w.fighters.map((f, i) =>
-      `P${i + 1} ${f.mode} t=${f.t} 招式=${f.move ?? '-'} mf=${f.mf} hp=${f.hp} 能量=${f.meter} x=${f.x} y=${f.y} 朝向=${f.facing}`),
+      t("P{0} {1} t={2} 招式={3} mf={4} hp={5} 能量={6} x={7} y={8} 朝向={9}", i + 1, f.mode, f.t, f.move ?? '-', f.mf, f.hp, f.meter, f.x, f.y, f.facing)),
   ];
 }

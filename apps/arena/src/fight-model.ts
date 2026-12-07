@@ -1,9 +1,10 @@
+import { t, withLanguage } from './i18n';
 /** 对战页的选择：两个角色键 + 每边控制方式 + 种子。纯函数，网址可分享、可刷新 */
 export const CTLS = ['human', 'self', 'generic:balanced', 'generic:pressure', 'generic:zoner', 'generic:counter'] as const;
 export const CTL_LABEL: Record<string, string> = {
-  human: '玩家（键盘）', self: '自带 AI',
-  'generic:balanced': '通用 AI · 均衡', 'generic:pressure': '通用 AI · 压制',
-  'generic:zoner': '通用 AI · 远程', 'generic:counter': '通用 AI · 反击',
+  human: t("玩家（键盘）"), self: t("自带 AI"),
+  'generic:balanced': t("通用 AI · 均衡"), 'generic:pressure': t("通用 AI · 压制"),
+  'generic:zoner': t("通用 AI · 远程"), 'generic:counter': t("通用 AI · 反击"),
 };
 
 import { resolveStage } from './stage-catalog';
@@ -36,7 +37,7 @@ export function fightUrl(s: FightState, live = false, keep?: URLSearchParams): s
   q.set('stage', s.stage);
   const hidenav = keep?.get('hidenav');
   if (hidenav) q.set('hidenav', hidenav);
-  return `?${q.toString()}`;
+  return withLanguage(`?${q.toString()}`);
 }
 
 export const humanSides = (s: FightState): [boolean, boolean] => [s.p1ctl === 'human', s.p2ctl === 'human'];

@@ -1,3 +1,4 @@
+import { t, withLanguage } from './i18n';
 import type { Board, BoardMatch, BoardMode, BoardWork, EngineState, VersionEntry } from '@arena/eval';
 
 /** 一个战役的一个已发布版本 */
@@ -43,19 +44,19 @@ export function pairGames(board: Board, mode: BoardMode, a: string, b: string): 
 
 const refQuery = (r: CampaignRef) => ({ campaign: r.name, v: String(r.v) });
 export const boardHref = (r: CampaignRef, set?: BoardMode) =>
-  `?${new URLSearchParams({ mode: 'board', ...refQuery(r), ...(set ? { set } : {}) })}`;
+  withLanguage(`?${new URLSearchParams({ mode: 'board', ...refQuery(r), ...(set ? { set } : {}) })}`);
 export const replayHref = (r: CampaignRef, mode: BoardMode, index: number) =>
-  `?${new URLSearchParams({ mode: 'replay', ...refQuery(r), set: mode, match: String(index) })}`;
+  withLanguage(`?${new URLSearchParams({ mode: 'replay', ...refQuery(r), set: mode, match: String(index) })}`);
 export const previewHref = (r: CampaignRef, entry: string) =>
-  `?${new URLSearchParams({ mode: 'preview', ...refQuery(r), p1: entry, view: 'side' })}`;
+  withLanguage(`?${new URLSearchParams({ mode: 'preview', ...refQuery(r), p1: entry, view: 'side' })}`);
 
-export const engineLabel = (e: EngineState | null) => (e ? `${e.commit.slice(0, 7)}${e.dirty ? '（有未提交改动）' : ''}` : '未记录');
+export const engineLabel = (e: EngineState | null) => (e ? `${e.commit.slice(0, 7)}${e.dirty ? t("（有未提交改动）") : ''}` : t("未记录"));
 
 /** 版本下拉框：新版本在前 */
 export function versionOptions(versions: VersionEntry[], cur: number): { v: number; label: string; selected: boolean }[] {
   const latest = Math.max(...versions.map(e => e.v));
   return [...versions].sort((a, b) => b.v - a.v).map(e => ({
-    v: e.v, label: `v${e.v} · ${e.publishedAt.slice(0, 10)}${e.v === latest ? ' · 最新' : ''}`, selected: e.v === cur,
+    v: e.v, label: `v${e.v} · ${e.publishedAt.slice(0, 10)}${e.v === latest ? " " + t("· 最新") : ''}`, selected: e.v === cur,
   }));
 }
 
@@ -69,21 +70,21 @@ export function entriesForReplay<E extends { id: string }>(raw: unknown, index: 
   const r = (raw ?? {}) as RawReplay;
   const find = (id: string, what: string) => {
     const e = index.find(x => x.id === id);
-    if (!e) throw new Error(`回放里的${what} "${id}" 不在当前角色列表里`);
+    if (!e) throw new Error(t("回放里的{0} \"{1}\" 不在当前角色列表里", what, id));
     return e;
   };
   if (board) {
     const keys = [r.job?.p1?.key, r.job?.p2?.key];
-    if (!keys[0] || !keys[1]) throw new Error('战役回放缺少作品键（job.p1.key / job.p2.key），无法区分同名角色');
+    if (!keys[0] || !keys[1]) throw new Error(t("战役回放缺少作品键（job.p1.key / job.p2.key），无法区分同名角色"));
     return keys.map(k => {
       const w = board.works.find(x => x.key === k);
-      if (!w) throw new Error(`回放里的作品 "${k}" 不在战役 ${board.name} 的榜上`);
-      return find(w.entryId, '作品');
+      if (!w) throw new Error(t("回放里的作品 \"{0}\" 不在战役 {1} 的榜上", k, board.name));
+      return find(w.entryId, t("作品"));
     }) as [E, E];
   }
   const rec = r.record ?? r;
-  return [find(rec.p1?.id ?? '', '角色'), find(rec.p2?.id ?? '', '角色')];
+  return [find(rec.p1?.id ?? '', t("角色")), find(rec.p2?.id ?? '', t("角色"))];
 }
 
 export const artLabel = (rating: number, ci: [number, number] | null) =>
-  `${Math.round(rating)}（${ci ? `${Math.round(ci[0])}–${Math.round(ci[1])}` : '未被比较'}）`;
+  `${Math.round(rating)}${t("（{0}）", ci ? `${Math.round(ci[0])}–${Math.round(ci[1])}` : t("未被比较"))}`;

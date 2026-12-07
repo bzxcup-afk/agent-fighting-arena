@@ -250,11 +250,20 @@ body[data-duel] #replay-drop { display: none; }
 #nav .items a.cur { color: #fff; font-weight: 600; }
 #nav .items a.cur::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--p1), var(--gold)); transform: skewX(-30deg); }
 #nav .dot { display: none; }
+#nav .nav-language { margin-inline-start: auto; }
 #nav .nav-toggle { display: none; min-height: 0; padding: 4px 10px; font-size: 16px; line-height: 1; }
 body[data-nav="collapsed"] #nav { right: auto; height: auto; padding: 6px; background: transparent; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 body[data-nav="collapsed"] #nav::after { display: none; }
-body[data-nav="collapsed"] #nav .brand, body[data-nav="collapsed"] #nav .items { display: none; }
+/* 收起时只留 ☰（HUD 左侧只让出 64px），语言切换在点开 ☰ 后的完整导航里 */
+body[data-nav="collapsed"] #nav .brand, body[data-nav="collapsed"] #nav .items, body[data-nav="collapsed"] #nav .nav-language { display: none; }
 body[data-nav="collapsed"] #nav .nav-toggle { display: block; background: var(--panel); backdrop-filter: var(--glass); }
+@media (max-width: 620px) {
+  #nav { gap: 8px; padding-inline: 8px; }
+  #nav .items { min-width: 0; overflow-x: auto; }
+  #nav .items a { padding-inline: 8px; white-space: nowrap; }
+  #nav .brand { font-size: 0; gap: 0; }
+  #nav .nav-language { max-width: 40%; }
+}
 
 /* ============================================================
    内容页：角色首页、角色页、赛事、作品页 共用

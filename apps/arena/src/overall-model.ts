@@ -1,9 +1,10 @@
+import { t } from './i18n';
 import type { Overall, OverallRow, ScoreKey } from '@arena/eval';
 
 /** 赛季总评柱状图的四个视图 */
 export type OverallView = 'total' | 'battle' | 'looks' | 'action';
-export const OVERALL_VIEWS: [OverallView, string][] = [['total', '总分'], ['battle', '战斗'], ['looks', '外形'], ['action', '动作']];
-export const SCORE_LABEL: Record<ScoreKey, string> = { total: '总分', battle: '战斗', looks: '外形', action: '动作', read: '好读', appeal: '好看', smooth: '流畅' };
+export const OVERALL_VIEWS: [OverallView, string][] = [['total', t("总分")], ['battle', t("战斗")], ['looks', t("外形")], ['action', t("动作")]];
+export const SCORE_LABEL: Record<ScoreKey, string> = { total: t("总分"), battle: t("战斗"), looks: t("外形"), action: t("动作"), read: t("好读"), appeal: t("好看"), smooth: t("流畅") };
 
 /** 一段柱：key 决定颜色；width 是占整条（0–100 分）的百分比；value 为 null 时画成虚线空框“待评” */
 export interface Segment { key: ScoreKey; width: number; value: number | null }

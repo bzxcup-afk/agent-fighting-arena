@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { buildRoster, campaignItems, customItems, localItems, type Meta, type RosterItem } from './duel-roster';
 import { campaignIndex, campaignList, customIndex, campaignVersions, fighterBase, fighterIndex, loadBoard, pickVersion, type FighterEntry } from './load';
 
@@ -25,7 +26,7 @@ export async function loadRoster(): Promise<{ roster: RosterItem[]; warnings: st
       const [entries, board] = await Promise.all([campaignIndex(ref), loadBoard(ref)]);
       return campaignItems(name, v, board.snapshot.tournament?.own.rules ?? null, entries, board.works, board.contestants);
     } catch (e) {
-      warnings.push(`战役 ${name} 没能读出来，已跳过：${(e as Error).message}`);
+      warnings.push(t("战役 {0} 没能读出来，已跳过：{1}", name, (e as Error).message));
       return [];
     }
   }));

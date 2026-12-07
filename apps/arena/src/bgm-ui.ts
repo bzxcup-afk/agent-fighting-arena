@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * 页面上的音乐控制条：静音按钮、当前曲名、下一首按钮。
  * 有回放条（对战页、回放页）时放进回放条，放在"分析"按钮前面；
@@ -24,7 +25,7 @@ export function mountBgmControl(d: BgmControlDeps): void {
   mounted = true;
   const el = document.createElement('div');
   el.id = 'bgm-ctl';
-  el.innerHTML = `<button type="button" data-bgm="mute"></button><span class="bgm-title"></span><button type="button" data-bgm="next" title="下一首战斗曲（F8），会记住选择">${ICON.next}</button>`;
+  el.innerHTML = `<button type="button" data-bgm="mute"></button><span class="bgm-title"></span><button type="button" data-bgm="next" title="${t("下一首战斗曲（F8），会记住选择")}">${ICON.next}</button>`;
   const replay = document.getElementById('replay');
   const bar = document.getElementById('replay-bar');
   if (replay && bar && !replay.hidden) bar.insertBefore(el, document.getElementById('analysis-toggle'));
@@ -35,10 +36,10 @@ export function mountBgmControl(d: BgmControlDeps): void {
   const render = () => {
     const s = d.state();
     mute.innerHTML = s.muted ? ICON.off : ICON.on;
-    mute.title = s.muted ? '取消静音（F7）' : '静音（F7，音效和音乐一起）';
+    mute.title = s.muted ? t("取消静音（F7）") : t("静音（F7，音效和音乐一起）");
     mute.classList.toggle('off', s.muted);
     title.textContent = s.title;
-    title.title = `${s.kind === 'lobby' ? '大厅曲' : '战斗曲'}：${s.title}`;
+    title.title = t("{0}：{1}", s.kind === 'lobby' ? t("大厅曲") : t("战斗曲"), s.title);
     el.classList.toggle('muted', s.muted);
   };
   el.addEventListener('click', e => {

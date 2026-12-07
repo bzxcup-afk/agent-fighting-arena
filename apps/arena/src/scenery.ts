@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { LoadAssetContainerAsync, type AssetContainer, type Scene } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 
@@ -8,12 +9,12 @@ export async function loadScenery(scene: Scene, requested: string | null): Promi
   if (id === 'practice') return;
   const url = stageUrls.get(id);
   if (!url) {
-    console.warn(`未知场景 ${id}，使用练习台`);
+    console.warn(t("未知场景 {0}，使用练习台", id));
     return;
   }
   try {
     return await LoadAssetContainerAsync(url, scene, { pluginExtension: '.glb' });
   } catch (error) {
-    console.warn(`场景 ${id} 加载失败，使用练习台`, error);
+    console.warn(t("场景 {0} 加载失败，使用练习台", id), error);
   }
 }

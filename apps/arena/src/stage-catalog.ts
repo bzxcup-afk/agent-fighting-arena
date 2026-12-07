@@ -1,6 +1,7 @@
+import { t } from './i18n';
 export const DEFAULT_STAGE = 'meridian-court';
 const labels: Record<string, string> = {
-  'meridian-court': '子午台', 'lantern-quay': '照水灯市', practice: '练习台',
+  'meridian-court': t("子午台"), 'lantern-quay': t("照水灯市"), practice: t("练习台"),
 };
 
 const assets = import.meta.glob<string>('../../../stages/*/stage.glb', {

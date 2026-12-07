@@ -1,4 +1,5 @@
 import { navCurrent, navHtml, type Route } from './routes';
+import { changeLanguage, languagePreference, t } from './i18n';
 
 /**
  * 顶部导航。preview（截图用）和 hidenav=1 完全不显示；
@@ -8,6 +9,17 @@ export function mountNav(route: Route, q: URLSearchParams, opts: { collapsed?: b
   const nav = document.getElementById('nav')!;
   if (route === 'preview' || q.get('hidenav') === '1') { nav.hidden = true; return; }
   nav.innerHTML = navHtml(navCurrent(route));
+  const select = document.createElement('select');
+  select.className = 'nav-language';
+  select.setAttribute('aria-label', t('语言'));
+  select.add(new Option(t('跟随浏览器'), 'auto'));
+  select.add(new Option('简体中文', 'zh'));
+  select.add(new Option('English', 'en'));
+  select.value = languagePreference;
+  select.addEventListener('change', () => {
+    changeLanguage(select.value === 'zh' || select.value === 'en' ? select.value : 'auto');
+  });
+  nav.append(select);
   nav.hidden = false;
   document.body.dataset.nav = opts.collapsed ? 'collapsed' : 'open';
   nav.querySelector('.nav-toggle')!.addEventListener('click', () => {

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>Agent 格斗台 · 本地对战</title>
+  <title>Agent Fighting Arena</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -25,31 +25,31 @@
     <div id="blind-labels"><span>A</span><span>B</span></div>
     <div id="blind-panel">
       <div class="row">
-        <button data-view="looks" class="cur">外形（转台）</button>
-        <button data-view="move">招式</button>
+        <button data-view="looks" class="cur" data-i18n>外形（转台）</button>
+        <button data-view="move" data-i18n>招式</button>
         <select id="blind-move"></select>
-        <button data-view="chain" title="把待机、走、冲刺、各招式、受击、倒地、起身、胜利依次串起来播，看衔接是否流畅">连播</button>
+        <button data-view="chain" data-i18n-title title="把待机、走、冲刺、各招式、受击、倒地、起身、胜利依次串起来播，看衔接是否流畅" data-i18n>连播</button>
         <span id="blind-missing"></span>
       </div>
       <div id="blind-qs"></div>
       <div class="row">
-        <button id="blind-submit" disabled>提交，下一对（Enter）</button>
-        <button id="blind-skip">跳过</button>
+        <button id="blind-submit" disabled data-i18n>提交，下一对（Enter）</button>
+        <button id="blind-skip" data-i18n>跳过</button>
         <span id="blind-progress"></span>
-        <button id="blind-export">导出投票</button>
-        <label class="file">导入<input id="blind-import" type="file" accept=".json" hidden></label>
+        <button id="blind-export" data-i18n>导出投票</button>
+        <label class="file"><span data-i18n>导入</span><input id="blind-import" type="file" accept=".json" hidden></label>
       </div>
-      <div class="row tip">键盘：1 = A　2 = 差不多　3 = B，答完自动跳到下一题；点题目可以回去改。</div>
+      <div class="row tip" data-i18n>键盘：1 = A　2 = 差不多　3 = B，答完自动跳到下一题；点题目可以回去改。</div>
     </div>
   </div>
   <div id="replay" hidden>
-    <div id="replay-drop">把对局记录（.json）拖到这里，或 <input type="file" accept=".json"></div>
+    <div id="replay-drop"><span data-i18n>把对局记录（.json）拖到这里，或 </span><input type="file" accept=".json"></div>
     <div id="replay-status"></div>
     <div id="replay-bar">
       <button data-act="prev">⏮</button><button data-act="play">▶</button><button data-act="next">⏭</button>
       <select data-act="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>
       <input type="range" min="0" value="0" data-act="seek"><span id="replay-frame"></span>
-      <button id="analysis-toggle" title="分析面板（A）：判定框、帧数据、血量曲线、事件日志">分析</button>
+      <button id="analysis-toggle" data-i18n-title title="分析面板（A）：判定框、帧数据、血量曲线、事件日志" data-i18n>分析</button>
     </div>
     <pre id="frame-panel"></pre>
     <svg id="hp-curve" viewBox="0 0 600 60" preserveAspectRatio="none"></svg>

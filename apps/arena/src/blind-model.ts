@@ -1,11 +1,12 @@
+import { t } from './i18n';
 import type { Vote, VotesFile } from '@arena/eval';
 
 /** 盲评四题（与 @arena/eval 的 CRITERIA 同序同名）；网页里的题目文字和判断标准 */
 export const QUESTIONS = [
-  { key: 'looks', title: '外形更好看？', hint: '造型、配色、比例，有没有角色感' },
-  { key: 'read', title: '招式更好读？', hint: '看得出什么时候出、打哪儿、该怎么防' },
-  { key: 'appeal', title: '招式更好看？', hint: '蓄力 → 爆发 → 收招有没有力量感，动作有没有个性' },
-  { key: 'smooth', title: '动作更流畅？', hint: '衔接自然，不抽帧、不瞬移、不穿模、脚不打滑（用"连播"看）' },
+  { key: 'looks', title: t("外形更好看？"), hint: t("造型、配色、比例，有没有角色感") },
+  { key: 'read', title: t("招式更好读？"), hint: t("看得出什么时候出、打哪儿、该怎么防") },
+  { key: 'appeal', title: t("招式更好看？"), hint: t("蓄力 → 爆发 → 收招有没有力量感，动作有没有个性") },
+  { key: 'smooth', title: t("动作更流畅？"), hint: t("衔接自然，不抽帧、不瞬移、不穿模、脚不打滑（用\"连播\"看）") },
 ] as const;
 export type QuestionKey = (typeof QUESTIONS)[number]['key'];
 const KEYS: readonly string[] = QUESTIONS.map(q => q.key);
@@ -32,7 +33,7 @@ export function parseVotesFile(raw: unknown): VotesFile {
   const f = raw as Record<string, unknown>;
   const v1 = f?.version === 1 && Array.isArray(f.votes) && f.votes.every(x => isVote(x) && Object.keys(x).length === 5 && 'looks' in x && 'read' in x);
   if (!f || typeof f !== 'object' || typeof f.campaign !== 'string' || !f.campaign || !(v1 || (f.version === 2 && Array.isArray(f.votes) && f.votes.every(isVote)))) {
-    throw new Error('投票文件格式不对：需要 { version: 2, campaign, votes: [{ a, b, at, looks?, read?, appeal?, smooth? }] }，每票至少答一题，答案只能是 a、b、tie（也接受旧的 version 1）');
+    throw new Error(t("投票文件格式不对：需要 { version: 2, campaign, votes: [{ a, b, at, looks?, read?, appeal?, smooth? }] }，每票至少答一题，答案只能是 a、b、tie（也接受旧的 version 1）"));
   }
   return { version: 2, campaign: f.campaign, votes: f.votes as Vote[] };
 }
@@ -152,9 +153,9 @@ export const exportVotes = (campaign: string, votes: Vote[]) => JSON.stringify({
 /** 导入投票文件并与现有投票合并（同一对、同一时刻的票去重）；出错时抛错，不改现有投票 */
 export function importVotes(campaign: string, text: string, current: Vote[]): Vote[] {
   let raw: unknown;
-  try { raw = JSON.parse(text); } catch { throw new Error('导入的文件不是合法的 JSON'); }
+  try { raw = JSON.parse(text); } catch { throw new Error(t("导入的文件不是合法的 JSON")); }
   const file = parseVotesFile(raw);
-  if (file.campaign !== campaign) throw new Error(`这个投票文件属于战役 ${file.campaign}，当前是 ${campaign}`);
+  if (file.campaign !== campaign) throw new Error(t("这个投票文件属于战役 {0}，当前是 {1}", file.campaign, campaign));
   const key = (v: Vote) => `${v.a}|${v.b}|${v.at}`;
   const seen = new Set(current.map(key));
   return [...current, ...file.votes.filter(v => !seen.has(key(v)) && (seen.add(key(v)), true))];

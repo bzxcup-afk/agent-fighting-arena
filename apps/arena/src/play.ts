@@ -1,3 +1,4 @@
+import { list, t } from './i18n';
 import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
 import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
 import GENERIC from '@arena/ai-runtime/brains/generic.js?raw';
@@ -18,7 +19,7 @@ function pick(index: FighterEntry[], q: URLSearchParams): [FighterEntry, Fighter
   const ids = [q.get('p1') ?? index[0]!.id, q.get('p2') ?? index[1]?.id ?? index[0]!.id];
   return ids.map(id => {
     const e = index.find(x => x.id === id);
-    if (!e) throw new Error(`没有角色 "${id}"。可选：${index.map(x => x.id).join('、')}`);
+    if (!e) throw new Error(t("没有角色 \"{0}\"。可选：{1}", id, list(index.map(x => x.id))));
     return e;
   }) as [FighterEntry, FighterEntry];
 }
@@ -74,7 +75,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     const c = chooseBrain(o.brains[i], { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
     const player = await BrainPlayer.create(c.source, { side: i, seed });
     const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy);
-    if (!r.ok) throw new Error(`P${i + 1}（${f.id}）的 AI 初始化失败：${r.error}`);
+    if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, f.id, r.error));
     ctrls.push({ kind: 'brain', player });
     players.push(player);
     sides.push({ id: f.id, packHash: f.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy });
@@ -100,7 +101,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
   const labels: [string, string] = [0, 1].map(i => `${fighters[i]!.label} · ${sides[i]!.brain}`) as [string, string];
   const names: [string, string] = [displayName(fighters[0]!), displayName(fighters[1]!)];
   const debugBox = document.getElementById('debug')!;
-  document.getElementById('seed')!.textContent = `种子 ${seed}`;
+  document.getElementById('seed')!.textContent = t("种子 {0}", seed);
   const keys = new KeyTracker();
   const clock = new FixedStep();
   let prev: PosSnap | null = null;
@@ -141,8 +142,8 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     last = now;
     for (let i = 0; i < steps; i++) stepOnce();
     renderer.render(match.w, prev, paused ? 1 : alpha);
-    hud.update(match.hud.model(match.w, names), labels);
-    if (renderer.debug) debugBox.textContent = debugRows(match.w).join('\n');
+    hud.update(match.hud.model(match.w, names, t), labels);
+    if (renderer.debug) debugBox.textContent = debugRows(match.w, t).join('\n');
     scene.render();
   });
 

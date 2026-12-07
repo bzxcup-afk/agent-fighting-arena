@@ -1,3 +1,4 @@
+import { t, withLanguage } from './i18n';
 import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
 import type { MatchRecord, SideMeta } from '@arena/harness';
 import { buildRecord, LocalMatch, MatchDriver, sha256Hex, type Controller } from '@arena/render';
@@ -44,7 +45,7 @@ export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
       const player = await BrainPlayer.create(c.source, { side: i, seed: o.seed });
       players.push(player);
       const r = player.init(s.def, o.sides[1 - i]!.def, delay, c.strategy);
-      if (!r.ok) throw new Error(`P${i + 1}（${s.id}）的 AI 初始化失败：${r.error}`);
+      if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, s.id, r.error));
       ctrls.push({ kind: 'brain', player });
       metas.push({ id: s.id, packHash: s.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy });
     }
@@ -73,14 +74,14 @@ export function duelUrl(s: DuelState): string {
   if (s.p1brain && s.p1brain !== 'self') q.set('p1brain', s.p1brain);
   if (s.p2brain && s.p2brain !== 'self') q.set('p2brain', s.p2brain);
   if (s.seed.trim()) q.set('seed', s.seed.trim());
-  return `?${q.toString()}`;
+  return withLanguage(`?${q.toString()}`);
 }
 
 /** 种子输入框：空 = 随机一个 32 位整数 */
 export function duelSeedFromQuery(text: string): number {
-  const t = text.trim();
-  if (!t) return crypto.getRandomValues(new Uint32Array(1))[0]!;
-  const n = Number(t);
-  if (!Number.isInteger(n) || n < 0) throw new Error(`种子必须是非负整数，收到 "${t}"`);
+  const input = text.trim();
+  if (!input) return crypto.getRandomValues(new Uint32Array(1))[0]!;
+  const n = Number(input);
+  if (!Number.isInteger(n) || n < 0) throw new Error(t("种子必须是非负整数，收到 \"{0}\"", input));
   return n >>> 0;
 }

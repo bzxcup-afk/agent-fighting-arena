@@ -1,4 +1,5 @@
 import { RULES, type SimEvent, type World } from '@arena/sim';
+import { formatText, type Translate } from './text';
 
 export interface HudModel {
   names: [string, string];
@@ -36,7 +37,7 @@ export class HudTracker {
     return c;
   }
 
-  model(w: World, names: [string, string]): HudModel {
+  model(w: World, names: [string, string], t: Translate = formatText): HudModel {
     const [a, b] = w.fighters;
     const ratio = (v: number, max: number) => Math.max(0, Math.min(1, v / max));
     return {
@@ -47,17 +48,17 @@ export class HudTracker {
       round: w.round,
       wins: [w.wins[0], w.wins[1]],
       combo: [0, 1].map(i => (w.frame < this.combo[i as 0 | 1].until ? this.combo[i as 0 | 1].n : 0)) as [number, number],
-      banner: this.banner(w, names),
+      banner: this.banner(w, names, t),
     };
   }
 
-  private banner(w: World, names: [string, string]): string | null {
+  private banner(w: World, names: [string, string], t: Translate): string | null {
     if (w.phase === 'matchEnd') {
       const win = w.result?.winner ?? null;
-      return `${win === null ? '平局' : `${names[win]} 获胜`} — 按 Enter 再来一局`;
+      return t('{0} — 按 Enter 再来一局', win === null ? t('平局') : t('{0} 获胜', names[win]));
     }
-    if (w.phase === 'roundEnd') return this.lastEnd?.reason === 'time' ? '时间到' : 'K.O.';
-    if (w.timer > RULES.roundFrames - ROUND_BANNER) return `第 ${w.round} 局`;
+    if (w.phase === 'roundEnd') return this.lastEnd?.reason === 'time' ? t('时间到') : 'K.O.';
+    if (w.timer > RULES.roundFrames - ROUND_BANNER) return t('第 {0} 局', w.round);
     return null;
   }
 }

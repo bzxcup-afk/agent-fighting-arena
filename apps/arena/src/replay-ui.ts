@@ -1,3 +1,4 @@
+import { clauses, list, t } from './i18n';
 import { Engine, Scene } from '@babylonjs/core';
 import type { MatchRecord } from '@arena/harness';
 import { ArenaRenderer, explain, FixedStep, hpPath, loadFighterAsset, ReplayPlayer, sideRows, type TimelineEntry } from '@arena/render';
@@ -15,8 +16,8 @@ const $ = (id: string) => document.getElementById(id)!;
 
 function asRecord(raw: unknown): MatchRecord {
   const r = (raw && typeof raw === 'object' && 'record' in raw ? (raw as { record: unknown }).record : raw) as MatchRecord;
-  if (!r || typeof r !== 'object' || !r.p1?.id || !r.p2?.id) throw new Error('不是对局记录文件（需要 pnpm fight 或 F6 导出的 .json）');
-  if (!r.replay) throw new Error('这场是弃权局，没有回放');
+  if (!r || typeof r !== 'object' || !r.p1?.id || !r.p2?.id) throw new Error(t("不是对局记录文件（需要 pnpm fight 或 F6 导出的 .json）"));
+  if (!r.replay) throw new Error(t("这场是弃权局，没有回放"));
   return r;
 }
 
@@ -40,16 +41,16 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
   const clock = new FixedStep();
   const slider = document.querySelector('[data-act="seek"]') as HTMLInputElement;
 
-  const describe = (t: TimelineEntry) => explain(t.event, t.frame, player!.w, names);
+  const describe = (entry: TimelineEntry) => explain(entry.event, entry.frame, player!.w, names, t);
   const refreshPanel = () => {
     if (!player) return;
-    $('frame-panel').textContent = sideRows(player.w).join('\n');
-    $('replay-frame').textContent = `帧 ${player.pos} / ${player.length}`;
+    $('frame-panel').textContent = sideRows(player.w, t).join('\n');
+    $('replay-frame').textContent = t("帧 {0} / {1}", player.pos, player.length);
     slider.value = String(player.pos);
     const last = player.eventsUpTo(player.pos, KINDS).at(-1);
     if (last) {
       const x = describe(last);
-      $('explain').textContent = `第 ${x.frame} 帧　${x.title}\n${x.lines.join('\n')}`;
+      $('explain').textContent = t("第 {0} 帧　{1}\n{2}", x.frame, x.title, x.lines.join('\n'));
     } else $('explain').textContent = '';
     for (const li of $('timeline').querySelectorAll('li')) li.classList.toggle('cur', Number((li as HTMLElement).dataset.frame) === last?.frame);
     const cur = document.getElementById('hp-cur');
@@ -80,17 +81,17 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     renderer.reset(player.w);
     slider.max = String(player.length);
     const warn: string[] = [];
-    if (!packOk[0] || !packOk[1]) warn.push(`角色内容哈希不一致（${packOk.map((ok, i) => (ok ? '' : `P${i + 1}`)).filter(Boolean).join('、')}）：角色改过，回放可能不一致`);
-    if (player.mismatch !== null) warn.push(`✗ 检查点从第 ${player.mismatch} 个开始不一致`);
-    $('replay-status').textContent = warn.length ? warn.join('；') : `✓ 回放校验一致（${rec.replay!.checkpoints.length} 个检查点，${player.length} 帧）　${rec.p1.brain} vs ${rec.p2.brain}　种子 ${rec.seed}`;
+    if (!packOk[0] || !packOk[1]) warn.push(t("角色内容哈希不一致（{0}）：角色改过，回放可能不一致", list(packOk.map((ok, i) => (ok ? '' : `P${i + 1}`)).filter(Boolean))));
+    if (player.mismatch !== null) warn.push(t("✗ 检查点从第 {0} 个开始不一致", player.mismatch));
+    $('replay-status').textContent = warn.length ? clauses(warn) : t("✓ 回放校验一致（{0} 个检查点，{1} 帧）　{2} vs {3}　种子 {4}", rec.replay!.checkpoints.length, player.length, rec.p1.brain, rec.p2.brain, rec.seed);
     $('replay-status').classList.toggle('bad', warn.length > 0);
     $('replay-drop').hidden = true;
     $('timeline').innerHTML = '';
-    for (const t of player.timeline.filter(t => KINDS.includes(t.event.type))) {
+    for (const entry of player.timeline.filter(e => KINDS.includes(e.event.type))) {
       const li = document.createElement('li');
-      li.dataset.frame = String(t.frame);
-      li.textContent = `${t.frame}　${describe(t).title}`;
-      li.addEventListener('click', () => seek(t.frame));
+      li.dataset.frame = String(entry.frame);
+      li.textContent = t("{0}　{1}", entry.frame, describe(entry).title);
+      li.addEventListener('click', () => seek(entry.frame));
       $('timeline').appendChild(li);
     }
     const svg = $('hp-curve');
@@ -154,7 +155,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     } else clock.advance(0);
     (document.querySelector('[data-act="play"]') as HTMLButtonElement).textContent = playing ? '⏸' : '▶';
     renderer.render(player.w, null, 1);
-    hud.update(player.hud.model(player.w, names));
+    hud.update(player.hud.model(player.w, names, t));
     scene.render();
   });
 
@@ -171,12 +172,12 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     const back = document.createElement('a');
     back.id = 'board-back';
     back.href = boardHref(campaign.ref);
-    back.textContent = `← 返回 ${campaign.ref.name} v${campaign.ref.v} 排名`;
+    back.textContent = t("← 返回 {0} v{1} 排名", campaign.ref.name, campaign.ref.v);
     $('replay').prepend(back);
   }
   if (src) {
     const r = await fetch(src);
-    if (!r.ok) throw new Error(`读取回放 ${src} 失败：HTTP ${r.status}`);
+    if (!r.ok) throw new Error(t("读取回放 {0} 失败：HTTP {1}", src, r.status));
     await load(await r.json());
   }
   return { load, play: () => { playing = true; } };

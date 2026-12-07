@@ -13,11 +13,19 @@ import { startReplay } from './replay-ui';
 import { startRoster } from './roster-ui';
 import { navCollapsed, pageTitle, routeOf } from './routes';
 import { startWork } from './work-ui';
+import { language, translateText } from './i18n';
 
 const errorBox = document.getElementById('error')!;
 const showError = (msg: string) => { errorBox.hidden = false; errorBox.textContent = msg; };
 
 async function main(): Promise<void> {
+  document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+  for (const node of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
+    node.textContent = translateText(node.textContent ?? '');
+  }
+  for (const node of document.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
+    node.title = translateText(node.title);
+  }
   const q = new URLSearchParams(location.search);
   const route = routeOf(q);
   document.title = pageTitle(route);

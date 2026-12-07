@@ -1,3 +1,4 @@
+import { list, t } from './i18n';
 import { Engine, Scene, Vector3, type AssetContainer } from '@babylonjs/core';
 import type { Vote } from '@arena/eval';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
@@ -9,12 +10,12 @@ import { blindIndex, loadArt, loadFighter, type FighterEntry } from './load';
 type Choice = NonNullable<Vote['looks']>;
 type ViewMode = 'looks' | 'move' | 'chain';
 const DIGIT_CHOICE: Record<string, Choice> = { '1': 'a', '2': 'tie', '3': 'b' };
-const CHOICE_LABEL: [Choice, string][] = [['a', 'A'], ['tie', '差不多'], ['b', 'B']];
+const CHOICE_LABEL: [Choice, string][] = [['a', 'A'], ['tie', t("差不多")], ['b', 'B']];
 const $ = (id: string) => document.getElementById(id)!;
 
 export async function startBlind(q: URLSearchParams): Promise<void> {
   const name = q.get('campaign');
-  if (!name) throw new Error('盲评页需要 campaign 参数');
+  if (!name) throw new Error(t("盲评页需要 campaign 参数"));
   document.body.dataset.mode = 'blind';
   $('hud').hidden = true;
   $('help').hidden = true;
@@ -49,7 +50,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
   const entry = (id: string): FighterEntry => index.find(e => e.id === id)!;
   const refreshProgress = () => {
     const p = progress(ids, votes);
-    $('blind-progress').textContent = `已比较 ${p.pairs} / ${p.total} 对，共 ${p.votes} 票`;
+    $('blind-progress').textContent = t("已比较 {0} / {1} 对，共 {2} 票", p.pairs, p.total, p.votes);
   };
   const refreshButtons = () => {
     for (const row of document.querySelectorAll<HTMLElement>('#blind .q')) {
@@ -68,9 +69,9 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
       const now = views.map((fv, i) => {
         const at = chainAt(plans[i as 0 | 1], frame);
         fv.show(at ? { group: at.group, frame: at.frame } : { group: 'idle', frame: 0 });
-        return at ? `${i ? 'B' : 'A'}：${at.group.replace(/^move_/, '')}（${at.step + 1}/${plans[i as 0 | 1].length}）` : '';
+        return at ? t("{0}：{1}（{2}/{3}）", i ? 'B' : 'A', at.group.replace(/^move_/, ''), at.step + 1, plans[i as 0 | 1].length) : '';
       });
-      $('blind-missing').textContent = now.join('　');
+      $('blind-missing').textContent = now.filter(Boolean).join(t("　"));
       return;
     }
     const slot = ($('blind-move') as HTMLSelectElement).value;
@@ -83,7 +84,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
         fv.show({ group: 'idle', frame: 0 });
       }
     });
-    $('blind-missing').textContent = missing.length ? `${missing.join('、')} 没有这个招式（显示待机）` : '';
+    $('blind-missing').textContent = missing.length ? t("{0} 没有这个招式（显示待机）", list(missing)) : '';
   };
 
   const layout = () => {
@@ -133,7 +134,7 @@ export async function startBlind(q: URLSearchParams): Promise<void> {
 
   const next = async () => {
     const p = smartNextPair(ids, votes, pairHint);
-    if (!p) throw new Error('盲评集里少于两件作品，无法比较');
+    if (!p) throw new Error(t("盲评集里少于两件作品，无法比较"));
     await show(p);
   };
 

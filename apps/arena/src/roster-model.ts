@@ -1,7 +1,8 @@
+import { t, withLanguage, groupLabel } from './i18n';
 import { modelFamily, type RosterItem } from './duel-roster';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-export const characterHref = (key: string) => `?${new URLSearchParams({ mode: 'character', key }).toString()}`;
+export const characterHref = (key: string) => withLanguage(`?${new URLSearchParams({ mode: 'character', key }).toString()}`);
 
 /** 常见作者模型家族的固定色相；其余按名字散列，同一家族的卡片颜色一致 */
 const FAMILY_HUE: Record<string, number> = { claude: 22, GPT: 158, grok: 268, deepseek: 218 };
@@ -18,13 +19,13 @@ export const monogram = (name: string) => (Array.from(name.trim())[0] ?? '?').to
 
 /** 角色首页：按分组列卡片（字标、名字、作者模型、出处），整张卡链到角色页；正式赛季分组加 season 类 */
 export function rosterCardsHtml(groups: { group: string; items: RosterItem[] }[]): string {
-  return groups.map(g => `<section class="roster-group${/正式参赛$/.test(g.group) ? ' season' : ''}"><div class="group-head"><h2>${esc(g.group)}</h2><span class="count">${g.items.length}</span></div><div class="cards">${g.items.map(i => `
+  return groups.map(g => `<section class="roster-group${/正式参赛$/.test(g.group) ? ' season' : ''}"><div class="group-head"><h2>${esc(groupLabel(g.group))}</h2><span class="count">${g.items.length}</span></div><div class="cards">${g.items.map(i => `
     <a class="card char-card" href="${esc(characterHref(i.key))}" style="--h:${cardHue(i)}">
       <span class="mono" aria-hidden="true">${esc(monogram(i.name))}</span>
       <span class="body">
         <b>${esc(i.name)}</b>
         ${i.model ? `<span class="model">${esc(i.model)}</span>` : ''}
-        <small>${esc(i.source ?? '本地')}</small>
+        <small>${esc(i.source ?? t("本地"))}</small>
       </span>
     </a>`).join('')}</div></section>`).join('');
 }

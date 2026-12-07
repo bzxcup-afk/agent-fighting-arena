@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { HudModel } from '@arena/render';
 
 const $ = <T extends HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T;
@@ -15,10 +16,10 @@ export class HudDom {
       $(s, '.hp i').style.width = `${m.hp[i]! * 100}%`;
       $(s, '.meter i').style.width = `${m.meter[i]! * 100}%`;
       $(s, '.wins').textContent = '●'.repeat(m.wins[i]!);
-      $(s, '.combo').textContent = m.combo[i]! >= 2 ? `${m.combo[i]} 连击` : '';
+      $(s, '.combo').textContent = m.combo[i]! >= 2 ? t("{0} 连击", m.combo[i]) : '';
     });
     $(this.root, '.timer').textContent = String(m.timer);
-    $(this.root, '.round').textContent = `第 ${m.round} 局`;
+    $(this.root, '.round').textContent = t("第 {0} 局", m.round);
     this.banner.textContent = m.banner ?? '';
   }
 }

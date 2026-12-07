@@ -1,3 +1,4 @@
+import { list, t } from './i18n';
 import { compileFighter, strategyDefaults, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
 import { sha256Hex } from '@arena/render';
 import type { ArtResult, Board, VersionEntry } from '@arena/eval';
@@ -32,14 +33,14 @@ export const displayName = (f: Pick<LoadedFighter, 'name' | 'manifest'>): string
 
 async function text(url: string): Promise<string> {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`读取 ${url} 失败：HTTP ${r.status}`);
+  if (!r.ok) throw new Error(t("读取 {0} 失败：HTTP {1}", url, r.status));
   return r.text();
 }
 
 export async function fighterIndex(): Promise<FighterEntry[]> {
-  const raw = await text('/fighters/index.json').catch(() => { throw new Error('没有找到角色产物。请先运行：pnpm arena:prepare'); });
+  const raw = await text('/fighters/index.json').catch(() => { throw new Error(t("没有找到角色产物。请先运行：pnpm arena:prepare")); });
   const list = JSON.parse(raw) as FighterEntry[];
-  if (!Array.isArray(list) || !list.length || typeof list[0] !== 'object') throw new Error('角色列表为空或是旧格式。请重新运行：pnpm arena:prepare');
+  if (!Array.isArray(list) || !list.length || typeof list[0] !== 'object') throw new Error(t("角色列表为空或是旧格式。请重新运行：pnpm arena:prepare"));
   return list;
 }
 
@@ -68,13 +69,13 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
     let manifest: Manifest | null = null;
     if (has('manifest.json')) {
       const v = validateManifest(JSON.parse(await text(base + 'manifest.json')));
-      if (!v.ok) throw new Error('清单不合法：\n' + v.errors.map(x => `${x.path}: ${x.allowed}`).join('\n'));
+      if (!v.ok) throw new Error(t("清单不合法：") + "\n" + v.errors.map(x => `${x.path}: ${x.allowed}`).join('\n'));
       manifest = v.manifest;
     }
     let fx: FxFile | null = null;
     if (has('fx.json')) {
       const v = validateFx(JSON.parse(await text(base + 'fx.json')), moves);
-      if (!v.ok) throw new Error('特效不合法：\n' + v.errors.map(x => `${x.path}: ${x.allowed}`).join('\n'));
+      if (!v.ok) throw new Error(t("特效不合法：") + "\n" + v.errors.map(x => `${x.path}: ${x.allowed}`).join('\n'));
       fx = v.fx;
     }
     const brainSource = has('brain.js') ? await text(base + 'brain.js') : null;
@@ -85,7 +86,7 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
       manifest, brainSource, fx, glbUrl: base + 'fighter.glb',
     };
   } catch (err) {
-    throw new Error(`角色 ${e.id} 加载失败：\n${(err as Error).message}`);
+    throw new Error(t("角色 {0} 加载失败：\n{1}", e.id, (err as Error).message));
   }
 }
 
@@ -95,14 +96,14 @@ export const campaignBase = (r: CampaignRef) => `${campaignRoot(r.name)}v${r.v}/
 /** 从已发布的版本里挑一个：不指定取最新；指定的版本不存在时报错并列出现有版本 */
 export function pickVersion(versions: VersionEntry[], want: string | null): number {
   const have = versions.map(e => e.v).sort((a, b) => a - b);
-  if (!have.length) throw new Error('这个战役还没有发布过版本。请先运行：pnpm eval publish <配置文件>');
+  if (!have.length) throw new Error(t("这个战役还没有发布过版本。请先运行：pnpm eval publish <配置文件>"));
   if (want === null || want === '') return have[have.length - 1]!;
   const n = Number(want.replace(/^v/, ''));
-  if (!have.includes(n)) throw new Error(`没有版本 ${want}（现有 ${have.map(v => `v${v}`).join('、')}）`);
+  if (!have.includes(n)) throw new Error(t("没有版本 {0}（现有 {1}）", want, list(have.map(v => `v${v}`))));
   return n;
 }
 export async function campaignVersions(name: string): Promise<VersionEntry[]> {
-  const raw = await text(campaignRoot(name) + 'versions.json').catch(() => { throw new Error(`没有找到战役 "${name}"。请先运行：pnpm eval publish eval/campaigns/${name}.json`); });
+  const raw = await text(campaignRoot(name) + 'versions.json').catch(() => { throw new Error(t("没有找到战役 \"{0}\"。请先运行：pnpm eval publish eval/campaigns/{1}.json", name, name)); });
   return JSON.parse(raw) as VersionEntry[];
 }
 export async function resolveCampaign(name: string, want: string | null): Promise<CampaignRef> {
@@ -113,12 +114,12 @@ export async function campaignIndex(r: CampaignRef): Promise<FighterEntry[]> {
 }
 /** 盲评集（pnpm eval blind 生成）：条目 id 是别名 */
 export async function blindIndex(name: string): Promise<FighterEntry[]> {
-  const raw = await text(resolveDataUrl(`/campaigns/${encodeURIComponent(name)}/blind/index.json`)).catch(() => { throw new Error(`战役 "${name}" 还没有盲评集。请先运行：pnpm eval blind eval/campaigns/${name}.json`); });
+  const raw = await text(resolveDataUrl(`/campaigns/${encodeURIComponent(name)}/blind/index.json`)).catch(() => { throw new Error(t("战役 \"{0}\" 还没有盲评集。请先运行：pnpm eval blind eval/campaigns/{1}.json", name, name)); });
   return JSON.parse(raw) as FighterEntry[];
 }
 export async function loadBoard(r: CampaignRef): Promise<Board> {
   const b = JSON.parse(await text(campaignBase(r) + 'board.json')) as Board;
-  if (b.version !== 2) throw new Error(`战役 ${r.name} v${r.v} 的 board.json 版本不受支持：${String(b.version)}。请重新运行 pnpm eval publish`);
+  if (b.version !== 2) throw new Error(t("战役 {0} v{1} 的 board.json 版本不受支持：{2}。请重新运行 pnpm eval publish", r.name, r.v, String(b.version)));
   return b;
 }
 /** 美术盲评结果（pnpm eval art 生成）；还没有时返回 null */
@@ -133,7 +134,7 @@ export async function loadArt(name: string): Promise<ArtResult | null> {
   }
 }
 export async function campaignList(): Promise<string[]> {
-  const raw = await text(resolveDataUrl('/campaigns/index.json')).catch(() => { throw new Error('还没有发布任何战役。请先运行：pnpm eval publish <配置文件>'); });
+  const raw = await text(resolveDataUrl('/campaigns/index.json')).catch(() => { throw new Error(t("还没有发布任何战役。请先运行：pnpm eval publish <配置文件>")); });
   return JSON.parse(raw) as string[];
 }
 

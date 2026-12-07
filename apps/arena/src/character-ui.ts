@@ -1,3 +1,4 @@
+import { t, withLanguage } from './i18n';
 import { Engine, Scene, Vector3, type Mesh } from '@babylonjs/core';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import { ALL_SLOTS, type BakedMove, type FramesFile } from '@arena/spec';
@@ -16,18 +17,18 @@ import { moveRows } from './work-model';
 
 const VIEWS: Record<string, V3 | null> = { turn: null, front: [4, 1.0, 0], side: [0, 1.0, 4], back: [-4, 1.0, 0] };
 const TURN_POS: V3 = [0, 1.3, 5.2], LOOK_AT: V3 = [0, 1.0, 0];
-const VIEW_LABEL: Record<string, string> = { turn: '转台', front: '正面', side: '侧面', back: '背面' };
+const VIEW_LABEL: Record<string, string> = { turn: t("转台"), front: t("正面"), side: t("侧面"), back: t("背面") };
 
 /** 角色页：上半 3D 展示（转台 / 三视图、动作循环、判定圆），下半资料（招式表、设计说明、用它对战） */
 export async function startCharacter(q: URLSearchParams): Promise<void> {
   document.body.dataset.mode = 'character';
   const root = document.getElementById('character')!;
   root.hidden = false;
-  root.innerHTML = '<p class="note">读取角色…</p>';
+  root.innerHTML = `<p class="note">${t("读取角色…")}</p>`;
   const key = q.get('key') ?? '';
   const { roster } = await loadRoster();
   const item = roster.find(i => i.key === key);
-  if (!item) { root.innerHTML = `<p>没有角色 "${esc(key)}"。<a href="?mode=roster">回到角色列表</a></p>`; return; }
+  if (!item) { root.innerHTML = `<p>${t("没有角色 \"{0}\"。", esc(key))}<a href="${withLanguage('?mode=roster')}">${t("回到角色列表")}</a></p>`; return; }
 
   const e = item.entry;
   const [fighter, board, design, frames, order] = await Promise.all([
@@ -41,15 +42,15 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   const h = characterHeader(item, work);
   const slots = ALL_SLOTS.filter(s => fighter.def.moves[s]);
   const rows = moveRows(fighter.def, work?.cost ?? null, null);
-  document.title = `${h.name} · Agent 格斗台`;
+  document.title = t("{0} · Agent 格斗台", h.name);
 
   root.innerHTML = `
     <div class="char-stage"><canvas id="char-view"></canvas>
       <div class="char-ctl">
         ${Object.keys(VIEWS).map(v => `<button data-view="${v}">${VIEW_LABEL[v]}</button>`).join('')}
         <select name="action"></select>
-        <label><input type="checkbox" name="hitbox"> 显示判定圆</label>
-        <span class="zoom-ctl"><button data-zoom="in" title="放大（也可在画面上滚动滚轮）">＋</button><button data-zoom="out" title="缩小">－</button><button data-zoom="reset" title="复位（也可双击画面）">复位</button></span>
+        <label><input type="checkbox" name="hitbox"> ${t("显示判定圆")}</label>
+        <span class="zoom-ctl"><button data-zoom="in" title="${t("放大（也可在画面上滚动滚轮）")}">＋</button><button data-zoom="out" title="${t("缩小")}">－</button><button data-zoom="reset" title="${t("复位（也可双击画面）")}">${t("复位")}</button></span>
       </div>
     </div>
     <div class="char-info">
@@ -57,15 +58,15 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
       <div class="work-meta">
         ${h.model ? `<span>${esc(h.model)}${h.host ? ` / ${esc(h.host)}` : ''}</span>` : ''}
         <span>${esc(h.source)}</span>
-        ${h.rate !== null ? `<span>得分率 <b>${pct(h.rate)}</b></span>` : ''}
-        ${h.cost ? `<span>成本 ${esc(h.cost)}</span>` : ''}
-        ${h.workHref ? `<a href="${esc(h.workHref)}">在排名中查看</a>` : ''}
-        <a class="btn" href="${esc(fightHref(item.key))}">用它对战</a>
+        ${h.rate !== null ? `<span>${t("得分率")} <b>${pct(h.rate)}</b></span>` : ''}
+        ${h.cost ? `<span>${t("成本 {0}", esc(h.cost))}</span>` : ''}
+        ${h.workHref ? `<a href="${esc(h.workHref)}">${t("在排名中查看")}</a>` : ''}
+        <a class="btn" href="${esc(fightHref(item.key))}">${t("用它对战")}</a>
       </div>
-      <h2>招式</h2>${moveTable(rows, false, { clickable: new Set(slots) })}
-      <p class="note">点某一行，上方播放这一招。</p>
-      ${order !== null ? `<h2>委托要求</h2>${mdToHtml(orderBody(order))}` : ''}
-      <h2>设计说明</h2>${design !== null ? mdToHtml(design) : '<p class="note">没有提交设计说明。</p>'}
+      <h2>${t("招式")}</h2>${moveTable(rows, false, { clickable: new Set(slots) })}
+      <p class="note">${t("点某一行，上方播放这一招。")}</p>
+      ${order !== null ? `<h2>${t("委托要求")}</h2>${mdToHtml(orderBody(order))}` : ''}
+      <h2>${t("设计说明")}</h2>${design !== null ? mdToHtml(design) : `<p class="note">${t("没有提交设计说明。")}</p>`}
     </div>`;
 
   const canvas = root.querySelector('#char-view') as HTMLCanvasElement;

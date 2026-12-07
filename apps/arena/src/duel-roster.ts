@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { CampaignRef } from './board-model';
 import type { FighterEntry } from './load';
 
@@ -76,8 +77,8 @@ export function customItems(list: CustomEntry[]): RosterItem[] {
     const model = contestantModel({ id: c.id, host: c.host, model: c.model, effort: c.effort });
     return {
       key, entry: { id: key, files: c.files, base: `/custom/${encodeURIComponent(c.id)}/` },
-      name: c.name, model, group: G_CUSTOM, label: `${withModel(c.name, model)} · 定制`,
-      source: `定制 · ${c.host}`, dedupe: false, origId: c.id, campaign: null,
+      name: c.name, model, group: G_CUSTOM, label: t('{0} · 定制', withModel(c.name, model)),
+      source: t('定制 · {0}', c.host), dedupe: false, origId: c.id, campaign: null,
     };
   });
 }

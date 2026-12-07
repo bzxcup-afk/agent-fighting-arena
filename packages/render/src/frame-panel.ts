@@ -1,18 +1,19 @@
+import { formatText, type Translate } from './text';
 import { moveOf, RULES, type World } from '@arena/sim';
 import { frameAdvantage } from '@arena/spec';
 
 const signed = (x: number) => `${x >= 0 ? '+' : ''}${x}`;
 
 /** 双方当前状态的一行说明：招式、阶段与阶段内第几帧、帧数据、血量与能量 */
-export function sideRows(w: World): [string, string] {
+export function sideRows(w: World, t: Translate = formatText): [string, string] {
   return w.fighters.map((f, i) => {
-    const tail = `血 ${f.hp} · 能量 ${f.meter}`;
+    const tail = t("血 {0} · 能量 {1}", f.hp, f.meter);
     const m = f.mode === 'attack' ? moveOf(f) : null;
     if (!m || !f.move) return `P${i + 1} ${f.mode} · ${tail}`;
-    const phase = f.mf <= m.startup ? ['前摇', f.mf, m.startup]
-      : f.mf <= m.startup + m.active ? ['生效', f.mf - m.startup, m.active]
-      : ['收招', f.mf - m.startup - m.active, m.recovery];
-    return `P${i + 1} ${f.move} ${phase[0]} ${phase[1]}/${phase[2]}（前摇 ${m.startup} · 生效 ${m.active} · 收招 ${m.recovery}；命中 ${signed(frameAdvantage(m.hitstun, m))} · 被防 ${signed(frameAdvantage(m.blockstun, m))}）· ${tail}`;
+    const phase = f.mf <= m.startup ? [t("前摇"), f.mf, m.startup]
+      : f.mf <= m.startup + m.active ? [t("生效"), f.mf - m.startup, m.active]
+      : [t("收招"), f.mf - m.startup - m.active, m.recovery];
+    return t("P{0} {1} {2} {3}/{4}（前摇 {5} · 生效 {6} · 收招 {7}；命中 {8} · 被防 {9}）· {10}", i + 1, f.move, phase[0], phase[1], phase[2], m.startup, m.active, m.recovery, signed(frameAdvantage(m.hitstun, m)), signed(frameAdvantage(m.blockstun, m)), tail);
   }) as [string, string];
 }
 

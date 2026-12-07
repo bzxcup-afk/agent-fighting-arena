@@ -1,3 +1,4 @@
+import { list, t } from './i18n';
 import { Color4, Engine, MeshBuilder, Scene, Vector3, type Mesh } from '@babylonjs/core';
 import { createStage, FighterView, loadFighterAsset } from '@arena/render';
 import type { BakedMove, FramesFile } from '@arena/spec';
@@ -44,12 +45,12 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
   try {
     const id = q.get('p1') ?? index[0]!.id;
     const entry = index.find(x => x.id === id);
-    if (!entry) throw new Error(`没有角色 "${id}"。可选：${index.map(x => x.id).join('、')}`);
+    if (!entry) throw new Error(t("没有角色 \"{0}\"。可选：{1}", id, list(index.map(x => x.id))));
 
     const move = q.get('move');
     const view = q.get('view') ?? 'side';
     const clean = q.get('clean') === '1';
-    if (!move && !(view in VIEW_POS)) throw new Error(`未知机位 "${view}"：可用 front、side、back、hero`);
+    if (!move && !(view in VIEW_POS)) throw new Error(t("未知机位 \"{0}\"：可用 front、side、back、hero", view));
     if (clean) {
       const nav = document.getElementById('nav');
       if (nav) nav.hidden = true;
@@ -60,7 +61,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     const [fighter, frames] = await Promise.all([
       loadFighter(entry),
       fetch(`${fighterBase(entry)}frames.json`).then(async r => {
-        if (!r.ok) throw new Error(`读取 frames.json 失败：HTTP ${r.status}`);
+        if (!r.ok) throw new Error(t("读取 frames.json 失败：HTTP {0}", r.status));
         return r.json() as Promise<FramesFile>;
       }),
     ]);
@@ -79,7 +80,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
 
     if (move) {
       const b = (frames.moves as Record<string, BakedMove | undefined>)[move];
-      if (!b) throw new Error(`角色 "${id}" 没有招式 "${move}"`);
+      if (!b) throw new Error(t("角色 \"{0}\" 没有招式 \"{1}\"", id, move));
       fv.show({ group: `move_${move}`, frame: frame - 1 });
       camera.position.set(0, 1.0, 4);
       if (hitbox) drawOverlay(scene, overlayAt(b, frame));
@@ -94,7 +95,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
       const label = document.createElement('div');
       label.id = 'preview-label';
       label.style.cssText = 'position:fixed;top:10px;left:12px;padding:4px 8px;background:rgba(0,0,0,.6);font:13px/1.4 Consolas,"Microsoft YaHei",sans-serif;pointer-events:none;z-index:10';
-      label.textContent = `${entry.id} · ${move ?? view} · 第 ${frame} 帧`;
+      label.textContent = t("{0} · {1} · 第 {2} 帧", entry.id, move ?? view, frame);
       document.body.appendChild(label);
     }
 
