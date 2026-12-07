@@ -12,12 +12,13 @@ const fakeSheet: SheetMaker = async (imgs, labels, out) => { writeFileSync(out, 
 const built = (ws: ReturnType<typeof tmpWs>['ws']) => { const d = writeBuilt(ws.fighterDir('aa')); writeFileSync(join(d, 'out', 'fighter.glb'), 'g'); writeFileSync(join(d, 'out', 'anim.json'), '{}'); return d; };
 
 describe('arena_render_preview', () => {
-  it('不给招式：三视图 + 每个招式的第一个生效帧', () => {
+  it('不给招式：三视图、上半身近景、每个招式的第一个生效帧', () => {
     const f = makeTestPack().frames;
     const s = planShots('aa', f);
-    expect(s.slice(0, 3).map(x => x.name)).toEqual(['view-front', 'view-side', 'view-back']);
-    expect(s.length).toBe(3 + Object.keys(f.moves).length);
-    expect(s[3]!.query).toMatch(/hitbox=1/);
+    expect(s.slice(0, 4).map(x => x.name)).toEqual(['view-front', 'view-side', 'view-back', 'view-closeup']);
+    expect(new URLSearchParams(s[3]!.query).get('view')).toBe('closeup');
+    expect(s.length).toBe(4 + Object.keys(f.moves).length);
+    expect(s[4]!.query).toMatch(/hitbox=1/);
   });
   it('给了招式：该招式的连拍帧，每帧带标签', () => {
     const f = makeTestPack().frames;

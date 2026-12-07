@@ -1,6 +1,6 @@
 import { bodyStats, STANDARD_BODY, type Body } from '@arena/spec';
 import { scaleSkeleton } from './body-skeleton';
-import { getBounds, type Node } from '@gltf-transform/core';
+import { Accessor, getBounds, type Node } from '@gltf-transform/core';
 import type { ValidationError } from '@arena/spec';
 import { COMMON_ACTIONS, type AnimMeta } from './anim';
 import { frameTime, sampleWorld, type Rig } from './gltf';
@@ -19,6 +19,8 @@ export const VISUAL_LIMITS = {
   restTolerance: 0.002,
 };
 const TORSO = new Set(['pelvis', 'spine', 'chest']);
+// 翅膀、尾巴两组骨骼：挂在上面的部件不进受击框，不量身体包围盒
+const APPENDAGE = new Set(SKELETON.bones.filter(x => x.group).map(x => x.name));
 
 function triangles(n: Node): number {
   let t = 0;
@@ -40,6 +42,66 @@ function volume(n: Node): number {
     v = Math.max(v, (hi[0]! - lo[0]!) * (hi[1]! - lo[1]!) * (hi[2]! - lo[2]!));
   }
   return v;
+}
+
+/** torso：有顶点实际加权到躯干骨；appendage：所有实际加权的骨骼都在翅膀、尾巴上 */
+type SkinCheck = { torso: boolean; appendage: boolean } | { actual: unknown; allowed: string };
+
+const unsignedSkinComponent = (accessor: Accessor): boolean => {
+  const type = accessor.getComponentType();
+  return type === Accessor.ComponentType.UNSIGNED_BYTE || type === Accessor.ComponentType.UNSIGNED_SHORT;
+};
+
+function checkSkin(node: Node, standardJoints: ReadonlySet<Node>): SkinCheck {
+  const joints = node.getSkin()!.listJoints();
+  const bad = joints.filter(joint => !standardJoints.has(joint));
+  if (bad.length) {
+    return {
+      actual: bad.map(joint => joint.getName()),
+      allowed: '蒙皮只能绑本角色场景里的标准骨骼（翅膀、尾巴要在 manifest.json 的 body 里启用）',
+    };
+  }
+
+  const indices: number[] = [], weights: number[] = [];
+  let torso = false, appendage = true;
+  for (const [primitive, p] of node.getMesh()!.listPrimitives().entries()) {
+    const additional = p.listSemantics().find(s => /^(JOINTS|WEIGHTS)_(?!0$)\d+$/.test(s));
+    if (additional) return { actual: additional, allowed: '每个顶点最多受 4 根骨骼影响' };
+
+    const j = p.getAttribute('JOINTS_0');
+    const w = p.getAttribute('WEIGHTS_0');
+    const vertices = p.getAttribute('POSITION')?.getCount();
+    if (!j || !w || !vertices || j.getType() !== 'VEC4' || w.getType() !== 'VEC4'
+      || j.getCount() !== vertices || w.getCount() !== vertices) {
+      return { actual: '第 ' + primitive + ' 个图元的蒙皮属性缺失或尺寸错误', allowed: '每个顶点需要一组 VEC4 JOINTS_0 和 WEIGHTS_0' };
+    }
+    const validWeights = w.getNormalized()
+      ? unsignedSkinComponent(w)
+      : w.getComponentType() === Accessor.ComponentType.FLOAT;
+    if (!unsignedSkinComponent(j) || j.getNormalized() || !validWeights) {
+      return { actual: '第 ' + primitive + ' 个图元的蒙皮属性类型不符', allowed: '关节下标使用无符号字节或短整数，权重使用浮点或归一化的无符号字节或短整数' };
+    }
+
+    for (let v = 0; v < vertices; v++) {
+      j.getElement(v, indices);
+      w.getElement(v, weights);
+      if (indices.some(index => index >= joints.length)) {
+        return { actual: '第 ' + v + ' 个顶点含越界关节下标', allowed: '关节下标必须指向该蒙皮的关节表' };
+      }
+      const sum = weights.reduce((total, weight) => total + weight, 0);
+      if (weights.some(weight => !Number.isFinite(weight) || weight < 0 || weight > 1) || Math.abs(sum - 1) > 0.01) {
+        return { actual: '第 ' + v + ' 个顶点的权重为 ' + weights.join(', '), allowed: '每个蒙皮权重必须在 0–1 之间，且每个顶点的权重和必须为 1' };
+      }
+      // Blender 可以把整套骨架列为关节，只有实际参与变形的躯干骨才算。
+      for (const [i, weight] of weights.entries()) {
+        if (weight <= 0) continue;
+        const name = joints[indices[i]!]!.getName();
+        torso ||= TORSO.has(name);
+        appendage &&= APPENDAGE.has(name);
+      }
+    }
+  }
+  return { torso, appendage };
 }
 
 export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY, limits = VISUAL_LIMITS): ValidationError[] {
@@ -77,11 +139,28 @@ export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY
     if (size && Math.max(size[0], size[1]) > limits.maxTextureSize) add(`fighter.glb#textures.${t.getName()}`, size, `每张 ≤ ${limits.maxTextureSize}²`);
   }
 
+  // 2b. 蒙皮权重及实际参与变形的躯干骨
+  const standardJoints = new Set([...want.keys()].map(name => rig.nodes.get(name)).filter((n): n is Node => n !== undefined));
+  const skinTorso = new Set<Node>(), skinAppendage = new Set<Node>();
+  for (const n of meshNodes) {
+    if (!n.getSkin()) continue;
+    const check = checkSkin(n, standardJoints);
+    if ('actual' in check) add('fighter.glb#skins.' + n.getName(), check.actual, check.allowed);
+    else {
+      if (check.torso) skinTorso.add(n);
+      if (check.appendage) skinAppendage.add(n);
+    }
+  }
+
   // 3. 包围盒
   const scene = rig.doc.getRoot().getDefaultScene() ?? rig.doc.getRoot().listScenes()[0];
-  // 翅膀、尾巴上的部件不算：尾巴往身后伸、翅膀往两侧张，它们不进受击框，只量身体本身
-  const APPENDAGE = new Set(SKELETON.bones.filter(x => x.group).map(x => x.name));
-  const onAppendage = (n: Node) => { for (let p = n.getParentNode(); p; p = p.getParentNode()) if (APPENDAGE.has(p.getName())) return true; return false; };
+  // 翅膀、尾巴上的部件不算：尾巴往身后伸、翅膀往两侧张，它们不进受击框，只量身体本身。
+  // 蒙皮网格挂在骨架节点下而不是骨骼下，按实际加权的骨骼判断。
+  const onAppendage = (n: Node) => {
+    if (n.getSkin()) return skinAppendage.has(n);
+    for (let p = n.getParentNode(); p; p = p.getParentNode()) if (APPENDAGE.has(p.getName())) return true;
+    return false;
+  };
   const bodyNodes = meshNodes.filter(n => !onAppendage(n));
   if (scene && bodyNodes.length) {
     const all = bodyNodes.map(n => getBounds(n));
@@ -94,8 +173,11 @@ export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY
     if (w > limits.maxWidthRatio * hs.w) add('fighter.glb#bounds.width', w, `≤ ${limits.maxWidthRatio * hs.w} mm`);
   }
 
-  // 4. 躯干主体：pelvis/spine/chest 上包围体积最大的部件，alpha ≥ 0.7
-  const torso = meshNodes.filter(n => n.getSkin() || TORSO.has(n.getParentNode()?.getName() ?? ''));
+  // 4. 躯干主体：pelvis/spine/chest 上包围体积最大的部件，alpha ≥ 0.7。
+  // 优先在刚性部件里找：裙摆这类蒙皮网格也带骨盆权重、体积往往比胸部大，不能让它顶替躯干主体。
+  // 没有刚性躯干部件时（整身蒙皮），才在加权到躯干骨的蒙皮网格里找。
+  const rigidTorso = meshNodes.filter(n => !n.getSkin() && TORSO.has(n.getParentNode()?.getName() ?? ''));
+  const torso = rigidTorso.length ? rigidTorso : meshNodes.filter(n => skinTorso.has(n));
   if (torso.length === 0) add('fighter.glb#torso', 0, '躯干（pelvis/spine/chest）上至少要有一个部件');
   else {
     const main = torso.reduce((a, b) => (volume(b) > volume(a) ? b : a));

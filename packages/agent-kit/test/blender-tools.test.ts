@@ -85,6 +85,27 @@ describe('blender_view', () => {
     expect(a.images[0]).toBe(join(ws.root, 'views', 'view-001-front.png'));
     expect(b.images[0]).toBe(join(ws.root, 'views', 'view-002-three_quarter.png'));
   });
+  it('target / distance 透传给会话；缺省为 null 和 0.8', async () => {
+    const { ws } = tmpWs();
+    const calls: unknown[][] = [];
+    const spy = { request: async (...args: unknown[]) => {
+      calls.push(args);
+      return { ok: true, error: null, restarted: false };
+    } } as unknown as BlenderSession;
+    const c = { ws, session: () => spy };
+    await blenderView(c, { view: 'front', target: 'foreArm_L', distance: 0.6 });
+    await blenderView(c, { view: 'front', target: 'foreArm_L' });
+    expect(calls[0]?.[1]).toMatchObject({ target: 'foreArm_L', distance: 0.6 });
+    expect(calls[1]?.[1]).toMatchObject({ target: 'foreArm_L', distance: 0.8 });
+    await blenderView(c, { view: 'front', distance: 5 });
+    expect(calls[2]?.[1]).toMatchObject({ target: null, distance: 0.8 });
+  });
+
+  it.each([0.29, 3.01, NaN, Infinity])('对准骨骼时 distance 无效（%s）：bad_input', async distance => {
+    const { ws } = tmpWs();
+    await expect(blenderView(ctx(ws), { target: 'head', distance })).rejects.toMatchObject({ code: 'bad_input' });
+  });
+
   it('机位不合法：bad_input', async () => {
     const { ws } = tmpWs();
     await expect(blenderView(ctx(ws), { view: 'top' as never })).rejects.toMatchObject({ code: 'bad_input' });
@@ -102,7 +123,7 @@ describe('blender_view', () => {
     await blenderExec({ ws, session: () => spy, container: true }, { code: 'print(1)', load: 'aa' });
     const v = await blenderView({ ws, session: () => spy, container: true }, { view: 'front' });
     expect(calls[0]).toEqual(['load', { dir: '/ws/fighters/aa' }]);
-    expect(calls[2]).toEqual(['render', { path: '/ws/views/view-001-front.png', view: 'front', action: null, frame: 1, size: 640 }]);
+    expect(calls[2]).toEqual(['render', { path: '/ws/views/view-001-front.png', view: 'front', action: null, frame: 1, size: 640, target: null, distance: 0.8 }]);
     expect(v.images[0]).toBe(join(ws.root, 'views', 'view-001-front.png'));
   });
 });

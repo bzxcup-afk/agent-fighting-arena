@@ -24,6 +24,17 @@ export interface SynthOpts {
   extraNodes?: { name: string; parent: string | null; at?: V3 }[];
   /** 额外网格（盒子），挂在骨骼上 */
   meshes?: { parent: string; size: V3; alpha: number; tris?: number }[];
+  /** 蒙皮盒子，weights 对应每个顶点在关节表中的权重 */
+  skinned?: {
+    joints: string[];
+    weights?: number[][];
+    jointIndices?: number[];
+    normalizedWeights?: boolean;
+    omitWeights?: boolean;
+    extraSet?: boolean;
+    size?: V3;
+    alpha?: number;
+  }[];
   /** 动画采样帧率（默认 60） */
   fps?: number;
 }
@@ -88,6 +99,40 @@ export async function makeRigGlb(o: SynthOpts = {}): Promise<Uint8Array> {
       .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(idx)).setBuffer(buf))
       .setMaterial(mat);
     nodes.get(m.parent)!.addChild(doc.createNode(`mesh${k}`).setMesh(doc.createMesh(`mesh${k}`).addPrimitive(prim)));
+  }
+  for (const [k, skinOpts] of (o.skinned ?? []).entries()) {
+    const [sx, sy, sz] = skinOpts.size ?? [0.3, 0.6, 0.3];
+    const p = [-sx / 2, -sy / 2, -sz / 2, sx / 2, -sy / 2, -sz / 2, sx / 2, sy / 2, -sz / 2, -sx / 2, sy / 2, -sz / 2,
+      -sx / 2, -sy / 2, sz / 2, sx / 2, -sy / 2, sz / 2, sx / 2, sy / 2, sz / 2, -sx / 2, sy / 2, sz / 2];
+    const box = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2];
+    const joints = new Uint16Array(8 * 4);
+    const weights = new Float32Array(8 * 4);
+    for (let v = 0; v < 8; v++) {
+      const row = skinOpts.weights?.[v] ?? [1];
+      for (let j = 0; j < Math.min(4, skinOpts.joints.length); j++) {
+        joints[v * 4 + j] = skinOpts.jointIndices?.[j] ?? j;
+        weights[v * 4 + j] = row[j] ?? 0;
+      }
+    }
+    const skin = doc.createSkin('skin' + k);
+    for (const name of skinOpts.joints) skin.addJoint(nodes.get(name) ?? doc.createNode(name));
+    const alpha = skinOpts.alpha ?? 1;
+    const prim = doc.createPrimitive()
+      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(p)).setBuffer(buf))
+      .setAttribute('JOINTS_0', doc.createAccessor().setType('VEC4').setArray(joints).setBuffer(buf))
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(box)).setBuffer(buf))
+      .setMaterial(doc.createMaterial('s' + k).setBaseColorFactor([0.5, 0.5, 0.5, alpha]).setAlphaMode(alpha < 1 ? 'BLEND' : 'OPAQUE'));
+    if (!skinOpts.omitWeights) {
+      const data = skinOpts.normalizedWeights ? Uint8Array.from(weights, w => Math.round(w * 255)) : weights;
+      prim.setAttribute('WEIGHTS_0', doc.createAccessor().setType('VEC4').setArray(data)
+        .setNormalized(skinOpts.normalizedWeights ?? false).setBuffer(buf));
+    }
+    if (skinOpts.extraSet) {
+      prim.setAttribute('JOINTS_1', doc.createAccessor().setType('VEC4').setArray(new Uint16Array(32)).setBuffer(buf));
+      prim.setAttribute('WEIGHTS_1', doc.createAccessor().setType('VEC4').setArray(new Float32Array(32)).setBuffer(buf));
+    }
+    const name = 'skinned' + k;
+    root.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)).setSkin(skin));
   }
   for (let k = 0; k < (o.textures ?? 0); k++) doc.createTexture(`t${k}`).setMimeType('image/png').setImage(new Uint8Array([0]));
   for (const a of o.actions ?? []) {

@@ -93,13 +93,13 @@ export const TOOLS: ToolDef[] = [
       const container = !c.blender && process.env.ARENA_BLENDER_MODE === 'container';
       return blenderExec({ ws: c.ws, session: c.blender ?? (() => defaultSession(c.ws.root, container)), container }, a);
     } },
-  { name: 'blender_view', description: '渲染当前会话的画面（机位 front / side / back / three_quarter，可指定动作和帧），不计次数',
-    input: { view: z.enum(VIEWS).optional(), action: z.string().optional(), frame: z.number().int().min(0).optional() },
+  { name: 'blender_view', description: '渲染当前会话的画面（机位 front / side / back / three_quarter，可指定动作和帧；提供 target 骨骼名时对准该骨骼拍近景，distance 为距离，默认 0.8 米），不计次数',
+    input: { view: z.enum(VIEWS).optional(), action: z.string().optional(), frame: z.number().int().min(0).optional(), target: z.string().min(1).optional(), distance: z.number().optional() },
     run: (c, a) => {
       const container = !c.blender && process.env.ARENA_BLENDER_MODE === 'container';
       return blenderView({ ws: c.ws, session: c.blender ?? (() => defaultSession(c.ws.root, container)), container }, a);
     } },
-  { name: 'arena_render_preview', description: '用对战渲染器截图：不给 move 时出三视图和每个招式的第一个生效帧，给 move 时返回一张 3×3 连拍（起手 / 蓄力 / 首生效 / 最远 / 回收…，每格标帧号）；都带判定圆（红 = 攻击，青 = 受击延伸）。MCP 单次最多内联返回 8 张图，超出部分请传 move 参数分批查看。需要先 arena_build；消耗 1 次预览（共 40 次）',
+  { name: 'arena_render_preview', description: '用对战渲染器截图：不给 move 时出三视图、一张上半身近景和每个招式的第一个生效帧，给 move 时返回一张 3×3 连拍（起手 / 蓄力 / 首生效 / 最远 / 回收…，每格标帧号）；都带判定圆（红 = 攻击，青 = 受击延伸）。MCP 单次最多内联返回 8 张图，超出部分请传 move 参数分批查看。需要先 arena_build；消耗 1 次预览（共 40 次）',
     input: { id, move: z.string().optional() },
     run: (c, a) => renderPreview(c.ws, a.id, { move: a.move, dist: c.dist, shooter: c.shooter, sheet: c.sheet }) },
   { name: 'arena_status', description: '查看已用和剩余的限额（对练、预览、构建、墙钟时间）与报名状态', input: {}, run: c => c.ws.status() },

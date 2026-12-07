@@ -43,6 +43,27 @@ describe.skipIf(!spec)('BlenderSession（真实 Blender 4.5）', () => {
       expect(existsSync(p) && statSync(p).size > 1000, view).toBe(true);
     }
   });
+  it('render 在指定帧对准姿态骨骼；未知骨骼返回错误', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bview-close-'));
+    const path = join(dir, 'close.png');
+    const ok = await s!.request('render', { path, view: 'three_quarter', action: 'move_5L', frame: 12, size: 320, target: 'foreArm_L', distance: 0.6 });
+    expect(ok.error).toBeNull();
+    expect(existsSync(path) && statSync(path).size > 1000).toBe(true);
+    const position = await s!.request('exec', { code: [
+      'from mathutils import Vector',
+      'arm = kit.armature()',
+      "target = arm.matrix_world @ arm.pose.bones['foreArm_L'].head",
+      'camera = bpy.context.scene.camera',
+      "distance = (target - camera.location).length",
+      "direction = camera.rotation_euler.to_quaternion() @ Vector((0, 0, -1))",
+      'print(bpy.context.scene.frame_current, round(distance, 4), round(direction.dot((target - camera.location).normalized()), 4))',
+    ].join('\n') });
+    expect(position.stdout.trim()).toBe('12 0.6 1.0');
+    const bad = await s!.request('render', { path: join(dir, 'bad.png'), view: 'front', size: 320, target: 'nope', distance: 0.6 });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain('没有骨骼 nope');
+  });
+
   it('render 使用材质颜色（红色部件中心像素 R 明显高于 G、B）', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'bview-color-'));
     const p = join(dir, 'red.png');

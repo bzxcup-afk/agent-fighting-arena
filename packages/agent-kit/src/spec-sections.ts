@@ -22,6 +22,7 @@ const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'skeleton', title: '标准骨架：26 根骨骼 + 8 根可选骨骼、父子关系、坐标约定', src: { gen: skeleton } },
   { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
   { id: 'examples', title: '动作写法范例 ember-monk 的 build.py 与 fx.json（站姿函数 + 局部覆盖 + 缓动 + 锁脚；不含招式表）', src: { gen: examples } },
+  { id: 'looks', title: '外形写法范例：布衣（蒙皮衣物积木）与硬壳（刚性部件）', src: { gen: looks } },
 ];
 export const SPEC_SECTIONS = DEFS.map(({ id, title }) => ({ id, title }));
 
@@ -112,6 +113,19 @@ function examples(repo: string): string {
   const files = ['build.py', 'fx.json']
     .map(f => `## ember-monk/${f}\n\n\`\`\`${f.endsWith('.py') ? 'python' : 'json'}\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``);
   return [EXAMPLES_NOTE, ...files].join('\n\n');
+}
+
+export const LOOKS_NOTE = [
+  '两份外形写法范例，只示范技法，不是成品角色。两种都可以，按角色设定选用或混搭，并接上自己为 moves.json 制作的招式动作。',
+  '- **布衣**：袖子、裤管、下摆用 `kit.add_sleeve` / `kit.add_skirt`，跨关节连续变形、下摆跟着腿走；躯干、头、手脚仍用 `kit.add_part`。',
+  '- **硬壳**：全部用 `kit.add_part`，甲片之间的接缝正好落在关节上。',
+  '衣物积木只影响外观，不影响受击框和攻击判定；它们和 `add_part` 一样计入部件数和三角面上限。',
+].join('\n');
+
+function looks(repo: string): string {
+  const d = join(repo, 'packages/agent-kit/examples/looks');
+  const files = ['robe.py', 'armor.py'].map(f => `## looks/${f}\n\n\`\`\`python\n${readFileSync(join(d, f), 'utf8').trim()}\n\`\`\``);
+  return [LOOKS_NOTE, ...files].join('\n\n');
 }
 
 export const SKELETON_PATH = resolve(import.meta.dirname, '../examples/brain-skeleton.js');

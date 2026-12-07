@@ -50,7 +50,7 @@ VIEWS = {  # 机位：相机位置（米），都看向骨架中心 (0, 0, 0.95)
 }
 
 
-def render(path, view='three_quarter', action=None, frame=1, size=640):
+def render(path, view='three_quarter', action=None, frame=1, size=640, target=None, distance=0.8):
     scene = bpy.context.scene
     arm = kit.armature()
     if action:
@@ -66,10 +66,20 @@ def render(path, view='three_quarter', action=None, frame=1, size=640):
         scene.collection.objects.link(cam)
     if view not in VIEWS:
         raise ValueError('机位只能是：' + ', '.join(VIEWS))
-    x, y, z = VIEWS[view]
-    cam.location = (x, y, z)
-    tx, ty, tz = 0.0, 0.0, 0.95
-    cam.rotation_euler = Vector((tx - x, ty - y, tz - z)).to_track_quat('-Z', 'Y').to_euler()
+    position = Vector(VIEWS[view])
+    center = Vector((0.0, 0.0, 0.95))
+    if target is not None:
+        bone = arm.pose.bones.get(target)
+        if bone is None:
+            available = ', '.join(b.name for b in arm.pose.bones)
+            raise ValueError('没有骨骼 %s；可用：%s' % (target, available))
+        if not 0.3 <= distance <= 3:
+            raise ValueError('distance 要在 0.3–3 米之间')
+        direction = (position - center).normalized()
+        center = arm.matrix_world @ bone.head
+        position = center + direction * distance
+    cam.location = position
+    cam.rotation_euler = (center - position).to_track_quat('-Z', 'Y').to_euler()
     cam.data.lens = 50
     scene.camera = cam
     scene.render.engine = 'BLENDER_WORKBENCH'
@@ -111,7 +121,10 @@ def main():
         elif op == 'load':
             res = run(lambda: (fresh(req['dir']), runpy.run_path(os.path.join(req['dir'], 'build.py'), init_globals={'kit': kit}, run_name='__arena_build__'), None)[-1])
         elif op == 'render':
-            res = run(lambda: render(req['path'], req.get('view', 'three_quarter'), req.get('action'), req.get('frame', 1), req.get('size', 640)))
+            res = run(lambda: render(
+                req['path'], req.get('view', 'three_quarter'), req.get('action'),
+                req.get('frame', 1), req.get('size', 640), req.get('target'), req.get('distance', 0.8),
+            ))
         else:
             res = {'ok': False, 'stdout': '', 'error': '未知操作 %s' % op}
         send({'id': req['id'], **res})

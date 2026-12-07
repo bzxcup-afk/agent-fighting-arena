@@ -10,7 +10,9 @@ const VIEW_POS: Record<string, [number, number, number]> = {
   side: [0, 1.0, 4],
   back: [-4, 1.0, 0],
   hero: [2.4, 1.15, 2.7],
+  closeup: [1.1, 1.4, 1.3],
 };
+const VIEW_TARGET_Y: Record<string, number> = { closeup: 1.25 };
 
 const OVERLAY_COLORS: Record<OverlayCircle['kind'], Color4> = {
   hit: new Color4(1, 0.2, 0.2, 1),
@@ -50,7 +52,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     const move = q.get('move');
     const view = q.get('view') ?? 'side';
     const clean = q.get('clean') === '1';
-    if (!move && !(view in VIEW_POS)) throw new Error(t("未知机位 \"{0}\"：可用 front、side、back、hero", view));
+    if (!move && !Object.hasOwn(VIEW_POS, view)) throw new Error(t("未知机位 \"{0}\"：可用 front、side、back、hero、closeup", view));
     if (clean) {
       const nav = document.getElementById('nav');
       if (nav) nav.hidden = true;
@@ -89,7 +91,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
       const [cx, cy, cz] = VIEW_POS[view]!;
       camera.position.set(cx, cy, cz);
     }
-    camera.setTarget(new Vector3(0, 1.0, 0));
+    camera.setTarget(new Vector3(0, move ? 1.0 : VIEW_TARGET_Y[view] ?? 1.0, 0));
 
     if (!clean) {
       const label = document.createElement('div');

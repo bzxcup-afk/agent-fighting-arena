@@ -30,6 +30,17 @@ describe('arena_get_spec 分节', () => {
     for (const f of ['add_part', 'make_action', 'pose_with', 'material', 'set_weapon_tip']) expect(t).toContain(f);
     expect(t).not.toMatch(/\b_shape\b/);
   });
+  it('looks 分节给出布衣和硬壳两份范例', () => {
+    const t = text('looks');
+    for (const s of ['## looks/robe.py', '## looks/armor.py', 'kit.add_sleeve', 'kit.add_skirt', 'mirror=True']) expect(t, s).toContain(s);
+    expect(t).toContain('两种都可以');
+  });
+  it('kit 分节自动列出 add_sleeve / add_skirt', () => {
+    const t = text('kit');
+    expect(t).toContain('### kit.add_sleeve(');
+    expect(t).toContain('### kit.add_skirt(');
+    expect(t).toContain('from .cloth import add_sleeve, add_skirt');
+  });
   it('balance 带当前生效版本和预算', () => {
     expect(text('balance')).toMatch(/bal-0[\s\S]*1000/);
   });

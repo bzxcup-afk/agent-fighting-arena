@@ -65,9 +65,12 @@ export function blenderExec(c: BlenderCtx, a: { code: string; reset?: boolean; l
   });
 }
 
-export async function blenderView(c: BlenderCtx, a: { view?: View; action?: string; frame?: number }) {
+export async function blenderView(c: BlenderCtx, a: { view?: View; action?: string; frame?: number; target?: string; distance?: number }) {
   const view = a.view ?? 'three_quarter';
   if (!VIEWS.includes(view)) throw new KitError('bad_input', `机位只能是：${VIEWS.join('、')}`);
+  const target = a.target ?? null;
+  const distance = (target === null ? undefined : a.distance) ?? 0.8;
+  if (target !== null && !(distance >= 0.3 && distance <= 3)) throw new KitError('bad_input', 'distance 要在 0.3–3 米之间');
   const late = wallClock(c.ws);
   if (late) throw new KitError('quota', late);
   const dir = join(c.ws.root, 'views');
@@ -78,7 +81,7 @@ export async function blenderView(c: BlenderCtx, a: { view?: View; action?: stri
   const path = join(dir, `view-${String(n).padStart(3, '0')}-${view}.png`);
   const rpcPath = c.container ? `/ws/views/view-${String(n).padStart(3, '0')}-${view}.png` : path;
   return exclusive(c.ws.root, async () => {
-    const r = await c.session().request('render', { path: rpcPath, view, action: a.action ?? null, frame: a.frame ?? 1, size: 640 });
+    const r = await c.session().request('render', { path: rpcPath, view, action: a.action ?? null, frame: a.frame ?? 1, size: 640, target, distance });
     return { ok: r.ok, error: r.error, images: r.ok ? [path] : [], restarted: r.restarted, ...(r.restarted ? { note: RESTART_NOTE } : {}) };
   });
 }
