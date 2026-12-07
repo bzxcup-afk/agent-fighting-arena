@@ -1,6 +1,6 @@
 # S3 设计：外形工具（让布衣、柔性外形和盔甲站在同一起跑线）
 
-日期：2026-12-05。状态：设计稿，待用户审阅，S3 再实施。
+日期：2026-12-05。第一批第 1、4、5 项于 2026-12-08 实现。[实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md)
 
 ## 问题
 
@@ -42,7 +42,7 @@ S2 的外形观感里，codex 系（terra / sol / astra）几乎都选了金属�
 
 ### 第一批（S3 必做）
 
-**1. 蒙皮衣物积木（`kit.add_sleeve` / `kit.add_skirt`，名字待定）**
+**1. 蒙皮衣物积木（`kit.add_sleeve` / `kit.add_skirt`）**
 
 - `add_sleeve(bones, radii, material, segments=12, rings=…, blend=0.2)`：沿一串骨骼（例如 `['upperArm_L', 'foreArm_L']`、`['thigh_R', 'shin_R']`）生成连续管状网格，每段半径可变（袖口外张、裤腿收脚），关节处按 `blend` 宽度渐变权重；自动平滑着色、自动生成 UV（沿长度 × 周向）。
 - `add_skirt(bones, …)`：挂在骨盆和两条大腿上的裙摆 / 长袍下摆，权重按方位在 `pelvis`、`thigh_L`、`thigh_R` 之间插值，抬腿时下摆跟着走而不是被腿穿过。
@@ -91,6 +91,12 @@ S2 的外形观感里，codex 系（terra / sol / astra）几乎都选了金属�
 
 ## 待定问题
 
-1. 工具命名和参数形状（`add_sleeve` 还是更通用的 `add_tube`）。
+1. 已定名为 `kit.add_sleeve` 和 `kit.add_skirt`。
 2. 第一批里贴图和修改器是否都做，还是先只做蒙皮 + 范例，看 S3 外形变化再加。
 3. S3 是否正式跑美术榜投票，用来衡量这批工具的效果。
+
+## 第一批验收记录
+
+- 两份外形范例都通过 Blender 4.5.10 的真实导出和烘焙校验。布衣布置了 2 条袖管、2 条裤管和 1 个下摆，共 5 个带 UV 的蒙皮网格。硬壳使用刚性部件。
+- 浏览器检查了重击、走路、下蹲和 `view=closeup`。截图在 `E:/fg-scratch/s3cloth/browser/cloth-preview.png`。
+- Windows 本机和 Linux Docker 各自从两个干净目录构建时，`fighter.glb`、`frames.json` 和 `anim.json` 均逐字节一致。跨平台 `frames.json` 除所记录的 `glbHash` 外一致。Windows 与 Linux 的 GLB 有 Blender 浮点变换和二进制差异，正式构建以 Docker 为准。

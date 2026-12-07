@@ -25,8 +25,8 @@
 | R1 | **rules-0.6 距离与防守选项** | [设计](2026-12-05-s3-spacing-defense-design.md)、[实现计划](../superpowers/plans/2026-12-05-s3-spacing-defense.md) | 被防推开保底并逐下递增、投保护、倒地加长、起身三选一（原地 / 前滚 / 后滚）、推防。rules-0.5 必须逐帧不变 |
 | R2 | **bal-3 飞行道具计价** | [多段飞行道具](../balance/thoughts-2026-12-05-multihit-projectile.md)、[高性价比火球](../balance/thoughts-2026-12-04-projectile-value.md) | 多段道具的 `damage` 改成总伤害平摊到各段（或按 `hits × damage` 计价，二选一，待设计）；判定半径计费；速度、存在时间系数复核。和 R1 一起回测 |
 | R3 | **翅膀、尾巴松绑** | 本页 §4 | 题面措辞从“不是加分项，最多当点缀”放宽，目标是让一部分模型愿意用。代码里本来就不收费，不改数值 |
-| T1 | **蒙皮衣物积木 + 布衣范例** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 1、4 | `add_sleeve` / `add_skirt`（命名待定）、权重校验；同时保留一个硬壳范例 |
-| T4 | **预览近景** | 同上 第一批 5 | `blender_view` 加 zoom 或对准骨骼；三视图加上半身近景 |
+| T1 | **蒙皮衣物积木 + 布衣范例（已完成）** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 1、4 · [实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md) | `add_sleeve` / `add_skirt`、蒙皮权重校验、布衣和硬壳范例 |
+| T4 | **预览近景（已完成）** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 5 · [实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md) | `blender_view` 通过 `target` 和 `distance` 对准当前姿态的骨骼，三视图追加上半身近景 |
 | T5 | **渲染层补强** | [外观美化方案](2026-12-07-visual-appearance-upgrade-options.md) 方案 1B | 环境反射（IBL）、色调映射、SSAO / Bloom 试验；卡通描边（1A）作为对照试验，选一种 |
 | D1 | **设计与修改记录** | [设计记录想法](2026-12-05-s3-design-log-idea.md) | SKILL 文档要求在 `DESIGN.md` 末尾写 `## 设计与修改记录`；报名时缺这一节给 warning |
 
