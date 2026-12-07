@@ -1,15 +1,12 @@
 import { LoadAssetContainerAsync, type AssetContainer, type Scene } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 
-// Vite only ships local, reviewed stage packs. The query selects a catalogue entry.
-const packs = import.meta.glob<string>('../../../stages/*/stage.glb', {
-  eager: true, import: 'default', query: '?url',
-});
+import { DEFAULT_STAGE, stageUrls } from './stage-catalog';
 
 export async function loadScenery(scene: Scene, requested: string | null): Promise<AssetContainer | undefined> {
-  const id = requested ?? 'meridian-court';
+  const id = requested || DEFAULT_STAGE;
   if (id === 'practice') return;
-  const url = packs[`../../../stages/${id}/stage.glb`];
+  const url = stageUrls.get(id);
   if (!url) {
     console.warn(`未知场景 ${id}，使用练习台`);
     return;

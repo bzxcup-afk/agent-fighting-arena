@@ -21,7 +21,7 @@ function asRecord(raw: unknown): MatchRecord {
 }
 
 /** 回放页对外的句柄：对战台用它加载刚跑完的记录并自动开播 */
-export interface ReplayHandle { load(raw: unknown): Promise<void>; play(): void }
+export interface ReplayHandle { load(raw: unknown, stage?: string): Promise<void>; play(): void }
 
 export async function startReplay(q: URLSearchParams, index: FighterEntry[], campaign: { ref: CampaignRef; board: Board } | null = null): Promise<ReplayHandle> {
   document.body.dataset.mode = 'replay';
@@ -57,7 +57,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
   };
   const seek = (n: number) => { if (!player) return; player.seek(n); renderer!.reset(player.w); refreshPanel(); };
 
-  async function load(raw: unknown): Promise<void> {
+  async function load(raw: unknown, stage = q.get('stage')): Promise<void> {
     const rec = asRecord(raw);
     const entries = entriesForReplay(raw, index, campaign?.board ?? null);
     const fighters = await Promise.all(entries.map(loadFighter));
@@ -71,7 +71,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     const target = scene;
     const [assets, scenery] = await Promise.all([
       Promise.all([loadFighterAsset(target, fighters[0]!.glbUrl), loadFighterAsset(target, fighters[1]!.glbUrl)]),
-      loadScenery(target, q.get('stage')),
+      loadScenery(target, stage),
     ]);
     if (scene !== target) return;
     renderer = new ArenaRenderer(scene, assets, { scenery, fx: [fighters[0]!.fx, fighters[1]!.fx], sound: sharedSound() });

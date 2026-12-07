@@ -11,6 +11,7 @@ import { startPlay } from './play';
 import { loadRoster } from './roster-load';
 import { loadFighter, ownStrategy, type LoadedFighter } from './load';
 import { startReplay } from './replay-ui';
+import { populateStageSelect } from './stage-catalog';
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -44,7 +45,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
       human: humanSides(init),
       brains: [brain(init.p1ctl), brain(init.p2ctl)],
       seed: init.seed.trim() ? duelSeedFromQuery(init.seed) : null,
-      delay: null, stage: q.get('stage'),
+      delay: null, stage: init.stage,
       onExit: () => location.assign(fightUrl(init, false, q)),
     });
   }
@@ -67,7 +68,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
     <h2>对战</h2>
     <div class="side"><b>P1</b><select name="p1">${fighters}</select><select name="p1ctl">${ctls}</select></div>
     <div class="side"><b>P2</b><select name="p2">${fighters}</select><select name="p2ctl">${ctls}</select></div>
-    <div class="row"><label>种子 <input name="seed" placeholder="留空随机" size="12"></label><button data-act="go">开打</button><button data-act="swap">互换 P1 / P2</button></div>
+    <div class="row"><label>场景 <select name="stage"></select></label><label>种子 <input name="seed" placeholder="留空随机" size="12"></label><button data-act="go">开打</button><button data-act="swap">互换 P1 / P2</button></div>
     <div class="status"></div>
     <details class="keys" open><summary>操作说明（对局中 Esc 返回选人）</summary>${controlsTableHtml(P1_KEYS, P2_KEYS)}</details>
     <p>有玩家一方时实时开打；两边都是 AI 时网页里直接打完整场，打完自动回放（空格播放 / 暂停，←/→ 逐帧，A 分析面板）。同样的种子和选择得到同样的结果。共 ${roster.length} 个角色；旧赛季的角色按当前规则重打，结果可能与当年榜上不同。</p>`;
@@ -79,18 +80,20 @@ export async function startFight(q: URLSearchParams): Promise<void> {
   for (const t of ['keydown', 'keyup'] as const) panel.addEventListener(t, e => e.stopPropagation());
 
   for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed'] as const) field(n).value = init[n];
+  const stageSelect = panel.querySelector<HTMLSelectElement>('select[name="stage"]')!;
+  populateStageSelect(stageSelect, init.stage);
 
-  const state = (): FightState => ({ p1: field('p1').value, p2: field('p2').value, p1ctl: field('p1ctl').value, p2ctl: field('p2ctl').value, seed: field('seed').value });
+  const state = (): FightState => ({ p1: field('p1').value, p2: field('p2').value, p1ctl: field('p1ctl').value, p2ctl: field('p2ctl').value, seed: field('seed').value, stage: stageSelect.value });
   const syncUrl = () => history.replaceState(null, '', fightUrl(state(), false, q));
   syncUrl();
-  for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed']) field(n).addEventListener('change', syncUrl);
+  for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed', 'stage']) field(n).addEventListener('change', syncUrl);
 
   const setStatus = (msg: string, bad = false) => {
     status.textContent = msg;
     status.classList.toggle('bad', bad);
     if (panel.hidden && msg) { bar.hidden = false; bar.textContent = msg; } // 面板收起时（再来一场）进度显示在顶栏
   };
-  const busy = (b: boolean) => { go.disabled = b; swap.disabled = b; };
+  const busy = (b: boolean) => { go.disabled = b; swap.disabled = b; stageSelect.disabled = b; };
   let last: MatchRecord | null = null;
   if (warnings.length) setStatus(warnings.join('\n'), true);
 
@@ -117,7 +120,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
       last = rec;
       field('seed').value = String(seed);
       syncUrl();
-      await replay.load(rec);
+      await replay.load(rec, s.stage);
       panel.hidden = true;
       setNavCollapsed(true);
       showBar(rec);

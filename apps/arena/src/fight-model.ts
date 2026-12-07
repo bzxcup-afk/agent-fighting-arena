@@ -6,7 +6,9 @@ export const CTL_LABEL: Record<string, string> = {
   'generic:zoner': '通用 AI · 远程', 'generic:counter': '通用 AI · 反击',
 };
 
-export interface FightState { p1: string; p2: string; p1ctl: string; p2ctl: string; seed: string }
+import { resolveStage } from './stage-catalog';
+
+export interface FightState { p1: string; p2: string; p1ctl: string; p2ctl: string; seed: string; stage: string }
 
 const ctl = (v: string | null, fallback: string) => ((CTLS as readonly string[]).includes(v ?? '') ? v! : fallback);
 
@@ -18,10 +20,11 @@ export function parseFight(q: URLSearchParams): FightState {
     p1ctl: ctl(q.get('p1ctl') ?? q.get('p1brain'), legacy ? 'self' : 'human'),
     p2ctl: ctl(q.get('p2ctl') ?? q.get('p2brain'), 'self'),
     seed: q.get('seed') ?? '',
+    stage: resolveStage(q.get('stage')),
   };
 }
 
-/** keep：当前网址，里面录视频用的 hidenav、场景 stage 原样带上 */
+/** 场景来自当前选择，录视频用的 hidenav 沿用当前网址。 */
 export function fightUrl(s: FightState, live = false, keep?: URLSearchParams): string {
   const q = new URLSearchParams({ mode: 'fight' });
   if (s.p1) q.set('p1', s.p1);
@@ -30,7 +33,9 @@ export function fightUrl(s: FightState, live = false, keep?: URLSearchParams): s
   q.set('p2ctl', s.p2ctl);
   if (s.seed.trim()) q.set('seed', s.seed.trim());
   if (live) q.set('live', '1');
-  for (const k of ['stage', 'hidenav']) { const v = keep?.get(k); if (v) q.set(k, v); }
+  q.set('stage', s.stage);
+  const hidenav = keep?.get('hidenav');
+  if (hidenav) q.set('hidenav', hidenav);
   return `?${q.toString()}`;
 }
 
