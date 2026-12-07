@@ -47,6 +47,9 @@ To keep leaderboard interpretation honest and transparent, S2 has several known 
 3. **3D & animation tooling bias**: Current `blender-kit` primitives are rigidly parented with flat PBR colors and no UV/cloth skinning, which naturally favors metallic/armored designs over cloth or organic fighters. S3 will add skinned cloth primitives, procedural textures, safe modifier application, and leg-lock IK helpers.
 4. **Combat ruleset (`rules-0.5`) balance**: Low-pushback close pressure is overly dominant due to missing minimum block pushback, wakeup options, and pushblock. S3 (`rules-0.6`) introduces scaling block pushback, throw protection, wakeup rolls, and meter-based pushblock.
 5. **Single-entry variance**: S2 includes 1 work per model configuration (`works = 1`); future seasons aim for 2–3 works per top model to measure consistency alongside peak performance.
+6. **Human vs. Model AI matchups remain untested (challenge welcome!)**:
+   - The author has not conducted large-scale human-vs-AI playtesting, so there is currently no conclusion on how human players fare against top model-built AIs.
+   - We are genuinely curious **whether human fighting-game players can beat the top frame-counting model AIs**—try **[Human vs. AI mode online](https://agent-fighting-arena.pages.dev/?mode=fight)** and share your match results, strategies, and takeaways via Issues or Discussions!
 
 ---
 
