@@ -17,6 +17,20 @@ def author_meshes():
             if o.type == 'MESH' and o.parent == arm and not o.name.startswith('default_')]
 
 
+def _check_skins():
+    """作者蒙皮网格（带 Armature 修改器）的顶点组必须都是骨架里的骨骼、每个顶点都要有权重，否则导出的模型会有顶点飞到原点。"""
+    bones = set(armature().data.bones.keys())
+    for obj in author_meshes():
+        if not any(m.type == 'ARMATURE' for m in obj.modifiers):
+            continue
+        bad = [g.name for g in obj.vertex_groups if g.name not in bones]
+        if bad:
+            raise ValueError('%s：顶点组 %s 不是骨架里的骨骼。蒙皮只能绑标准骨骼（翅膀、尾巴要先在 manifest.json 的 body 里启用），删掉这些顶点组或改成骨骼名' % (obj.name, ', '.join(bad)))
+        for v in obj.data.vertices:
+            if sum(g.weight for g in v.groups) <= 0:
+                raise ValueError('%s：第 %d 个顶点没有权重。蒙皮网格的每个顶点都要绑到至少一根骨骼' % (obj.name, v.index))
+
+
 def _face_key(face):
     """面的规范键：顶点序号轮换到最小者打头（保持绕向），再接上原始环序、材质号做平局裁决。"""
     vs = [v.index for v in face.verts]
@@ -78,6 +92,7 @@ def export(out_dir):
     scene.render.fps_base = 1.0
     used = finalize()
     obj = armature()
+    _check_skins()
     canonicalize_meshes()
     obj.animation_data.use_nla = True
     bpy.ops.export_scene.gltf(

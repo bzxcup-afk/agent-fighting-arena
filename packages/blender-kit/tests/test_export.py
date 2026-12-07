@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import struct
 import tempfile
 import unittest
 
@@ -38,6 +39,30 @@ class ExportTest(unittest.TestCase):
         self.assertFalse(meta['defaultBody'])
         self.assertEqual(meta['parts'], 1)
         self.assertEqual(meta['actions']['move_5L'], {'start': 1, 'end': 30, 'markers': {'active_end': 14, 'active_start': 12}, 'keys': 3})
+
+    def test_skin_with_unknown_group_rejected(self):
+        s = kit.add_sleeve(['upperArm_L', 'foreArm_L'], [0.07, 0.06, 0.05])
+        s.vertex_groups.new(name='cloth_extra').add([0], 0.5, 'REPLACE')
+        with self.assertRaisesRegex(ValueError, 'cloth_extra'):
+            kit.export(self.out)
+
+    def test_skin_with_unweighted_vertex_rejected(self):
+        s = kit.add_sleeve(['upperArm_L', 'foreArm_L'], [0.07, 0.06, 0.05])
+        for g in s.vertex_groups:
+            g.remove([0])
+        with self.assertRaisesRegex(ValueError, '没有权重'):
+            kit.export(self.out)
+
+    def test_sleeve_exports_as_gltf_skin(self):
+        kit.add_sleeve(['upperArm_L', 'foreArm_L'], [0.07, 0.06, 0.05])
+        meta = kit.export(self.out)
+        self.assertEqual(meta['parts'], 1)
+        with open(os.path.join(self.out, 'fighter.glb'), 'rb') as fh:
+            fh.read(12)
+            length, chunk_type = struct.unpack('<I4s', fh.read(8))
+            self.assertEqual(chunk_type, b'JSON')
+            gltf = json.loads(fh.read(length))
+        self.assertTrue(any('skin' in n for n in gltf['nodes'] if 'mesh' in n))
 
     def test_anim_json_records_author_key_count(self):
         kit.make_action('move_5L', 20, [(1, {}), (6, {}), (12, {}), (20, {})], active=(10, 12))

@@ -45,4 +45,37 @@ describe('checkVisual', () => {
   it('缺少通用动作', async () => {
     expect(paths(await run({ actions: commonActions().filter(a => a.name !== 'win') }))).toContain('anim.json#actions.win');
   });
+  it('合法的蒙皮袖子只绑手臂', async () => {
+    const weights = Array.from({ length: 8 }, (_, v) => (v < 4 ? [1, 0] : [0.5, 0.5]));
+    expect(await run({ skinned: [{ joints: ['upperArm_L', 'foreArm_L'], weights }] })).toEqual([]);
+  });
+  it('只有袖子时，未使用的骨盆关节不能让袖子算作躯干', async () => {
+    const joints = ['upperArm_L', 'foreArm_L', 'pelvis'];
+    expect(paths(await run({ body: null, skinned: [{ joints }] }))).toContain('fighter.glb#torso');
+  });
+  it('绑了骨盆的蒙皮下摆算躯干', async () => {
+    const joints = ['pelvis', 'thigh_L', 'thigh_R'];
+    expect(paths(await run({ body: null, skinned: [{ joints }] }))).not.toContain('fighter.glb#torso');
+  });
+  it('不接受非标准关节或未启用的附属骨骼', async () => {
+    for (const joint of ['cloth_1', 'wing_L']) {
+      expect(paths(await run({ skinned: [{ joints: [joint] }] }))).toContain('fighter.glb#skins.skinned0');
+    }
+  });
+  it('不接受第二组影响属性', async () => {
+    expect(paths(await run({ skinned: [{ joints: ['upperArm_L'], extraSet: true }] }))).toContain('fighter.glb#skins.skinned0');
+  });
+  it('不接受未归一化或为负的权重', async () => {
+    for (const weights of [[[0.3, 0.3]], [[1.1, -0.1]]]) {
+      expect(paths(await run({ skinned: [{ joints: ['upperArm_L', 'foreArm_L'], weights }] }))).toContain('fighter.glb#skins.skinned0');
+    }
+  });
+  it('支持 glTF 归一化的无符号整数权重', async () => {
+    expect(await run({ skinned: [{ joints: ['upperArm_L', 'foreArm_L'], weights: [[0.5, 0.5]], normalizedWeights: true }] })).toEqual([]);
+  });
+  it('不接受缺失权重属性或越界的关节下标', async () => {
+    for (const opts of [{ omitWeights: true }, { jointIndices: [1] }]) {
+      expect(paths(await run({ skinned: [{ joints: ['upperArm_L'], ...opts }] }))).toContain('fighter.glb#skins.skinned0');
+    }
+  });
 });
