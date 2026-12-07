@@ -1,11 +1,15 @@
 import {
-  Color3, Color4, DirectionalLight, FreeCamera, HemisphericLight, MeshBuilder, ShadowGenerator, StandardMaterial, Vector3,
+  Color3, Color4, DirectionalLight, FreeCamera, HemisphericLight, ImageProcessingConfiguration, MeshBuilder, ShadowGenerator, StandardMaterial, Vector3,
   type AssetContainer, type Scene,
 } from '@babylonjs/core';
 import { RULES } from '@arena/sim';
 import { CAMERA } from './camera';
+import { createStudioEnvironment } from './environment';
+import { currentLook } from './look';
+import { createPost } from './post';
 
-export function createStage(scene: Scene, opts: { shadows: boolean; scenery?: AssetContainer }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
+export function createStage(scene: Scene, opts: { shadows: boolean; post?: boolean; scenery?: AssetContainer }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
+  const look = currentLook();
   scene.clearColor = new Color4(0.06, 0.07, 0.1, 1);
   const half = RULES.stageHalf / 1000;
 
@@ -16,21 +20,28 @@ export function createStage(scene: Scene, opts: { shadows: boolean; scenery?: As
   scene.activeCamera = camera;
 
   const hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0.3), scene);
-  hemi.intensity = 0.55;
+  hemi.intensity = look.hemi;
   hemi.groundColor = new Color3(0.15, 0.15, 0.2);
   const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, -0.6), scene);
   sun.position = new Vector3(4, 10, 8);
-  sun.intensity = 0.9;
+  sun.intensity = look.sun;
 
   // 轮廓光：从角色背后左右两侧照向镜头，勾出剪影边缘；不投影
   const rim = (name: string, x: number, c: Color3) => {
     const l = new DirectionalLight(name, new Vector3(x, -0.35, 1), scene);
-    l.intensity = 0.45;
+    l.intensity = look.rim;
     l.diffuse = c;
     l.specular = c;
   };
   rim('rimL', 0.7, new Color3(0.65, 0.8, 1));
   rim('rimR', -0.7, new Color3(1, 0.82, 0.62));
+
+  const ipc = scene.imageProcessingConfiguration;
+  ipc.exposure = look.exposure;
+  ipc.contrast = look.contrast;
+  ipc.toneMappingEnabled = look.toneMapping;
+  if (look.toneMapping) ipc.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+  if (look.environment > 0) createStudioEnvironment(scene, look.environment);
 
   if (opts.scenery) {
     opts.scenery.addAllToScene();
@@ -40,6 +51,7 @@ export function createStage(scene: Scene, opts: { shadows: boolean; scenery?: As
   }
   const shadow = opts.shadows ? new ShadowGenerator(1024, sun) : null;
   if (shadow) shadow.useBlurExponentialShadowMap = true;
+  if (opts.post ?? opts.shadows) createPost(scene, camera, look);
   return { camera, shadow };
 }
 

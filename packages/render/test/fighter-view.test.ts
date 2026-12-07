@@ -2,10 +2,11 @@ import { afterEach, describe, it, expect } from 'vitest';
 import { NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { frameTime, readRig, sampleWorld } from '@arena/bake/gltf';
+import { DEFAULT_LOOK, setLook } from '../src/look';
 import { BLEND_FRAMES, FighterView, loadFighterAsset, METAL_CAP, projectileSlotOf } from '../src/fighter-view';
 
 let engine: NullEngine | null = null;
-afterEach(() => { engine?.dispose(); engine = null; });
+afterEach(() => { engine?.dispose(); engine = null; setLook(DEFAULT_LOOK); });
 
 async function setup() {
   engine = new NullEngine();
@@ -169,6 +170,24 @@ describe('FighterView', () => {
 });
 
 describe('金属度上限', () => {
+  it('classic 压低纯金属、保留低金属度，且不影响同资源的 pbr 视图', async () => {
+    const { scene, asset } = await setup();
+    const source = asset.meshes.find(m => m.getTotalVertices() > 0)!;
+    const metal = new PBRMaterial('test-metal', scene);
+    metal.metallic = 1;
+    source.material = metal;
+    const materialOf = (view: FighterView) =>
+      view.root.getChildMeshes().find(m => m.getTotalVertices() > 0)!.material as PBRMaterial;
+    expect(materialOf(new FighterView(scene, asset, 'classic_')).metallic).toBe(0.75);
+    setLook('pbr');
+    expect(materialOf(new FighterView(scene, asset, 'pbr_')).metallic).toBe(1);
+    expect(metal.metallic).toBe(1);
+    metal.metallic = 0.3;
+    setLook('toon');
+    const toon = new FighterView(scene, asset, 'toon_');
+    expect(materialOf(toon).metallic).toBe(0.3);
+    expect(toon.root.getChildMeshes().filter(m => m.getTotalVertices() > 0).every(m => m.renderOutline)).toBe(true);
+  });
   it('金属度高于上限的材质压到 METAL_CAP，避免没有环境图时发黑', async () => {
     const engine = new NullEngine();
     try {

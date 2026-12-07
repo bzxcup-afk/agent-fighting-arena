@@ -20,3 +20,5 @@ export * from './ribbon-trail';
 export * from './frame-panel';
 export * from './presentation';
 export * from './sound';
+
+export * from './look';

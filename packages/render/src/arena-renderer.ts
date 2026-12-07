@@ -90,7 +90,7 @@ export class ArenaRenderer {
     this.markers = new SideMarkers(scene);
     this.sparks = effects ? new Sparks(scene) : null;
     if (effects) new GlowLayer('glow', scene).intensity = 0.8;
-    this.tone = new ScreenTone(scene.imageProcessingConfiguration);
+    this.tone = new ScreenTone(scene.imageProcessingConfiguration, scene.imageProcessingConfiguration.exposure);
     this.onDanger = opts.onDanger;
     this.sound = opts.sound ?? null;
     this.fxView = opts.fx ? new FxView(scene, this.views, opts.fx) : null;

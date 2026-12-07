@@ -36,4 +36,17 @@ describe('ScreenTone', () => {
     expect(ipc.exposure).toBe(1);
     expect(t.exposure).toBe(1);
   });
+  it('基础曝光不是 1 时，闪白叠在它上面，回落到基础曝光', () => {
+    const ipc = new ImageProcessingConfiguration();
+    const t = new ScreenTone(ipc, 1.1);
+    expect(ipc.exposure).toBeCloseTo(1.1);
+    t.flash(2, 0.4);
+    expect(ipc.exposure).toBeCloseTo(1.5);
+    t.tick(); t.tick();
+    expect(ipc.exposure).toBeCloseTo(1.1);
+    t.dim(1, 0.5);
+    expect(ipc.exposure).toBeCloseTo(0.6);
+    t.reset();
+    expect(ipc.exposure).toBeCloseTo(1.1);
+  });
 });
