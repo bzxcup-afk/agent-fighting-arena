@@ -1,0 +1,48 @@
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, it, expect } from 'vitest';
+import { spacingReport } from '../src/spacing';
+
+const slot = (damage: number) => ({ uses: 1, hit: 1, block: 0, whiff: 0, damage });
+const round = (frames: number, sum: number, far: number, s0: Record<string, unknown>, s1: Record<string, unknown>) =>
+  ({ spacing: { frames, sum, far }, sides: [{ slots: s0 }, { slots: s1 }] });
+
+describe('spacingReport', () => {
+  const dirs: string[] = [];
+  const makeDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'spacing-'));
+    dirs.push(dir);
+    return dir;
+  };
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('循环赛有失败场次时拒绝汇总', () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, 'summary.json'), JSON.stringify({
+      works: [{ key: 'a', dir: 'A' }, { key: 'b', dir: 'B' }],
+      results: [{ p1: 'a', p2: 'b', replayFile: null, error: 'worker failed' }],
+    }));
+    expect(() => spacingReport(dir, () => new Set())).toThrow(/worker failed/);
+  });
+
+  it('按作品汇总平均距离、>2m 占比、飞行道具伤害占比', () => {
+    const dir = makeDir();
+    mkdirSync(join(dir, 'matches'));
+    const m0 = join(dir, 'matches', '0.json'), m1 = join(dir, 'matches', '1.json');
+    writeFileSync(m0, JSON.stringify({ record: { telemetry: [round(10, 15000, 2, { '5SP': slot(50), '5L': slot(50) }, { '5H': slot(100) })] } }));
+    writeFileSync(m1, JSON.stringify({ record: { telemetry: [round(10, 15000, 4, { '5H': slot(100) }, { '5L': slot(40) })] } }));
+    writeFileSync(join(dir, 'summary.json'), JSON.stringify({
+      works: [{ key: 'a', dir: 'A' }, { key: 'b', dir: 'B' }],
+      results: [{ p1: 'a', p2: 'b', replayFile: m0 }, { p1: 'b', p2: 'a', replayFile: m1 }],
+    }));
+    const rows = spacingReport(dir, d => new Set(d === 'A' ? ['5SP'] : []));
+    const a = rows.find(r => r.key === 'a')!;
+    expect(a.avgDist).toBe(1500);        // 两场各 frames=10、sum=15000
+    expect(a.farPct).toBe(0.3);          // far 共 6 / 20 帧
+    expect(a.projDamagePct).toBe(50 / 140); // a 的总伤害：50 + 50 + 40；其中 5SP 50
+    expect(rows.find(r => r.key === 'b')!.projDamagePct).toBe(0);
+  });
+});

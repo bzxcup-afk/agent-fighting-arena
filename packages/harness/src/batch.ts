@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { chooseBrain, mixSeed, REACTION_DELAY, type BrainStats } from '@arena/ai-runtime';
 import { readGenericBrain } from '@arena/ai-runtime/node';
+import type { RulesId } from '@arena/sim';
 import type { CompiledFighter } from '@arena/spec';
 import { runBrainMatch, type MatchReason } from './match';
 import { loadPack, resolveBrain, type FighterPack } from './pack';
 
 export interface BatchEntrant { key: string; dir: string; brain?: string; inline?: { fighter: CompiledFighter } }
-export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string }
-export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number; balance?: string }
+export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string; rules?: RulesId }
+export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number; balance?: string; rules?: RulesId }
 export interface MatchSummary {
   index: number; p1: string; p2: string;
   winner: 0 | 1 | null; reason: MatchReason | 'error'; wins: [number, number]; frames: number;
@@ -24,7 +25,7 @@ export function planBatch(plan: BatchPlan): MatchJob[] {
     if (a === b) continue;
     for (const startX of plan.startXs) for (let r = 0; r < plan.repeats; r++) {
       const index = jobs.length;
-      jobs.push({ index, p1: a, p2: b, seed: mixSeed(plan.seed, index), startX, delay: plan.delay ?? REACTION_DELAY, balance: plan.balance });
+      jobs.push({ index, p1: a, p2: b, seed: mixSeed(plan.seed, index), startX, delay: plan.delay ?? REACTION_DELAY, balance: plan.balance, rules: plan.rules });
     }
   }
   return jobs;
@@ -32,13 +33,13 @@ export function planBatch(plan: BatchPlan): MatchJob[] {
 
 export function planPairs(
   pairs: [BatchEntrant, BatchEntrant][],
-  o: { startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string; indexBase?: number },
+  o: { startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string; rules?: RulesId; indexBase?: number },
 ): MatchJob[] {
   const jobs: MatchJob[] = [];
   let index = o.indexBase ?? 0;
   for (const [x, y] of pairs) for (const [p1, p2] of [[x, y], [y, x]] as const) {
     for (const startX of o.startXs) for (let r = 0; r < o.repeats; r++) {
-      jobs.push({ index, p1, p2, seed: mixSeed(o.seed, index), startX, delay: o.delay ?? REACTION_DELAY, balance: o.balance });
+      jobs.push({ index, p1, p2, seed: mixSeed(o.seed, index), startX, delay: o.delay ?? REACTION_DELAY, balance: o.balance, rules: o.rules });
       index++;
     }
   }
@@ -86,7 +87,7 @@ export async function runJob(job: MatchJob, opts: { outDir?: string; cache?: Map
     const rec = await runBrainMatch({
       p1: { pack: a, brain: brainOf(job.p1, a) },
       p2: { pack: b, brain: brainOf(job.p2, b) },
-      seed: job.seed, startX: job.startX, delay: job.delay,
+      seed: job.seed, startX: job.startX, delay: job.delay, rules: job.rules,
     });
     let replayFile: string | null = null;
     if (opts.outDir) {

@@ -144,6 +144,9 @@ importers:
       '@arena/render':
         specifier: workspace:*
         version: link:../render
+      '@arena/sim':
+        specifier: workspace:*
+        version: link:../sim
       '@arena/spec':
         specifier: workspace:*
         version: link:../spec

@@ -3,6 +3,7 @@ import { wallOf, statsOf, buffed, gain, moveOf, setMode } from './fighter';
 import { touchVia, toWorld } from './geometry';
 import { clamp, idiv } from './math';
 import { RULES } from './rules';
+import { isV6, knockdownFrames, R06, rollInvuln } from './rules06';
 import { canBeThrown, commandGrab, grab, techThrow } from './throw';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
 
@@ -27,7 +28,7 @@ export const guardAllows = (guard: Guard, stance: Stance): boolean =>
   stance !== null && (guard === 'mid' || (guard === 'high' && stance === 'stand') || (guard === 'low' && stance === 'crouch'));
 
 export function invulnerableTo(o: Fighter, attackerAirborne: boolean, projectile: boolean): boolean {
-  if (o.mode === 'knockdown' || o.mode === 'thrown') return true;
+  if (o.mode === 'knockdown' || o.mode === 'thrown' || o.mode === 'rise' || rollInvuln(o)) return true;
   const m = o.mode === 'attack' ? moveOf(o) : null;
   if (!m?.invuln || o.mf > m.invuln.frames) return false;
   return m.invuln.kind === 'all' || (attackerAirborne && !projectile);
@@ -122,7 +123,7 @@ function markContact(A: Fighter, p: Projectile | undefined): void {
 }
 
 /** 防守方被推 dx；若被墙挡住，近身攻击时把剩余距离反推给攻方 */
-function push(A: Fighter, D: Fighter, dx: number, melee: boolean): void {
+export function push(A: Fighter, D: Fighter, dx: number, melee: boolean): void {
   const want = D.x + dx;
   D.x = clamp(want, -wallOf(D), wallOf(D));
   const over = want - D.x;
@@ -149,6 +150,14 @@ function applyCatch(w: World, i: Side): number {
   return RULES.hitstop.block;
 }
 
+/** 被防推开：0.5 用招式自己的 pushback；0.6 保底 R06.blockPushFloor，并按本串连防的次数递增 */
+export function blockPush(f: Fighter, pushback: number, chain: number): number {
+  if (!isV6(f)) return pushback;
+  const ramp = R06.blockPushRampPct;
+  const pct = ramp[Math.min(chain, ramp.length) - 1]!;
+  return idiv(Math.max(pushback, R06.blockPushFloor) * pct, 100);
+}
+
 function applyStrike(w: World, h: Strike, sd: Snap): number {
   const A = w.fighters[h.attacker];
   const D = w.fighters[1 - h.attacker]!;
@@ -161,9 +170,13 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
     markContact(A, p);
     const chip = isNormal(h.slot) ? 0 : buffed(idiv(m.damage * RULES.chipPct, 100), A, D);
     D.hp -= chip;
+    const again = D.mode === 'blockstun';
+    const chain = isV6(D) ? (again ? D.blockChain + 1 : 1) : 0;
+    const pbUsed = again && D.pbUsed;
     setMode(D, 'blockstun', m.blockstun);
     D.crouching = sd.stance === 'crouch';
-    push(A, D, dirX * m.pushback, !p);
+    if (isV6(D)) { D.blockChain = chain; D.pbUsed = pbUsed; D.pbMelee = !p; }
+    push(A, D, dirX * blockPush(D, m.pushback, chain), !p);
     gain(A, idiv(m.damage, 2));
     gain(D, idiv(m.damage, 4));
     w.events.push({ type: 'block', attacker: h.attacker, slot: h.slot, chip, detail });
@@ -186,7 +199,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
     D.juggle += m.juggle;
     launch(D, sd.mode === 'launched', dirX);
   } else if (m.knockdown === 'soft' || m.knockdown === 'hard') {
-    setMode(D, 'knockdown', RULES.knockdown[m.knockdown]);
+    setMode(D, 'knockdown', knockdownFrames(D.rules, m.knockdown));
     D.kd = m.knockdown;
   } else {
     setMode(D, 'hitstun', stun);

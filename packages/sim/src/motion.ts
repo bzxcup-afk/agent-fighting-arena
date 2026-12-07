@@ -1,6 +1,7 @@
 import { statsOf, wallOf, FACE_MODES, moveOf, setMode } from './fighter';
 import { clamp, idiv, share } from './math';
 import { RULES } from './rules';
+import { isV6, knockdownFrames, R06 } from './rules06';
 import type { Fighter, Side, World } from './types';
 
 export function physics(w: World, i: Side): void {
@@ -11,6 +12,12 @@ export function physics(w: World, i: Side): void {
     case 'walk_b': f.x -= f.facing * st.walkB; break;
     case 'dash_f': f.x += f.facing * share(st.dashF, RULES.dashF.frames, f.t + 1); break;
     case 'dash_b': f.x -= f.facing * share(st.dashB, RULES.dashB.frames, f.t + 1); break;
+    case 'roll':
+      if (f.t < R06.roll.invuln) {
+        const dist = f.rollDir === f.facing ? R06.roll.fwd : R06.roll.back;
+        f.x += f.rollDir * share(dist, R06.roll.invuln, f.t + 1);
+      }
+      break;
     case 'attack': {
       const m = moveOf(f)!;
       if (m.block === 'rush' && f.mf >= m.rush.fromFrame && f.mf <= m.rush.toFrame) {
@@ -35,7 +42,7 @@ export function physics(w: World, i: Side): void {
 
 export function land(f: Fighter): void {
   f.y = 0; f.vy = 0; f.vx = 0; f.air = false;
-  if (f.mode === 'launched') { setMode(f, 'knockdown', RULES.knockdown.soft); f.kd = 'soft'; }
+  if (f.mode === 'launched') { setMode(f, 'knockdown', knockdownFrames(f.rules, 'soft')); f.kd = 'soft'; }
   else setMode(f, 'landing', RULES.landing);
 }
 
@@ -46,6 +53,12 @@ export function land(f: Fighter): void {
  */
 export function separate(w: World, order?: number): void {
   const [a, b] = w.fighters;
+  // rules-0.6 滚动中不推挤（可以穿过对手）；只做墙边夹紧
+  if (a.mode === 'roll' || b.mode === 'roll') {
+    a.x = clamp(a.x, -wallOf(a), wallOf(a));
+    b.x = clamp(b.x, -wallOf(b), wallOf(b));
+    return;
+  }
   const pa = statsOf(a).pushHalf, pb = statsOf(b).pushHalf;
   const min = pa + pb;
   const heightOverlap = () => Math.abs(a.y - b.y) < RULES.pushMaxDy;
@@ -76,6 +89,8 @@ export function separate(w: World, order?: number): void {
 export function faceEachOther(w: World): void {
   const [a, b] = w.fighters;
   for (const [f, o] of [[a, b], [b, a]] as const) {
-    if (FACE_MODES.includes(f.mode) && o.x !== f.x) f.facing = o.x > f.x ? 1 : -1;
+    // rules-0.6 倒地期间也跟着对手转向：起身读的方向（前滚 / 后滚）要相对对手现在的位置
+    const turns = FACE_MODES.includes(f.mode) || (isV6(f) && f.mode === 'knockdown');
+    if (turns && o.x !== f.x) f.facing = o.x > f.x ? 1 : -1;
   }
 }

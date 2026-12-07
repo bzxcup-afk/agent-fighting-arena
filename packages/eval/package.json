@@ -9,6 +9,7 @@
     "@arena/bake": "workspace:*",
     "@arena/harness": "workspace:*",
     "@arena/render": "workspace:*",
+    "@arena/sim": "workspace:*",
     "@arena/spec": "workspace:*",
     "zod": "^3.25.76"
   }

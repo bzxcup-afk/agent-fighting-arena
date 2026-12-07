@@ -59,4 +59,9 @@ describe('战役配置：practice', () => {
     expect(practiceId(loadCampaign(write({ ...ok, practice: 'fighter-pool-1' })))).toBe('fighter-pool-1');
     expect(() => loadCampaign(write({ ...ok, practice: '../x' }))).toThrow(/practice/);
   });
+  it('rules 字段：可选，只接受 rules-0.5 / rules-0.6', () => {
+    expect(loadCampaign(write({ ...ok, rules: 'rules-0.6' })).rules).toBe('rules-0.6');
+    expect(loadCampaign(write(ok)).rules).toBeUndefined();
+    expect(() => loadCampaign(write({ ...ok, rules: 'rules-0.9' }))).toThrow(/rules/);
+  });
 });

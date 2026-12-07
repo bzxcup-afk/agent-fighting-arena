@@ -7,3 +7,5 @@ export { hurtBox, hurtExt, touchVia, toWorld, type Box, type C } from './geometr
 export { step } from './step';
 export { hashWorld } from './hash';
 export { RULES_VERSION, COMPATIBLE_RULES, CHECKPOINT_EVERY, packInput, unpackInput, runMatch, playReplay, type Replay, type InputSource } from './replay';
+
+export { DEFAULT_RULES, LATEST_RULES, R06, isV6, knockdownFrames, rulesOf, type RulesId } from './rules06';

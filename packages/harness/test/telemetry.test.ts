@@ -91,4 +91,13 @@ describe('TelemetryTracker', () => {
     }
     expect(endRound(w, t).facts).toContain('P2 的 2L 挥空 3 次');
   });
+  it('每回合记录距离：frames、sum、far（> 2000 u）', () => {
+    const w = world(); const t = new TelemetryTracker();
+    t.observe(w);
+    t.observe(w);
+    w.fighters[0].x = -500; w.fighters[1].x = 500;
+    t.observe(w);
+    const r = endRound(w, t); // endRound 里还会 observe 一次（距离 1000）
+    expect(r.spacing).toEqual({ frames: 4, sum: 3000 + 3000 + 1000 + 1000, far: 2 });
+  });
 });

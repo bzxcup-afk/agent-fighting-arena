@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { submissionHash, type AttemptResult } from '@arena/agent-kit';
 import { loadPack, runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
+import { DEFAULT_RULES, type RulesId } from '@arena/sim';
 import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, REPO_ROOT, sourceFiles } from './anchors';
 import { isAiCampaign, type CampaignConfig } from './campaign-config';
 import { planCampaign } from './campaign';
@@ -77,14 +78,15 @@ export function assertTournamentMode(cfg: Pick<CampaignConfig, 'tasks'>, mode: '
   if (mode === 'generic' && isAiCampaign(cfg)) throw new Error('这是 AI 战役（镜像战）：所有作品驾驶同一个角色，通用 AI 循环赛里大家用同一个通用 AI，没有意义；只跑 --mode own');
 }
 
-export interface TournamentOpts { mode: 'own' | 'generic'; repeats: number; startXs: number[]; seed: number; workers: number; outDir: string; /** 跑循环赛时的引擎状态，写进 summary.json */ engine?: EngineState | null }
+export interface TournamentOpts { mode: 'own' | 'generic'; repeats: number; startXs: number[]; seed: number; workers: number; outDir: string; rules?: RulesId; /** 跑循环赛时的引擎状态，写进 summary.json */ engine?: EngineState | null }
 
 /** 全员对全员（有序对，两边都打）× 每个起始距离 × repeats 个种子；有出错场次就抛错（STOP-B） */
 export async function runTournament(works: Work[], o: TournamentOpts): Promise<{ results: MatchSummary[]; entrants: BatchEntrant[] }> {
   const entrants: BatchEntrant[] = works.map(w => ({ key: w.key, dir: w.dir, ...(o.mode === 'generic' ? { brain: GENERIC_BRAIN } : w.brain ? { brain: w.brain } : {}) }));
   mkdirSync(o.outDir, { recursive: true });
-  const { results, standings } = await runBatch({ entrants, startXs: o.startXs, repeats: o.repeats, seed: o.seed }, { workers: o.workers, outDir: o.outDir });
-  writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ mode: o.mode, startXs: o.startXs, repeats: o.repeats, seed: o.seed, engine: o.engine ?? null, works, results, standings }, null, 2) + '\n');
+  const rules = o.rules ?? DEFAULT_RULES;
+  const { results, standings } = await runBatch({ entrants, startXs: o.startXs, repeats: o.repeats, seed: o.seed, rules }, { workers: o.workers, outDir: o.outDir });
+  writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ mode: o.mode, rules, startXs: o.startXs, repeats: o.repeats, seed: o.seed, engine: o.engine ?? null, works, results, standings }, null, 2) + '\n');
   const bad = results.filter(r => r.error !== null);
   if (bad.length) throw new Error(`循环赛有 ${bad.length} 场出错（STOP-B，停下汇报，不要剔除后出分）：第 ${bad[0]!.index} 场 ${bad[0]!.p1} vs ${bad[0]!.p2}：${bad[0]!.error}`);
   return { results, entrants };

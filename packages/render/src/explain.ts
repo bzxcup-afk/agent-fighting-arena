@@ -57,6 +57,8 @@ export function explain(e: SimEvent, frame: number, w: World, names: [string, st
       return ex(t("{0} 的 {1} 当身成立", names[e.side], e.slot), [t("接住了对手的近身打击，这一击作废"), t("随后打出反击")]);
     case 'danger':
       return ex(t("{0} 发动指令投 {1}", names[e.side], e.slot), [t("危险：不能防御、不能拆投，只能躲开或打断前摇")]);
+    case 'pushblock':
+      return ex(t("{0} 推防", names[e.side]));
     case 'throw_tech':
       return ex(t("拆投"), [t("双方同时投或被投方及时按 G：双方弹开")]);
     case 'round_end':

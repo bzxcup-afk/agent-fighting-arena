@@ -19,6 +19,14 @@ function hashAt(n: number): string {
 }
 
 describe('ReplayPlayer', () => {
+  it('按记录的 rules-0.6 重放，拖动后保留规则版本', () => {
+    const { replay: replay6, world } = runMatch(A, B, randomSource(9), { maxFrames: 400, rules: 'rules-0.6' });
+    const player = new ReplayPlayer(A, B, replay6);
+    expect(player.mismatch).toBeNull();
+    player.seek(player.length);
+    expect(player.w.rules).toBe('rules-0.6');
+    expect(hashWorld(player.w)).toBe(hashWorld(world));
+  });
   it('核对检查点：一致时 mismatch 为 null', () => {
     const p = new ReplayPlayer(A, B, replay, 300);
     expect(p.mismatch).toBeNull();

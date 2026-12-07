@@ -1,10 +1,23 @@
+import { tryPushblock } from './act';
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
+import { relDir } from './input';
 import { RULES } from './rules';
-import type { Side, World } from './types';
+import { isV6, R06 } from './rules06';
+import type { Fighter, Side, World } from './types';
+
+/** rules-0.6 倒地结束：按住后/前且是软倒地 → 滚动，否则原地起 */
+export function wake(f: Fighter): void {
+  const rel = f.inp.dir;
+  if (f.kd === 'soft' && (rel === 4 || rel === 6)) {
+    setMode(f, 'roll', R06.roll.frames);
+    f.rollDir = (rel === 6 ? f.facing : -f.facing) as 1 | -1;
+  } else setMode(f, 'rise', R06.rise);
+}
 
 export function tickFighter(w: World, i: Side): void {
   const f = w.fighters[i];
   f.t++;
+  if (f.throwProt > 0) f.throwProt--;
   if (f.buff && --f.buff.left <= 0) f.buff = null;
   switch (f.mode) {
     case 'attack':
@@ -29,8 +42,35 @@ export function tickFighter(w: World, i: Side): void {
       }
       break;
     case 'dash_f': case 'dash_b': case 'landing': case 'recover': case 'tech':
-    case 'hitstun': case 'blockstun': case 'knockdown':
-      if (f.t >= f.dur) toNeutral(f);
+    case 'hitstun': case 'blockstun':
+      if (f.t >= f.dur) {
+        const stunned = f.mode === 'hitstun' || f.mode === 'blockstun';
+        // 一帧硬直会在 act 前结束，让停顿期间同时按下的 L+H 先有机会推防。
+        if (f.mode === 'blockstun') tryPushblock(w, i);
+        toNeutral(f);
+        if (stunned && isV6(f)) f.throwProt = R06.throwProt.stun;
+      }
+      break;
+    case 'knockdown':
+      if (f.t >= f.dur) { if (isV6(f)) wake(f); else toNeutral(f); }
+      break;
+    case 'rise':
+      if (f.t >= f.dur) { toNeutral(f); f.throwProt = R06.throwProt.rise; }
+      break;
+    case 'roll':
+      if (f.t >= f.dur) {
+        const dx = w.fighters[1 - i]!.x - f.x;
+        if (dx * f.facing < 0) {
+          f.facing = dx > 0 ? 1 : -1;
+          // 当前输入已经按旧朝向解读，换边后把方向与冲刺缓冲一起转换。
+          const input = f.inp;
+          input.dir = relDir(input.dir, -1);
+          input.prevRel = input.dir;
+          if (input.dash) input.dash = input.dash === 4 ? 6 : 4;
+          [input.lastTap4, input.lastTap6] = [input.lastTap6, input.lastTap4];
+        }
+        toNeutral(f);
+      }
       break;
   }
   if (f.mode !== 'hitstun' && f.mode !== 'launched') {

@@ -7,6 +7,7 @@ const BUTTON_ORDER: readonly Button[] = ['L', 'H', 'SP', 'G'];
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */
 export function hashWorld(w: World): string {
   const ints: number[] = [w.frame, w.af, w.hitstop, w.round, w.timer, w.wins[0], w.wins[1], w.draws, PHASES.indexOf(w.phase), w.pauseLeft];
+  if (w.rules === 'rules-0.6') ints.push(7100);
   for (const f of w.fighters) {
     ints.push(
       f.x, f.y, f.vx, f.vy, f.facing, f.air ? 1 : 0, f.airAtk ? 1 : 0, f.hp, f.meter, MODES.indexOf(f.mode), f.t, f.dur,
@@ -21,6 +22,11 @@ export function hashWorld(w: World): string {
     if (f.caught) ints.push(7001);
     if (f.parried) ints.push(7002);
     if (f.buff) ints.push(7003, f.buff.kind === 'damage' ? 1 : 2, f.buff.pct, f.buff.left);
+    if (f.blockChain) ints.push(7101, f.blockChain);
+    if (f.throwProt) ints.push(7102, f.throwProt);
+    if (f.pbUsed) ints.push(7103);
+    if (f.pbMelee) ints.push(7104);
+    if (f.rollDir) ints.push(7105, f.rollDir);
   }
   for (const p of w.projectiles) ints.push(p.owner, ALL_SLOTS.indexOf(p.slot), p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
   let h = 0x811c9dc5;

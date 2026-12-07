@@ -11,6 +11,12 @@ export const moveOf = (f: Fighter): CompiledMove | null => (f.move ? f.def.moves
 export const totalFrames = (m: CompiledMove): number => m.startup + m.active + m.recovery;
 
 export function setMode(f: Fighter, mode: Mode, dur = 0): void {
+  if (mode !== 'blockstun' && f.mode === 'blockstun') {
+    f.blockChain = 0;
+    f.pbUsed = false;
+    f.pbMelee = false;
+  }
+  if (mode !== 'roll' && f.mode === 'roll') f.rollDir = 0;
   f.mode = mode;
   f.t = 0;
   f.dur = dur;

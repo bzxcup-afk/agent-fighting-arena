@@ -1,12 +1,39 @@
 import { isNormal, type Slot } from '@arena/spec';
 import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
+import { push } from './combat';
 import { available, consume } from './input';
 import { RULES } from './rules';
+import { isV6, R06 } from './rules06';
 import { startThrow } from './throw';
 import type { Fighter, Mode, Side, World } from './types';
 
+/**
+ * 推防的按法：防御硬直中 L、H 在同一有效帧按下。不用 G：防御硬直里缓冲的 G 是硬直结束后的反投（rules-0.5 起就有）。
+ * 条件不满足时 L、H 都不消耗，照旧留给硬直结束后的出招。
+ */
+export function pushblockPressed(f: Fighter, af: number): boolean {
+  return available(f.inp, 'L', af) && available(f.inp, 'H', af) && f.inp.press.L === f.inp.press.H;
+}
+
+/** 花能量推开进攻方，墙边的剩余距离反向推给防守方。 */
+export function tryPushblock(w: World, i: Side): boolean {
+  const f = w.fighters[i];
+  if (!isV6(f) || f.mode !== 'blockstun' || f.pbUsed || !f.pbMelee
+    || f.meter < R06.pushblock.cost || !pushblockPressed(f, w.af)) return false;
+  const attacker = w.fighters[1 - i]!;
+  const dir = attacker.x !== f.x ? Math.sign(attacker.x - f.x) : f.facing; // 重合时推向自己面对的一侧，不把对手推到身后
+  consume(f.inp, 'L');
+  consume(f.inp, 'H');
+  f.meter -= R06.pushblock.cost;
+  f.pbUsed = true;
+  push(f, attacker, dir * R06.pushblock.distance, true);
+  w.events.push({ type: 'pushblock', side: i });
+  return true;
+}
+
 export function act(w: World, i: Side): void {
   const f = w.fighters[i];
+  if (f.mode === 'blockstun') { tryPushblock(w, i); return; }
   if (f.mode === 'attack') { if (f.contact && !f.parried && !f.air) tryCancel(w, i); return; }
   if (f.mode === 'air') { tryAirAttack(f, w.af); return; }
   if (!NEUTRAL_MODES.includes(f.mode)) return;

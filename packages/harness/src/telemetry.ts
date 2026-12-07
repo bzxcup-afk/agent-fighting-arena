@@ -3,7 +3,8 @@ import { ALL_SLOTS, type Slot } from '@arena/spec';
 
 export interface SlotStats { uses: number; hit: number; block: number; whiff: number; damage: number }
 export interface SideTelemetry { slots: Partial<Record<Slot | 'throw', SlotStats>>; damageDealt: number; damageTaken: number; punished: number[] }
-export interface RoundTelemetry { round: number; winner: Side | null; reason: 'ko' | 'time'; frames: number; sides: [SideTelemetry, SideTelemetry]; facts: string[] }
+export interface RoundSpacing { frames: number; sum: number; far: number }
+export interface RoundTelemetry { round: number; winner: Side | null; reason: 'ko' | 'time'; frames: number; sides: [SideTelemetry, SideTelemetry]; facts: string[]; spacing: RoundSpacing }
 
 interface Prev { mode: Mode; move: Slot | null; mf: number; contact: boolean; inRecovery: boolean; x: number }
 
@@ -14,6 +15,7 @@ const newSide = (): SideTelemetry => ({ slots: {}, damageDealt: 0, damageTaken: 
 export class TelemetryTracker {
   readonly rounds: RoundTelemetry[] = [];
   private sides: [SideTelemetry, SideTelemetry] = [newSide(), newSide()];
+  private spacing: RoundSpacing = { frames: 0, sum: 0, far: 0 };
   private prev: [Prev, Prev] | null = null;
 
   private slot(side: Side, k: Slot | 'throw'): SlotStats {
@@ -21,6 +23,12 @@ export class TelemetryTracker {
   }
 
   observe(w: World): void {
+    if (w.phase === 'fight') {
+      const d = Math.abs(w.fighters[1].x - w.fighters[0].x);
+      this.spacing.frames++;
+      this.spacing.sum += d;
+      if (d > 2000) this.spacing.far++;
+    }
     const prev = this.prev;
     for (const side of [0, 1] as const) {
       const f = w.fighters[side];
@@ -63,8 +71,9 @@ export class TelemetryTracker {
   }
 
   private finish(w: World, winner: Side | null, reason: 'ko' | 'time'): void {
-    this.rounds.push({ round: w.round, winner, reason, frames: RULES.roundFrames - w.timer, sides: this.sides, facts: facts(this.sides) });
+    this.rounds.push({ round: w.round, winner, reason, frames: RULES.roundFrames - w.timer, sides: this.sides, facts: facts(this.sides), spacing: this.spacing });
     this.sides = [newSide(), newSide()];
+    this.spacing = { frames: 0, sum: 0, far: 0 };
     this.prev = null;
   }
 }

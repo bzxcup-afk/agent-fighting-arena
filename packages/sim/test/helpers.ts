@@ -26,3 +26,6 @@ export function until(w: World, pred: (w: World) => boolean, p1: FrameInput = N,
 
 export const hitEvent = (w: World) => w.events.some(e => e.type === 'hit');
 export const blockEvent = (w: World) => w.events.some(e => e.type === 'block');
+
+export const duel6 = (startX = 1500, p1: CompiledFighter = makeTestFighter('p1'), p2: CompiledFighter = makeTestFighter('p2')): World =>
+  createWorld(p1, p2, { startX, rules: 'rules-0.6' });

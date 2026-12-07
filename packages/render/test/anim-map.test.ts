@@ -79,4 +79,13 @@ describe('pickAnim', () => {
     expect(pickAnim(f, LENS, { holdFirst: 18 })).toEqual({ group: 'knockdown', frame: 10 });
     expect(pickAnim(f, LENS)).toEqual({ group: 'knockdown', frame: 28 }); // 不传参数：行为不变
   });
+  it('rules-0.6：倒地全程 knockdown，rise 按比例播 wakeup，roll 没有专用动作时用 dash_b/dash_f', () => {
+    expect(pick({ rules: 'rules-0.6', mode: 'knockdown', t: 25, dur: 30 }).group).toBe('knockdown');
+    // 0.5 倒地最后 20 帧播 wakeup，对照不变
+    expect(pick({ mode: 'knockdown', t: 25, dur: 30 }).group).toBe('wakeup');
+    expect(pick({ rules: 'rules-0.6', mode: 'rise', t: 6, dur: 12 })).toEqual({ group: 'wakeup', frame: 10 });
+    expect(pick({ rules: 'rules-0.6', mode: 'roll', t: 3, dur: 24, rollDir: -1, facing: 1 }).group).toBe('dash_b');
+    expect(pick({ rules: 'rules-0.6', mode: 'roll', t: 3, dur: 24, rollDir: 1, facing: 1 }).group).toBe('dash_f');
+    expect(pick({ rules: 'rules-0.6', mode: 'roll', t: 3, dur: 24, rollDir: -1, facing: 1 }, { ...LENS, roll: 24 }).group).toBe('roll');
+  });
 });

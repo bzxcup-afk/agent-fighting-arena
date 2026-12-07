@@ -1,13 +1,14 @@
 import { isStandardShape, STANDARD_BODY, type CompiledFighter } from '@arena/spec';
 import { hashWorld } from './hash';
 import { sanitizeInput, type FrameInput } from './input';
+import { DEFAULT_RULES, LATEST_RULES, rulesOf } from './rules06';
 import { step } from './step';
 import type { World } from './types';
 import { createWorld, type WorldOptions } from './world';
 
-export const RULES_VERSION = 'rules-0.5';
+export const RULES_VERSION = DEFAULT_RULES;
 /** rules-0.4 起模拟逻辑不变：0.4 把公共属性改成随体型推出，0.5 改的是 AI 观测（被抓时自己看不到）。回放只记输入，所以旧回放照常重放 */
-export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4', 'rules-0.5'] as const;
+export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4', DEFAULT_RULES, LATEST_RULES] as const;
 export const CHECKPOINT_EVERY = 60;
 
 export interface Replay {
@@ -30,7 +31,7 @@ export function runMatch(
   p1: CompiledFighter, p2: CompiledFighter, source: InputSource, opts: WorldOptions & { maxFrames?: number } = {},
 ): { world: World; replay: Replay } {
   const w = createWorld(p1, p2, opts);
-  const replay: Replay = { version: 1, rules: RULES_VERSION, p1: p1.id, p2: p2.id, startX: w.startX, inputs: [], checkpoints: [] };
+  const replay: Replay = { version: 1, rules: w.rules, p1: p1.id, p2: p2.id, startX: w.startX, inputs: [], checkpoints: [] };
   const max = opts.maxFrames ?? 25000;
   while (w.phase !== 'matchEnd' && w.frame < max) {
     const raw = source(w);
@@ -47,7 +48,7 @@ export function playReplay(p1: CompiledFighter, p2: CompiledFighter, r: Replay):
   if (!(COMPATIBLE_RULES as readonly string[]).includes(r.rules)) throw new Error(`回放的规则版本 ${r.rules} 与当前版本 ${RULES_VERSION} 不一致（支持 ${COMPATIBLE_RULES.join('、')}）`);
   if (r.rules === 'rules-0.3' && [p1, p2].some(f => !isStandardShape(f.body ?? STANDARD_BODY))) throw new Error('rules-0.3 的回放只能配标准体型的角色（那时还没有体型）');
   if (r.p1 !== p1.id || r.p2 !== p2.id) throw new Error(`回放的角色（${r.p1} vs ${r.p2}）与传入的角色（${p1.id} vs ${p2.id}）不一致`);
-  const w = createWorld(p1, p2, { startX: r.startX });
+  const w = createWorld(p1, p2, { startX: r.startX, rules: rulesOf(r.rules) });
   const checkpoints: string[] = [];
   for (const [a, b] of r.inputs) {
     step(w, [unpackInput(a), unpackInput(b)]);

@@ -16,6 +16,7 @@ import { blindWorks, latestBoard, prepareBlind } from './blind';
 import { captureBlindShots } from './blind-shots';
 import { collectMetrics, summarizeMetrics } from './expr-metrics';
 import { modelScores, subScores, workScores, type Pricing } from './score';
+import { spacingReport } from './spacing';
 import { listCustom } from './custom/registry';
 import { assertTournamentMode, collectWorks, runTournament, type Work } from './tournament';
 
@@ -23,6 +24,7 @@ const USAGE = `用法：
   pnpm eval campaign <配置文件> [--dry-run] [--only <参赛 id>]
   pnpm eval tournament <配置文件> [--mode own|generic] [--repeats 3] [--workers 6]
   pnpm eval score <配置文件>
+  pnpm eval spacing <配置文件>
   pnpm eval publish <配置文件> [--out apps/arena/public]
   pnpm eval blind <配置文件> [--out apps/arena/public]
   pnpm eval blind-shots <配置文件> [--url http://127.0.0.1:5191] [--view hero|front|side|back] [--look classic|pbr|toon] [--size 640] [--only-missing] [--out apps/arena/public]
@@ -86,8 +88,15 @@ async function main(): Promise<number> {
     assertTournamentMode(cfg, mode);
     const works = await collectWorks(cfg);
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
-    const { results } = await runTournament(works, { mode, repeats, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
+    const { results } = await runTournament(works, { mode, repeats, rules: cfg.rules, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
+    return 0;
+  }
+  if (cmd === 'spacing' && file) {
+    const cfg = loadCampaign(file);
+    const rows = spacingReport(join(campaignDir(cfg), 'tournament-own'));
+    console.log(['作品 | 平均距离 | >2m 占比 | 飞行道具伤害占比', ...rows.map(r =>
+      `${r.key} | ${r.avgDist} | ${(r.farPct * 100).toFixed(1)}% | ${(r.projDamagePct * 100).toFixed(1)}%`)].join('\n'));
     return 0;
   }
   if (cmd === 'metrics' && file) {
