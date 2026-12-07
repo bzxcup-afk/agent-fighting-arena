@@ -8,6 +8,7 @@
     "@arena/agent-kit": "workspace:*",
     "@arena/bake": "workspace:*",
     "@arena/harness": "workspace:*",
+    "@arena/render": "workspace:*",
     "@arena/spec": "workspace:*",
     "zod": "^3.25.76"
   }

@@ -8,6 +8,7 @@ import type { FxFile } from '@arena/spec';
 import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
 import { ProjectileView } from '../src/effects';
 import { loadFighterAsset } from '../src/fighter-view';
+import { LOOKS } from '../src/look';
 import { snapPositions } from '../src/loop';
 import { SoundFx, type SoundCue } from '../src/sound';
 
@@ -408,6 +409,8 @@ describe('飞行道具外观', () => {
   });
 });
 
+const BASE_EXPOSURE = LOOKS.pbr.exposure;
+
 describe('分档打击反馈', () => {
   const overlayOn = (r: ArenaRenderer, side: 0 | 1) => r.views[side].root.getChildMeshes().some(m => m.renderOverlay);
   it('轻击只闪受击方 2 帧，不闪屏', async () => {
@@ -415,7 +418,7 @@ describe('分档打击反馈', () => {
     w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: false, combo: 1 });
     r.onStep(w); r.render(w, null, 0);
     expect(overlayOn(r, 1)).toBe(true);
-    expect(r.tone.exposure).toBe(1);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
     r.render(w, null, 0);
     expect(overlayOn(r, 1)).toBe(false);
   });
@@ -424,16 +427,16 @@ describe('分档打击反馈', () => {
     w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: true, combo: 1 });
     r.onStep(w);
     r.render(w, null, 0);
-    expect(r.tone.exposure).toBeCloseTo(1 + IMPACT.counter.screen, 5);
+    expect(r.tone.exposure).toBeCloseTo(BASE_EXPOSURE + IMPACT.counter.screen, 5);
   });
-  it('反击闪屏，几帧后回到 1；reset 清掉', async () => {
+  it('反击闪屏，reset 后回到 PBR 基础曝光', async () => {
     const { r, w } = await setup();
     w.events.push({ type: 'hit', attacker: 0, slot: '5L', damage: 30, counter: true, combo: 1 });
     r.onStep(w); r.render(w, null, 0);
-    expect(r.tone.exposure).toBeGreaterThan(1);
+    expect(r.tone.exposure).toBeGreaterThan(BASE_EXPOSURE);
     expect(overlayOn(r, 1)).toBe(true);
     r.reset(w);
-    expect(r.tone.exposure).toBe(1);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
     expect(overlayOn(r, 1)).toBe(false);
   });
   it('reset 之后的无关帧不残留任何曝光变化（含暗屏）', async () => {
@@ -441,10 +444,10 @@ describe('分档打击反馈', () => {
     w.events.push({ type: 'hit', attacker: 0, slot: 'super', damage: 200, counter: false, combo: 1 });
     r.onStep(w); r.render(w, null, 0);
     r.tone.dim(60, 0.5);
-    expect(r.tone.exposure).not.toBe(1);
+    expect(r.tone.exposure).not.toBe(BASE_EXPOSURE);
     r.reset(w);
     w.events.length = 0;
-    for (let i = 0; i < 10; i++) { r.render(w, null, 0); expect(r.scene.imageProcessingConfiguration.exposure).toBe(1); }
+    for (let i = 0; i < 10; i++) { r.render(w, null, 0); expect(r.scene.imageProcessingConfiguration.exposure).toBe(BASE_EXPOSURE); }
   });
 });
 
@@ -460,7 +463,7 @@ describe('大招演出', () => {
     startSuper(w);
     r.onStep(w);
     for (let i = 0; i < 100; i++) r.render(w, null, 0);
-    expect(r.tone.exposure).toBeLessThan(1);
+    expect(r.tone.exposure).toBeLessThan(BASE_EXPOSURE);
     expect(r.views[0].isGlowing).toBe(true);
     expect(r.camera.position.z).toBeLessThan(dist0);
   });
@@ -472,9 +475,9 @@ describe('大招演出', () => {
     r.onStep(w);
     w.fighters[0].mf = 2; // 之后都是没有新事件、不在第 1 帧的静默步
     for (let i = 0; i < sf - 1; i++) { r.onStep(w); r.render(w, null, 0); }
-    expect(r.tone.exposure).toBeLessThan(1);
+    expect(r.tone.exposure).toBeLessThan(BASE_EXPOSURE);
     r.onStep(w); r.render(w, null, 0);
-    expect(r.tone.exposure).toBe(1);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
     expect(r.views[0].isGlowing).toBe(false);
   });
   it('起手：暗屏、发动方高亮、镜头推近并偏向发动方', async () => {
@@ -486,7 +489,7 @@ describe('大招演出', () => {
     startSuper(w);
     r.onStep(w);
     for (let i = 0; i < 3; i++) r.render(w, null, 0); // 测试招式的大招前摇 > 3，演出还没结束
-    expect(r.tone.exposure).toBeLessThan(1);
+    expect(r.tone.exposure).toBeLessThan(BASE_EXPOSURE);
     expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(true);
     expect(r.views[1].root.getChildMeshes().some(m => m.renderOverlay)).toBe(false);
     expect(r.camera.position.z).toBeLessThan(dist0);
@@ -497,15 +500,15 @@ describe('大招演出', () => {
     startSuper(w);
     r.onStep(w);
     r.render(w, null, 0);
-    expect(r.tone.exposure).toBeLessThan(1); // 演出确实触发了，下面的归零才有意义
+    expect(r.tone.exposure).toBeLessThan(BASE_EXPOSURE); // 演出确实触发了，下面的归零才有意义
     expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(true);
     r.reset(w);
-    expect(r.tone.exposure).toBe(1);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
     expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(false);
     w.fighters[0].mf = 2;
     r.onStep(w);
     for (let i = 0; i < 40; i++) r.render(w, null, 0);
-    expect(r.tone.exposure).toBe(1);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
   });
   it('reset 后镜头推近也清掉：回到正常取景距离', async () => {
     const { r, w } = await setup();

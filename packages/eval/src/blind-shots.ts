@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DEFAULT_LOOK, type LookId } from '@arena/render/look';
 import type { BlindEntry } from './blind';
 
 const CHROME_CANDIDATES = [
@@ -75,6 +78,13 @@ export interface BlindShotOptions {
   timeoutMs?: number;
   /** 只重拍缺失的图 */
   onlyMissing?: boolean;
+  look?: LookId;
+}
+
+export function shotUrl(baseUrl: string, campaign: string, id: string, view: string, look?: BlindShotOptions['look']): string {
+  const query = new URLSearchParams({ mode: 'preview', blind: campaign, p1: id, view, clean: '1' });
+  if (look) query.set('look', look);
+  return baseUrl.replace(/\/$/, '') + '/?' + query.toString();
 }
 
 /**
@@ -88,14 +98,28 @@ export async function captureBlindShots(
 ): Promise<{ dir: string; files: { id: string; path: string }[]; skipped: number }> {
   const blindDir = join(publicDir, 'campaigns', campaign, 'blind');
   const idxFile = join(blindDir, 'index.json');
-  if (!existsSync(idxFile)) throw new Error(`盲评集不存在：先运行 pnpm eval blind eval/campaigns/${campaign}.json`);
-  const entries = JSON.parse(readFileSync(idxFile, 'utf8')) as BlindEntry[];
   const baseUrl = (opts.baseUrl ?? 'http://127.0.0.1:5191').replace(/\/$/, '');
+  // 独立输出目录通常只有截图，从正在运行的站点读取同一份盲评索引。
+  const entries = existsSync(idxFile)
+    ? JSON.parse(readFileSync(idxFile, 'utf8')) as BlindEntry[]
+    : await fetch(baseUrl + '/campaigns/' + encodeURIComponent(campaign) + '/blind/index.json', { signal: AbortSignal.timeout(10_000) }).then(async response => {
+      if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
+        throw new Error('找不到盲评索引，请确认竞技场已启动且有盲评集：' + campaign);
+      }
+      return await response.json() as BlindEntry[];
+    });
+  if (!Array.isArray(entries) || entries.some(e => !e || typeof e.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(e.id))) {
+    throw new Error('盲评索引包含无效作品别名：' + campaign);
+  }
   const view = opts.view ?? 'hero';
   const size = opts.size ?? 640;
   const timeoutMs = opts.timeoutMs ?? 20_000;
 
-  const todo = opts.onlyMissing
+  const settingsFile = join(blindDir, 'shot-settings.json');
+  const look = opts.look ?? DEFAULT_LOOK;
+  const settings = JSON.stringify({ look, view, size });
+  const previous = existsSync(settingsFile) ? readFileSync(settingsFile, 'utf8').trim() : null;
+  const todo = opts.onlyMissing && previous === settings
     ? entries.filter(e => !existsSync(join(blindDir, e.id, 'shot.png')))
     : entries;
   const skipped = entries.length - todo.length;
@@ -148,8 +172,9 @@ export async function captureBlindShots(
       await cdp.send('Page.enable');
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: size, height: size, deviceScaleFactor: 1, mobile: false });
 
+      let settingsChanged = previous !== settings;
       for (const e of todo) {
-        const url = `${baseUrl}/?mode=preview&blind=${encodeURIComponent(campaign)}&p1=${encodeURIComponent(e.id)}&view=${view}&clean=1`;
+        const url = shotUrl(baseUrl, campaign, e.id, view, look);
         await cdp.send('Page.navigate', { url });
         const deadline = Date.now() + timeoutMs;
         let ready = false;
@@ -172,17 +197,27 @@ export async function captureBlindShots(
         const shot = await cdp.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
         const outDir = join(blindDir, e.id);
         mkdirSync(outDir, { recursive: true });
+        // 改拍其他风格时先作废旧标记，避免中途退出后把混合的结果当作已完成。
+        if (settingsChanged) {
+          writeFileSync(settingsFile, 'incomplete\n');
+          settingsChanged = false;
+        }
         writeFileSync(join(outDir, 'shot.png'), Buffer.from(shot.data, 'base64'));
       }
     } finally {
       cdp.close();
     }
   } finally {
-    proc.kill();
-    await sleep(200);
-    rmSync(profileDir, { recursive: true, force: true });
+    if (proc.exitCode === null && proc.signalCode === null && proc.pid) {
+      const exited = once(proc, 'exit');
+      proc.kill();
+      await exited;
+    }
+    // Windows 上 Chrome 子进程可能在主进程退出后短暂占用 profile。
+    await rm(profileDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
   }
 
+  writeFileSync(settingsFile, settings + '\n');
   return {
     dir: blindDir,
     files: entries.map(e => ({ id: e.id, path: join(blindDir, e.id, 'shot.png') })),

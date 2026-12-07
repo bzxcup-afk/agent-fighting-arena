@@ -26,6 +26,12 @@ describe('fight-model', () => {
     expect(q(url.slice(1)).has('seed')).toBe(false);
   });
 
+  it('选人和开打均保留网址明确指定的画面风格', () => {
+    const keep = q('mode=fight&look=pbr');
+    expect(q(fightUrl(base, false, keep)).get('look')).toBe('pbr');
+    expect(q(fightUrl(base, true, keep)).get('look')).toBe('pbr');
+  });
+
   it('未知控制方式退回缺省', () => {
     expect(parseFight(q('mode=fight&p1ctl=bogus&p2ctl=human'))).toMatchObject({ p1ctl: 'human', p2ctl: 'human' });
   });

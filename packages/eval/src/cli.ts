@@ -25,7 +25,7 @@ const USAGE = `用法：
   pnpm eval score <配置文件>
   pnpm eval publish <配置文件> [--out apps/arena/public]
   pnpm eval blind <配置文件> [--out apps/arena/public]
-  pnpm eval blind-shots <配置文件> [--url http://127.0.0.1:5191] [--view hero|front|side|back] [--size 640] [--only-missing] [--out apps/arena/public]
+  pnpm eval blind-shots <配置文件> [--url http://127.0.0.1:5191] [--view hero|front|side|back] [--look classic|pbr|toon] [--size 640] [--only-missing] [--out apps/arena/public]
   pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N] [--public apps/arena/public]
   pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--ai-weight 0.25] [--default-action 50|none] [--out apps/arena/public]
   pnpm eval metrics <配置文件>（表现力自动指标：默认动作、判定错位、脚滑、花费；结果写进战役目录 metrics.json / metrics.md）`;
@@ -43,7 +43,7 @@ const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, 
   'dry-run': { type: 'boolean' }, only: { type: 'string' },
   mode: { type: 'string', default: 'own' }, repeats: { type: 'string', default: '3' }, workers: { type: 'string', default: '6' }, out: { type: 'string' }, votes: { type: 'string' },
   'ai-weight': { type: 'string' }, 'default-action': { type: 'string' },
-  url: { type: 'string' }, view: { type: 'string' }, 'only-missing': { type: 'boolean' },
+  url: { type: 'string' }, view: { type: 'string' }, look: { type: 'string' }, 'only-missing': { type: 'boolean' },
   kind: { type: 'string' }, size: { type: 'string', default: '8' }, seed: { type: 'string' }, public: { type: 'string' },
 } });
 
@@ -156,11 +156,16 @@ ${board.works.length} 件作品，${board.matches.own.length} 场自带 AI 回�
     const publicDir = values.out ?? join(REPO_ROOT, 'apps', 'arena', 'public');
     const view = (values.view ?? 'hero') as 'hero' | 'front' | 'side' | 'back';
     if (!['hero', 'front', 'side', 'back'].includes(view)) throw new Error(`--view 只能是 hero|front|side|back：${view}`);
+    const look = values.look;
+    if (look !== undefined && look !== 'classic' && look !== 'pbr' && look !== 'toon') {
+      throw new Error('--look 只能是 classic|pbr|toon：' + look);
+    }
     const shotSize = rest.includes('--size') ? posInt(values.size!, 'size') : 640;
     const r = await captureBlindShots(publicDir, cfg.name, {
       baseUrl: values.url ?? 'http://127.0.0.1:5191',
       view,
       size: shotSize,
+      look,
       onlyMissing: Boolean(values['only-missing']),
     });
     console.log(`盲评外形图：${cfg.name}，共 ${r.files.length} 张（新拍 ${r.files.length - r.skipped}、跳过 ${r.skipped}），目录 ${r.dir}`);

@@ -1,5 +1,5 @@
 import { startBoard } from './board-ui';
-import { P1_KEYS, P2_KEYS } from '@arena/render';
+import { P1_KEYS, P2_KEYS, parseLook, setLook } from '@arena/render';
 import { startBlind } from './blind-ui';
 import { startCharacter } from './character-ui';
 import { helpHtml } from './controls';
@@ -27,6 +27,7 @@ async function main(): Promise<void> {
     node.title = translateText(node.title);
   }
   const q = new URLSearchParams(location.search);
+  setLook(parseLook(q.get('look')));
   const route = routeOf(q);
   document.title = pageTitle(route);
   document.getElementById('help')!.innerHTML = helpHtml(P1_KEYS, P2_KEYS);

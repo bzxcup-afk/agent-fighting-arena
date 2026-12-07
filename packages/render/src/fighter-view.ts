@@ -6,6 +6,8 @@ import {
 import type { Fighter } from '@arena/sim';
 import { ALL_SLOTS } from '@arena/spec';
 import { pickAnim, type AnimPick } from './anim-map';
+import { currentLook, effectiveMetalCap, LOOKS } from './look';
+import { applyOutline } from './post';
 import type { Pose } from './presentation';
 
 const SLOTS = new Set<string>(ALL_SLOTS);
@@ -18,8 +20,8 @@ export function projectileSlotOf(name: string): string | null {
   return m && SLOTS.has(m[1]!) ? m[1]! : null;
 }
 
-/** 没有环境图时纯金属只剩高光、整体发黑；压到这个上限保留一部分漫反射 */
-export const METAL_CAP = 0.75;
+/** classic 的金属度上限，保留一部分漫反射。 */
+export const METAL_CAP = LOOKS.classic.metalCap;
 /** 非攻击动作之间的过渡混合步数（按动画帧推进，暂停时不动） */
 export const BLEND_FRAMES = 4;
 /** 只往这些"平静"动作混合；进招式、受击、倒地仍然直接切 */
@@ -51,6 +53,7 @@ export class FighterView {
   private readonly nodes = new Map<string, TransformNode>();
   private readonly protos = new Map<string, TransformNode>();
   private readonly rest: Rest[] = [];
+  private readonly cappedMaterials = new Map<PBRMaterial, PBRMaterial>();
   private current: AnimationGroup | null = null;
   private blend: { from: { pos: Vector3; rot: Quaternion | null }[]; left: number } | null = null;
   private lastKey = '';
@@ -82,10 +85,21 @@ export class FighterView {
       this.groups.set(name, g);
       this.lengths[name] = Math.round(g.to - g.from) + 1;
     }
-    for (const m of this.root.getChildMeshes()) {
-      const mat = m.material;
-      if (mat instanceof PBRMaterial && (mat.metallic ?? 1) > METAL_CAP) mat.metallic = METAL_CAP;
+    const look = currentLook();
+    const cap = effectiveMetalCap(look, scene.environmentTexture !== null);
+    const meshes = this.root.getChildMeshes();
+    for (const mesh of meshes) {
+      const material = mesh.material;
+      if (!(material instanceof PBRMaterial) || (material.metallic ?? 1) <= cap) continue;
+      let variant = this.cappedMaterials.get(material);
+      if (!variant) {
+        variant = material.clone(prefix + material.name);
+        variant.metallic = cap;
+        this.cappedMaterials.set(material, variant);
+      }
+      mesh.material = variant;
     }
+    applyOutline(meshes, look);
   }
 
   get blending(): boolean { return this.blend !== null; }
@@ -215,6 +229,8 @@ export class FighterView {
 
   dispose(): void {
     for (const g of this.groups.values()) g.dispose();
-    this.root.dispose(false, false); // 材质由两名玩家的实例共用，不能一起销毁
+    this.root.dispose(false, false); // 原始材质仍由其他视图共用。
+    for (const material of this.cappedMaterials.values()) material.dispose();
+    this.cappedMaterials.clear();
   }
 }

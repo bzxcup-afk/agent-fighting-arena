@@ -8,12 +8,12 @@ export class ScreenTone {
   private dimLeft = 0;
   private dimAmt = 0;
 
-  constructor(private readonly ipc: ImageProcessingConfiguration) { this.apply(); }
+  constructor(private readonly ipc: ImageProcessingConfiguration, private readonly base = 1) { this.apply(); }
 
   get exposure(): number {
     const f = this.flashLeft > 0 ? this.flashAmt * (this.flashLeft / this.flashFrames) : 0;
     const d = this.dimLeft > 0 ? this.dimAmt : 0;
-    return 1 + f - d;
+    return this.base + f - d;
   }
 
   flash(frames: number, amount: number): void {
