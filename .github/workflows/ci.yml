@@ -37,7 +37,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Unit tests (non-Blender)
-        run: pnpm test
+        run: pnpm test --maxWorkers=3
 
       - name: Build web app
         run: pnpm --filter @arena/app build

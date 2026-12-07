@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { spawn, type SpawnOptions } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, win32 } from 'node:path';
 import { hostEnv, parseCmdShim, runAttempt } from '../src/runner';
 import { writePool } from './fixtures';
 
@@ -15,7 +15,7 @@ describe('hostEnv', () => {
 
 describe('parseCmdShim（Windows 的 npm .cmd 外壳）', () => {
   it('指向 .exe 的外壳：直接用 exe', () => {
-    expect(parseCmdShim(String.raw`"%dp0%\node_modules\x\bin\tool.exe" %*`, 'C:/n')).toEqual({ exe: resolve('C:/n', 'node_modules/x/bin/tool.exe') });
+    expect(parseCmdShim(String.raw`"%dp0%\node_modules\x\bin\tool.exe" %*`, 'C:/n')).toEqual({ exe: win32.resolve('C:/n', 'node_modules/x/bin/tool.exe') });
   });
   it('node + .js 的外壳（如 codex）：用 node 跑 js', () => {
     // 真实外壳前面还有 IF EXIST "%dp0%\node.exe"：不能把 node.exe 当成目标
@@ -23,7 +23,7 @@ describe('parseCmdShim（Windows 的 npm .cmd 外壳）', () => {
   SET "_prog=%dp0%\node.exe"
 )
 endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\node_modules\@openai\codex\bin\codex.js" %*`;
-    expect(parseCmdShim(body, 'C:/n')).toEqual({ js: resolve('C:/n', 'node_modules/@openai/codex/bin/codex.js') });
+    expect(parseCmdShim(body, 'C:/n')).toEqual({ js: win32.resolve('C:/n', 'node_modules/@openai/codex/bin/codex.js') });
   });
   it('认不出：null', () => { expect(parseCmdShim('@echo off', 'C:/n')).toBeNull(); });
 });
