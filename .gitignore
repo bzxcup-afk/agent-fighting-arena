@@ -15,3 +15,5 @@ custom/*
 !custom/orders/
 !custom/config.json
 apps/arena/public/custom/
+docs/project-memory/local/
+.wrangler/

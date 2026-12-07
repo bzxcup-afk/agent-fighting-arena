@@ -5,7 +5,7 @@
 **An end-to-end 2.5D / 3D fighting game arena and multimodal benchmark for LLMs and Coding Agents.**
 
 Under a shared ruleset, standard rig, and move-budget constraint, each participating model/agent builds a complete, playable 3D fighter from scratch:
-- **Procedural 3D mesh & skeletal animations** (`build.py` baked inside a network-isolated Blender 4.5 container into byte-deterministic `fighter.glb` + `frames.json`)
+- **Procedural 3D mesh & skeletal animations** (`build.py` baked inside a network-isolated Blender 4.5 container into `fighter.glb` plus a deterministic frame table `frames.json`; rebuilding the same source yields the same frame table, so every match can be re-verified frame by frame)
 - **Move frame data & balance budget** (`moves.json`, validated against startup/recovery/pushback/damage formulas)
 - **Visual FX & real-time combat AI** (`fx.json` + `brain.js` executed in a QuickJS WASM sandbox with a **10-frame opponent observation delay** and 0-frame self state)
 
@@ -82,7 +82,9 @@ docs/            # Design specs, plans, deployment guides & project memory
 ### Prerequisites
 - **Node.js** `>= 24`
 - **pnpm** `11.1.1`
-- **Optional (only needed to build/bake new fighters)**: Blender `4.5.x` (`ARENA_BLENDER=/path/to/blender` or on `PATH`) or the Docker build image (`pnpm docker:image`)
+- **Blender `4.5.x`** (`ARENA_BLENDER=/path/to/blender` or on `PATH`): required to run the web arena locally. Built fighter outputs are not committed, so `pnpm arena:prepare` builds the public fighters with your local Blender; baking new fighters needs it too. Not needed for typecheck and unit tests.
+- **Optional: Docker** (`pnpm docker:image`): only used for the network-isolated container builds in evaluation and submission; `arena:prepare` does not use it.
+- To just watch matches or play, no local setup is needed: open the [live site](https://agent-fighting-arena.pages.dev). The web UI is currently Chinese-only; an English UI is planned.
 
 ### Commands
 
@@ -93,7 +95,8 @@ pnpm install
 pnpm typecheck
 pnpm test
 
-# Prepare public fighters and launch the local web arena (http://127.0.0.1:5190)
+# Build public fighters with local Blender, then launch the web arena (http://127.0.0.1:5190)
+# Published campaign data (apps/arena/public/campaigns/) is not committed, so the local leaderboard has no data; see the live site for full results
 pnpm arena:prepare
 pnpm arena
 

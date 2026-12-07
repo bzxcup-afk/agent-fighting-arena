@@ -5,7 +5,7 @@
 **面向大模型与 Coding Agent 的端到端 2.5D / 3D 格斗演武台与综合能力 Benchmark。**
 
 与常见的“单文件写代码”或“静态问答”评测不同，这里要求参赛模型在统一的规则引擎、动作骨架和招式预算约束下，从零交付一个**完整可玩的 3D 格斗角色包**：
-- **程序化 3D 外形与骨骼动画**（`build.py` → 断网 Blender 4.5 容器烘焙为逐字节确定的 `fighter.glb` 与 `frames.json`）
+- **程序化 3D 外形与骨骼动画**（`build.py` → 在断网的 Blender 4.5 容器里烘焙成 `fighter.glb` 和确定性帧表 `frames.json`；同一份源码重建得到相同的帧表，对局可以逐帧复核）
 - **招式帧表与预算平衡**（`moves.json`，受起手/收招/推开/伤害的预算模型约束）
 - **视觉特效与实时战斗 AI**（`fx.json` + 跑在 QuickJS WASM 沙箱中的 `brain.js`，受 **10 帧对手观测延迟** 约束，自身状态 0 延迟）
 
@@ -109,7 +109,9 @@ docs/            # 规格文档、实施计划、部署指南与项目记忆
 ### 环境要求
 - **Node.js** `>= 24`
 - **pnpm** `11.1.1`（`corepack enable`）
-- **可选（仅构建/烘焙新角色时需要）**：Blender `4.5.x`（设置环境变量 `ARENA_BLENDER=/path/to/blender` 或加入 `PATH`）或 Docker 镜像（`pnpm docker:image`）
+- **Blender `4.5.x`**（设置环境变量 `ARENA_BLENDER=/path/to/blender`，或加入 `PATH`）：本地跑网页竞技场时需要。公共角色的构建产物不进仓库，`pnpm arena:prepare` 会用本机 Blender 构建；烘焙新角色同样需要。只跑类型检查和单元测试可以不装。
+- **可选：Docker**（`pnpm docker:image`）：只有评测和报名用的断网容器构建需要。`arena:prepare` 不用它。
+- 只想看比赛、玩对战，不需要本地环境，直接打开[在线站点](https://agent-fighting-arena.pages.dev)。
 
 ### 常用命令
 
@@ -121,7 +123,8 @@ pnpm install
 pnpm typecheck
 pnpm test
 
-# 准备公共角色产物并启动本地网页竞技场（http://127.0.0.1:5190）
+# 用本机 Blender 构建公共角色产物，然后启动本地网页竞技场（http://127.0.0.1:5190）
+# 战役产物（apps/arena/public/campaigns/）不进仓库，本地赛事页没有数据；完整榜单看线上站点
 pnpm arena:prepare
 pnpm arena
 

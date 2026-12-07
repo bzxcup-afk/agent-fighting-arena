@@ -4,7 +4,7 @@
 
 本项目在设计上默认将所有外部或模型生成的角色代码视为**不可信输入**：
 
-1. **构建期隔离（`build.py`）**：评测与正式构建一律在**断网、只读源码挂载、独立输出目录、限制 CPU 与内存的 Docker 容器**内执行 Blender 构建（见 `packages/eval/src/container.ts`）。
+1. **构建期隔离（`build.py`）**：评测与正式构建一律在**断网、只读源码挂载、独立输出目录、限制 CPU 与内存的 Docker 容器**内执行 Blender 构建（见 `packages/agent-kit/src/container.ts`）。
 2. **运行期隔离（`brain.js`）**：战斗决策脚本在 **QuickJS WASM 沙箱**（`packages/ai-runtime`）中运行，具备严格的内存上限、单帧执行指令/时间限制，无文件系统与网络访问权限。
 3. **宿主评测隔离**：自动战役运行前会检查父目录与宿主全局配置，防止无关说明文件或仓库上下文泄漏到参赛 Agent 工作区。
 

@@ -4,7 +4,7 @@
 
 ## 项目入口
 
-- 制作 AI 格斗系列短视频、调用 Google Flow（`Omni 1.2 Flash`）或用本机 Breeze TTS 2 统一配音时，查阅[视频制作与角色音色长期约定](video-production.md)与机读配置 [voice-profiles.json](../../videos/voice-profiles.json)。
+- 制作 AI 格斗系列短视频、调用 Google Flow（`Omni 1.2 Flash`）或用本机 Breeze TTS 2 统一配音时，查阅[视频制作与角色音色长期约定](local/video-production.md)与机读配置 [voice-profiles.json](../../videos/voice-profiles.json)。两者都是本机文件，不进仓库：`docs/project-memory/local/` 已加入 `.gitignore`，用来放含本机路径、硬件配置的记忆。
 
 - 新增战斗背景、替换擂台或设计场景题时，查阅[模块化战斗场景设计](../specs/2026-12-03-modular-stages.md)。场景离线导出 GLB，宿主统一控制相机与角色光照，便于同一回放换景和跨作品比较。
 
