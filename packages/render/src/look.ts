@@ -34,3 +34,10 @@ export const parseLook = (v: string | null | undefined): LookId => (v && Object.
 let current: LookId = DEFAULT_LOOK;
 export const setLook = (id: LookId): void => { current = id; };
 export const currentLook = (): Look => LOOKS[current];
+
+/**
+ * 实际生效的金属度上限。风格要用环境反射（pbr）但场景里没有环境贴图时
+ * （设备不支持浮点纹理线性过滤、软件渲染等），纯金属会只剩高光、发黑，退回 classic 的上限。
+ */
+export const effectiveMetalCap = (look: Look, hasEnvironment: boolean): number =>
+  look.environment > 0 && !hasEnvironment ? Math.min(look.metalCap, LOOKS.classic.metalCap) : look.metalCap;

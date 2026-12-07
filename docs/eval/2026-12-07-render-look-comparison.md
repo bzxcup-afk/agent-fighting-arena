@@ -41,6 +41,21 @@ PBR 在这组样本的平均 fps 和 P95 均达到 60 fps 目标，保留 SSAO �
 
 同一 S2 回放中，大招暗屏第 851 帧和命中闪白第 874 帧在三种风格下均生效。PBR 的曝光从基准 1.10 降到 0.65、再升到 1.70，效果结束后回到 1.10。Classic 与 Toon 的对应数值是 1.00、0.55、1.60。三种风格的回放均通过检查点校验。无效的 `?look=constructor` 与显式 Classic 的预览截图像素一致。Chrome 只报告已有的 `/favicon.ico` 404，渲染和回放未报告 WebGL 错误。
 
+## 复审补充（2026-12-07）
+
+**环境贴图缺失时的回退。** 设备不支持浮点纹理线性过滤（部分移动 GPU、软件渲染）时，`createStudioEnvironment` 不建环境贴图。原先 PBR 仍不压金属度，纯金属会只剩高光、发黑。现在由 `effectiveMetalCap`（`packages/render/src/look.ts`）判断：风格要用环境反射但场景没有环境贴图时，金属度上限退回 classic 的 0.75。
+
+**参赛模型用的预览截图（`arena_render_preview`）。** 用 brass-ram 在无头 Chrome 里拍一整组（三视图 + 6 个招式，共 9 张）：
+
+| 环境 | 风格 | 9 张合计 | 单张平均 | 单张最长 |
+| --- | --- | ---: | ---: | ---: |
+| 无头，GPU（RTX 3060，ANGLE D3D11） | PBR | 8.7 s | 0.89 s | 1.8 s |
+| 无头，GPU | Classic | 8.1 s | 0.83 s | 1.5 s |
+| 无头，`--disable-gpu`（SwiftShader） | PBR | 32.2 s | 3.48 s | 3.7 s |
+| 无头，`--disable-gpu` | Classic | 13.2 s | 1.38 s | 1.6 s |
+
+两种环境都支持浮点线性过滤，环境贴图正常建立；软件渲染下的 PBR 画面与 GPU 一致，金属没有发黑。软件渲染下 PBR 慢约 2.4 倍，单张最长 3.7 s，远低于 30 s 的超时。结论：预览不单独指定风格，参赛模型看到的画面与评委一致。脚本在仓库外 `E:/fg-scratch/look-probe/probe.mts`。
+
 ## 复现
 
 启动竞技场 Vite 服务，然后对每个风格分别执行 `pnpm eval blind-shots eval/campaigns/s2-champion.json --url http://127.0.0.1:5193 --look <风格> --out E:/fg-scratch/look/<风格>`。没有本地盲评索引的输出目录会读取正在运行的站点的索引。`--only-missing` 会检查已有图的机位、尺寸和风格是否相同。

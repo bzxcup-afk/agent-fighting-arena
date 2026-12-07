@@ -6,7 +6,7 @@ import {
 import type { Fighter } from '@arena/sim';
 import { ALL_SLOTS } from '@arena/spec';
 import { pickAnim, type AnimPick } from './anim-map';
-import { currentLook, LOOKS } from './look';
+import { currentLook, effectiveMetalCap, LOOKS } from './look';
 import { applyOutline } from './post';
 import type { Pose } from './presentation';
 
@@ -86,14 +86,15 @@ export class FighterView {
       this.lengths[name] = Math.round(g.to - g.from) + 1;
     }
     const look = currentLook();
+    const cap = effectiveMetalCap(look, scene.environmentTexture !== null);
     const meshes = this.root.getChildMeshes();
     for (const mesh of meshes) {
       const material = mesh.material;
-      if (!(material instanceof PBRMaterial) || (material.metallic ?? 1) <= look.metalCap) continue;
+      if (!(material instanceof PBRMaterial) || (material.metallic ?? 1) <= cap) continue;
       let variant = this.cappedMaterials.get(material);
       if (!variant) {
         variant = material.clone(prefix + material.name);
-        variant.metallic = look.metalCap;
+        variant.metallic = cap;
         this.cappedMaterials.set(material, variant);
       }
       mesh.material = variant;

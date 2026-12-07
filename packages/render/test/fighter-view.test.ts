@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
+import { BaseTexture, NullEngine, PBRMaterial, Scene } from '@babylonjs/core';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { frameTime, readRig, sampleWorld } from '@arena/bake/gltf';
 import { DEFAULT_LOOK, setLook } from '../src/look';
@@ -181,8 +181,10 @@ describe('金属度上限', () => {
     setLook('classic');
     expect(materialOf(new FighterView(scene, asset, 'classic_')).metallic).toBe(0.75);
     setLook('pbr');
+    scene.environmentTexture = new BaseTexture(scene); // pbr 有环境反射时才放开金属度
     expect(materialOf(new FighterView(scene, asset, 'pbr_')).metallic).toBe(1);
     expect(metal.metallic).toBe(1);
+    scene.environmentTexture = null;
     metal.metallic = 0.3;
     setLook('toon');
     const toon = new FighterView(scene, asset, 'toon_');
@@ -199,6 +201,21 @@ describe('金属度上限', () => {
       expect(mats.length).toBeGreaterThan(0);
       for (const m of mats) expect(m.metallic ?? 1).toBeLessThanOrEqual(METAL_CAP);
     } finally { engine.dispose(); }
+  });
+});
+
+describe('环境贴图缺失时的金属度回退', () => {
+  it('pbr 但设备建不起环境贴图：金属度退回 classic 上限，不发黑', async () => {
+    const { scene, asset } = await setup();
+    const source = asset.meshes.find(m => m.getTotalVertices() > 0)!;
+    const metal = new PBRMaterial('fallback-metal', scene);
+    metal.metallic = 1;
+    source.material = metal;
+    setLook('pbr');
+    expect(scene.environmentTexture).toBeNull();
+    const v = new FighterView(scene, asset, 'fb_');
+    const mat = v.root.getChildMeshes().find(m => m.getTotalVertices() > 0)!.material as PBRMaterial;
+    expect(mat.metallic).toBe(METAL_CAP);
   });
 });
 

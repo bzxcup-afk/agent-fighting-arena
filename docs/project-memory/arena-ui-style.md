@@ -27,3 +27,4 @@
 
 - 盲评同一批截图使用固定 `--look` 和独立的 `--out` 目录。截图设置写入 `shot-settings.json`，`--only-missing` 按机位、尺寸和风格复用。
 - Windows 若遇到截图已输出、命令却在清理 `arena-shots-*` 浏览器临时目录时报 `EPERM`，根因是 Chrome 主进程退出后子进程仍短暂占用配置目录。`captureBlindShots` 已改为等主进程退出并重试临时目录清理。用完整的 `pnpm eval blind-shots` 跑一轮确认退出码及输出张数。
+- PBR 需要环境贴图才放开金属度：设备建不起环境贴图时，`effectiveMetalCap` 退回 classic 的 0.75，否则纯金属发黑。`arena_render_preview` 也走默认 PBR，软件渲染下一组 9 张约 32 s，单张远低于 30 s 超时（实测见对照记录的复审补充）。
