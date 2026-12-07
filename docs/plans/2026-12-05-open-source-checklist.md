@@ -2,7 +2,7 @@
 
 状态：A 节已大部分确认（2026-12-05），B 节按顺序执行。配套的报名方案见[公开报名设计](../specs/2026-12-05-public-entries-design.md)。
 
-**仓库暂不公开**：先在私有仓库跑完一个完整的测试赛季（见公开报名设计第 11 节），再决定是否开源。本清单在那之前把不依赖"公开"的部分做完。
+**已公开**（2026-12-07）：S2 赛季结束后，仓库直接改为 Public，没有等私有测试赛季。公开报名流程留到之后的赛季。
 
 仓库现状（2026-12-05 盘点）：`origin` = `github.com/bzxcup-afk/agent-fighting-arena`，**私有、无 LICENSE**；跟踪 641 个文件，`.git` 约 17M；全部历史扫描未发现 `sk-` / `xai-` / `ghp_` / AWS key / 私钥一类字符串；提交者统一为 `fightinggame-dev <fightinggame-dev@local>`，不含个人邮箱。
 
@@ -15,7 +15,7 @@
 | A3 | 已有的 LLM 作品（锚点、练习池、历届战役作品）能否公开 | 按建议：可以公开，在作品页写明生成模型与宿主（未单独确认） |
 | A4 | 内部过程文档（`docs/plans/`、`docs/eval/`、`docs/project-memory/`、`docs/superpowers/`） | **已定**：保留，只按 B 节清理本机路径和运营细节 |
 | A5 | 战役配置里的付费套餐、登录方式备注（`eval/campaigns/*.json` 的 `note`） | 按建议：保留模型、宿主、推理强度，删掉套餐和登录方式的描述（未单独确认） |
-| A6 | 公开方式与时间 | **已定**：私有测试赛季跑完再说；方式默认直接把现有仓库改公开 |
+| A6 | 公开方式与时间 | **已完成**：2026-12-07 直接把现有仓库改为公开 |
 | A7 | 视频素材 `videos/`（581M，未跟踪） | 按建议：不进本仓库（未单独确认） |
 
 ## B. 清理项
@@ -29,7 +29,7 @@
 - [x] `CLAUDE.md` / `AGENTS.md`：保留（协作约定对贡献者也有用），评测工作区本来就要求在仓库之外，不受影响。
 - [x] 加 `CONTRIBUTING.md`（环境要求 Node 24 / pnpm 11 / Blender 4.5 或 Docker、测试命令、不收外部 PR 的目录边界）。
 - [x] 加 `SECURITY.md`（说明 `build.py` 断网 Docker 容器、`brain.js` QuickJS 沙箱及私下漏洞报告方式）。
-- [ ] GitHub 设置：开 secret scanning 与 push protection；`main` 设分支保护（必须过 CI；注：免费个人账号私有库受 403 限制，仓库改 Public 后再开启）。
+- [x] GitHub 设置（2026-12-07 公开当天）：已开启 secret scanning 与 push protection；`main` 已设分支保护，必须通过 CI。
 - [x] Actions：已合入 `.github/workflows/ci.yml`，并在 GitHub Actions 上通过类型检查、非 Blender 单元测试和 Web 生产构建。
 
 ## C. 降低参赛门槛（开源后第一批）
