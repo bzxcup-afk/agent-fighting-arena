@@ -30,7 +30,7 @@
 - [ ] 加 `CONTRIBUTING.md`（中文为主，可附英文摘要）：环境要求（Node 24、pnpm 11、Blender 4.5 或 Docker 镜像）、测试命令、哪些目录不收外部 PR（`eval/anchors/`、`eval/results/` 只由组织方改）。
 - [ ] 加 `SECURITY.md`：说明 `build.py` 一律在断网容器里执行、`brain.js` 跑在 QuickJS 沙箱，沙箱逃逸类问题私下报告。
 - [ ] GitHub 设置：开 secret scanning 与 push protection；`main` 设分支保护（必须过 CI）。
-- [ ] Actions：先加最基本的 `pnpm typecheck` + `pnpm test`（不含 Blender 测试）。
+- [x] GitHub Actions 已通过类型检查、非 Blender 单元测试和 Web 生产构建。
 
 ## C. 降低参赛门槛（开源后第一批）
 

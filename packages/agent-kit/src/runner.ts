@@ -2,7 +2,7 @@ import { execFileSync, spawn, spawnSync, type ChildProcess, type SpawnOptions } 
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, win32 } from 'node:path';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { assertImageFresh } from './image-fingerprint';
@@ -122,9 +122,9 @@ function dshSessionLogs(ws: string): string {
 export function parseCmdShim(body: string, dir: string): { exe: string } | { js: string } | null {
   // 先找 .js：node 型外壳里还有 IF EXIST "%dp0%\node.exe"，那不是目标
   const js = body.match(/%dp0%\\([^\s"]+\.(?:c|m)?js)"/i);
-  if (js?.[1]) return { js: resolve(dir, js[1]) };
+  if (js?.[1]) return { js: win32.resolve(dir, js[1]) };
   const exe = body.match(/%dp0%\\([^\s"]+\.exe)/i);
-  if (exe?.[1]) return { exe: resolve(dir, exe[1]) };
+  if (exe?.[1]) return { exe: win32.resolve(dir, exe[1]) };
   return null;
 }
 
