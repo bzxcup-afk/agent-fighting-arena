@@ -351,6 +351,7 @@ export const english: Readonly<Record<string, string>> = {
   "随后打出反击": "A counterattack follows.",
   "{0} 发动指令投 {1}": "{0} starts command throw {1}",
   "危险：不能防御、不能拆投，只能躲开或打断前摇": "Unblockable and untechable. Evade or interrupt the startup.",
+  "{0} 推防": "{0} pushblocks",
   "拆投": "Throw tech",
   "双方同时投或被投方及时按 G：双方弹开": "The throws clash or the defender techs with G. Both fighters separate.",
   "第 {0} 局结束": "Round {0} over",

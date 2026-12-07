@@ -11,7 +11,7 @@ import { loadScenery } from './scenery';
 import { shouldHandleHotkey } from './hotkey';
 import { campaignBase, displayName, loadFighter, resolveDataUrl, type FighterEntry } from './load';
 
-const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'throw_tech', 'round_end', 'match_end'];
+const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'pushblock', 'throw_tech', 'round_end', 'match_end'];
 const $ = (id: string) => document.getElementById(id)!;
 
 function asRecord(raw: unknown): MatchRecord {

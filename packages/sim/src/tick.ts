@@ -1,3 +1,4 @@
+import { tryPushblock } from './act';
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
 import { relDir } from './input';
 import { RULES } from './rules';
@@ -44,6 +45,8 @@ export function tickFighter(w: World, i: Side): void {
     case 'hitstun': case 'blockstun':
       if (f.t >= f.dur) {
         const stunned = f.mode === 'hitstun' || f.mode === 'blockstun';
+        // 一帧硬直会在 act 前结束，让停顿期间缓冲的 G 先有机会推防。
+        if (f.mode === 'blockstun') tryPushblock(w, i);
         toNeutral(f);
         if (stunned && isV6(f)) f.throwProt = R06.throwProt.stun;
       }

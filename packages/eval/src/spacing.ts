@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadPack, type MatchRecord } from '@arena/harness';
+import { loadPack, type MatchRecord, type MatchSummary } from '@arena/harness';
 
 export interface SpacingRow { key: string; avgDist: number; farPct: number; projDamagePct: number }
 
@@ -13,8 +13,10 @@ export function packProjectileSlots(dir: string): Set<string> {
 /** 读循环赛目录：每件作品参加的全部对局的平均距离、远距离（>2 m）帧占比、飞行道具伤害占比 */
 export function spacingReport(tournamentDir: string, projSlotsOf: (dir: string) => Set<string> = packProjectileSlots): SpacingRow[] {
   const s = JSON.parse(readFileSync(join(tournamentDir, 'summary.json'), 'utf8')) as {
-    works: { key: string; dir: string }[]; results: { p1: string; p2: string; replayFile: string | null }[];
+    works: { key: string; dir: string }[]; results: Pick<MatchSummary, 'p1' | 'p2' | 'replayFile' | 'error'>[];
   };
+  const failed = s.results.find(r => r.error);
+  if (failed) throw new Error('循环赛有失败场次，无法汇总距离：' + failed.error);
   const projSlots = new Map(s.works.map(w => [w.key, projSlotsOf(w.dir)]));
   const acc = new Map(s.works.map(w => [w.key, { frames: 0, sum: 0, far: 0, dmg: 0, proj: 0 }]));
   for (const r of s.results) {

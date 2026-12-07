@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { IN, N, duel, duel6, run, until, blockEvent } from './helpers';
 import { R06 } from '../src';
-import { wallOf } from '../src/fighter';
+import { setMode, wallOf } from '../src/fighter';
 import type { World } from '../src/types';
 
 const P2_BACK = 6; // P2 朝左，后 = 屏幕 6
@@ -23,6 +23,19 @@ describe('rules-0.6 推防', () => {
     expect(w.fighters[1].meter).toBe(m0 - R06.pushblock.cost);
     expect(ax - w.fighters[0].x).toBe(R06.pushblock.distance);
     expect(w.fighters[1].mode).toBe('blockstun'); // 不缩短防御硬直
+  });
+  it('挡住只有一帧硬直的攻击时，停顿中缓冲的 G 仍能推防', () => {
+    const w = duel6(300);
+    const defender = w.fighters[1];
+    setMode(defender, 'blockstun', 1);
+    defender.pbMelee = true;
+    defender.meter = R06.pushblock.cost;
+    w.hitstop = 2;
+    run(w, 2, N, IN(P2_BACK, 'G'));
+    run(w, 1, N, IN(P2_BACK));
+    expect(w.events).toContainEqual({ type: 'pushblock', side: 1 });
+    expect(defender.meter).toBe(0);
+    expect(defender.mode).not.toBe('throw');
   });
   it('每段防御硬直只能一次', () => {
     const w = duel6(300);
