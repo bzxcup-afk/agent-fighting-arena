@@ -141,6 +141,9 @@ importers:
       '@arena/harness':
         specifier: workspace:*
         version: link:../harness
+      '@arena/sim':
+        specifier: workspace:*
+        version: link:../sim
       '@arena/spec':
         specifier: workspace:*
         version: link:../spec

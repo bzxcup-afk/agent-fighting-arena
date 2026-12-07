@@ -33,9 +33,11 @@ export function pickAnim(f: Fighter, lens: ClipLengths, opts: { holdFirst?: numb
       const left = f.dur - f.t;
       const w = n('wakeup');
       // holdFirst：投摔 / 铲倒时姿态层在转，前 holdFirst 帧定格受击姿势，转完才倒下
-      p = w && left <= w ? hold('wakeup', w - left) : hold('knockdown', Math.max(0, f.t - (opts.holdFirst ?? 0)));
+      p = f.rules !== 'rules-0.6' && w && left <= w ? hold('wakeup', w - left) : hold('knockdown', Math.max(0, f.t - (opts.holdFirst ?? 0)));
       break;
     }
+    case 'rise': p = scaled('wakeup'); break;
+    case 'roll': p = n('roll') ? scaled('roll') : scaled(f.rollDir === f.facing ? 'dash_f' : 'dash_b'); break;
     case 'ko': p = hold('knockdown', f.t); break;
     case 'win': p = hold('win', f.t); break;
     default: p = null;

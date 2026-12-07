@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadPack, type MatchRecord } from '@arena/harness';
+
+export interface SpacingRow { key: string; avgDist: number; farPct: number; projDamagePct: number }
+
+/** 作品包里哪些槽位是飞行道具 */
+export function packProjectileSlots(dir: string): Set<string> {
+  const moves = loadPack(dir).fighter.moves;
+  return new Set(Object.entries(moves).filter(([, move]) => move?.block === 'projectile').map(([slot]) => slot));
+}
+
+/** 读循环赛目录：每件作品参加的全部对局的平均距离、远距离（>2 m）帧占比、飞行道具伤害占比 */
+export function spacingReport(tournamentDir: string, projSlotsOf: (dir: string) => Set<string> = packProjectileSlots): SpacingRow[] {
+  const s = JSON.parse(readFileSync(join(tournamentDir, 'summary.json'), 'utf8')) as {
+    works: { key: string; dir: string }[]; results: { p1: string; p2: string; replayFile: string | null }[];
+  };
+  const projSlots = new Map(s.works.map(w => [w.key, projSlotsOf(w.dir)]));
+  const acc = new Map(s.works.map(w => [w.key, { frames: 0, sum: 0, far: 0, dmg: 0, proj: 0 }]));
+  for (const r of s.results) {
+    if (!r.replayFile) continue;
+    const { record } = JSON.parse(readFileSync(r.replayFile, 'utf8')) as { record: MatchRecord };
+    for (const [side, key] of [[0, r.p1], [1, r.p2]] as const) {
+      const a = acc.get(key)!;
+      for (const t of record.telemetry) {
+        if (!t.spacing) throw new Error('对局缺少距离遥测，请重新运行循环赛：' + r.replayFile);
+        a.frames += t.spacing.frames;
+        a.sum += t.spacing.sum;
+        a.far += t.spacing.far;
+        for (const [slot, st] of Object.entries(t.sides[side].slots)) {
+          if (!st) continue;
+          a.dmg += st.damage;
+          if (projSlots.get(key)!.has(slot)) a.proj += st.damage;
+        }
+      }
+    }
+  }
+  return [...acc].map(([key, a]) => ({
+    key,
+    avgDist: a.frames ? Math.round(a.sum / a.frames) : 0,
+    farPct: a.frames ? a.far / a.frames : 0,
+    projDamagePct: a.dmg ? a.proj / a.dmg : 0,
+  }));
+}
