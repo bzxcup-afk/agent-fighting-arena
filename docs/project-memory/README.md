@@ -18,7 +18,7 @@
 - 修改 rules-0.6、复跑 S2 或标定 S3 距离时，先查[距离与防守回测](../balance/2026-12-05-s3-backtest.md)。缺省仍走 rules-0.5，历史 S2 v10 的 1,632 场全部通过回放校验。回测固定使用 v10 的 12 件作品与 5 个锚点，后续追加到 S2 的作品会改变配对顺序和种子。沿用旧 AI 时，0.6 的平均距离下降、飞行道具伤害占比上升，Astra 和 Sol 的得分率上升。下一轮先验证主动防守，再调整参数。推防的按法是防御硬直中 L+H 同按（2026-12-07 由 G 改来）：G 在防御硬直里缓冲的是硬直结束后的反投，用 G 会吃掉它，旧 AI 因此误触。
 - 修改格斗规则、角色包格式或平衡约束前，查阅 [v0.3 设计规格](../specs/2026-11-25-agent-fighting-arena-design-v0.3.md)。
 - 追溯 P0a 核心模拟器与角色包校验的实现范围、测试目标时，查阅 [P0a 实施计划](../plans/2026-11-25-p0a-core-sim-spec.md)。
-- 设计或排查 S3 蒙皮衣物时，查阅[衣物积木实现](../../packages/blender-kit/arena_kit/cloth.py)、[实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md)和[验收记录](../specs/2026-12-05-s3-appearance-tools-design.md#第一批验收记录)。只有实际加权到骨盆、脊柱或胸骨的蒙皮网格才算躯干，整套关节列表本身不能证明包含躯干。正式构建以 Docker 为准。
+- 设计或排查 S3 蒙皮衣物时，查阅[衣物积木实现](../../packages/blender-kit/arena_kit/cloth.py)、[实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md)和[验收记录](../specs/2026-12-05-s3-appearance-tools-design.md#第一批验收记录)。只有实际加权到骨盆、脊柱或胸骨的蒙皮网格才算躯干，整套关节列表本身不能证明包含躯干。躯干主体优先在刚性部件里挑，没有刚性躯干件时才看蒙皮网格：裙摆带骨盆权重、体积又大，否则会顶替胸部去接受 alpha 检查。蒙皮网格挂在骨架节点下，是否算翅膀、尾巴（不计身体包围盒）按实际加权的骨骼判断，全部落在翼尾骨上才算（`checkSkin`，`packages/bake/src/visual.ts`）。正式构建以 Docker 为准。
 - 审查 Blender 导出、动作采样或角色构建失败时，查阅 [P0b 烘焙验证记录](P0B_BAKE.md)。
 - 导入已有报名包做网页回放时，把角色放进 `fighters/`。[`arena:prepare` 会清空并重建网页角色目录](../../apps/arena/scripts/prepare.ts)。校验旧回放时使用与记录哈希相符的 `moves.json` 和 `frames.json`，回放入口见[竞技场说明](../../apps/arena/README.md)。
 - 修改竞技场网页样式、新增页面或面板时，查阅[竞技场网页视觉风格](arena-ui-style.md)：统一的设计变量、双色语义和回放页底部布局。
