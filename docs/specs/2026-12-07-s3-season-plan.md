@@ -58,7 +58,7 @@
 
 ## 5. 实施顺序
 
-1. **并行起步**：R1（模拟器）、T5（渲染）、T1 + T4（blender-kit），三者改不同的包，互不冲突。
+1. **并行起步**：R1（模拟器）、T5（渲染）、T1 + T4（blender-kit），三者改不同的包，互不冲突。执行计划：[R1](../superpowers/plans/2026-12-05-s3-spacing-defense.md)、[T5](../superpowers/plans/2026-12-07-s3-render-look.md)、[T1 + T4](../superpowers/plans/2026-12-07-s3-cloth-tools.md)。
 2. **R1 回测**：S2 作品在 rules-0.6 下回测，把数值调到定稿（设计文档 §4d）。
 3. **R2 bal-3**：写设计，实现成本公式；和定稿后的 rules-0.6 一起用基线框架回测。
 4. **AI 与文档**：练习 / 锚点 AI 学会起身选项和推防，加上 `roll` 默认动画、AI 观测新字段（R1 设计 §4b、§4c）。
