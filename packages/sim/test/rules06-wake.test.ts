@@ -74,6 +74,27 @@ describe('rules-0.6 倒地与起身', () => {
     expect(roller.move).toBe('5L');
     expect(roller.facing).toBe(1);
   });
+  it('倒地期间对手换到另一侧：朝向跟着对手，按住远离对手的方向仍是后滚', () => {
+    const w = duel6();
+    const [opp, f] = w.fighters;
+    f.x = -500; opp.x = 500; // P2 原本朝左；对手跳到了它右边
+    expect(f.facing).toBe(-1);
+    down(w, 'soft', 3);
+    run(w, 3, N, IN(4)); // 屏幕 4 = 远离对手
+    expect(f.facing).toBe(1);
+    expect(f.mode).toBe('roll');
+    expect(f.rollDir).toBe(-1);
+    run(w, R06.roll.invuln, N, N);
+    expect(f.x).toBe(-500 - R06.roll.back);
+  });
+  it('0.5 不变：倒地期间不转身', () => {
+    const w = duel();
+    const [opp, f] = w.fighters;
+    f.x = -500; opp.x = 500;
+    setMode(f, 'knockdown', 5); f.kd = 'soft';
+    run(w, 2);
+    expect(f.facing).toBe(-1);
+  });
   it('角落后滚滚不出墙', () => {
     const w = duel6();
     w.fighters[1].x = 4600;

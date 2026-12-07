@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { GENERIC_STYLES, mixSeed } from '@arena/ai-runtime';
 import { readGenericBrain } from '@arena/ai-runtime/node';
 import { runBrainMatch, type FighterPack, type MatchRecord } from '@arena/harness';
-import { createWorld, step, unpackInput } from '@arena/sim';
+import { createWorld, rulesOf, step, unpackInput } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 
 /** 进攻方：走到中距离，随机前跳，下落时出 j.H */
@@ -45,7 +45,7 @@ const slotSum = (recs: MatchRecord[], side: 0 | 1, slot: string, field: 'uses' |
  */
 function airStats(r: MatchRecord, p1: FighterPack, p2: FighterPack): { jumps: number; antiAired: number } {
   if (!r.replay) return { jumps: 0, antiAired: 0 };
-  const w = createWorld(p1.fighter, p2.fighter, { startX: r.replay.startX });
+  const w = createWorld(p1.fighter, p2.fighter, { startX: r.replay.startX, rules: rulesOf(r.replay.rules) });
   let jumps = 0;
   let antiAired = 0;
   let hitThisJump = false;

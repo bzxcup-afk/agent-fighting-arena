@@ -1,4 +1,4 @@
-import { CHECKPOINT_EVERY, cloneWorld, createWorld, DEFAULT_RULES, hashWorld, LATEST_RULES, step, unpackInput, type Replay, type SimEvent, type World } from '@arena/sim';
+import { CHECKPOINT_EVERY, cloneWorld, createWorld, hashWorld, rulesOf, step, unpackInput, type Replay, type SimEvent, type World } from '@arena/sim';
 import type { CompiledFighter } from '@arena/spec';
 import { HudTracker } from './hud';
 
@@ -20,8 +20,7 @@ export class ReplayPlayer {
 
   constructor(private readonly p1: CompiledFighter, private readonly p2: CompiledFighter, private readonly r: Replay, readonly snapshotEvery = 300) {
     this.length = r.inputs.length;
-    const rules = r.rules === LATEST_RULES ? LATEST_RULES : DEFAULT_RULES;
-    const w = createWorld(p1, p2, { startX: r.startX, rules });
+    const w = createWorld(p1, p2, { startX: r.startX, rules: rulesOf(r.rules) });
     const hud = new HudTracker();
     const cps: string[] = [];
     this.snaps.push({ at: 0, w: cloneWorld(w), hud: hud.clone() });

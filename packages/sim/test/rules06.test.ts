@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeTestFighter } from '@arena/spec/testing';
-import { playReplay, runMatch, MODES, DEFAULT_RULES, LATEST_RULES, R06, knockdownFrames } from '../src';
+import { playReplay, runMatch, MODES, DEFAULT_RULES, LATEST_RULES, R06, knockdownFrames, rulesOf } from '../src';
 import { duel, duel6 } from './helpers';
 
 const a = makeTestFighter('a');
@@ -36,5 +36,12 @@ describe('rules-0.6 版本贯通', () => {
     expect(knockdownFrames('rules-0.5', 'hard')).toBe(40);
     expect(knockdownFrames('rules-0.6', 'soft')).toBe(R06.knockdown.soft);
     expect(knockdownFrames('rules-0.6', 'hard')).toBe(R06.knockdown.hard);
+  });
+});
+
+describe('rulesOf：按回放记录的版本选模拟规则', () => {
+  it('rules-0.6 走 0.6，其余兼容版本都走 0.5', () => {
+    expect(rulesOf('rules-0.6')).toBe('rules-0.6');
+    for (const r of ['rules-0.3', 'rules-0.4', 'rules-0.5']) expect(rulesOf(r)).toBe('rules-0.5');
   });
 });

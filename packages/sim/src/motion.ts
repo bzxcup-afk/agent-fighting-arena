@@ -1,7 +1,7 @@
 import { statsOf, wallOf, FACE_MODES, moveOf, setMode } from './fighter';
 import { clamp, idiv, share } from './math';
 import { RULES } from './rules';
-import { knockdownFrames, R06 } from './rules06';
+import { isV6, knockdownFrames, R06 } from './rules06';
 import type { Fighter, Side, World } from './types';
 
 export function physics(w: World, i: Side): void {
@@ -89,6 +89,8 @@ export function separate(w: World, order?: number): void {
 export function faceEachOther(w: World): void {
   const [a, b] = w.fighters;
   for (const [f, o] of [[a, b], [b, a]] as const) {
-    if (FACE_MODES.includes(f.mode) && o.x !== f.x) f.facing = o.x > f.x ? 1 : -1;
+    // rules-0.6 倒地期间也跟着对手转向：起身读的方向（前滚 / 后滚）要相对对手现在的位置
+    const turns = FACE_MODES.includes(f.mode) || (isV6(f) && f.mode === 'knockdown');
+    if (turns && o.x !== f.x) f.facing = o.x > f.x ? 1 : -1;
   }
 }

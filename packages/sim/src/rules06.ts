@@ -17,6 +17,9 @@ export const R06 = {
   pushblock: { cost: 250, distance: 1000 },
 } as const;
 
+/** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */
+export const rulesOf = (recorded: string): RulesId => (recorded === LATEST_RULES ? LATEST_RULES : DEFAULT_RULES);
+
 export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6';
 export const knockdownFrames = (rules: RulesId, kind: 'soft' | 'hard'): number =>
   rules === 'rules-0.6' ? R06.knockdown[kind] : RULES.knockdown[kind];
