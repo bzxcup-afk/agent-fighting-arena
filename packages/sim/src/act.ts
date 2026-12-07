@@ -1,12 +1,30 @@
 import { isNormal, type Slot } from '@arena/spec';
 import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
+import { push } from './combat';
 import { available, consume } from './input';
 import { RULES } from './rules';
+import { isV6, R06 } from './rules06';
 import { startThrow } from './throw';
 import type { Fighter, Mode, Side, World } from './types';
 
+/** 花能量推开进攻方，墙边的剩余距离反向推给防守方。 */
+export function tryPushblock(w: World, i: Side): boolean {
+  const f = w.fighters[i];
+  if (!isV6(f) || f.mode !== 'blockstun' || f.pbUsed || !f.pbMelee
+    || f.meter < R06.pushblock.cost || !available(f.inp, 'G', w.af)) return false;
+  const attacker = w.fighters[1 - i]!;
+  const dir = attacker.x !== f.x ? Math.sign(attacker.x - f.x) : -f.facing;
+  consume(f.inp, 'G');
+  f.meter -= R06.pushblock.cost;
+  f.pbUsed = true;
+  push(f, attacker, dir * R06.pushblock.distance, true);
+  w.events.push({ type: 'pushblock', side: i });
+  return true;
+}
+
 export function act(w: World, i: Side): void {
   const f = w.fighters[i];
+  if (f.mode === 'blockstun') { tryPushblock(w, i); return; }
   if (f.mode === 'attack') { if (f.contact && !f.parried && !f.air) tryCancel(w, i); return; }
   if (f.mode === 'air') { tryAirAttack(f, w.af); return; }
   if (!NEUTRAL_MODES.includes(f.mode)) return;

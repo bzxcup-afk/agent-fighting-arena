@@ -4,12 +4,16 @@ import { newInputState } from './input';
 import { RULES } from './rules';
 import type { Fighter, World } from './types';
 
-export interface WorldOptions { startX?: number }
+import { DEFAULT_RULES, type RulesId } from './rules06';
 
-export const newFighter = (def: CompiledFighter): Fighter => ({
+export interface WorldOptions { startX?: number; rules?: RulesId }
+
+export const newFighter = (def: CompiledFighter, rules: RulesId = DEFAULT_RULES): Fighter => ({
   def, x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
   mode: 'stand', t: 0, dur: 0, crouching: false, move: null, mf: 0, contact: false, airDir: 0,
-  combo: 0, comboStart: 0, juggle: 0, kd: 'soft', caught: false, parried: false, buff: null, inp: newInputState(),
+  combo: 0, comboStart: 0, juggle: 0, kd: 'soft', caught: false, parried: false, buff: null,
+  rules, blockChain: 0, throwProt: 0, pbUsed: false, pbMelee: false, rollDir: 0,
+  inp: newInputState(),
 });
 
 function place(f: Fighter, x: number, facing: 1 | -1): void {
@@ -18,6 +22,7 @@ function place(f: Fighter, x: number, facing: 1 | -1): void {
   setMode(f, 'stand');
   f.combo = 0; f.comboStart = 0; f.juggle = 0;
   f.buff = null;
+  f.blockChain = 0; f.throwProt = 0; f.pbUsed = false; f.pbMelee = false; f.rollDir = 0;
   f.inp = newInputState();
 }
 
@@ -32,9 +37,10 @@ export function startRound(w: World, n: number): void {
 }
 
 export function createWorld(p1: CompiledFighter, p2: CompiledFighter, opts: WorldOptions = {}): World {
+  const rules = opts.rules ?? DEFAULT_RULES;
   const w: World = {
-    frame: 0, af: 0, hitstop: 0, startX: opts.startX ?? RULES.startX,
-    fighters: [newFighter(p1), newFighter(p2)], projectiles: [],
+    rules, frame: 0, af: 0, hitstop: 0, startX: opts.startX ?? RULES.startX,
+    fighters: [newFighter(p1, rules), newFighter(p2, rules)], projectiles: [],
     round: 0, timer: 0, wins: [0, 0], draws: 0, phase: 'fight', pauseLeft: 0, result: null, events: [],
   };
   startRound(w, 1);

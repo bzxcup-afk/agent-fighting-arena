@@ -1,9 +1,11 @@
 import type { BuffKind, CompiledFighter, Slot } from '@arena/spec';
 import type { InputState } from './input';
+import type { RulesId } from './rules06';
 
 export const MODES = [
   'stand', 'crouch', 'walk_f', 'walk_b', 'prejump', 'air', 'landing', 'dash_f', 'dash_b',
   'attack', 'throw', 'thrown', 'tech', 'recover', 'hitstun', 'blockstun', 'launched', 'knockdown', 'ko', 'win',
+  'rise', 'roll',
 ] as const;
 export type Mode = (typeof MODES)[number];
 export const PHASES = ['fight', 'roundEnd', 'matchEnd'] as const;
@@ -43,6 +45,18 @@ export interface Fighter {
   parried: boolean;
   /** 增益：同时只能有一个，left 为剩余有效帧 */
   buff: { kind: BuffKind; pct: number; left: number } | null;
+  /** 规则版本（与 World.rules 相同，放在角色上方便只拿到角色的函数判断） */
+  rules: RulesId;
+  /** rules-0.6：当前这串连防已被防的次数（不在防御硬直时为 0） */
+  blockChain: number;
+  /** rules-0.6：剩余投保护帧数 */
+  throwProt: number;
+  /** rules-0.6：本段防御硬直已经推防过 */
+  pbUsed: boolean;
+  /** rules-0.6：本段防御硬直是挡近身攻击造成的（推防只对它有效） */
+  pbMelee: boolean;
+  /** rules-0.6：滚动的屏幕方向（+1 向右，-1 向左，0 不在滚动） */
+  rollDir: -1 | 0 | 1;
   inp: InputState;
 }
 
@@ -59,12 +73,14 @@ export type SimEvent =
   | { type: 'hit'; attacker: Side; slot: Slot | 'throw'; damage: number; counter: boolean; combo: number; detail?: HitDetail }
   | { type: 'block'; attacker: Side; slot: Slot; chip: number; detail?: HitDetail }
   | { type: 'throw_tech' }
+  | { type: 'pushblock'; side: Side }
   | { type: 'round_end'; winner: Side | null; reason: 'ko' | 'time' }
   | { type: 'match_end'; winner: Side | null }
   | { type: 'counter_catch'; side: Side; slot: Slot }
   | { type: 'danger'; side: Side; slot: Slot };
 
 export interface World {
+  rules: RulesId;
   /** 真实帧计数（含打击停顿） */
   frame: number;
   /** 有效帧计数（不含打击停顿） */

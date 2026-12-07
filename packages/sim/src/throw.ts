@@ -3,9 +3,10 @@ import { wallOf, buffed, gain, moveOf, setMode, toNeutral } from './fighter';
 import { available, consume } from './input';
 import { clamp, idiv } from './math';
 import { RULES } from './rules';
+import { isV6, knockdownFrames, rollInvuln } from './rules06';
 import type { Fighter, Mode, Side, World } from './types';
 
-const UNTHROWABLE: readonly Mode[] = ['hitstun', 'blockstun', 'launched', 'knockdown', 'thrown', 'tech', 'ko', 'win'];
+const UNTHROWABLE: readonly Mode[] = ['hitstun', 'blockstun', 'launched', 'knockdown', 'thrown', 'tech', 'ko', 'win', 'rise'];
 
 export function startThrow(f: Fighter): void {
   setMode(f, 'throw');
@@ -13,7 +14,7 @@ export function startThrow(f: Fighter): void {
 }
 
 export function canBeThrown(o: Fighter): boolean {
-  if (o.y > 0 || o.air || UNTHROWABLE.includes(o.mode)) return false;
+  if (o.y > 0 || o.air || UNTHROWABLE.includes(o.mode) || (isV6(o) && (o.throwProt > 0 || rollInvuln(o)))) return false;
   const m = o.mode === 'attack' ? moveOf(o) : null;
   return !(m?.invuln?.kind === 'all' && o.mf <= m.invuln.frames);
 }
@@ -43,7 +44,7 @@ export function tickThrown(w: World, i: Side): void {
   if (D.t < D.dur) return;
   const dmg = buffed(RULES.throw.damage, A, D);
   D.hp -= dmg;
-  setMode(D, 'knockdown', RULES.knockdown.hard);
+  setMode(D, 'knockdown', knockdownFrames(D.rules, 'hard'));
   D.kd = 'hard';
   setMode(A, 'recover', RULES.throw.recovery);
   gain(A, dmg);
@@ -59,7 +60,7 @@ export function commandGrab(w: World, i: Side, slot: Slot): void {
   A.contact = true;
   const dmg = buffed(m.damage, A, D);
   D.hp -= dmg;
-  setMode(D, 'knockdown', RULES.knockdown.hard);
+  setMode(D, 'knockdown', knockdownFrames(D.rules, 'hard'));
   D.kd = 'hard';
   gain(A, dmg);
   gain(D, idiv(dmg, 2));

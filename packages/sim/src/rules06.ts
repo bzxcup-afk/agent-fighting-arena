@@ -1,0 +1,25 @@
+import { RULES } from './rules';
+import type { Fighter } from './types';
+
+export type RulesId = 'rules-0.5' | 'rules-0.6';
+export const DEFAULT_RULES: RulesId = 'rules-0.5';
+export const LATEST_RULES: RulesId = 'rules-0.6';
+
+/** rules-0.6 新增的数值（S3 距离与防守选项，见 docs/specs/2026-12-05-s3-spacing-defense-design.md） */
+export const R06 = {
+  blockPushFloor: 300,
+  /** 同一串连防里第 k 下的推开倍率（%），之后保持最后一项 */
+  blockPushRampPct: [100, 150, 200, 250],
+  throwProt: { stun: 6, rise: 10 },
+  knockdown: { soft: 30, hard: 50 },
+  rise: 12,
+  roll: { frames: 24, invuln: 16, back: 1200, fwd: 1000 },
+  pushblock: { cost: 250, distance: 1000 },
+} as const;
+
+export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6';
+export const knockdownFrames = (rules: RulesId, kind: 'soft' | 'hard'): number =>
+  rules === 'rules-0.6' ? R06.knockdown[kind] : RULES.knockdown[kind];
+
+/** rules-0.6 滚动的前 R06.roll.invuln 帧（t 从 0 起）：对打击、飞行道具无敌，也不能被投 */
+export const rollInvuln = (o: Fighter): boolean => o.mode === 'roll' && o.t < R06.roll.invuln;

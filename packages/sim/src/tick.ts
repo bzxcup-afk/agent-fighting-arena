@@ -1,10 +1,21 @@
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
 import { RULES } from './rules';
-import type { Side, World } from './types';
+import { isV6, R06 } from './rules06';
+import type { Fighter, Side, World } from './types';
+
+/** rules-0.6 倒地结束：按住后/前且是软倒地 → 滚动，否则原地起 */
+export function wake(f: Fighter): void {
+  const rel = f.inp.dir;
+  if (f.kd === 'soft' && (rel === 4 || rel === 6)) {
+    setMode(f, 'roll', R06.roll.frames);
+    f.rollDir = (rel === 6 ? f.facing : -f.facing) as 1 | -1;
+  } else setMode(f, 'rise', R06.rise);
+}
 
 export function tickFighter(w: World, i: Side): void {
   const f = w.fighters[i];
   f.t++;
+  if (f.throwProt > 0) f.throwProt--;
   if (f.buff && --f.buff.left <= 0) f.buff = null;
   switch (f.mode) {
     case 'attack':
@@ -29,8 +40,21 @@ export function tickFighter(w: World, i: Side): void {
       }
       break;
     case 'dash_f': case 'dash_b': case 'landing': case 'recover': case 'tech':
-    case 'hitstun': case 'blockstun': case 'knockdown':
-      if (f.t >= f.dur) toNeutral(f);
+    case 'hitstun': case 'blockstun':
+      if (f.t >= f.dur) {
+        const stunned = f.mode === 'hitstun' || f.mode === 'blockstun';
+        toNeutral(f);
+        if (stunned && isV6(f)) f.throwProt = R06.throwProt.stun;
+      }
+      break;
+    case 'knockdown':
+      if (f.t >= f.dur) { if (isV6(f)) wake(f); else toNeutral(f); }
+      break;
+    case 'rise':
+      if (f.t >= f.dur) { toNeutral(f); f.throwProt = R06.throwProt.rise; }
+      break;
+    case 'roll':
+      if (f.t >= f.dur) { toNeutral(f); }
       break;
   }
   if (f.mode !== 'hitstun' && f.mode !== 'launched') {
