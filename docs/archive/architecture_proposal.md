@@ -1,3 +1,5 @@
+﻿> **已归档（早期 v0.1 / Three.js 草案）**：本文件仅作历史设计留档，与现行 Babylon 渲染、gent-kit 与 v0.3+ 规则实现不符。现行规格见 [v0.3 设计规格](../specs/2026-11-25-agent-fighting-arena-design-v0.3.md) 与根目录 [README.md](../../README.md)。
+
 # Agent Fighter Arena：大模型 3D 格斗演武台与 Benchmark 架构方案
 
 ## 1. 项目核心价值：为什么这是一个极佳的大模型 Benchmark？

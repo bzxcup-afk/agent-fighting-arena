@@ -96,7 +96,7 @@ export function instructionFilesAbove(dir: string): string[] {
 /** 开跑前的宿主隔离检查（战役与定制下单共用）：工作区父目录不能有说明文件，参赛宿主的全局配置不能注入说明 */
 export function assertHostIsolation(dir: string, hosts: Iterable<string>, o: { opencodeConfigDir?: string; home?: string } = {}): void {
   const leaks = instructionFilesAbove(dir);
-  if (leaks.length) throw new Error(`工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把 root 改到仓库之外的干净目录（例如 E:/arena-runs）`);
+  if (leaks.length) throw new Error(`工作区的父目录里有宿主会读取的说明文件或仓库标记：${leaks.join('、')}。把 root 改到仓库之外的干净目录（例如 /tmp/arena-runs 或独立数据盘目录）`);
   const hs = new Set(hosts);
   if (hs.has('opencode')) {
     const g = opencodeGlobalLeaks(o.opencodeConfigDir ?? join(homedir(), '.config', 'opencode'));

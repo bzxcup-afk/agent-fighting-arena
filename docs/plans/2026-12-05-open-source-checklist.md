@@ -22,18 +22,18 @@
 
 - [x] 加 `LICENSE`（MIT）和 `LICENSE-CONTENT`（CC BY 4.0 声明）。版权人暂写 "Agent Fighting Arena contributors"，公开前确认是否换成个人或组织名。
 - [x] `.gitignore` 补 `videos/`（之前既未跟踪也未忽略，一次 `git add .` 就会进库）。
-- [ ] `apps/arena/public/bgm/` 的 4 首曲子：本机音乐模型生成，无第三方版权；可以进库（4.8M），并在 README 写明"本机音乐模型生成，随作品许可发布"。`public/campaigns/`、`public/fighters/` 保持忽略。
-- [ ] 本机路径：`E:/arena-runs`（战役配置 `root` 与 `eval/README.md`）、`E:/webgame/tools/blender-4.5.10-windows-x64`、`E:/fightinggame-*` 工作树路径散在 `docs/plans/`、`docs/eval/`、`packages/bake/src/blender.ts`、`packages/eval/src/campaign.ts`、`packages/agent-kit/test/hosts.test.ts`。代码里的改成环境变量 / 示例值；文档里的可保留（只是本机路径，不泄露身份），或统一替换为 `<runs-root>`、`<blender>`。
-- [ ] 根 `README.md`：目前描述的是早期架构（Three.js、`@arena/forge-mcp`），与现状（Babylon、`agent-kit`）不符，重写成"是什么 / 怎么看比赛 / 怎么参赛 / 怎么本地跑"。
-- [ ] 清理根目录历史文档：`Agent_Fighting_Arena_Design.md`、`docs/architecture_proposal.md`、`docs/implementation_plan.md` 是 v0.1 / Three.js 时期的早期草案，与现行 v0.3 规格和 Babylon 实现不符，移到 `docs/archive/` 并标注"已过时"（或在开头加一行指向现行规格）。
-- [ ] `CLAUDE.md` / `AGENTS.md`：保留（协作约定对贡献者也有用），但注意它们会被任何在仓库里运行的 agent 读到；评测工作区本来就要求在仓库之外，不受影响。
-- [ ] 加 `CONTRIBUTING.md`（中文为主，可附英文摘要）：环境要求（Node 24、pnpm 11、Blender 4.5 或 Docker 镜像）、测试命令、哪些目录不收外部 PR（`eval/anchors/`、`eval/results/` 只由组织方改）。
-- [ ] 加 `SECURITY.md`：说明 `build.py` 一律在断网容器里执行、`brain.js` 跑在 QuickJS 沙箱，沙箱逃逸类问题私下报告。
-- [ ] GitHub 设置：开 secret scanning 与 push protection；`main` 设分支保护（必须过 CI）。
-- [ ] Actions：先加最基本的 `pnpm typecheck` + `pnpm test`（不含 Blender 测试）。
+- [x] `apps/arena/public/bgm/` 的 4 首曲子：本机音乐模型生成，无第三方版权；已进仓库（4.8M），并在中英文 README 写明"本机音乐模型生成，随作品许可（CC BY 4.0）发布"。`public/campaigns/`、`public/fighters/` 保持忽略。
+- [x] 代码中的本机路径：`packages/bake/src/blender.ts` 已改为 `ARENA_BLENDER` / `PATH` / 标准安装目录探测；`packages/eval/src/campaign.ts` 错误提示已去本机盘符。（注：`eval/campaigns/*.json` 里的 `root` 暂保留以不中断本机评测，历史过程文档中的路径可保留。）
+- [x] 根 `README.md`（及 `README.en.md`）：已重写为现行 Babylon + `agent-kit` + 17 模型 S2 赛季介绍，附在线试玩地址 `https://agent-fighting-arena.pages.dev`、本地运行、部署指南与许可声明。
+- [x] 清理根目录历史文档：`Agent_Fighting_Arena_Design.md`、`docs/architecture_proposal.md`、`docs/implementation_plan.md` 已移至 `docs/archive/` 并在顶部标注"已归档 / 已过时"。
+- [x] `CLAUDE.md` / `AGENTS.md`：保留（协作约定对贡献者也有用），评测工作区本来就要求在仓库之外，不受影响。
+- [x] 加 `CONTRIBUTING.md`（环境要求 Node 24 / pnpm 11 / Blender 4.5 或 Docker、测试命令、不收外部 PR 的目录边界）。
+- [x] 加 `SECURITY.md`（说明 `build.py` 断网 Docker 容器、`brain.js` QuickJS 沙箱及私下漏洞报告方式）。
+- [ ] GitHub 设置：开 secret scanning 与 push protection；`main` 设分支保护（必须过 CI；注：免费个人账号私有库受 403 限制，仓库改 Public 后再开启）。
+- [x] Actions：已合入 `.github/workflows/ci.yml`（`pnpm typecheck` + `pnpm test` + `pnpm --filter @arena/app build`）。
 
 ## C. 降低参赛门槛（开源后第一批）
 
 - [ ] 把构建镜像 `arena-build:4.5.10` 推到 GHCR，造角色赛道的参赛者 `docker pull` 即可构建，不必装 Blender。
-- [ ] 网站静态部署：`vite build` 产物放 Cloudflare Pages（或 GitHub Pages），`campaigns/` 发布物放对象存储（R2 / S3），前端通过一个基址变量读取。现有发布物 488M、9663 个文件，GitHub Pages 1GB 上限撑不了几个赛季。
+- [x] 网站静态部署：前端已部署至 Cloudflare Pages（`https://agent-fighting-arena.pages.dev`），`campaigns/` 已拆至 Cloudflare R2 并通过 `VITE_DATA_BASE` 读取，配套零依赖同步脚本 `sync-r2` 与 [部署指南](../guides/deploy-cloudflare.md)。
 - [ ] 写一份面向人类的 `brain.js` 接口文档（目前接口说明只在 `arena_get_spec` 的 `ai` 分节里，由 `packages/agent-kit/src/spec-sections.ts` 生成），可以直接从同一来源导出成 Markdown，避免两处漂移。
