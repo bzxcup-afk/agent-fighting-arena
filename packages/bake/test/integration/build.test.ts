@@ -9,6 +9,7 @@ import { readRig } from '../../src/gltf';
 
 const blender = findBlender();
 const MINI = fileURLToPath(new URL('./mini/', import.meta.url));
+const LOOKS = fileURLToPath(new URL('../../../agent-kit/examples/looks/', import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'arena-build-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -22,6 +23,28 @@ describe.skipIf(!blender)('构建流水线（需要 Blender 4.5）', () => {
     const rig = await readRig(new Uint8Array(readFileSync(join(tmp, 'mini', 'fighter.glb'))));
     expect([...rig.anims.keys()]).toEqual(expect.arrayContaining(['move_5L', 'move_j.H', 'idle', 'win']));
   });
+  for (const [name, expectedSkins] of [['robe', 5], ['armor', 0]] as const) {
+    it(`外形范例 ${name} 通过构建和全部校验`, async () => {
+      const dir = join(tmp, `${name}-src`);
+      mkdirSync(dir, { recursive: true });
+      copyFileSync(join(MINI, 'moves.json'), join(dir, 'moves.json'));
+      const appearance = readFileSync(join(LOOKS, `${name}.py`), 'utf8');
+      const actions = readFileSync(join(MINI, 'build.py'), 'utf8');
+      writeFileSync(join(dir, 'build.py'), appearance + '\n' + actions);
+      const outDir = join(tmp, name);
+      const r = await buildFighter(dir, { blender: blender!, outDir });
+      expect(r.errors).toEqual([]);
+      expect(r.ok).toBe(true);
+      expect(r.defaultBody).toBe(false);
+      const rig = await readRig(new Uint8Array(readFileSync(join(outDir, 'fighter.glb'))));
+      const skins = [...rig.nodes.values()].filter(n => n.getSkin());
+      expect(skins).toHaveLength(expectedSkins);
+      for (const node of skins) {
+        for (const mesh of node.getMesh()!.listPrimitives()) expect(mesh.getAttribute('TEXCOORD_0')).toBeTruthy();
+      }
+    });
+  }
+
   it('真实 Blender 导出的 5L：攻击圆在身前约 0.68 m、肩高 1.42 m', async () => {
     const frames = JSON.parse(readFileSync(join(tmp, 'mini', 'frames.json'), 'utf8'));
     const m = frames.moves['5L'];

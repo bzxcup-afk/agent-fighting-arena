@@ -6,7 +6,7 @@
 
 | 工具 | 用途 |
 |---|---|
-| `arena_get_spec(section?)` | 读规则：`ai`（brain.js 接口、观测、沙箱与预算、策略旋钮）、`rules`（帧、判定、防御、能量）、`examples`（ember-monk 的建模范例：身体和动作的 `build.py`，不是你的角色；你自己的招式数据读工作区里的 `moves.json`，`build.py` 同理） |
+| `arena_get_spec(section?)` | 读规则：`ai`（brain.js 接口、观测、沙箱与预算、策略旋钮）、`rules`（帧、判定、防御、能量）、`examples`（ember-monk 的动作写法范例）、`looks`（布衣和硬壳外形写法）。你自己的招式数据与脚本以工作区中的 `moves.json` 和 `build.py` 为准 |
 | `arena_list_files(id)` / `arena_read_file(id, path)` | 读 `fighters/mirror/` 里的文件（`moves.json`、`out/report.json` 等） |
 | `arena_write_file(id, path, content)` | 只能写 `brain.js`、`manifest.json`、`DESIGN.md` |
 | `arena_validate(id)` | 校验清单与策略旋钮 |

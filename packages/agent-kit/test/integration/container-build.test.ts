@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { buildFighter } from '@arena/bake';
@@ -76,6 +76,37 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
     const frames = strip(join(r1.outDir, 'frames.json'));
     expect(frames).toEqual(strip(join(rh.outDir, 'frames.json')));
     expect(frames.body).toEqual({ height: 1100, arm: 1050, leg: 1000, wings: false, tail: true });
+  }, 600_000);
+
+  it('蒙皮布衣的容器构建可逐字节复现，并与本机帧表一致', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'crobe-'));
+    try {
+      const mini = join(REPO, 'packages/bake/test/integration/mini');
+      const appearance = readFileSync(join(REPO, 'packages/agent-kit/examples/looks/robe.py'), 'utf8');
+      const actions = readFileSync(join(mini, 'build.py'), 'utf8');
+      const dirs = ['container1', 'container2', 'host'].map(name => {
+        const dir = join(root, name);
+        mkdirSync(dir);
+        copyFileSync(join(mini, 'moves.json'), join(dir, 'moves.json'));
+        writeFileSync(join(dir, 'build.py'), appearance + '\n' + actions);
+        return dir;
+      });
+      const [c1, c2, host] = dirs as [string, string, string];
+      const build = containerBuilder();
+      const [r1, r2, rh] = await Promise.all([build(c1), build(c2), buildFighter(host)]);
+      for (const r of [r1, r2, rh]) expect(r.ok, JSON.stringify(r.errors)).toBe(true);
+      for (const f of ['fighter.glb', 'frames.json', 'anim.json']) {
+        expect(readFileSync(join(r1.outDir, f)).equals(readFileSync(join(r2.outDir, f))), f).toBe(true);
+      }
+      const strip = (outDir: string) => {
+        const j = JSON.parse(readFileSync(join(outDir, 'frames.json'), 'utf8')) as Record<string, unknown>;
+        delete j.glbHash;
+        return j;
+      };
+      expect(strip(r1.outDir)).toEqual(strip(rh.outDir));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }, 600_000);
 
   it('恶意 build.py 写入只读源码目录失败，宿主机无残留文件', async () => {
