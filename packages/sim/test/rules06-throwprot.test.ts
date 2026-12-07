@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { makeTestFighter } from '@arena/spec/testing';
-import { duel, duel6 } from './helpers';
-import { setMode } from '../src/fighter';
-import { canBeThrown } from '../src/throw';
-import { R06 } from '../src';
+import { EXTRA_MOVES, makeTestFighter } from '@arena/spec/testing';
+import { duel, duel6, run } from './helpers';
+import { setMode, startMove } from '../src/fighter';
+import { canBeThrown, startThrow } from '../src/throw';
+import { R06, RULES } from '../src';
 
 describe('rules-0.6 投保护', () => {
   it('throwProt > 0 时不能被投；0.5 角色没有这个字段的影响', () => {
@@ -23,15 +23,35 @@ describe('rules-0.6 投保护', () => {
     f.t = R06.roll.invuln;
     expect(canBeThrown(f)).toBe(true);
   });
-  it('防御硬直结束后 6 帧：普通投和命令投都抓不到', async () => {
-    const { step } = await import('../src/step');
-    const grabber = makeTestFighter('g');
-    const w = duel6(500, grabber);
-    const D = w.fighters[1];
-    setMode(D, 'blockstun', 1);
-    step(w, [{ dir: 5, buttons: 0 }, { dir: 5, buttons: 0 }]);
-    expect(D.mode).toBe('stand');
-    expect(D.throwProt).toBe(R06.throwProt.stun);
-    expect(canBeThrown(D)).toBe(false);
+  it.each([
+    { mode: 'blockstun', frames: R06.throwProt.stun, command: false },
+    { mode: 'hitstun', frames: R06.throwProt.stun, command: false },
+    { mode: 'rise', frames: R06.throwProt.rise, command: true },
+  ] as const)('$mode 后第 $frames 帧仍受保护，下一帧可以被投（command=$command）', ({ mode, frames, command }) => {
+    const grabber = makeTestFighter('g', { '2SP': EXTRA_MOVES.cgrab });
+    const w = duel6(300, grabber);
+    const [attacker, defender] = w.fighters;
+    setMode(defender, mode, 1);
+    run(w, frames - 1);
+    expect(defender.mode).toBe('stand');
+    expect(defender.throwProt).toBe(2);
+
+    const armGrab = () => {
+      if (command) {
+        startMove(attacker, '2SP');
+        attacker.mf = grabber.moves['2SP']!.startup;
+      } else {
+        startThrow(attacker);
+        attacker.mf = RULES.throw.startup;
+      }
+    };
+    armGrab();
+    run(w, 1);
+    expect(defender.throwProt).toBe(1);
+    expect(defender.mode).toBe('stand');
+    armGrab();
+    run(w, 1);
+    expect(defender.throwProt).toBe(0);
+    expect(defender.mode).toBe(command ? 'knockdown' : 'thrown');
   });
 });
