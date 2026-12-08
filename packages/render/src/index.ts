@@ -22,3 +22,4 @@ export * from './presentation';
 export * from './sound';
 
 export * from './look';
+export { createAmbient, parseAmbient, type AmbientConfig, type AmbientKind } from './ambient';

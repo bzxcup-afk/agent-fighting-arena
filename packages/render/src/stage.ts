@@ -3,12 +3,13 @@ import {
   type AssetContainer, type Scene,
 } from '@babylonjs/core';
 import { RULES } from '@arena/sim';
+import { createAmbient, type AmbientConfig } from './ambient';
 import { CAMERA } from './camera';
 import { createStudioEnvironment } from './environment';
 import { currentLook } from './look';
 import { createPost } from './post';
 
-export function createStage(scene: Scene, opts: { shadows: boolean; post?: boolean; scenery?: AssetContainer }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
+export function createStage(scene: Scene, opts: { shadows: boolean; post?: boolean; scenery?: AssetContainer; ambient?: AmbientConfig | null }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
   const look = currentLook();
   scene.clearColor = new Color4(0.06, 0.07, 0.1, 1);
   const half = RULES.stageHalf / 1000;
@@ -51,6 +52,7 @@ export function createStage(scene: Scene, opts: { shadows: boolean; post?: boole
   }
   const shadow = opts.shadows ? new ShadowGenerator(1024, sun) : null;
   if (shadow) shadow.useBlurExponentialShadowMap = true;
+  if (opts.ambient) createAmbient(scene, opts.ambient);
   if (opts.post ?? opts.shadows) createPost(scene, camera, look);
   return { camera, shadow };
 }
