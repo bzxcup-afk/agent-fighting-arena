@@ -8,7 +8,7 @@
 
 - 制作 AI 格斗系列短视频、调用 Google Flow（`Omni 1.2 Flash`）或用本机 Breeze TTS 2 统一配音时，查阅[视频制作与角色音色长期约定](local/video-production.md)与机读配置 [voice-profiles.json](../../videos/voice-profiles.json)。两者都是本机文件，不进仓库：`docs/project-memory/local/` 已加入 `.gitignore`，用来放含本机路径、硬件配置的记忆。
 
-- 新增战斗背景、替换擂台或设计场景题时，查阅[模块化战斗场景设计](../specs/2026-12-03-modular-stages.md)。场景离线导出 GLB，宿主统一控制相机与角色光照，便于同一回放换景和跨作品比较。
+- 新增战斗背景、替换擂台或设计场景题时，先跑 `pnpm --filter @arena/app check-stages`，环境粒子写入 `stages/<id>/ambient.json`。场景离线导出 GLB，由宿主统一控制相机与角色光照。[模块化战斗场景设计](../specs/2026-12-03-modular-stages.md)
 
 - 规划角色生成工具、动作预览或骨架扩展时，查阅[生成角色的战斗表现力评估](../eval/2026-12-03-fighter-expressiveness.md)，其中记录了现有限制和下一批对照试验建议。
 

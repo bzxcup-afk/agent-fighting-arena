@@ -56,6 +56,8 @@ PBR 在这组样本的平均 fps 和 P95 均达到 60 fps 目标，保留 SSAO �
 
 两种环境都支持浮点线性过滤，环境贴图正常建立；软件渲染下的 PBR 画面与 GPU 一致，金属没有发黑。软件渲染下 PBR 慢约 2.4 倍，单张最长 3.7 s，远低于 30 s 的超时。结论：预览不单独指定风格，参赛模型看到的画面与评委一致。脚本在仓库外 `E:/fg-scratch/look-probe/probe.mts`。
 
+**舞台 PBR 复审（2026-12-08）。** T6 已用三种风格核对子午台和照水灯市的开场、贴墙和 KO 镜头，确认地面、发光和远景表现，T5 的舞台复审结案。[S3 舞台核对结论](../specs/2026-12-03-modular-stages.md#s3-舞台美化2026-12-08)
+
 ## 复现
 
 启动竞技场 Vite 服务，然后对每个风格分别执行 `pnpm eval blind-shots eval/campaigns/s2-champion.json --url http://127.0.0.1:5193 --look <风格> --out E:/fg-scratch/look/<风格>`。没有本地盲评索引的输出目录会读取正在运行的站点的索引。`--only-missing` 会检查已有图的机位、尺寸和风格是否相同。

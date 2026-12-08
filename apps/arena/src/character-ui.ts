@@ -12,7 +12,7 @@ import { esc, moveTable } from './move-table';
 import { overlayAt } from './overlay';
 import { drawOverlay } from './preview-mode';
 import { loadRoster } from './roster-load';
-import { loadScenery } from './scenery';
+import { loadArenaStage } from './scenery';
 import { moveRows } from './work-model';
 
 // 角色默认朝 +X，相机在 +Z。旋转角色让镜头始终朝向布景。
@@ -76,8 +76,8 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   // 背景用对战场景（?stage= 可换，stage=practice 回到练习台）
-  const [scenery, asset] = await Promise.all([loadScenery(scene, q.get('stage')), loadFighterAsset(scene, fighter.glbUrl)]);
-  const { camera, shadow } = createStage(scene, { shadows: true, scenery });
+  const [arenaStage, asset] = await Promise.all([loadArenaStage(scene, q.get('stage')), loadFighterAsset(scene, fighter.glbUrl)]);
+  const { camera, shadow } = createStage(scene, { shadows: true, ...arenaStage });
   const fv = new FighterView(scene, asset, 'c_', { hideProjectiles: false });
   if (shadow) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
   fv.place(0, 0, 1);

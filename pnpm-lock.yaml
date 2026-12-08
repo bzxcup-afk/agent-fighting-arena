@@ -51,6 +51,9 @@ importers:
       '@arena/harness':
         specifier: workspace:*
         version: link:../../packages/harness
+      '@gltf-transform/core':
+        specifier: ^4.5.1
+        version: 4.5.1
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.2)(tsx@4.23.15)
