@@ -39,7 +39,7 @@ export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {
     const initErrors = players.map((p, i) => {
       const self = entrants[i]!.pack.fighter;
       const opp = entrants[1 - i]!.pack.fighter;
-      const r = p.init(self, opp, delay, (entrants[i]!.brain ?? entrants[i]!.pack.brain).strategy);
+      const r = p.init(self, opp, delay, (entrants[i]!.brain ?? entrants[i]!.pack.brain).strategy, rules);
       return r.ok ? null : r.error;
     }) as [string | null, string | null];
 

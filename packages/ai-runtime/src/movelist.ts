@@ -1,6 +1,6 @@
-import { RULES } from '@arena/sim';
-import { frameAdvantage, type CompiledFighter, type CompiledMove, type Slot } from '@arena/spec';
-import type { ButtonName, FighterInfo, GameInfo, MoveInfo } from './types';
+import { DEFAULT_RULES, R06, RULES, type RulesId } from '@arena/sim';
+import { bodyStats, frameAdvantage, STANDARD_BODY, type BodyStats, type CompiledFighter, type CompiledMove, type Slot } from '@arena/spec';
+import type { ButtonName, FighterInfo, GameInfo, JumpArc, MoveInfo, ProjectileEvade, ZoneFrame } from './types';
 
 export const SLOT_INPUT: Record<Slot, { dir: number; buttons: ButtonName[] }> = {
   '5L': { dir: 5, buttons: ['L'] },
@@ -13,7 +13,54 @@ export const SLOT_INPUT: Record<Slot, { dir: number; buttons: ButtonName[] }> = 
   super: { dir: 5, buttons: ['SP', 'H'] },
 };
 
-export function moveInfo(m: CompiledMove): MoveInfo {
+/** 同模拟器逐帧积分，落地一帧不计入离地轨迹。 */
+export function jumpArc(vy: number, hurt: JumpArc['hurt']): JumpArc {
+  const air: JumpArc['air'] = [];
+  let y = 0;
+  let dx = 0;
+  let peak = 0;
+  while (y + vy > 0) {
+    y += vy;
+    vy -= RULES.gravity;
+    dx += RULES.jumpVx;
+    air.push({ dx, y });
+    peak = Math.max(peak, y);
+  }
+  return { prejump: RULES.prejump, air, peak, hurt: { ...hurt } };
+}
+
+/** 模拟器的 share 分段累加后，等于位移总量乘已到达的份数再取整，判定前含当帧。 */
+const moved = (total: number, n: number, done: number): number =>
+  Math.trunc(total * Math.min(n, Math.max(0, done)) / n);
+
+export function zoneOf(m: CompiledMove): ZoneFrame[] {
+  if (m.block === 'projectile' || !m.hit.some(cs => cs.length)) return [];
+  return m.hit.map((cs, k) => {
+    const frame = m.startup + 1 + k;
+    const rise = m.block === 'anti_air' ? moved(m.antiAir.rise, m.active, k + 1) : 0;
+    const dx = m.block === 'rush' ? moved(m.rush.distance, m.rush.toFrame - m.rush.fromFrame + 1, frame - m.rush.fromFrame + 1) : 0;
+    return { frame, circles: cs.map(c => ({ x: c.x + dx, y: c.y + rise, r: c.r })) };
+  });
+}
+
+interface JumpPeaks { hop: number | null; jump: number }
+
+export function evadeOf(m: CompiledMove, vs: BodyStats, peaks: JumpPeaks): ProjectileEvade | null {
+  if (m.block !== 'projectile' || !m.spawn) return null;
+  const bottom = m.spawn.y - m.projectile.radius;
+  const top = m.spawn.y + m.projectile.radius;
+  // 圆和受击框仅相切时也算命中。
+  return {
+    hitsStanding: top >= 0 && bottom <= vs.hurt.stand.h,
+    crouch: top < 0 || bottom > vs.hurt.crouch.h,
+    hop: peaks.hop !== null && peaks.hop > top,
+    jump: peaks.jump > top,
+  };
+}
+
+interface Vs { stats: BodyStats; peaks: JumpPeaks }
+
+export function moveInfo(m: CompiledMove, vs?: Vs): MoveInfo {
   const circles = m.hit.flat();
   let reachY: [number, number] | null = circles.length
     ? [Math.min(...circles.map(c => c.y - c.r)), Math.max(...circles.map(c => c.y + c.r))]
@@ -31,7 +78,10 @@ export function moveInfo(m: CompiledMove): MoveInfo {
     cancel: [...(m.cancel ?? [])],
     travel: m.block === 'rush' ? m.rush.distance : 0,
     rise: m.block === 'anti_air' ? m.antiAir.rise : 0,
-    projectile: m.block === 'projectile' ? { speed: m.projectile.speed, radius: m.projectile.radius, lifetime: m.projectile.lifetime } : null,
+    projectile: m.block === 'projectile'
+      ? { speed: m.projectile.speed, radius: m.projectile.radius, lifetime: m.projectile.lifetime, y: m.spawn?.y ?? 0, evade: vs ? evadeOf(m, vs.stats, vs.peaks) : null }
+      : null,
+    zone: zoneOf(m),
     counterWindow: m.block === 'counter' ? [m.counter.from, m.counter.to] : null,
     grabRange: m.block === 'command_grab' ? m.grab.range : 0,
     teleport: m.block === 'teleport' ? { ...m.teleport } : null,
@@ -40,13 +90,27 @@ export function moveInfo(m: CompiledMove): MoveInfo {
   };
 }
 
-export function fighterInfo(f: CompiledFighter): FighterInfo {
+export function fighterInfo(f: CompiledFighter, vs?: Vs): FighterInfo {
   const moves: FighterInfo['moves'] = {};
-  for (const [slot, m] of Object.entries(f.moves) as [Slot, CompiledMove][]) moves[slot] = moveInfo(m);
+  for (const [slot, m] of Object.entries(f.moves) as [Slot, CompiledMove][]) moves[slot] = moveInfo(m, vs);
   return { id: f.id, moves };
 }
 
-export const gameInfo = (self: CompiledFighter, opponent: CompiledFighter, side: 0 | 1, delay: number): GameInfo => ({
-  side, delay, self: fighterInfo(self), opponent: fighterInfo(opponent),
-  rules: JSON.parse(JSON.stringify(RULES)) as Record<string, unknown>,
-});
+const statsFor = (f: CompiledFighter): BodyStats => f.stats ?? bodyStats(f.body ?? STANDARD_BODY);
+
+export function gameInfo(self: CompiledFighter, opponent: CompiledFighter, side: 0 | 1, delay: number, rules: RulesId = DEFAULT_RULES): GameInfo {
+  const selfStats = statsFor(self);
+  const hurt = selfStats.hurt.air;
+  const jump = jumpArc(RULES.jumpVy, hurt);
+  const hop = rules === 'rules-0.6' ? jumpArc(R06.hop.vy, hurt) : null;
+  // 体型影响受击框，跳跃速度和脚底最高点两边相同。
+  const peaks = { hop: hop?.peak ?? null, jump: jump.peak };
+  return {
+    side, delay,
+    self: fighterInfo(self, { stats: statsFor(opponent), peaks }),
+    opponent: fighterInfo(opponent, { stats: selfStats, peaks }),
+    rules: JSON.parse(JSON.stringify(RULES)) as Record<string, unknown>,
+    rulesVersion: rules,
+    jumps: { jump, hop },
+  };
+}

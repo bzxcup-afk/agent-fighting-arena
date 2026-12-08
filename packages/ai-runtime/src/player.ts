@@ -1,4 +1,4 @@
-import { relDir, type FrameInput, type InputSource, type Side, type World } from '@arena/sim';
+import { DEFAULT_RULES, relDir, type FrameInput, type InputSource, type RulesId, type Side, type World } from '@arena/sim';
 import type { CompiledFighter } from '@arena/spec';
 import { gameInfo } from './movelist';
 import { ObsHistory } from './observe';
@@ -13,8 +13,8 @@ export class BrainPlayer {
     return new BrainPlayer(o.side, sb);
   }
 
-  init(self: CompiledFighter, opponent: CompiledFighter, delay: number, strategy: Record<string, number>) {
-    return this.sandbox.init(gameInfo(self, opponent, this.side, delay), strategy);
+  init(self: CompiledFighter, opponent: CompiledFighter, delay: number, strategy: Record<string, number>, rules: RulesId = DEFAULT_RULES) {
+    return this.sandbox.init(gameInfo(self, opponent, this.side, delay, rules), strategy);
   }
 
   /** AI 给出相对方向（6 = 前），按自己当前朝向换算成屏幕方向（relDir 是自反的） */
