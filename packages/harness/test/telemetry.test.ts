@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, type World } from '@arena/sim';
+import { createWorld, type Projectile, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { TelemetryTracker } from '../src/telemetry';
 
@@ -99,5 +99,47 @@ describe('TelemetryTracker', () => {
     t.observe(w);
     const r = endRound(w, t); // endRound 里还会 observe 一次（距离 1000）
     expect(r.spacing).toEqual({ frames: 4, sum: 3000 + 3000 + 1000 + 1000, far: 2 });
+  });
+  it('打法指标分别统计中跳、大跳、空中攻击、中距离普通技和收招反击', () => {
+    const w = world(); const t = new TelemetryTracker();
+    const [a, b] = w.fighters;
+    w.fighters[0].x = -900; w.fighters[1].x = 900;
+    a.mode = 'prejump'; t.observe(w);
+    Object.assign(a, { mode: 'air', air: true, hop: true }); t.observe(w);
+    Object.assign(a, { mode: 'attack', move: 'j.H', mf: 1 }); t.observe(w);
+    Object.assign(a, { mode: 'prejump', air: false, hop: false }); t.observe(w);
+    Object.assign(a, { mode: 'air', air: true }); t.observe(w);
+    Object.assign(a, { mode: 'attack', air: false, move: '5H', mf: 1 }); t.observe(w);
+    const heavy = b.def.moves['5H']!;
+    Object.assign(b, { mode: 'attack', move: '5H', mf: heavy.startup + heavy.active + 1 }); t.observe(w);
+    // 收招反击只认模拟器的 whiff 标记：没有标记的 counter（前摇中被打）不算
+    w.events = [{ type: 'hit', attacker: 0, slot: '5H', damage: 48, counter: true, combo: 1 }];
+    t.observe(w);
+    w.events = [{ type: 'hit', attacker: 0, slot: '5H', damage: 48, counter: true, combo: 1, whiff: true }];
+    t.observe(w);
+    expect(endRound(w, t).sides[0].style).toMatchObject({
+      hops: 1, jumps: 1, airAttacks: 1, normals: 1, midNormals: 1, recoveryCounters: 1,
+    });
+  });
+  it('只统计同一颗飞行道具从脚下穿过，中心重合帧不丢失穿越', () => {
+    const w = world(); const t = new TelemetryTracker();
+    const fighter = w.fighters[0];
+    Object.assign(fighter, { mode: 'air', air: true, x: 0, y: 600 });
+    const projectile: Projectile = { owner: 1, slot: '5SP', x: 100, y: 300, vx: -100, r: 100, life: 10, hits: 1, cooldown: 0 };
+    const under = { ...projectile };
+    const above = { ...projectile, y: 900 };
+    const replaced = { ...projectile };
+    w.projectiles = [under, above, replaced]; t.observe(w);
+    under.x = 0; above.x = -100; w.projectiles.pop(); t.observe(w);
+    under.x = -100; w.projectiles.push({ ...replaced, x: -100 }); t.observe(w);
+    expect(endRound(w, t).sides[0].style?.projJumped).toBe(1);
+  });
+  it('被打飞时飞行道具从身下穿过不算跳过', () => {
+    const w = world(); const t = new TelemetryTracker();
+    Object.assign(w.fighters[0], { mode: 'launched', air: true, x: 0, y: 600 });
+    const shot: Projectile = { owner: 1, slot: '5SP', x: 100, y: 300, vx: -100, r: 100, life: 10, hits: 1, cooldown: 0 };
+    w.projectiles = [shot]; t.observe(w);
+    shot.x = -100; t.observe(w);
+    expect(endRound(w, t).sides[0].style?.projJumped).toBe(0);
   });
 });

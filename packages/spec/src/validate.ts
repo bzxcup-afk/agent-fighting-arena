@@ -61,6 +61,9 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams, errors
     if (!covered || !window) add(q('hurtExt'), '缺失或不足', '前摇最后 4 帧到收招结束都要有受击延伸；生效帧的延伸圆须覆盖攻击圆的 1.2 倍');
   }
   if (m.block === 'anti_air' && m.cancel?.length) add(p('cancel'), m.cancel, '对空技不能取消');
+  if (m.block === 'anti_air' && L.antiAirMaxRise !== undefined && m.antiAir.rise > L.antiAirMaxRise) {
+    add(p('antiAir.rise'), m.antiAir.rise, `≤ ${L.antiAirMaxRise}`, '降低上升高度；覆盖越高越贵');
+  }
 
   const mf = minFrames(s, m, b.lEff, bal);
   if (b.startup < mf.startup) add(q('startup'), b.startup, `≥ ${mf.startup}`, `按伤害 ${m.damage} 和 L_eff ${(b.lEff / 1000).toFixed(2)} m 计算；可以延长动作前摇，也可以缩短攻击部位或降低伤害`);
@@ -77,6 +80,9 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams, errors
       const projReach = Math.abs(b.spawn.x) + m.projectile.radius;
       if (b.lEff < projReach) add(q('lEff'), b.lEff, `≥ ${projReach}（生成点 x + 弹体半径）`, 'lEff 必须由烘焙器根据生成点计算');
       if (projReach > L.maxLEff) add(q('spawn.x'), b.spawn.x, `生成点 x + 弹体半径 ≤ ${L.maxLEff}`);
+      if (L.projectileMaxBottom !== undefined && b.spawn.y - m.projectile.radius > L.projectileMaxBottom) {
+        add(q('spawn.y'), b.spawn.y, `生成点 y − 弹体半径 ≤ ${L.projectileMaxBottom}（要能打到站立的对手）`, '把出手点放低');
+      }
     }
   }
   if (m.block === 'anti_air' && m.invuln && b.recovery < L.invulnRecovery) add(q('recovery'), b.recovery, `≥ ${L.invulnRecovery}（带无敌的对空技）`);

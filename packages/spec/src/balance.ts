@@ -14,6 +14,10 @@ export interface Limits {
   counter: { minRecovery: number; maxWindow: number };
   commandGrab: { minStartup: number; minRecovery: number };
   teleport: { minRecovery: number; minOpponentOffset: number; minSelfOffset: number };
+  /** 对空技的上升高度上限（u）。 */
+  antiAirMaxRise?: number;
+  /** 飞行道具下沿（生成点 y − 半径）的上限（u）。 */
+  projectileMaxBottom?: number;
 }
 
 /** 最小帧数公式的系数，单位为千分之一帧 */
@@ -39,7 +43,11 @@ export interface CostCoeffs {
   startupW: number; startupRef: number;
   low: number; high: number; cancelSpecial: number; cancelSuper: number; invAir: number; invAll: number;
   projBase: number; projSpeedW: number; projLifeW: number; projHitW: number;
+  /** 1 = 飞行道具伤害项按 hits × damage 计，0 = 只算一段。 */
+  projDmgByHits: number; projRadiusW: number; projRadiusFree: number;
   rushW: number; aaW: number; counterWinW: number; counterBase: number; cgrabBase: number;
+  /** 对空攻击圆的最高点加上升高度，超过 aaTopFree 的部分按 aaTopW 计价。 */
+  aaTopFree: number; aaTopW: number;
   tpBase: number; tpDistW: number; tpOpp: number; buffBase: number; buffPctW: number; buffDurW: number;
   floorNormal: number; floorSpecial: number; floorSuper: number;
 }
@@ -73,7 +81,9 @@ export const BAL_0: BalanceParams = {
     startupW: 2000, startupRef: 15,
     low: 10, high: 15, cancelSpecial: 15, cancelSuper: 5, invAir: 20, invAll: 35,
     projBase: 40, projSpeedW: 200, projLifeW: 100, projHitW: 10,
+    projDmgByHits: 0, projRadiusW: 0, projRadiusFree: 100,
     rushW: 20, aaW: 10, counterWinW: 3, counterBase: 15, cgrabBase: 40,
+    aaTopFree: 2200, aaTopW: 0,
     tpBase: 30, tpDistW: 20, tpOpp: 30, buffBase: 20, buffPctW: 4, buffDurW: 100,
     floorNormal: 30, floorSpecial: 50, floorSuper: 80,
   },
@@ -84,7 +94,15 @@ export const BAL_2: BalanceParams = {
   version: 'bal-2',
   cost: { ...BAL_0.cost, body: { heightUp: -40, heightDown: 30, armUp: 0, armDown: -17, legUp: 13, legDown: 0 } },
 };
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2 };
+
+/** bal-3（S3）：飞行道具按总伤害和半径计价，对空按上升和垂直覆盖计价。 */
+export const BAL_3: BalanceParams = {
+  ...BAL_2,
+  version: 'bal-3',
+  limits: { ...BAL_2.limits, antiAirMaxRise: 1000, projectileMaxBottom: 1600 },
+  cost: { ...BAL_2.cost, projHitW: 0, projDmgByHits: 1, projRadiusW: 150, aaW: 60, aaTopW: 100 },
+};
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3 };
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];
@@ -143,7 +161,8 @@ export function minFrames(slot: Slot, m: MoveDef, lEff: number, bal: BalancePara
 export const frameAdvantage = (stun: number, b: { active: number; recovery: number }): number => stun - b.active - b.recovery;
 
 function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, C: CostCoeffs): number {
-  let c = pm(m.damage, C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW);
+  const damage = m.block === 'projectile' && C.projDmgByHits ? m.damage * m.projectile.hits : m.damage;
+  let c = pm(damage, C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW);
   c += pm(Math.max(0, frameAdvantage(m.blockstun, b) + C.blockAdvOffset), C.blockAdvW);
   const hitAdv = m.knockdown === 'none' ? frameAdvantage(m.hitstun, b) : m.knockdown === 'soft' ? C.softAdv : C.hardAdv;
   c += pm(Math.max(0, hitAdv), C.hitAdvW);
@@ -154,9 +173,20 @@ function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, C: CostCoeffs): number
   if (m.cancel?.includes('special')) c += C.cancelSpecial;
   if (m.cancel?.includes('super')) c += C.cancelSuper;
   if (m.invuln) c += m.invuln.kind === 'air' ? C.invAir : C.invAll;
-  if (m.block === 'projectile') c += C.projBase + pm(m.projectile.speed, C.projSpeedW) + pm(m.projectile.lifetime, C.projLifeW) + C.projHitW * (m.projectile.hits - 1);
+  if (m.block === 'projectile') {
+    const p = m.projectile;
+    c += C.projBase + pm(p.speed, C.projSpeedW) + pm(p.lifetime, C.projLifeW)
+      + C.projHitW * (p.hits - 1) + pm(Math.max(0, p.radius - C.projRadiusFree), C.projRadiusW);
+  }
   if (m.block === 'rush') c += pm(m.rush.distance, C.rushW);
-  if (m.block === 'anti_air') c += pm(m.antiAir.rise, C.aaW);
+  if (m.block === 'anti_air') {
+    c += pm(m.antiAir.rise, C.aaW);
+    if (C.aaTopW) {
+      let top = 0;
+      for (const frame of b.hit) for (const circle of frame) top = Math.max(top, circle.y + circle.r);
+      c += pm(Math.max(0, top + m.antiAir.rise - C.aaTopFree), C.aaTopW);
+    }
+  }
   if (m.block === 'counter') c += C.counterWinW * (m.counter.to - m.counter.from + 1) + C.counterBase;
   return c;
 }

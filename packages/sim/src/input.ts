@@ -31,17 +31,20 @@ export interface InputState {
   dir: number;
   /** 本帧识别出的冲刺：6 前冲，4 后冲，0 无 */
   dash: 0 | 6 | 4;
+  /** 最近一次按下 L 时是否按着上方向（7 / 8 / 9）；rules-0.6 用它识别缓冲的中跳 */
+  upL: boolean;
 }
 
 const rec = (v: number): Record<Button, number> => ({ L: v, H: v, SP: v, G: v });
 export const newInputState = (): InputState => ({
-  prevButtons: 0, prevRel: 5, press: rec(-999), used: rec(-999), lastTap6: -999, lastTap4: -999, dir: 5, dash: 0,
+  prevButtons: 0, prevRel: 5, press: rec(-999), used: rec(-999), lastTap6: -999, lastTap4: -999, dir: 5, dash: 0, upL: false,
 });
 
 /** 每个真实帧调用（打击停顿期间也调用）。af 是有效帧计数，打击停顿期间不增长，所以停顿期间的按键会被保留下来 */
 export function feedInput(s: InputState, inp: FrameInput, facing: 1 | -1, af: number): void {
   const rel = relDir(inp.dir, facing);
   for (const k of BUTTONS) if (inp.buttons & BTN[k] && !(s.prevButtons & BTN[k])) s.press[k] = af;
+  if (inp.buttons & BTN.L && !(s.prevButtons & BTN.L)) s.upL = rel >= 7;
   s.dash = 0;
   if (rel === 6 && s.prevRel !== 6) {
     if (af - s.lastTap6 <= RULES.dashWindow) { s.dash = 6; s.lastTap6 = -999; } else s.lastTap6 = af;

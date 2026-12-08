@@ -1,0 +1,137 @@
+{
+  "name": "s2-backtest-r06e",
+  "root": "E:/arena-runs",
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50,
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "note": "S2 报名；opencode CLI，OpenCode Go 套餐，思考 max"
+    },
+    {
+      "id": "grok-4.6-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "S2 报名；grok CLI，推理强度 xhigh（grok-4.6 最高档）"
+    },
+    {
+      "id": "claude-sonnet-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "note": "S2 报名；claude CLI（不读用户级 settings，用 CLI 自己的登录），effort xhigh"
+    },
+    {
+      "id": "gpt-6.1-terra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "gpt-6.2-sol-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "claude-opus-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "note": "S2 报名；claude CLI（不读用户级 settings，用 CLI 自己的登录），effort xhigh"
+    },
+    {
+      "id": "gpt-6.2-astra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "note": "S2 报名；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "gemini-4-hydrogen@antigravity",
+      "host": "antigravity",
+      "model": "Gemini 4 Hydrogen",
+      "note": "S2 报名；Antigravity 手动宿主（内置工具无法关闭、无对话记录与用量，成绩单独标注）"
+    },
+    {
+      "id": "glm-5.3-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "effort": "max",
+      "note": "S2 报名；opencode CLI，OpenCode Go 套餐，思考 max"
+    },
+    {
+      "id": "mimo-v2.6-pro-high@opencode",
+      "host": "opencode",
+      "model": "xiaomi-token-plan-cn/mimo-v2.6-pro",
+      "effort": "high",
+      "note": "S2 报名；opencode CLI，小米 Token Plan，思考 high（该来源最高档）"
+    },
+    {
+      "id": "minimax-m4-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/minimax-m4",
+      "effort": "max",
+      "note": "S2 报名；opencode CLI，OpenCode Go 套餐，思考 max"
+    },
+    {
+      "id": "gemini-4-neon@antigravity",
+      "host": "antigravity",
+      "model": "Gemini 4 Neon",
+      "note": "S2 报名；Antigravity 手动宿主（内置工具无法关闭、无对话记录与用量，成绩单独标注）"
+    }
+  ],
+  "workspaces": {
+    "deepseek-v4.1-flash-max@opencode/champion": [
+      "runs/campaigns/s2-champion/deepseek-v4.1-flash-max@opencode/champion/opencode-a1"
+    ],
+    "grok-4.6-xhigh@grok/champion": [
+      "runs/campaigns/s2-champion/grok-4.6-xhigh@grok/champion/grok-a1"
+    ],
+    "claude-sonnet-5-5-xhigh@claude/champion": [
+      "runs/campaigns/s2-champion/claude-sonnet-5-5-xhigh@claude/champion/claude-a1"
+    ],
+    "gpt-6.1-terra-xhigh@codex/champion": [
+      "runs/campaigns/s2-champion/gpt-6.1-terra-xhigh@codex/champion/codex-a1"
+    ],
+    "gpt-6.2-sol-xhigh@codex/champion": [
+      "runs/campaigns/s2-champion/gpt-6.2-sol-xhigh@codex/champion/codex-a1"
+    ],
+    "claude-opus-5-5-xhigh@claude/champion": [
+      "runs/campaigns/s2-champion/claude-opus-5-5-xhigh@claude/champion/claude-a1"
+    ],
+    "gpt-6.2-astra-xhigh@codex/champion": [
+      "runs/campaigns/s2-champion/gpt-6.2-astra-xhigh@codex/champion/codex-a1"
+    ],
+    "gemini-4-hydrogen@antigravity/champion": [
+      "runs/campaigns/s2-champion/gemini-4-hydrogen@antigravity/champion/antigravity-a1"
+    ],
+    "glm-5.3-flash-max@opencode/champion": [
+      "runs/campaigns/s2-champion/glm-5.3-flash-max@opencode/champion/opencode-a1"
+    ],
+    "mimo-v2.6-pro-high@opencode/champion": [
+      "runs/campaigns/s2-champion/mimo-v2.6-pro-high@opencode/champion/opencode-a1"
+    ],
+    "minimax-m4-max@opencode/champion": [
+      "runs/campaigns/s2-champion/minimax-m4-max@opencode/champion/opencode-a1"
+    ],
+    "gemini-4-neon@antigravity/champion": [
+      "runs/campaigns/s2-champion/gemini-4-neon@antigravity/champion/antigravity-a1"
+    ]
+  },
+  "rules": "rules-0.6"
+}

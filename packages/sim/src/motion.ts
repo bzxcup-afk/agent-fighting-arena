@@ -42,6 +42,7 @@ export function physics(w: World, i: Side): void {
 
 export function land(f: Fighter): void {
   f.y = 0; f.vy = 0; f.vx = 0; f.air = false;
+  f.hop = false;
   if (f.mode === 'launched') { setMode(f, 'knockdown', knockdownFrames(f.rules, 'soft')); f.kd = 'soft'; }
   else setMode(f, 'landing', RULES.landing);
 }

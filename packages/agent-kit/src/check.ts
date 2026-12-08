@@ -15,7 +15,7 @@ export interface CheckResult { id: string; ok: boolean; built: boolean; stale: b
  * - 只看源文件：其余各项
  */
 export const FRAME_DEPENDENT_FIELDS = ['invuln.frames', 'rush', 'counter'];
-export const SOURCE_ONLY_FIELDS = ['block', 'guard', 'damage', 'cancel', 'invuln', 'attackParts', 'teleport.offset'];
+export const SOURCE_ONLY_FIELDS = ['block', 'guard', 'damage', 'cancel', 'invuln', 'attackParts', 'teleport.offset', 'antiAir.rise'];
 
 /** 依赖构建产物（帧表）的错误：frames.json 下的、预算、无限连、"烘焙数据没有对应的招式定义"，以及上面三类依赖帧表的字段检查 */
 export const isDerivedFromFrames = (e: Issue) =>

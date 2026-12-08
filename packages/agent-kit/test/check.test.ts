@@ -103,9 +103,9 @@ describe('arena_validate', () => {
 describe('过期时的衍生错误分类（终审 I1）', () => {
   it('依赖旧帧表的 moves.json 检查、预算、无限连都算衍生错误；源文件规则不算', () => {
     const d = (path: string, allowed = 'x') => isDerivedFromFrames({ path, actual: 0, allowed });
-    for (const p of ['frames.json#moves.5L.startup', 'budget', 'combo', 'moves.json#moves.2SP.invuln.frames', 'moves.json#moves.6SP.rush', 'moves.json#moves.5SP.counter']) expect(d(p), p).toBe(true);
+    for (const p of ['frames.json#moves.5L.startup', 'frames.json#moves.5SP.spawn.y', 'budget', 'combo', 'moves.json#moves.2SP.invuln.frames', 'moves.json#moves.6SP.rush', 'moves.json#moves.5SP.counter']) expect(d(p), p).toBe(true);
     expect(d('moves.json#moves.5H', '这份烘焙数据没有对应的招式定义')).toBe(true);
-    for (const p of ['moves.json#moves.5L.damage', 'moves.json#moves.5H', 'moves.json#moves.2SP.invuln', 'moves.json#moves.5L.block', 'moves.json#moves.6SP.teleport.offset']) expect(d(p), p).toBe(false);
+    for (const p of ['moves.json#moves.5L.damage', 'moves.json#moves.5H', 'moves.json#moves.2SP.invuln', 'moves.json#moves.2SP.antiAir.rise', 'moves.json#moves.5L.block', 'moves.json#moves.6SP.teleport.offset']) expect(d(p), p).toBe(false);
   });
   it('validate.ts 里每个 moves.json 字段检查都被明确归类（新增检查没归类时变红）', () => {
     const src = readFileSync(resolve(import.meta.dirname, '../../spec/src/validate.ts'), 'utf8');

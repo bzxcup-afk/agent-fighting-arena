@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { createWorld, runMatch } from '@arena/sim';
+import { createWorld, runMatch, type RulesId } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { BrainPlayer, brainInputs } from '../src/player';
 import { ObsHistory } from '../src/observe';
@@ -8,10 +8,10 @@ const A = makeTestFighter('a');
 const B = makeTestFighter('b');
 const live: BrainPlayer[] = [];
 afterEach(() => { while (live.length) live.pop()!.dispose(); });
-async function player(src: string, side: 0 | 1, seed = 1) {
+async function player(src: string, side: 0 | 1, seed = 1, rules?: RulesId) {
   const p = await BrainPlayer.create(src, { side, seed });
   live.push(p);
-  expect(p.init(side === 0 ? A : B, side === 0 ? B : A, 10, {})).toEqual({ ok: true });
+  expect(p.init(side === 0 ? A : B, side === 0 ? B : A, 10, {}, rules)).toEqual({ ok: true });
   return p;
 }
 
@@ -33,6 +33,22 @@ describe('BrainPlayer', () => {
     const h = new ObsHistory(10);
     h.push(w);
     expect(p.input(w, h).dir).toBe(4); // 相对 6 → P2 朝左 → 屏幕 4
+  });
+  it('新招式数据能穿过沙箱，只有 rules-0.6 提供中跳', async () => {
+    const script = `let dir = 5;
+      export function init(i) {
+        if (i.jumps.jump.air.length !== 40 || !i.opponent.moves['5SP'].projectile.evade.jump || !i.opponent.moves['2SP'].zone.length) return;
+        if (i.rulesVersion === 'rules-0.5' && i.jumps.hop === null) dir = 4;
+        if (i.rulesVersion === 'rules-0.6' && i.jumps.hop.air.length === 28) dir = 6;
+      }
+      export function decide() { return {dir}; }`;
+    const w = createWorld(A, B);
+    const hist = new ObsHistory(10);
+    hist.push(w);
+    const p5 = await player(script, 0);
+    const p6 = await player(script, 0, 1, 'rules-0.6');
+    expect(p5.input(w, hist).dir).toBe(4);
+    expect(p6.input(w, hist).dir).toBe(6);
   });
   it('同一份源码的两个实例各有各的 memory 和随机数', async () => {
     const src = `export function decide(o, mem, st, rng){ mem.n = (mem.n || 0) + 1; return { dir: mem.n === 1 ? 1 + rng.int(9) : 5 }; }`;

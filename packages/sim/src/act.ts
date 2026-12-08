@@ -40,6 +40,13 @@ export function act(w: World, i: Side): void {
   if (trySuper(w, i)) return;
   if (available(f.inp, 'G', w.af)) { consume(f.inp, 'G'); startThrow(f); return; }
   if (trySpecial(w, i)) return;
+  // 中跳：缓冲中的 L 是按着上方向按下的，且现在仍按着上。按 L 时没按上的缓冲仍出站轻；同时按着别的键不影响。
+  const s = f.inp;
+  if (isV6(f) && s.dir >= 7 && s.upL && available(s, 'L', w.af)) {
+    consume(s, 'L');
+    moveByStick(f, true);
+    return;
+  }
   if (startGroundAttack(f, w.af)) return;
   moveByStick(f);
 }
@@ -69,13 +76,14 @@ export function startGroundAttack(f: Fighter, af: number): boolean {
   return false;
 }
 
-export function moveByStick(f: Fighter): void {
+export function moveByStick(f: Fighter, hop = false): void {
   const s = f.inp;
   if (s.dash === 6) { setMode(f, 'dash_f', RULES.dashF.frames); return; }
   if (s.dash === 4) { setMode(f, 'dash_b', RULES.dashB.frames); return; }
   if (s.dir >= 7) {
     setMode(f, 'prejump');
     f.airDir = s.dir === 7 ? -1 : s.dir === 9 ? 1 : 0;
+    f.hop = hop;
     return;
   }
   const next: Mode = s.dir <= 3 ? 'crouch' : s.dir === 6 ? 'walk_f' : s.dir === 4 ? 'walk_b' : 'stand';
