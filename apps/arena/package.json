@@ -6,6 +6,7 @@
   "scripts": {
     "prepare-fighters": "tsx scripts/prepare.ts",
     "sync-r2": "tsx scripts/sync-r2.ts",
+    "check-stages": "tsx scripts/check-stages.ts",
     "dev": "vite",
     "build": "vite build"
   },
@@ -21,6 +22,7 @@
     "@arena/bake": "workspace:*",
     "@arena/eval": "workspace:*",
     "@arena/harness": "workspace:*",
+    "@gltf-transform/core": "^4.5.1",
     "vite": "^7.0.0"
   }
 }
