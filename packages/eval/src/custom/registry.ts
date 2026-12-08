@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Usage } from '@arena/agent-kit';
-import { loadPack } from '@arena/harness';
+import { packHashOf } from '@arena/harness';
 import { REPO_ROOT } from '../anchors';
 
 /** 定制作品根目录：custom/<id>/ 是作品（不进 git），custom/orders/ 是需求单 */
@@ -30,7 +30,7 @@ export function assertNotCustom(dirs: { label: string; dir: string }[], root = C
   for (const { label, dir } of dirs) {
     if (existsSync(join(dir, 'custom.json'))) throw new Error(`${label} 是定制作品（目录里有 custom.json）：定制角色不参加正式赛`);
     if (!byPack.size) continue;
-    const hit = byPack.get(loadPack(dir).packHash);
+    const hit = byPack.get(packHashOf(dir));
     if (hit) throw new Error(`${label} 与定制作品 ${hit} 是同一个角色（帧表哈希相同）：定制角色不参加正式赛`);
   }
 }

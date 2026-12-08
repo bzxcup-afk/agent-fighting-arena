@@ -1,0 +1,26 @@
+{
+  "name": "s3-champion",
+  "rules": "rules-0.6",
+  "balance": "bal-3",
+  "root": "E:/arena-runs",
+  "practice": "fighter-pool-2",
+  "contestants": [
+    {
+      "id": "grok-4.6-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "S3 报名；grok CLI，推理强度 xhigh（grok-4.6 最高档）"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50
+}
