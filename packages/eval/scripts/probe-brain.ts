@@ -19,7 +19,7 @@ const anchors = (await ensureAnchorsBuilt()).map(a => loadPack(a.dir));
 async function score(brain: BrainRef) {
   let points = 0;
   let games = 0;
-  const style: StyleStats = { hops: 0, jumps: 0, airAttacks: 0, normals: 0, midNormals: 0, recoveryCounters: 0, projJumped: 0 };
+  const style: StyleStats = { hops: 0, jumps: 0, airAttacks: 0, normals: 0, midNormals: 0, recoveryCounters: 0, projJumped: 0, pushblocks: 0, rollsBack: 0, rollsFwd: 0, rollPunished: 0 };
   const metrics = Object.keys(style) as (keyof StyleStats)[];
   for (const opponent of anchors) for (const side of [0, 1] as const) {
     const me: Entrant = { pack, brain };

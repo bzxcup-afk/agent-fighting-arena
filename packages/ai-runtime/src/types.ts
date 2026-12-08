@@ -19,9 +19,22 @@ export interface FighterObs {
   crouching: boolean;
   combo: number;
   buff: { kind: 'damage' | 'defense'; pct: number; left: number } | null;
+  /** 计时状态（冲刺、落地、硬直、倒地、起身、滚动等）还剩几帧结束；其他状态为 0。对手的值同样延迟 delay 帧 */
+  left: number;
+  /** 倒地（mode 为 knockdown）时的倒地种类；rules-0.6 只有软倒地能滚动起身 */
+  knockdown: 'soft' | 'hard' | null;
+  /** rules-0.6 滚动的屏幕方向（+1 向右，-1 向左），不在滚动时为 0 */
+  rollDir: -1 | 0 | 1;
+  /** rules-0.6：当前这串连防已被防的次数（不在防御硬直时为 0） */
+  blockChain: number;
+  /** rules-0.6：此刻在防御硬直中按 L+H 能否推防（挡的是近身攻击、本段还没推过、能量够） */
+  pushblock: boolean;
 }
 
 export interface ProjectileObs { mine: boolean; x: number; y: number; vx: number; r: number }
+
+/** rules-0.6 的推防事件：by 是推防的一方。自己的推防当帧可见，对手的推防延迟 delay 帧 */
+export interface ObsEvent { type: 'pushblock'; by: 'self' | 'opponent' }
 
 export interface Observation {
   frame: number;
@@ -36,6 +49,8 @@ export interface Observation {
   distance: number;
   wallFront: number;
   wallBack: number;
+  /** 上一帧发生的事件（目前只有推防）；rules-0.5 恒为空数组 */
+  events: ObsEvent[];
 }
 
 export type ButtonName = 'L' | 'H' | 'SP' | 'G';
@@ -114,4 +129,18 @@ export interface GameInfo {
   rulesVersion: RulesId;
   /** 自己的跳跃轨迹。只按上方向是大跳；按着上方向按下 L、且起跳时仍按着上是中跳（rules-0.6，L 在输入缓冲内有效，同时按着别的键也行）。按 L 时没按上，缓冲的 L 出站轻 */
   jumps: { jump: JumpArc; hop: JumpArc | null };
+  /** rules-0.6 的倒地、起身、滚动、推防数值（帧、u、能量）；rules-0.5 为 null */
+  defense: DefenseInfo | null;
+}
+
+/**
+ * rules-0.6 防守选项。倒地结束那一帧按住后 / 前，并在 buffer 帧内按下 L，软倒地会后滚 / 前滚，否则原地起身。
+ * 滚动前 roll.invuln 帧无敌，之后到 roll.frames 可以被打、被投。防御硬直中同一帧按 L+H 推防（挡飞行道具无效）
+ */
+export interface DefenseInfo {
+  knockdown: { soft: number; hard: number };
+  rise: number;
+  roll: { frames: number; invuln: number; back: number; fwd: number };
+  pushblock: { cost: number; distance: number };
+  buffer: number;
 }

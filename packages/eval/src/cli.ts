@@ -95,8 +95,8 @@ async function main(): Promise<number> {
   if (cmd === 'spacing' && file) {
     const cfg = loadCampaign(file);
     const rows = spacingReport(join(campaignDir(cfg), 'tournament-own'));
-    console.log(['作品 | 平均距离 | >2m 占比 | 飞行道具伤害占比 | 中跳/分 | 大跳/分 | 中距离普通技 | 收招反击 | 跳过飞行道具', ...rows.map(r =>
-      `${r.key} | ${r.avgDist} | ${(r.farPct * 100).toFixed(1)}% | ${(r.projDamagePct * 100).toFixed(1)}% | ${r.hopsPerMin.toFixed(1)} | ${r.jumpsPerMin.toFixed(1)} | ${(r.midNormalPct * 100).toFixed(1)}% | ${r.recoveryCounters} | ${r.projJumped}`)].join('\n'));
+    console.log(['作品 | 平均距离 | >2m 占比 | 飞行道具伤害占比 | 中跳/分 | 大跳/分 | 中距离普通技 | 收招反击 | 跳过飞行道具 | 推防 | 滚动 | 滚动被打', ...rows.map(r =>
+      `${r.key} | ${r.avgDist} | ${(r.farPct * 100).toFixed(1)}% | ${(r.projDamagePct * 100).toFixed(1)}% | ${r.hopsPerMin.toFixed(1)} | ${r.jumpsPerMin.toFixed(1)} | ${(r.midNormalPct * 100).toFixed(1)}% | ${r.recoveryCounters} | ${r.projJumped} | ${r.pushblocks} | ${r.rolls} | ${r.rollPunished}`)].join('\n'));
     return 0;
   }
   if (cmd === 'metrics' && file) {
