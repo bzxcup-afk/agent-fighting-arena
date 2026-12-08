@@ -10,6 +10,7 @@ import { HudDom } from './hud-dom';
 import { loadArenaStage } from './scenery';
 import { shouldHandleHotkey } from './hotkey';
 import { campaignBase, displayName, loadFighter, resolveDataUrl, type FighterEntry } from './load';
+import { fxQuality, prefersReducedMotion } from './stage-catalog';
 
 const KINDS: SimEvent['type'][] = ['hit', 'block', 'counter_catch', 'danger', 'pushblock', 'throw_tech', 'round_end', 'match_end'];
 const $ = (id: string) => document.getElementById(id)!;
@@ -75,7 +76,13 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
       loadArenaStage(target, stage),
     ]);
     if (scene !== target) return;
-    renderer = new ArenaRenderer(scene, assets, { ...arenaStage, fx: [fighters[0]!.fx, fighters[1]!.fx], sound: sharedSound() });
+    renderer = new ArenaRenderer(scene, assets, {
+      ...arenaStage,
+      fx: [fighters[0]!.fx, fighters[1]!.fx],
+      fxLow: fxQuality(q) === 'low',
+      reducedMotion: prefersReducedMotion(),
+      sound: sharedSound(),
+    });
     playBgm('battle');
     renderer.debug = document.body.hasAttribute('data-analysis'); // 默认干净；展开分析面板时一并打开判定框
     renderer.reset(player.w);
