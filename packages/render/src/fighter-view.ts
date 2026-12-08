@@ -53,13 +53,19 @@ export class FighterView {
   private readonly nodes = new Map<string, TransformNode>();
   private readonly protos = new Map<string, TransformNode>();
   private readonly rest: Rest[] = [];
-  private readonly cappedMaterials = new Map<PBRMaterial, PBRMaterial>();
+  private readonly ownedMaterials = new Set<PBRMaterial>();
+  private readonly fxMaterialsMap = new Map<string, PBRMaterial>();
   private current: AnimationGroup | null = null;
   private blend: { from: { pos: Vector3; rot: Quaternion | null }[]; left: number } | null = null;
   private lastKey = '';
 
   /** opts.hideProjectiles（默认 true）：比赛/回放里原型只作克隆模板所以隐藏；预览单角色时传 false 让它可见 */
-  constructor(scene: Scene, asset: AssetContainer, readonly prefix: string, opts: { hideProjectiles?: boolean } = {}) {
+  constructor(
+    scene: Scene,
+    asset: AssetContainer,
+    readonly prefix: string,
+    opts: { hideProjectiles?: boolean; fxMaterials?: ReadonlySet<string> } = {},
+  ) {
     this.root = new TransformNode(`${prefix}holder`, scene);
     this.pose = new TransformNode(`${prefix}pose`, scene);
     this.pose.parent = this.root;
@@ -88,16 +94,23 @@ export class FighterView {
     const look = currentLook();
     const cap = effectiveMetalCap(look, scene.environmentTexture !== null);
     const meshes = this.root.getChildMeshes();
+    const clonedByOrig = new Map<PBRMaterial, PBRMaterial>();
     for (const mesh of meshes) {
       const material = mesh.material;
-      if (!(material instanceof PBRMaterial) || (material.metallic ?? 1) <= cap) continue;
-      let variant = this.cappedMaterials.get(material);
+      if (!(material instanceof PBRMaterial)) continue;
+      const origName = material.name;
+      const needCap = (material.metallic ?? 1) > cap;
+      const needFx = opts.fxMaterials?.has(origName) ?? false;
+      if (!needCap && !needFx) continue;
+      let variant = clonedByOrig.get(material);
       if (!variant) {
-        variant = material.clone(prefix + material.name);
-        variant.metallic = cap;
-        this.cappedMaterials.set(material, variant);
+        variant = material.clone(prefix + origName);
+        clonedByOrig.set(material, variant);
+        this.ownedMaterials.add(variant);
       }
+      if (needCap && (variant.metallic ?? 1) > cap) variant.metallic = cap;
       mesh.material = variant;
+      this.fxMaterialsMap.set(origName, variant);
     }
     applyOutline(meshes, look);
   }
@@ -208,6 +221,9 @@ export class FighterView {
     }
   }
 
+  /** 按原始材质名查找本角色独有的材质（含被金属度上限或 fx 克隆过的材质） */
+  fxMaterial(name: string): PBRMaterial | undefined { return this.fxMaterialsMap.get(name); }
+
   /** 飞行道具外观的原型节点（默认已隐藏）；没有返回 undefined */
   projectileProto(slot: string): TransformNode | undefined { return this.protos.get(slot); }
 
@@ -230,7 +246,8 @@ export class FighterView {
   dispose(): void {
     for (const g of this.groups.values()) g.dispose();
     this.root.dispose(false, false); // 原始材质仍由其他视图共用。
-    for (const material of this.cappedMaterials.values()) material.dispose();
-    this.cappedMaterials.clear();
+    for (const material of this.ownedMaterials) material.dispose();
+    this.ownedMaterials.clear();
+    this.fxMaterialsMap.clear();
   }
 }

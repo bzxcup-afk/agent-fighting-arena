@@ -10,6 +10,7 @@ import { FighterView } from './fighter-view';
 import { contactPoint, hitTargetPoint } from './fx';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
+import { fxMaterialNames, MaterialFx } from './material-fx';
 import type { SoundFx } from './sound';
 import { ScreenTone } from './screen-tone';
 import { createStage } from './stage';
@@ -51,6 +52,7 @@ export class ArenaRenderer {
   private readonly sparks: Sparks | null;
   private readonly onDanger?: (side: Side) => void;
   private readonly fxView: FxView | null;
+  private readonly materialFx: MaterialFx | null;
   private readonly sound: SoundFx | null;
   private readonly status: StatusFx | null;
   /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
@@ -77,16 +79,21 @@ export class ArenaRenderer {
     const effects = opts.effects ?? true;
     const { camera, shadow, grounds } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
     this.camera = camera;
-    this.views = [new FighterView(scene, assets[0], 'p1_'), new FighterView(scene, assets[1], 'p2_')];
+    this.views = [
+      new FighterView(scene, assets[0], 'p1_', { fxMaterials: fxMaterialNames(opts.fx?.[0]) }),
+      new FighterView(scene, assets[1], 'p2_', { fxMaterials: fxMaterialNames(opts.fx?.[1]) }),
+    ];
     if (shadow) for (const v of this.views) for (const m of v.root.getChildMeshes()) shadow.addShadowCaster(m);
     this.projectiles = new ProjectileView(scene);
     this.debugView = new DebugView(scene);
     this.markers = new SideMarkers(scene);
     this.sparks = effects ? new Sparks(scene) : null;
-    if (effects) new GlowLayer('glow', scene).intensity = 0.8;
+    const glowLayer = effects ? new GlowLayer('glow', scene) : null;
+    if (glowLayer) glowLayer.intensity = 0.8;
     this.tone = new ScreenTone(scene.imageProcessingConfiguration, scene.imageProcessingConfiguration.exposure);
     this.onDanger = opts.onDanger;
     this.sound = opts.sound ?? null;
+    this.materialFx = opts.fx ? new MaterialFx(this.views, opts.fx, glowLayer, { reducedMotion: opts.reducedMotion, projectiles: this.projectiles }) : null;
     this.fxView = opts.fx
       ? new FxView(scene, this.views, opts.fx, {
         fxLow: opts.fxLow,
@@ -188,6 +195,7 @@ export class ArenaRenderer {
     this.applyCamera(shakeOffset(w.hitstop, w.frame, this.shakePower));
 
     this.fxView?.update(w);
+    if (this.fxView) this.materialFx?.update(w.frame, this.fxView.timeline, w);
     this.status?.update(w);
     this.debugView.update(this.debug ? w : null, off);
   }
@@ -202,6 +210,7 @@ export class ArenaRenderer {
     this.views.forEach(v => { v.clearFlash(); v.cancelBlend(); });
     this.tone.reset();
     this.fxView?.clearTrails();
+    this.materialFx?.reset();
     this.superCam = null;
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };
