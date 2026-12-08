@@ -160,5 +160,12 @@ describe('fx.json 材质名两段校验', () => {
       path: 'fx.json#materials.missing_mat',
       actual: 'missing_mat',
     }));
+
+    // 源文件比产物新（产物过期）：glb 可能还是改名前的材质，跳过材质检查
+    const t = new Date(Date.now() + 120_000);
+    utimesSync(join(d, 'build.py'), t, t);
+    const stale = validate(ws, 'aa');
+    expect(stale.stale).toBe(true);
+    expect(stale.errors.some(e => e.path.startsWith('fx.json#materials'))).toBe(false);
   });
 });

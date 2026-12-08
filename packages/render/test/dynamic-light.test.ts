@@ -46,8 +46,12 @@ describe('dynamic-light 纯函数', () => {
     expect(isGroundMesh([3.95, 0, -1], [4.05, 3, 1])).toBe(false);
     // 高于地面的平台/远景建筑
     expect(isGroundMesh([-10, 0, -20], [10, 4, -15])).toBe(false);
-    // x 不覆盖舞台中心 0
-    expect(isGroundMesh([1, -0.1, -3], [5, 0, 3])).toBe(false);
+    // 分块地面：不跨中心、但在舞台范围内的地块也算
+    expect(isGroundMesh([1, -0.1, -3], [5, 0, 3], 7)).toBe(true);
+    // 完全在舞台外的地块、零尺寸的场景根节点、很深的地下网格都不算
+    expect(isGroundMesh([9, -0.1, -3], [15, 0, 3], 7)).toBe(false);
+    expect(isGroundMesh([0, 0, 0], [0, 0, 0], 7)).toBe(false);
+    expect(isGroundMesh([-5, -3, -3], [5, -2, 3], 7)).toBe(false);
   });
 });
 

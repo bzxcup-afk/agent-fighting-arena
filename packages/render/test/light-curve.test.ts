@@ -95,3 +95,31 @@ describe('idleLevel', () => {
     }
   });
 });
+
+/** 任意连续 60 帧（1 秒）里，曲线从中线以下升到中线以上的次数 */
+function maxRisesPerSecond(f: (frame: number) => number, mid: number, frames = 900): number {
+  const above = Array.from({ length: frames }, (_, i) => f(i) >= mid);
+  let worst = 0;
+  for (let start = 0; start + 60 <= frames; start++) {
+    let rises = 0;
+    for (let i = start + 1; i < start + 60; i++) if (above[i] && !above[i - 1]) rises++;
+    worst = Math.max(worst, rises);
+  }
+  return worst;
+}
+
+describe('闪烁频率（WCAG 2.3.1：每秒不超过 3 次）', () => {
+  it('fire 光源对任意种子都不超过每秒 3 次起伏', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      expect(maxRisesPerSecond(a => lightLevel('fire', a, seed, false), 0.95)).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('flicker 待机对任意种子都不超过每秒 3 次闪动', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      expect(maxRisesPerSecond(f => idleLevel('flicker', f, seed, false), 0.95)).toBeLessThanOrEqual(3);
+      // 闪动是向下的：低于中线一次算一次闪
+      expect(maxRisesPerSecond(f => -idleLevel('flicker', f, seed, false), -0.95)).toBeLessThanOrEqual(3);
+    }
+  });
+});

@@ -114,4 +114,15 @@ describe('preview 光效与命中注入（Task 10）', () => {
     expect(planShots('aa', frames, '5L', fxWithHit)).toEqual(planShots('aa', frames, '5L'));
     expect(sheetFrames(frames.moves['5L']!, fxWithHit.moves['5L'])).toEqual(sheetFrames(frames.moves['5L']!));
   });
+
+  it('飞行道具招式不追加「命中 +3」也不带 hitAt（预览不模拟道具飞到对手身上）', () => {
+    const { frames } = makeTestPack();
+    const shot = { ...frames.moves['5H']!, spawn: { frame: 12, x: 300, y: 1000 } };
+    const fx: FxFile['moves'][keyof FxFile['moves']] = {
+      light: { bone: 'hand_R_tip', on: ['hit'], color: '#ff7a2a', intensity: 1, range: 1200, flicker: 'burst' },
+    };
+    expect(sheetFrames(shot, fx).some(x => x.label.includes('命中 +3'))).toBe(false);
+    const withShot = { ...frames, moves: { ...frames.moves, '5H': shot } };
+    expect(planShots('aa', withShot, '5H', { specVersion: '0.3', moves: { '5H': fx } }).some(s => s.query.includes('hitAt'))).toBe(false);
+  });
 });

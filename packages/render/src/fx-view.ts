@@ -195,6 +195,9 @@ export class FxView {
   private readonly arcView: ArcView;
   readonly lightPool: DynamicLightPool | null;
   readonly projectileFx: ProjectileFx;
+  private readonly projectileView: ProjectileView | null;
+  /** 已纳入光照列表的飞行道具克隆；出现新克隆时才重新同步光照目标 */
+  private readonly litClones = new WeakSet<TransformNode>();
 
   constructor(
     private readonly scene: Scene,
@@ -204,6 +207,7 @@ export class FxView {
   ) {
     this.fxLow = opts.fxLow ?? false;
     this.reducedMotion = opts.reducedMotion ?? false;
+    this.projectileView = opts.projectiles ?? null;
     this.textures = typeof document === 'undefined'
       ? null
       : { dot: dotTexture(scene), streak: streakTexture(scene), smoke: smokeTexture(scene) };
@@ -340,7 +344,11 @@ export class FxView {
 
     // 动态点光源（fx=low 或无声明时为 null）
     if (this.lightPool) {
-      this.lightPool.syncTargets();
+      let fresh = false;
+      for (const c of this.projectileView?.custom ?? []) {
+        if (c && !this.litClones.has(c)) { this.litClones.add(c); fresh = true; }
+      }
+      if (fresh) this.lightPool.syncTargets();
       const activeLights = this.timeline.active(w).lights;
       for (const side of [0, 1] as const) {
         const l = activeLights.find(x => x.side === side);

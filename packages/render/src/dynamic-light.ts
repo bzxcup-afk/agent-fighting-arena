@@ -2,7 +2,7 @@ import {
   AbstractMesh, Color3, Light, MultiMaterial, PointLight, Vector3,
   type Material, type Scene,
 } from '@babylonjs/core';
-import type { Side } from '@arena/sim';
+import { RULES, type Side } from '@arena/sim';
 import type { FxFile } from '@arena/spec';
 import type { V3 } from './arc';
 
@@ -21,9 +21,15 @@ export function needsDynamicLights(fx: readonly [FxFile | null, FxFile | null]):
   return false;
 }
 
-/** 按世界包围盒判定是否为舞台地面（顶面 y <= 0.05m 且 x 覆盖舞台中心 0） */
-export function isGroundMesh(min: V3, max: V3): boolean {
-  return max[1] <= 0.05 && min[0] <= 0 && max[0] >= 0;
+/**
+ * 按世界包围盒判定是否为舞台地面：顶面在 -0.5–0.05 m 之间、有水平面积，且 x 与舞台范围有重叠。
+ * 分块拼接的地面每一块都算（只认跨过中心的那块，两侧地块会照不亮）；场景根节点这类零尺寸网格不算。
+ */
+export function isGroundMesh(min: V3, max: V3, stageHalfM = RULES.stageHalf / 1000): boolean {
+  const flat = max[1] <= 0.05 && max[1] >= -0.5;
+  const hasArea = max[0] - min[0] > 0.01 && max[2] - min[2] > 0.01;
+  const overlapsStage = min[0] <= stageHalfM && max[0] >= -stageHalfM;
+  return flat && hasArea && overlapsStage;
 }
 
 function raiseMaterialMaxLights(mat: Material | null | undefined, seen: WeakSet<Material>): void {

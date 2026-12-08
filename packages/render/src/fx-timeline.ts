@@ -82,8 +82,13 @@ export class FxTimeline {
   private phaseEmissive: [PhaseEntry<FxEmissive> | null, PhaseEntry<FxEmissive> | null] = [null, null];
 
   private projLights: ProjLightEntry[] = [];
+  /** active() 的结果在同一帧、状态没变时复用（一个显示帧里电弧、光源、自发光各要读一次） */
+  private version = 0;
+  private cache: { frame: number; version: number; result: ActiveFx } | null = null;
 
   reset(): void {
+    this.version++;
+    this.cache = null;
     this.lastFrame = -1;
     this.lastRound = -1;
     this.seq = 0;
@@ -102,6 +107,7 @@ export class FxTimeline {
     }
     if (w.frame === this.lastFrame) return;
     this.lastFrame = w.frame;
+    this.version++;
     this.lastRound = w.round;
 
     // 1. 清理过期瞬间事件
@@ -196,6 +202,13 @@ export class FxTimeline {
   }
 
   active(w: World): ActiveFx {
+    if (this.cache && this.cache.frame === w.frame && this.cache.version === this.version) return this.cache.result;
+    const result = this.compute(w);
+    this.cache = { frame: w.frame, version: this.version, result };
+    return result;
+  }
+
+  private compute(w: World): ActiveFx {
     const arcs: ActiveArc[] = [];
     const lights: ActiveLight[] = [];
     const emissive: ActiveEmissive[] = [];

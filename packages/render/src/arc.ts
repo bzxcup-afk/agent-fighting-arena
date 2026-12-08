@@ -115,6 +115,8 @@ export function buildArcPaths(
 export class ArcView {
   private readonly meshes = new Map<string, Mesh[]>();
   private readonly mats = new Map<string, StandardMaterial>();
+  /** 每条条带建立时的路径点数（双面条带的顶点数会翻倍，不能直接拿顶点数比） */
+  private readonly points = new WeakMap<Mesh, number>();
 
   constructor(private readonly scene: Scene) {}
 
@@ -129,7 +131,8 @@ export class ArcView {
     return mat;
   }
 
-  private buildStrip(name: string, pts: V3[], widthM: number, mat: StandardMaterial): Mesh {
+  /** 新建或原地更新一条电弧条带；instance 给出时只改顶点，不新建网格 */
+  private buildStrip(name: string, pts: V3[], widthM: number, mat: StandardMaterial, instance?: Mesh): Mesh {
     const half = widthM / 2;
     const left: Vector3[] = [];
     const right: Vector3[] = [];
@@ -143,9 +146,11 @@ export class ArcView {
       left.push(new Vector3(p[0] + side[0] * half, p[1] + side[1] * half, p[2] + side[2] * half));
       right.push(new Vector3(p[0] - side[0] * half, p[1] - side[1] * half, p[2] - side[2] * half));
     }
-    const mesh = MeshBuilder.CreateRibbon(name, { pathArray: [left, right], sideOrientation: Mesh.DOUBLESIDE }, this.scene);
+    if (instance) return MeshBuilder.CreateRibbon(name, { pathArray: [left, right], instance });
+    const mesh = MeshBuilder.CreateRibbon(name, { pathArray: [left, right], sideOrientation: Mesh.DOUBLESIDE, updatable: true }, this.scene);
     mesh.isPickable = false;
     mesh.material = mat;
+    this.points.set(mesh, pts.length);
     return mesh;
   }
 
@@ -160,10 +165,13 @@ export class ArcView {
     }
     for (const item of items) {
       const old = this.meshes.get(item.key);
-      if (old) for (const m of old) m.dispose();
       const mat = this.material(item.color);
+      // 路径条数、每条点数都没变时原地更新顶点，避免每个显示帧销毁重建网格
+      const reusable = !!old && old.length === item.paths.length && old.every((m, i) => m.material === mat
+        && this.points.get(m) === item.paths[i]!.length);
+      if (old && !reusable) for (const m of old) m.dispose();
       const list = item.paths.map((pts, idx) =>
-        this.buildStrip(`arc_${item.key}_${idx}`, pts, idx === 0 ? item.widthM : item.widthM * 0.6, mat),
+        this.buildStrip(`arc_${item.key}_${idx}`, pts, idx === 0 ? item.widthM : item.widthM * 0.6, mat, reusable ? old![idx] : undefined),
       );
       this.meshes.set(item.key, list);
     }

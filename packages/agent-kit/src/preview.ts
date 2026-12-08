@@ -30,9 +30,12 @@ export const chromeShooter: Shooter = async (url, shots, outDir) => {
   }
 };
 
-/** 招式是否配置了会在命中时触发的特效（hit 触发器或 flash 曲线） */
-export function hasHitFx(moveFx?: FxFile['moves'][Slot]): boolean {
-  if (!moveFx) return false;
+/**
+ * 招式是否配置了会在命中时触发的特效（hit 触发器或 flash 曲线）。
+ * 飞行道具招式（b.spawn 存在）不做假命中：预览不模拟道具飞到对手身上，假命中只会打在出手的手上。
+ */
+export function hasHitFx(moveFx?: FxFile['moves'][Slot], b?: BakedMove): boolean {
+  if (!moveFx || b?.spawn) return false;
   if (moveFx.emitters?.some(e => e.on.includes('hit'))) return true;
   if (moveFx.arc?.on.includes('hit')) return true;
   if (moveFx.light?.on.includes('hit')) return true;
@@ -50,7 +53,7 @@ export function sheetFrames(b: BakedMove, moveFx?: FxFile['moves'][Slot]): { fra
     [1, '起手'], [Math.ceil(s / 3), '蓄力'], [Math.ceil((2 * s) / 3), '蓄力'], [s, '前摇末'],
     [s + 1, '首生效'], [peak, '最远'], [s + a, '末生效'], [s + a + Math.ceil(b.recovery / 2), '回收'], [total, '收招'],
   ];
-  if (hasHitFx(moveFx)) want.push([s + 4, '命中 +3']);
+  if (hasHitFx(moveFx, b)) want.push([s + 4, '命中 +3']);
   const byFrame = new Map<number, string[]>();
   for (const [f0, label] of want) {
     const f = Math.min(Math.max(f0, 1), total);
@@ -86,7 +89,7 @@ export function planShots(id: string, frames: FramesFile, move?: string, fx?: Fx
     const b = moves[move];
     if (!b) throw new KitError('bad_input', `角色 ${id} 没有招式 ${move}`);
     const mFx = fx?.moves[move as Slot];
-    const hitParam = hasHitFx(mFx) ? `&hitAt=${Math.min(b.startup + 1, b.startup + b.active + b.recovery)}` : '';
+    const hitParam = hasHitFx(mFx, b) ? `&hitAt=${Math.min(b.startup + 1, b.startup + b.active + b.recovery)}` : '';
     return sheetFrames(b, mFx).map(({ frame, label }) => ({
       name: `${move}-f${frame}`,
       label: `${label} f${frame}`,
@@ -101,7 +104,7 @@ export function planShots(id: string, frames: FramesFile, move?: string, fx?: Fx
     if (!b) continue;
     const total = b.startup + b.active + b.recovery;
     const mf = Math.min(b.startup + 1, total);
-    const hitParam = hasHitFx(fx?.moves[slot as Slot]) ? `&hitAt=${mf}` : '';
+    const hitParam = hasHitFx(fx?.moves[slot as Slot], b) ? `&hitAt=${mf}` : '';
     shots.push({
       name: `${slot}-f${mf}`,
       query: `mode=preview&p1=${pid}&move=${encodeURIComponent(slot)}&frame=${mf}&hitbox=1${hitParam}`,

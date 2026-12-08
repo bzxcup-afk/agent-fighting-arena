@@ -154,6 +154,8 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
             else ps.animate();
           }
         }
+        // 冻结粒子：之后的渲染循环按真实时间推进，不冻结的话截图时短寿命的命中爆发、电光早已消失
+        for (const ps of scene.particleSystems) ps.updateSpeed = 0;
       }
       fv.show({ group: `move_${move}`, frame: frame - 1 });
       const camX = dummy ? dummyX / 2000 : 0;

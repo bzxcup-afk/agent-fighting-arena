@@ -100,4 +100,18 @@ describe('FxTimeline', () => {
     expect(r1).toEqual(r2);
     expect(r1.some((x: unknown) => (x as { arcs: unknown[] }).arcs.length > 0)).toBe(true);
   });
+
+  it('同一帧多次读取 active() 复用结果，推进或重置后重新计算', () => {
+    const tl = new FxTimeline();
+    const w = W();
+    tl.step(w, [null, null]);
+    const first = tl.active(w);
+    expect(tl.active(w)).toBe(first);
+    step(w, [NEUTRAL, NEUTRAL]);
+    tl.step(w, [null, null]);
+    expect(tl.active(w)).not.toBe(first);
+    const second = tl.active(w);
+    tl.reset();
+    expect(tl.active(w)).not.toBe(second);
+  });
 });

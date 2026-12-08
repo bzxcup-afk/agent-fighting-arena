@@ -10,6 +10,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * 动态点光源相对强度的帧曲线（返回值通常在 0..1.15）。
  * - `burst`: age 0 为 1，随后严格递减，age >= 10 为 0；reduced 时改为柔和淡入淡出。
  * - `fire`: 0.75–1.15 之间确定性跳动；reduced 时退化为 steady(1)。
+ *   用调相正弦：瞬时频率 0.25 ± 0.04 rad/帧（≤ 2.8 Hz），起伏不规则但每秒不超过 3 次（WCAG 2.3.1）。
  * - `steady`: 恒为 1。
  */
 export function lightLevel(mode: LightFlicker, age: number, seed: number, reduced: boolean): number {
@@ -22,10 +23,7 @@ export function lightLevel(mode: LightFlicker, age: number, seed: number, reduce
   }
   // fire
   if (reduced) return 1;
-  const p1 = Math.sin(a * 0.43 + seed * 1.7);
-  const p2 = Math.sin(a * 0.71 + seed * 3.1);
-  const p3 = Math.sin(a * 0.29 + seed * 0.9);
-  const u = (p1 * 0.5 + p2 * 0.3 + p3 * 0.2) * 0.5 + 0.5;
+  const u = 0.5 + 0.5 * Math.sin(a * 0.25 + seed * 1.7 + 0.8 * Math.sin(a * 0.05 + seed * 3.1));
   return 0.75 + 0.4 * u;
 }
 
@@ -64,7 +62,7 @@ export function emissiveLevel(
 /**
  * 常驻材质自发光曲线（返回值大约 0.65..1.05）。
  * - `breathe`: 周期 180 帧（3 秒，120–240 帧之间）。
- * - `flicker`: 偶发轻微闪动；reduced 时退化为 1。
+ * - `flicker`: 偶发轻微闪动（瞬时频率 ≤ 2.2 Hz，每秒不超过 3 次）；reduced 时退化为 1。
  * - `steady`: 恒为 1。
  */
 export function idleLevel(idle: IdleMaterialMode, frame: number, seed: number, reduced: boolean): number {
@@ -76,6 +74,6 @@ export function idleLevel(idle: IdleMaterialMode, frame: number, seed: number, r
   }
   // flicker
   if (reduced) return 1;
-  const w = Math.sin(frame * 0.31 + seed * 2.3) * 0.6 + Math.sin(frame * 0.79 + seed * 4.1) * 0.4;
-  return w > 0.65 ? 0.85 : 1 + 0.05 * w;
+  const w = Math.sin(frame * 0.2 + seed * 2.3 + 0.6 * Math.sin(frame * 0.05 + seed * 4.1));
+  return w > 0.8 ? 0.85 : 1 + 0.05 * w;
 }
