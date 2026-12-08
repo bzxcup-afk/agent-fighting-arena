@@ -2,11 +2,11 @@ import { isStandardBody, STANDARD_BODY, toBody, validateManifest } from '@arena/
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { movesFileSchema, validateFighter, validateFx, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
+import { movesFileSchema, validateFighter, validateFx, validateFxMaterials, type FxFile, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
 import { animMetaSchema } from './anim';
 import { canonicalizeGlbIndices } from './canonical';
 import { findBlender, formatExit, KIT_DIR, runBlender } from './blender';
-import { readRig } from './gltf';
+import { glbMaterialNames, readRig } from './gltf';
 import { bakeFrames } from './moves';
 import { safeQualityHints } from './quality';
 import { SKELETON } from './skeleton';
@@ -72,12 +72,14 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
   }
 
   // fx.json 只影响画面，但写错了同样不能上场；在启动 Blender 之前先校验
+  let parsedFx: FxFile | null = null;
   const fxPath = join(fighterDir, 'fx.json');
   if (existsSync(fxPath)) {
     let fxRaw: unknown;
     try { fxRaw = JSON.parse(readFileSync(fxPath, 'utf8')); } catch (e) { return fail([{ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }]); }
     const fx = validateFx(fxRaw, parsed.data as MovesFile, new Set(SKELETON.bones.filter(b => !b.group || body[b.group]).map(b => b.name)));
     if (!fx.ok) return fail(fx.errors);
+    parsedFx = fx.fx;
   }
 
   const blender = opts.blender ?? findBlender();
@@ -107,11 +109,12 @@ ${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常�
     const rig = await readRig(new Uint8Array(glb));
     const glbHash = createHash('sha256').update(glb).digest('hex');
     const visual = checkVisual(rig, meta, body);
+    const fxMatErrors = parsedFx ? validateFxMaterials(parsedFx, glbMaterialNames(rig)) : [];
     const { frames, errors: bakeErrors } = bakeFrames(parsed.data as MovesFile, rig, meta, glbHash);
     if (!isStandardBody(body)) frames.body = body;
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify(frames));
     const validation = validateFighter(movesRaw, frames);
-    const errors = [...visual, ...bakeErrors, ...validation.errors];
+    const errors = [...visual, ...fxMatErrors, ...bakeErrors, ...validation.errors];
     return finish({ ok: errors.length === 0, errors, validation, defaults: meta.defaults, defaultBody: meta.defaultBody, hints: safeQualityHints(rig, meta, parsed.data as MovesFile, frames), outDir });
   } catch (e) {
     return fail([{ path: 'fighter.glb', actual: String(e), allowed: '构建产物必须能被读取和烘焙' }]);

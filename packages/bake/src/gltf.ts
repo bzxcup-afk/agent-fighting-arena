@@ -94,3 +94,23 @@ export function sampleWorld(rig: Rig, anim: Animation | null, t: number): WorldP
   for (const r of rig.roots) visit(r, [0, 0, 0], IDENTITY_Q, [1, 1, 1]);
   return { pos, rot };
 }
+
+/** 读出 glb 中所有具名材质的名称 */
+export function glbMaterialNames(rig: Rig): Set<string> {
+  return new Set(rig.doc.getRoot().listMaterials().map(m => m.getName()).filter(n => n.length > 0));
+}
+
+/** 同步从 GLB 字节流的 JSON chunk 读取具名材质的名称 */
+export function glbMaterialNamesFromBytes(bytes: Uint8Array): Set<string> {
+  if (bytes.byteLength < 20) return new Set();
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(16, true) !== 0x4e4f534a) return new Set();
+  const jsonLen = dv.getUint32(12, true);
+  if (20 + jsonLen > bytes.byteLength) return new Set();
+  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLen))) as { materials?: { name?: unknown }[] };
+  const names = new Set<string>();
+  for (const m of json.materials ?? []) {
+    if (typeof m?.name === 'string' && m.name.length > 0) names.add(m.name);
+  }
+  return names;
+}

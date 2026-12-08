@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeTestPack } from '../src/testing';
-import { fxMaterialRefs, validateFx, type FxFile } from '../src/fx';
+import { fxMaterialRefs, validateFx, validateFxMaterials, type FxFile } from '../src/fx';
 
 const baseEm = {
   bone: 'hand_R_tip',
@@ -230,5 +230,24 @@ describe('fx.json 新字段结构校验', () => {
       { path: 'fx.json#moves.5L.emissive.material', name: 'core_energy' },
       { path: 'fx.json#moves.5H.emissive.material', name: 'blade_edge' },
     ]);
+  });
+
+  it('validateFxMaterials 检查材质名存在性并按字母顺序列出最多 20 个实际材质名', () => {
+    const fx: FxFile = {
+      specVersion: '0.3',
+      materials: { core_energy: { glow: 1 }, missing_mat: { glow: 0.5 } },
+      moves: { '5L': { emissive: { material: 'core_energy', curve: 'ramp', peak: 2, on: ['startup'] } } },
+    };
+    expect(validateFxMaterials(fx, new Set(['core_energy', 'missing_mat', 'body']))).toEqual([]);
+
+    const many = new Set(Array.from({ length: 25 }, (_, i) => `mat_${String(25 - i).padStart(2, '0')}`));
+    many.add('core_energy');
+    const errs = validateFxMaterials(fx, many);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.path).toBe('fx.json#materials.missing_mat');
+    expect(errs[0]!.actual).toBe('missing_mat');
+    expect(errs[0]!.allowed).toContain('core_energy');
+    expect(errs[0]!.allowed).toContain('mat_01');
+    expect(errs[0]!.allowed).not.toContain('mat_25');
   });
 });

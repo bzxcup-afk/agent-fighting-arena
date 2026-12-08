@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { bodyFileSchema, movesFileSchema, STANDARD_BODY, toBody, validateFighter, validateFx, validateManifest, type MovesFile } from '@arena/spec';
+import { bodyFileSchema, movesFileSchema, STANDARD_BODY, toBody, validateFighter, validateFx, validateFxMaterials, validateManifest, type MovesFile } from '@arena/spec';
+import { glbMaterialNamesFromBytes } from '@arena/bake/gltf';
 import SKEL from '@arena/blender-kit/skeleton.json';
 import type { Workspace } from './workspace';
 
@@ -88,6 +89,12 @@ export function validate(ws: Workspace, id: string): CheckResult {
     try {
       const fx = validateFx(JSON.parse(readFileSync(join(dir, 'fx.json'), 'utf8')), parsed.data as MovesFile, new Set((SKEL as { bones: { name: string; group?: 'wings' | 'tail' }[] }).bones.filter(b => !b.group || body[b.group]).map(b => b.name)));
       if (!fx.ok) errors.push(...fx.errors);
+      else if (fx.fx && existsSync(join(dir, 'out', 'fighter.glb'))) {
+        try {
+          const names = glbMaterialNamesFromBytes(new Uint8Array(readFileSync(join(dir, 'out', 'fighter.glb'))));
+          errors.push(...validateFxMaterials(fx.fx, names));
+        } catch { /* fighter.glb 损坏时由帧表/产物检查兜底 */ }
+      }
     } catch (e) { errors.push({ path: 'fx.json', actual: String(e), allowed: 'fx.json 必须是合法的 JSON' }); }
   }
 

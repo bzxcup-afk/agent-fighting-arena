@@ -143,6 +143,21 @@ export function fxMaterialRefs(fx: FxFile): { path: string; name: string }[] {
   return refs;
 }
 
+/** 第二段校验：检查 fx.json 引用的材质名是否都在 glb 的材质列表中 */
+export function validateFxMaterials(fx: FxFile, names: ReadonlySet<string>): ValidationError[] {
+  const available = [...names].sort().slice(0, 20);
+  const allowed = available.length
+    ? `fighter.glb 里实际有的材质名（${available.join(', ')}${names.size > 20 ? ' 等' : ''}）`
+    : 'fighter.glb 里实际有的材质名（空：模型没有命名材质）';
+  const errors: ValidationError[] = [];
+  for (const ref of fxMaterialRefs(fx)) {
+    if (!names.has(ref.name)) {
+      errors.push({ path: ref.path, actual: ref.name, allowed });
+    }
+  }
+  return errors;
+}
+
 /** 校验 fx.json；bones 给出时同时检查骨骼名（烘焙器传入标准骨架） */
 export function validateFx(raw: unknown, moves: MovesFile, bones?: ReadonlySet<string>): { ok: boolean; errors: ValidationError[]; fx: FxFile | null } {
   const r = fxFileSchema.safeParse(raw);
