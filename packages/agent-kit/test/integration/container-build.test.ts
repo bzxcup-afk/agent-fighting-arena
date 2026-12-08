@@ -8,11 +8,13 @@ import { containerBuilder, IMAGE } from '../../src/container';
 
 const REPO = resolve(import.meta.dirname, '../../../..');
 const SRC = join(REPO, 'fighters', 'paper-crane');
+const TEST_IMAGE = process.env.ARENA_TEST_BUILD_IMAGE ?? IMAGE;
+const build = containerBuilder({ image: TEST_IMAGE });
 
 function hasDockerImage(): boolean {
   try {
     execFileSync('docker', ['version'], { stdio: 'ignore', timeout: 5000, windowsHide: true });
-    execFileSync('docker', ['image', 'inspect', IMAGE], { stdio: 'ignore', timeout: 5000, windowsHide: true });
+    execFileSync('docker', ['image', 'inspect', TEST_IMAGE], { stdio: 'ignore', timeout: 5000, windowsHide: true });
     return true;
   } catch {
     return false;
@@ -30,7 +32,6 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
     const c1 = copyPaperCrane();
     const c2 = copyPaperCrane();
     const h = copyPaperCrane();
-    const build = containerBuilder();
     const [r1, r2, rh] = await Promise.all([build(c1), build(c2), buildFighter(h)]);
     expect(r1.ok).toBe(true);
     expect(r2.ok).toBe(true);
@@ -54,7 +55,6 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
       + "    kit.add_part('spine', 'capsule', (0.02, 0.06), offset=(0.0, 0.0, 0.03 * i))\n";
     const dirs = [copyPaperCrane(), copyPaperCrane(), copyPaperCrane()];
     for (const d of dirs) appendFileSync(join(d, 'build.py'), extra);
-    const build = containerBuilder();
     const rs = await Promise.all(dirs.map(d => build(d)));
     for (const r of rs) expect(r.ok, JSON.stringify(r.errors)).toBe(true);
     const glbs = rs.map(r => readFileSync(join(r.outDir, 'fighter.glb')));
@@ -66,7 +66,6 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
     const BT = join(REPO, 'packages', 'bake', 'test', 'integration', 'bodytail');
     const copy = () => { const d = join(mkdtempSync(join(tmpdir(), 'cbody-')), 'bodytail'); cpSync(BT, d, { recursive: true }); return d; };
     const [c1, c2, h] = [copy(), copy(), copy()];
-    const build = containerBuilder();
     const [r1, r2, rh] = await Promise.all([build(c1), build(c2), buildFighter(h)]);
     for (const r of [r1, r2, rh]) expect(r.ok, JSON.stringify(r.errors)).toBe(true);
     for (const f of ['fighter.glb', 'frames.json', 'anim.json']) {
@@ -92,7 +91,6 @@ describe.skipIf(!hasDockerImage())('containerBuilder（真实 Docker 镜像）',
         return dir;
       });
       const [c1, c2, host] = dirs as [string, string, string];
-      const build = containerBuilder();
       const [r1, r2, rh] = await Promise.all([build(c1), build(c2), buildFighter(host)]);
       for (const r of [r1, r2, rh]) expect(r.ok, JSON.stringify(r.errors)).toBe(true);
       for (const f of ['fighter.glb', 'frames.json', 'anim.json']) {

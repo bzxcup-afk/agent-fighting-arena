@@ -23,7 +23,7 @@ describe('构建产物逐字节确定', () => {
     }
   }, 900_000);
 
-  it('蒙皮布衣在两个干净目录各构建一次，GLB、帧表和动作清单逐字节相同', async () => {
+  it('带贴图和细分的蒙皮布衣在两个干净目录构建，GLB、帧表和动作清单逐字节相同', async () => {
     const root = mkdtempSync(join(tmpdir(), 'robe-det-'));
     try {
       const appearance = readFileSync(ROBE, 'utf8');
