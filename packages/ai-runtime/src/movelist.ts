@@ -113,7 +113,7 @@ export function gameInfo(self: CompiledFighter, opponent: CompiledFighter, side:
     rulesVersion: rules,
     jumps: { jump, hop },
     defense: rules === 'rules-0.6'
-      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...R06.pushblock }, buffer: RULES.buffer }
+      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...R06.pushblock }, throwSlide: { ...R06.throwSlide }, buffer: RULES.buffer }
       : null,
   };
 }

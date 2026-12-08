@@ -17,6 +17,8 @@ export const R06 = {
   pushblock: { cost: 250, distance: 1000 },
   /** 中跳只降低初始竖直速度，水平速度和重力与大跳一致。 */
   hop: { vy: 98 },
+  /** 投技（含指令投）成立后，被投方在硬倒地的前 frames 帧里向远离投方的方向滑出 distance（u），墙边停住（2026-12-08） */
+  throwSlide: { distance: 1000, frames: 15 },
 } as const;
 
 /** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */

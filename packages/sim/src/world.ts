@@ -12,7 +12,7 @@ export const newFighter = (def: CompiledFighter, rules: RulesId = DEFAULT_RULES)
   def, x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
   mode: 'stand', t: 0, dur: 0, crouching: false, move: null, mf: 0, contact: false, airDir: 0,
   combo: 0, comboStart: 0, juggle: 0, kd: 'soft', caught: false, parried: false, buff: null,
-  rules, blockChain: 0, throwProt: 0, pbUsed: false, pbMelee: false, rollDir: 0, hop: false,
+  rules, blockChain: 0, throwProt: 0, pbUsed: false, pbMelee: false, rollDir: 0, hop: false, slideDir: 0,
   inp: newInputState(),
 });
 
@@ -23,7 +23,7 @@ function place(f: Fighter, x: number, facing: 1 | -1): void {
   f.combo = 0; f.comboStart = 0; f.juggle = 0;
   f.buff = null;
   f.blockChain = 0; f.throwProt = 0; f.pbUsed = false; f.pbMelee = false; f.rollDir = 0;
-  f.hop = false;
+  f.hop = false; f.slideDir = 0;
   f.inp = newInputState();
 }
 

@@ -59,6 +59,8 @@ export interface Fighter {
   rollDir: -1 | 0 | 1;
   /** rules-0.6：本次起跳由上方向与新按下的 L 触发。 */
   hop: boolean;
+  /** rules-0.6：被投后倒地滑出的屏幕方向（+1 向右，-1 向左，0 不滑） */
+  slideDir: -1 | 0 | 1;
   inp: InputState;
 }
 

@@ -78,7 +78,7 @@ describe('S3 GameInfo.defense', () => {
     const info = gameInfo(A, B, 0, 10, 'rules-0.6');
     expect(info.defense).toEqual({
       knockdown: { soft: 30, hard: 50 }, rise: 12, roll: { frames: 24, invuln: 16, back: 1200, fwd: 1000 },
-      pushblock: { cost: 250, distance: 1000 }, buffer: RULES.buffer,
+      pushblock: { cost: 250, distance: 1000 }, throwSlide: { distance: 1000, frames: 15 }, buffer: RULES.buffer,
     });
     expect(gameInfo(A, B, 0, 10, 'rules-0.5').defense).toBeNull();
   });
