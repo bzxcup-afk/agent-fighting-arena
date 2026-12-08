@@ -1,5 +1,6 @@
 {
   "name": "s2-backtest-r05",
+  "balance": "bal-2",
   "root": "E:/arena-runs",
   "tasks": [
     {

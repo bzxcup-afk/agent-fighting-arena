@@ -126,7 +126,7 @@ describe('publishCampaign', () => {
     await expect(publish(c)).rejects.toThrow(/自带 AI/);
   });
 
-  it('回放去掉本机路径：job 两边只留作品键（和 AI），board 与回放里都没有本机目录', async () => {
+  it('回放去掉本机路径：job 两边只留作品键（和 AI、锚点的平衡版本），board 与回放里都没有本机目录', async () => {
     const c = await campaign(['own', 'generic']);
     const board = await boardOf(c);
     for (const mode of ['own', 'generic'] as const) {
@@ -134,7 +134,10 @@ describe('publishCampaign', () => {
         const text = readFileSync(join(c.pub, 'v1', mode, f), 'utf8');
         expect(text).not.toContain(jsonPath(tmpdir()));
         const rep = JSON.parse(text) as { job: { p1: Record<string, unknown> } };
-        expect(Object.keys(rep.job.p1).sort()).toEqual(mode === 'own' ? ['key'] : ['brain', 'key']);
+        const p1 = rep.job.p1 as { key: string };
+        const keys = Object.keys(p1).filter(k => k !== 'balance').sort(); // 锚点那边带冻结时的平衡版本
+        expect(keys).toEqual(mode === 'own' ? ['key'] : ['brain', 'key']);
+        if ('balance' in p1) expect(p1.key.startsWith('anchor/')).toBe(true);
       }
     }
     expect(JSON.stringify(board)).not.toContain(jsonPath(tmpdir()));

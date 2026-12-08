@@ -2,18 +2,19 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadPack, runBrainMatch, type BrainRef, type Entrant, type StyleStats } from '@arena/harness';
 import { COMPATIBLE_RULES, type RulesId } from '@arena/sim';
+import { FROZEN_BALANCE } from '@arena/spec';
 import { ensureAnchorsBuilt } from '../src/anchors';
 
 const [packDir, brainFile, rulesArg = 'rules-0.6'] = process.argv.slice(2);
 if (!packDir || !brainFile) throw new Error('用法：probe-brain.ts <角色包目录> <brain.js> [rules-0.6]');
 if (!COMPATIBLE_RULES.some(id => id === rulesArg)) throw new Error('未知规则版本：' + rulesArg);
 const rules = rulesArg as RulesId;
-const pack = loadPack(packDir);
+const pack = loadPack(packDir, { balance: FROZEN_BALANCE }); // 探针用的是冻结锚点的角色
 const source = readFileSync(brainFile, 'utf8');
 const probe: BrainRef = {
   name: 'probe', source, hash: createHash('sha256').update(source).digest('hex'), strategy: pack.brain.strategy,
 };
-const anchors = (await ensureAnchorsBuilt()).map(a => loadPack(a.dir));
+const anchors = (await ensureAnchorsBuilt()).map(a => loadPack(a.dir, { balance: FROZEN_BALANCE }));
 
 // 同一角色包和策略，双方换位，在相同起始半距和种子下各打一遍。
 async function score(brain: BrainRef) {

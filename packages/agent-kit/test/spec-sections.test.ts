@@ -20,6 +20,20 @@ describe('arena_get_spec 分节', () => {
     expect(t).toContain('3.1');
     expect(t).not.toContain('## 4.');
   });
+  it('S3 提示词冻结：rules 写明 rules-0.6 的新机制，balance 写明 bal-3 计价且生效版本为 bal-3', () => {
+    const r = text('rules');
+    for (const k of ['rules-0.6', '中跳', '推防', '投保护', '前滚', '后滚', '挥空后的收招', '滑出 1000 u']) expect(r, k).toContain(k);
+    const b = text('balance');
+    for (const k of ['hits × damage', 'projRadiusW', '"version": "bal-3"', '"antiAirMaxRise": 1000']) expect(b, k).toContain(k);
+    expect(text('ai')).toContain("type: 'pushblock'");
+  });
+  it('fx 分节写明光效积木，范例克制系在最前', () => {
+    const t = text('fx');
+    for (const k of ['`style`', '电弧 `arc`', '点光源 `light`', '`materials`', '`emissive`', '飞行道具光效 `projectile`', 'smoke']) expect(t, k).toContain(k);
+    const order = ['克制系', '火焰系', '雷电系', 'ember-monk/fx.json'].map(k => t.indexOf('### ' + k));
+    expect(order.every(i => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
   it('skeleton 列出全部 26 根骨骼和坐标约定', () => {
     const t = text('skeleton');
     for (const b of ['pelvis', 'hand_R', 'foot_L']) expect(t).toContain(b);

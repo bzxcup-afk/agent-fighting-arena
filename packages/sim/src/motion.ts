@@ -18,6 +18,10 @@ export function physics(w: World, i: Side): void {
         f.x += f.rollDir * share(dist, R06.roll.invuln, f.t + 1);
       }
       break;
+    case 'knockdown':
+      // rules-0.6 被投后滑出；slideDir 只在 rules-0.6 的投技里设置。指令投的第 1 段在成立时已补上（t 从 1 起）
+      if (f.slideDir && f.t < R06.throwSlide.frames) f.x += f.slideDir * share(R06.throwSlide.distance, R06.throwSlide.frames, f.t + 1);
+      break;
     case 'attack': {
       const m = moveOf(f)!;
       if (m.block === 'rush' && f.mf >= m.rush.fromFrame && f.mf <= m.rush.toFrame) {

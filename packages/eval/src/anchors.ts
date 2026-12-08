@@ -12,6 +12,8 @@ export interface Anchor {
   host: string;
   /** v2 报名哈希（源文件 + 完整 out/frames.json） */
   hash: string;
+  /** 冻结时的平衡版本：锚点按它校验、原样出场（缺省 FROZEN_BALANCE，即 S2 的 bal-2） */
+  balance?: string;
 }
 
 export const REPO_ROOT = resolve(import.meta.dirname, '../../..');

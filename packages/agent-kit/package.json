@@ -11,6 +11,7 @@
     "@arena/bake": "workspace:*",
     "@arena/blender-kit": "workspace:*",
     "@arena/harness": "workspace:*",
+    "@arena/sim": "workspace:*",
     "@arena/spec": "workspace:*",
     "@modelcontextprotocol/sdk": "~1.32.2",
     "playwright-core": "~1.65.1",

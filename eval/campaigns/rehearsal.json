@@ -1,5 +1,6 @@
 {
   "name": "rehearsal",
+  "balance": "bal-2",
   "contestants": [
     { "id": "grok@grok", "host": "grok", "model": "grok-4.6", "effort": "xhigh", "note": "P2d-1 试跑 grok-a1、grok-a2" },
     { "id": "deepseek-flash@claude", "host": "claude", "model": "deepseek-v4.1-flash", "note": "P2d-1 试跑 claude-a1（经 OpenCode Go 代理）" }

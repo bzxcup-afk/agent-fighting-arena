@@ -4,6 +4,7 @@ import { bodyFileSchema, movesFileSchema, STANDARD_BODY, toBody, validateFighter
 import { glbMaterialNamesFromBytes } from '@arena/bake/gltf';
 import SKEL from '@arena/blender-kit/skeleton.json';
 import type { Workspace } from './workspace';
+import { designLogWarning } from './design-log';
 
 export interface Issue { path: string; actual: unknown; allowed: string; hint?: string }
 export interface Cost { total: number; budget: number; costs: Record<string, number> }
@@ -84,6 +85,8 @@ export function validate(ws: Workspace, id: string): CheckResult {
       }
     } catch (e) { errors.push({ path: 'manifest.json', actual: String(e), allowed: 'manifest.json 必须是合法的 JSON' }); }
   } else warnings.push(AUTHOR_WARNING);
+  const log = designLogWarning(dir);
+  if (log) warnings.push(log);
 
   let parsedFx: FxFile | null = null;
   if (existsSync(join(dir, 'fx.json'))) {

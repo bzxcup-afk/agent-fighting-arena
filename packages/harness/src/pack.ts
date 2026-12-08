@@ -15,6 +15,12 @@ export function genericBrain(style = 'balanced'): BrainRef {
   return { ...c, hash: sha(c.source) };
 }
 
+/** 角色包的同一性哈希（招式 + 帧表），不做校验：比较作品是否相同时不受平衡版本影响 */
+export function packHashOf(dirIn: string): string {
+  const dir = resolve(dirIn);
+  return sha(readFileSync(join(dir, 'moves.json'), 'utf8') + '\n' + readFileSync(join(dir, 'out', 'frames.json'), 'utf8'));
+}
+
 export function loadPack(dirIn: string, opts: { balance?: string } = {}): FighterPack {
   const dir = resolve(dirIn);
   const id = basename(dir);

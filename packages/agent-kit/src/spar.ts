@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadPack, runBrainMatch, type Entrant, type SlotStats } from '@arena/harness';
+import { FROZEN_BALANCE } from '@arena/spec';
 import { isFresh } from './check';
 import { KitError } from './errors';
 import { isPracticeId, loadPoolBrain, poolEntryDir, verifyPoolEntry } from './practice';
@@ -23,7 +24,7 @@ function resolveOpponent(ws: Workspace, opponent: string, fightersRoot: string):
   if (!pool?.manifest.entries.some(e => e.id === opponent)) throw new KitError('not_found', `没有对手 ${opponent}；可选：${opponentIds(ws).join('、')}`);
   verifyPoolEntry(pool, opponent);
   const dir = poolEntryDir(pool, opponent);
-  if (pool.manifest.kind === 'fighter') return { pack: loadPack(dir) };
+  if (pool.manifest.kind === 'fighter') return { pack: loadPack(dir, { balance: pool.manifest.balance ?? FROZEN_BALANCE }) };
   const task = ws.state().task;
   if (task?.kind !== 'ai') throw new KitError('env', '只写 AI 的练习池只能用在 AI 题工作区');
   return { pack: loadPack(join(fightersRoot, task.fighter)), brain: loadPoolBrain(dir, opponent) };
@@ -49,7 +50,7 @@ export async function spar(ws: Workspace, id: string, opponent: string, n: numbe
     const side = (index % 2) as 0 | 1;
     const startX = START_XS[Math.floor(index / 2) % 2]!;
     const seed = 1000 + index;
-    const rec = await runBrainMatch({ p1: side === 0 ? me : opp, p2: side === 0 ? opp : me, seed, startX });
+    const rec = await runBrainMatch({ p1: side === 0 ? me : opp, p2: side === 0 ? opp : me, seed, startX, rules: ws.rules() });
     // 练习对手的策略旋钮是它 AI 配置的一部分：不写进 agent 能读到的对练记录
     if (isPracticeId(opponent)) (side === 0 ? rec.p2 : rec.p1).strategy = {};
     const file = join(ws.root, 'runs', `spar-${String(index + 1).padStart(3, '0')}-${opponent}.json`);

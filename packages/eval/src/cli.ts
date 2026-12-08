@@ -88,7 +88,7 @@ async function main(): Promise<number> {
     assertTournamentMode(cfg, mode);
     const works = await collectWorks(cfg);
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
-    const { results } = await runTournament(works, { mode, repeats, rules: cfg.rules, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
+    const { results } = await runTournament(works, { mode, repeats, rules: cfg.rules, balance: cfg.balance, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
     return 0;
   }

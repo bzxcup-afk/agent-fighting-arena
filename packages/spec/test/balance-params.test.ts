@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ACTIVE_BALANCE, BAL_0, BAL_2, BALANCES, balanceById, BALANCE_VERSION, LIMITS, minFrames, moveCost } from '../src/balance';
+import { ACTIVE_BALANCE, BAL_0, BAL_2, BAL_3, BALANCES, balanceById, BALANCE_VERSION, LIMITS, minFrames, moveCost } from '../src/balance';
 import { validateFighter } from '../src/validate';
 import { bakeFor, DUMMY_MOVES, EXTRA_MOVES, makeTestPack } from '../src/testing';
 
@@ -9,13 +9,13 @@ describe('BalanceParams', () => {
     expect(balanceById('bal-0')).toBe(BAL_0);
     // P1d 校准未达标，bal-1 没有发布（参数存档在 docs/balance/bal-1-rejected.json）
     expect(Object.keys(BALANCES)).toEqual(['bal-0', 'bal-2', 'bal-3']);
-    expect(ACTIVE_BALANCE).toBe(BAL_2);
+    expect(ACTIVE_BALANCE).toBe(BAL_3); // S3 发布（2026-12-08）
     expect(() => balanceById('bal-9')).toThrow(/bal-9/);
     expect(BALANCE_VERSION).toBe(ACTIVE_BALANCE.version);
     expect(LIMITS).toBe(ACTIVE_BALANCE.limits);
   });
   it('bal-0 的测试角色成本与参数化前一致（逐招）', () => {
-    const { moves, frames } = makeTestPack();
+    const { moves, frames } = makeTestPack({}, BAL_0, DUMMY_MOVES);
     const r = validateFighter(moves, frames, BAL_0);
     expect(r.ok).toBe(true);
     expect(r.balanceVersion).toBe('bal-0');

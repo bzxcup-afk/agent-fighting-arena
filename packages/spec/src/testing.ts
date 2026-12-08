@@ -93,6 +93,15 @@ export const DUMMY_MOVES: Record<Slot, MoveSrc> = {
   },
 };
 
+/**
+ * 角色包测试夹具的默认招式：DUMMY_MOVES 的对空上升从 800 降到 500，让 bal-3（S3 起生效）下总成本在 1000 点预算内（984）。
+ * 模拟器测试仍用 DUMMY_MOVES（makeTestFighter），金样回放不受影响
+ */
+export const PACK_MOVES: Record<Slot, MoveSrc> = {
+  ...DUMMY_MOVES,
+  '2SP': { ...DUMMY_MOVES['2SP'], def: { ...DUMMY_MOVES['2SP'].def, antiAir: { rise: 500 } } as MoveDef },
+};
+
 /** 非打击积木的固定打击字段（与 Schema 默认值一致） */
 const UTIL: Omit<StrikeData, 'damage'> = { attackParts: [], hitstun: 1, blockstun: 1, guard: 'mid', knockdown: 'none', pushback: 0, juggle: 0 };
 const NO_GEO: Geo = { reach: 0, y: 0, r: 0, active: 1 };
@@ -109,8 +118,8 @@ export const EXTRA_MOVES = {
   buff: { def: { block: 'buff', ...UTIL, damage: 0, buff: { kind: 'damage', pct: 120, duration: 120 } }, geo: NO_GEO },
 } satisfies Record<string, MoveSrc>;
 
-export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = {}, bal: BalanceParams = BAL_0): { moves: MovesFile; frames: FramesFile } {
-  const src: Partial<Record<Slot, MoveSrc | null>> = { ...DUMMY_MOVES, ...overrides };
+export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = {}, bal: BalanceParams = BAL_0, base: Record<Slot, MoveSrc> = PACK_MOVES): { moves: MovesFile; frames: FramesFile } {
+  const src: Partial<Record<Slot, MoveSrc | null>> = { ...base, ...overrides };
   const moves: MovesFile = { specVersion: '0.3', moves: {} };
   const frames: FramesFile = { specVersion: '0.3', glbHash: 'test', moves: {} };
   for (const [s, v] of Object.entries(src) as [Slot, MoveSrc | null][]) {
@@ -122,6 +131,6 @@ export function makeTestPack(overrides: Partial<Record<Slot, MoveSrc | null>> = 
 }
 
 export function makeTestFighter(id = 'dummy', overrides: Partial<Record<Slot, MoveSrc | null>> = {}, bal: BalanceParams = BAL_0): CompiledFighter {
-  const { moves, frames } = makeTestPack(overrides, bal);
+  const { moves, frames } = makeTestPack(overrides, bal, DUMMY_MOVES);
   return { id, moves: compileMoves(moves.moves, frames.moves) };
 }

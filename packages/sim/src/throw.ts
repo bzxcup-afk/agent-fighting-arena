@@ -1,9 +1,9 @@
 import type { Slot } from '@arena/spec';
 import { wallOf, buffed, gain, moveOf, setMode, toNeutral } from './fighter';
 import { available, consume } from './input';
-import { clamp, idiv } from './math';
+import { clamp, idiv, share } from './math';
 import { RULES } from './rules';
-import { isV6, knockdownFrames, rollInvuln } from './rules06';
+import { isV6, knockdownFrames, R06, rollInvuln } from './rules06';
 import type { Fighter, Mode, Side, World } from './types';
 
 const UNTHROWABLE: readonly Mode[] = ['hitstun', 'blockstun', 'launched', 'knockdown', 'thrown', 'tech', 'ko', 'win', 'rise'];
@@ -35,6 +35,18 @@ export function techThrow(w: World): void {
   w.events.push({ type: 'throw_tech' });
 }
 
+/**
+ * 投技成立：被投方硬倒地；rules-0.6 下倒地时向远离投方的方向滑出（R06.throwSlide，位移在 physics 里按倒地帧数分摊）。
+ * 指令投在命中结算时成立，本帧的位移阶段已经过去，所以第一段在这里补上，两种投的总距离和帧数相同
+ */
+function throwDown(A: Fighter, D: Fighter, afterPhysics = false): void {
+  setMode(D, 'knockdown', knockdownFrames(D.rules, 'hard'));
+  D.kd = 'hard';
+  if (!isV6(D)) return;
+  D.slideDir = (D.x !== A.x ? Math.sign(D.x - A.x) : A.facing) as 1 | -1;
+  if (afterPhysics) D.x = clamp(D.x + D.slideDir * share(R06.throwSlide.distance, R06.throwSlide.frames, 1), -wallOf(D), wallOf(D));
+}
+
 /** 被投方每帧调用：窗口内按 G 就拆投，窗口结束时投技成立 */
 export function tickThrown(w: World, i: Side): void {
   const D = w.fighters[i];
@@ -44,8 +56,7 @@ export function tickThrown(w: World, i: Side): void {
   if (D.t < D.dur) return;
   const dmg = buffed(RULES.throw.damage, A, D);
   D.hp -= dmg;
-  setMode(D, 'knockdown', knockdownFrames(D.rules, 'hard'));
-  D.kd = 'hard';
+  throwDown(A, D);
   setMode(A, 'recover', RULES.throw.recovery);
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
@@ -60,8 +71,7 @@ export function commandGrab(w: World, i: Side, slot: Slot): void {
   A.contact = true;
   const dmg = buffed(m.damage, A, D);
   D.hp -= dmg;
-  setMode(D, 'knockdown', knockdownFrames(D.rules, 'hard'));
-  D.kd = 'hard';
+  throwDown(A, D, true);
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
   w.hitstop = Math.max(w.hitstop, RULES.hitstop.hit);

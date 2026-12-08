@@ -142,5 +142,7 @@ export interface DefenseInfo {
   rise: number;
   roll: { frames: number; invuln: number; back: number; fwd: number };
   pushblock: { cost: number; distance: number };
+  /** 投技（含指令投）成立后，被投方在倒地的前 frames 帧向远离投方的方向滑出 distance，墙边停住 */
+  throwSlide: { distance: number; frames: number };
   buffer: number;
 }

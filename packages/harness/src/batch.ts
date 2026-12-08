@@ -9,7 +9,8 @@ import type { CompiledFighter } from '@arena/spec';
 import { runBrainMatch, type MatchReason } from './match';
 import { loadPack, resolveBrain, type FighterPack } from './pack';
 
-export interface BatchEntrant { key: string; dir: string; brain?: string; inline?: { fighter: CompiledFighter } }
+/** balance：这件作品按哪个平衡版本校验（冻结对手用冻结时的版本），缺省用对局的 balance */
+export interface BatchEntrant { key: string; dir: string; brain?: string; balance?: string; inline?: { fighter: CompiledFighter } }
 export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string; rules?: RulesId }
 export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number; balance?: string; rules?: RulesId }
 export interface MatchSummary {
@@ -74,10 +75,11 @@ export async function runJob(job: MatchJob, opts: { outDir?: string; cache?: Map
           brain: { ...c, hash: createHash('sha256').update(c.source).digest('hex') },
         };
       }
-      const k = `${job.balance ?? ''}|${e.dir}`;
+      const bal = e.balance ?? job.balance;
+      const k = `${bal ?? ''}|${e.dir}`;
       const hit = opts.cache?.get(k);
       if (hit) return hit;
-      const p = loadPack(e.dir, { balance: job.balance });
+      const p = loadPack(e.dir, { balance: bal });
       opts.cache?.set(k, p);
       return p;
     };
@@ -87,7 +89,7 @@ export async function runJob(job: MatchJob, opts: { outDir?: string; cache?: Map
     const rec = await runBrainMatch({
       p1: { pack: a, brain: brainOf(job.p1, a) },
       p2: { pack: b, brain: brainOf(job.p2, b) },
-      seed: job.seed, startX: job.startX, delay: job.delay, rules: job.rules,
+      seed: job.seed, startX: job.startX, delay: job.delay, rules: job.rules, balance: job.balance,
     });
     let replayFile: string | null = null;
     if (opts.outDir) {

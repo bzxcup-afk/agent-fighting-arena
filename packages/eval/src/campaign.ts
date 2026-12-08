@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { DEFAULT_RULES } from '@arena/sim';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { runAttempt, type AttemptResult } from '@arena/agent-kit';
@@ -134,6 +135,8 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
         model: c.model, effort: c.effort, maxTurns: cfg.maxTurns, wallMs: Math.round(cfg.hours * 3_600_000),
         ...(taskOf(r.task)?.kind === 'ai' ? { ai: { fighter: taskOf(r.task)!.fighter! } } : {}), ...(cfg.spar ? { spar: cfg.spar } : {}),
         ...(pool ? { practice: { dir: pool.dir } } : {}),
+        // 工作区和循环赛用同一个规则版本
+        rules: cfg.rules ?? DEFAULT_RULES,
       });
       r.status = res.status;
     } catch (e) {
