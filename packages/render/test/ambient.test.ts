@@ -33,6 +33,12 @@ describe('parseAmbient', () => {
       null,
     ]) expect(parseAmbient(raw).ok, JSON.stringify(raw)).toBe(false);
   });
+  it('拼错的字段报出字段名', () => {
+    const typo = parseAmbient({ kind: 'dust', count: 10, colour: [0.4, 0.6, 1] });
+    expect(typo).toEqual({ ok: false, error: expect.stringContaining('colour') });
+    const area = parseAmbient({ kind: 'dust', count: 10, area: { x: [-1, 1], y: [0, 1], z: [-3, -2], w: [0, 1] } });
+    expect(area).toEqual({ ok: false, error: expect.stringContaining('w') });
+  });
 });
 
 describe('createAmbient', () => {

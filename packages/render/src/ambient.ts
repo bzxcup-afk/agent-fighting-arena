@@ -53,8 +53,15 @@ const range = (r: unknown): r is Range =>
 const colorChannel = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+const KEYS = new Set(['kind', 'count', 'color', 'area']);
+const AREA_KEYS = new Set(['x', 'y', 'z']);
+const unknownKey = (r: Record<string, unknown>, allowed: ReadonlySet<string>) => Object.keys(r).find(k => !allowed.has(k));
+
 export function parseAmbient(raw: unknown): { ok: true; value: AmbientConfig } | { ok: false; error: string } {
   if (!record(raw)) return { ok: false, error: 'ambient.json 要是对象' };
+  // 拼错的字段（如 colour）不能被悄悄忽略
+  const extra = unknownKey(raw, KEYS);
+  if (extra !== undefined) return { ok: false, error: '未知字段 ' + extra + '，只允许 ' + [...KEYS].join(' / ') };
   if (typeof raw.kind !== 'string' || !Object.hasOwn(PRESETS, raw.kind)) {
     return { ok: false, error: 'kind 只能是 ' + Object.keys(PRESETS).join(' / ') };
   }
@@ -71,6 +78,8 @@ export function parseAmbient(raw: unknown): { ok: true; value: AmbientConfig } |
   }
   if (raw.area !== undefined) {
     const a = raw.area;
+    const extraArea = record(a) ? unknownKey(a, AREA_KEYS) : undefined;
+    if (extraArea !== undefined) return { ok: false, error: 'area 的未知字段 ' + extraArea + '，只允许 x / y / z' };
     if (!record(a) || !range(a.x) || !range(a.y) || !range(a.z)) {
       return { ok: false, error: 'area 的 x / y / z 都要是 [小, 大]' };
     }

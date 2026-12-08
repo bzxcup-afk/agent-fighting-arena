@@ -31,15 +31,19 @@ function glbJson(glb: Uint8Array): Record<string, unknown> {
   return json;
 }
 
-function inspectResources(json: Record<string, unknown>): string[] {
+/** blocking：资源声明非法或引用外部文件，不能再交给 NodeIO 解析 */
+function inspectResources(json: Record<string, unknown>): { issues: string[]; blocking: boolean } {
   const issues: string[] = [];
+  let blocking = false;
   for (const name of ['buffers', 'images']) {
     const resources = json[name];
     if (resources === undefined) continue;
     if (!Array.isArray(resources) || resources.some(resource => !isObject(resource))) {
       issues.push('GLB 的 ' + name + ' 声明必须是对象数组');
+      blocking = true;
     } else if (resources.some(resource => Object.hasOwn(resource, 'uri'))) {
       issues.push(name + ' 包含 uri，场景必须自包含');
+      blocking = true;
     }
   }
   const used = json.extensionsUsed;
@@ -52,7 +56,7 @@ function inspectResources(json: Record<string, unknown>): string[] {
     || hasLights(extensions) || (Array.isArray(nodes) && nodes.some(node => isObject(node) && hasLights(node.extensions)))) {
     issues.push('带了灯光，灯光归宿主管理');
   }
-  return issues;
+  return { issues, blocking };
 }
 
 function validPositionBounds(json: Record<string, unknown>): boolean {
@@ -92,15 +96,16 @@ function triangles(doc: Document): number {
 export async function checkStage(glb: Uint8Array, o: { stageHalf?: number; limits?: StageLimits } = {}): Promise<string[]> {
   const half = o.stageHalf ?? RULES.stageHalf / 1000;
   const limits = o.limits ?? STAGE_LIMITS;
-  if (glb.byteLength > limits.bytes) {
-    return ['文件 ' + (glb.byteLength / MEBIBYTE).toFixed(1) + ' MiB，上限 ' + (limits.bytes / MEBIBYTE) + ' MiB'];
-  }
-
+  // 一次列全所有问题；只有 GLB 本身读不出来时才停
   const errors: string[] = [];
+  if (glb.byteLength > limits.bytes) {
+    errors.push('文件 ' + (glb.byteLength / MEBIBYTE).toFixed(1) + ' MiB，上限 ' + (limits.bytes / MEBIBYTE) + ' MiB');
+  }
   try {
     const json = glbJson(glb);
     const resources = inspectResources(json);
-    if (resources.length) return resources;
+    errors.push(...resources.issues);
+    if (resources.blocking) return errors;
     if (!validPositionBounds(json)) errors.push('POSITION 必须声明有限的顶点范围');
     const doc = await new NodeIO().readBinary(glb);
     const root = doc.getRoot();

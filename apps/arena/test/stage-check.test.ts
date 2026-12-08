@@ -105,6 +105,16 @@ describe('checkStage', () => {
     expect((await checkStage(await synth(), { limits: { ...STAGE_LIMITS, bytes: 1 } })).join()).toContain('文件');
   });
 
+  it('一次列出所有问题：超大小、带灯光、缺层同时报告', async () => {
+    const glb = rewriteJson(await synth({ layers: ['floor', 'foreground', 'mid'] }), json => {
+      json.extensionsUsed = ['KHR_lights_punctual'];
+    });
+    const issues = (await checkStage(glb, { limits: { ...STAGE_LIMITS, bytes: 1 } })).join(' | ');
+    expect(issues).toContain('文件');
+    expect(issues).toContain('灯光');
+    expect(issues).toContain('缺少根节点 far');
+  });
+
   it('分别检查材质数量、贴图张数与最大尺寸', async () => {
     const limits = { ...STAGE_LIMITS, materials: 0, textures: 0, textureSize: 0 };
     const issues = await checkStage(await synth({ resources: true }), { limits });
