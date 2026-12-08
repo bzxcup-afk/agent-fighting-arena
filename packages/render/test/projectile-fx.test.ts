@@ -5,6 +5,7 @@ import { makeTestFighter } from '@arena/spec/testing';
 import type { FxFile } from '@arena/spec';
 import { commonActions, makeRigGlb } from '@arena/bake/testing';
 import { ArenaRenderer } from '../src/arena-renderer';
+import { LIGHT_GAIN } from '../src/dynamic-light';
 import { loadFighterAsset } from '../src/fighter-view';
 import { ProjectileFx } from '../src/fx-view';
 
@@ -77,7 +78,7 @@ describe('ProjectileFx 飞行道具光效（NullEngine）', () => {
     w.frame = 1;
     r.onStep(w);
     r.render(w, null, 0);
-    expect(p0Light.intensity).toBeCloseTo(1.0);
+    expect(p0Light.intensity).toBeCloseTo(1.0 * LIGHT_GAIN);
 
     // 第 2 帧：连发两个道具 p1, p2（后开覆盖招式光，且 p2 最新，intensity 2.0）
     const p1: Projectile = { owner: 0, slot: '5SP', x: -500, y: 1200, vx: 60, r: 150, life: 90, hits: 1, cooldown: 0 };
@@ -89,7 +90,7 @@ describe('ProjectileFx 飞行道具光效（NullEngine）', () => {
     w.frame = 3;
     r.onStep(w);
     r.render(w, null, 0);
-    expect(p0Light.intensity).toBeCloseTo(2.0);
+    expect(p0Light.intensity).toBeCloseTo(2.0 * LIGHT_GAIN);
     expect(p0Light.position.x).toBeCloseTo(0.9);
 
     // p2 消失、且招式结束，p2 光源在 6 帧内淡出到 0
@@ -102,7 +103,7 @@ describe('ProjectileFx 飞行道具光效（NullEngine）', () => {
     r.render(w, null, 0);
     const midIntensity = p0Light.intensity;
     expect(midIntensity).toBeGreaterThan(0);
-    expect(midIntensity).toBeLessThan(2.0);
+    expect(midIntensity).toBeLessThan(2.0 * LIGHT_GAIN);
 
     // 第 4 + 6 = 10 帧：淡出完成，降到 0
     for (let f = 5; f <= 10; f++) {

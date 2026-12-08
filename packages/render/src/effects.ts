@@ -27,7 +27,7 @@ export function streakTexture(scene: Scene): DynamicTexture {
   const ctx = t.getContext();
   ctx.save();
   ctx.translate(32, 32);
-  ctx.scale(0.28, 1);
+  ctx.scale(0.45, 1);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 30);
   g.addColorStop(0, 'rgba(255,255,255,1)');
   g.addColorStop(0.35, 'rgba(255,255,255,0.8)');
@@ -45,10 +45,10 @@ export function smokeTexture(scene: Scene): DynamicTexture {
   const t = new DynamicTexture('smokeTex', 64, scene, false);
   const ctx = t.getContext();
   const puffs: [number, number, number, number][] = [
-    [32, 32, 26, 0.55],
-    [24, 28, 18, 0.35],
-    [40, 30, 17, 0.35],
-    [31, 40, 18, 0.3],
+    [32, 32, 28, 0.85],
+    [23, 28, 19, 0.55],
+    [41, 30, 18, 0.55],
+    [31, 41, 19, 0.48],
   ];
   for (const [cx, cy, r, a] of puffs) {
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);

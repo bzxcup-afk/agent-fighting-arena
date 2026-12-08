@@ -101,7 +101,7 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
       const b = (frames.moves as Record<string, BakedMove | undefined>)[move];
       if (!b) throw new Error(t("角色 \"{0}\" 没有招式 \"{1}\"", id, move));
       const firstHit = b.hit[0]?.[0];
-      const dummyX = firstHit ? Math.max(700, firstHit.x + 150) : 950;
+      const dummyX = firstHit ? Math.max(1050, firstHit.x + firstHit.r + 280) : 1150;
       const w = createWorld(fighter.def, fighter.def);
       w.fighters[0].x = 0;
       w.fighters[1].x = dummyX;

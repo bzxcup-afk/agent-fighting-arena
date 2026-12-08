@@ -54,7 +54,6 @@ export function buildParticleSystem(
   else if (e.shape === 'cone') ps.createConeEmitter(e.size / 1000, Math.PI / 4);
   else ps.createPointEmitter(new Vector3(-1, -1, -1), new Vector3(1, 1, 1));
   ps.emitRate = 0;
-  ps.manualEmitCount = 0;
   ps.start();
   return ps;
 }
@@ -71,6 +70,7 @@ export interface ProjectileFxState {
 export class ProjectileFx {
   private map = new WeakMap<Projectile, ProjectileFxState>();
   private readonly entries = new Set<ProjectileFxState>();
+  private readonly idlePool = new Map<string, ParticleSystem[]>();
   private seq = 0;
 
   constructor(
@@ -78,10 +78,48 @@ export class ProjectileFx {
     private readonly fx: readonly [FxFile | null, FxFile | null],
     private readonly textures: FxTextures | null,
     private readonly fxLow: boolean,
-  ) {}
+  ) {
+    if (this.textures) {
+      for (const side of [0, 1] as const) {
+        const f = this.fx[side];
+        if (!f) continue;
+        for (const [slot, spec] of Object.entries(f.moves) as [Slot, NonNullable<FxFile['moves'][Slot]>][]) {
+          const em = spec?.projectile?.emitter;
+          if (!em) continue;
+          const key = `${side}:${slot}`;
+          const params = particleParams(em, this.fxLow);
+          const ps = buildParticleSystem(`projFx_${++this.seq}`, em, params, this.scene, this.textures);
+          this.idlePool.set(key, [ps]);
+        }
+      }
+    }
+  }
 
   stateOf(p: Projectile): ProjectileFxState | undefined {
     return this.map.get(p);
+  }
+
+  private acquirePs(p: Projectile, em: FxProjectileEmitter, params: ParticleParams): ParticleSystem | null {
+    if (!this.textures) return null;
+    const key = `${p.owner}:${p.slot}`;
+    const pool = this.idlePool.get(key);
+    const reused = pool?.pop();
+    if (reused) {
+      reused.reset();
+      reused.manualEmitCount = -1;
+      reused.emitRate = 0;
+      return reused;
+    }
+    return buildParticleSystem(`projFx_${++this.seq}`, em, params, this.scene, this.textures);
+  }
+
+  private releasePs(key: string, ps: ParticleSystem): void {
+    ps.emitRate = 0;
+    ps.reset();
+    let pool = this.idlePool.get(key);
+    if (!pool) { pool = []; this.idlePool.set(key, pool); }
+    if (pool.length < 2) pool.push(ps);
+    else ps.dispose();
   }
 
   update(w: World): void {
@@ -92,9 +130,7 @@ export class ProjectileFx {
       let st = this.map.get(p);
       if (!st) {
         const params = particleParams(em, this.fxLow);
-        const ps = this.textures
-          ? buildParticleSystem(`projFx_${++this.seq}`, em, params, this.scene, this.textures)
-          : null;
+        const ps = this.acquirePs(p, em, params);
         st = {
           ps,
           pos: [p.x / 1000, p.y / 1000, 0],
@@ -102,6 +138,7 @@ export class ProjectileFx {
           emitRate: params.emitRate,
           idleFrames: 0,
         };
+        (st as { poolKey?: string }).poolKey = `${p.owner}:${p.slot}`;
         this.map.set(p, st);
         this.entries.add(st);
       } else {
@@ -121,7 +158,7 @@ export class ProjectileFx {
       if (st.ps) {
         st.ps.emitRate = 0;
         if (st.ps.getActiveCount() === 0 && ++st.idleFrames > 10) {
-          st.ps.dispose();
+          this.releasePs((st as { poolKey?: string }).poolKey ?? '', st.ps);
           this.entries.delete(st);
         }
       } else {
@@ -131,13 +168,19 @@ export class ProjectileFx {
   }
 
   reset(): void {
-    for (const st of this.entries) st.ps?.dispose();
+    for (const st of this.entries) {
+      if (st.ps) this.releasePs((st as { poolKey?: string }).poolKey ?? '', st.ps);
+    }
     this.entries.clear();
     this.map = new WeakMap();
   }
 
   dispose(): void {
-    this.reset();
+    for (const st of this.entries) st.ps?.dispose();
+    this.entries.clear();
+    for (const pool of this.idlePool.values()) for (const ps of pool) ps.dispose();
+    this.idlePool.clear();
+    this.map = new WeakMap();
   }
 }
 
@@ -166,6 +209,15 @@ export class FxView {
       : { dot: dotTexture(scene), streak: streakTexture(scene), smoke: smokeTexture(scene) };
     this.arcView = new ArcView(scene);
     this.projectileFx = new ProjectileFx(scene, fx, this.textures, this.fxLow);
+    if (this.textures) {
+      for (const side of [0, 1] as const) {
+        const f = this.fx[side];
+        if (!f) continue;
+        for (const [slot, spec] of Object.entries(f.moves) as [Slot, NonNullable<FxFile['moves'][Slot]>][]) {
+          spec?.emitters?.forEach((_, index) => { this.system(side, slot, index); });
+        }
+      }
+    }
     this.lightPool = !this.fxLow && needsDynamicLights(fx)
       ? new DynamicLightPool(scene, () => {
         const meshes: AbstractMesh[] = [
@@ -222,6 +274,7 @@ export class FxView {
       const entry = this.system(c.side, c.slot, c.index);
       const e = this.fx[c.side]!.moves[c.slot]!.emitters![c.index]!;
       if (entry && this.placeAt(entry.ps, c.side, e.bone, entry.params.jitter, w.frame)) {
+        if (entry.ps.manualEmitCount === 0) entry.ps.manualEmitCount = -1;
         entry.ps.emitRate = entry.params.emitRate;
       }
     }
@@ -320,6 +373,10 @@ export class FxView {
 
   /** 清掉所有拖尾、电弧与光源（重开 / 拖动时） */
   clearTrails(): void {
+    for (const entry of this.systems.values()) {
+      entry.ps.emitRate = 0;
+      entry.ps.reset();
+    }
     for (const t of this.trails.values()) this.disposeTrail(t);
     this.trails.clear();
     this.arcView.clear();

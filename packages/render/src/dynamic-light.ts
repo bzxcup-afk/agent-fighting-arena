@@ -7,6 +7,8 @@ import type { FxFile } from '@arena/spec';
 import type { V3 } from './arc';
 
 const MAX_LIGHTS = 6;
+/** PBR 物理平方反比衰减下，距地面 1.0–1.4 m 且受室外主光与 IBL 衬托的招式/飞行道具需要适当增益才能映亮地面 */
+export const LIGHT_GAIN = 12.0;
 
 /** 判断双方 fx.json 是否声明了任何招式或飞行道具动态点光源 */
 export function needsDynamicLights(fx: readonly [FxFile | null, FxFile | null]): boolean {
@@ -87,7 +89,7 @@ export class DynamicLightPool {
     l.diffuse = c;
     l.specular = c;
     l.range = p.rangeM;
-    l.intensity = p.intensity;
+    l.intensity = p.intensity * LIGHT_GAIN;
   }
 
   reset(): void {
