@@ -3,7 +3,8 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { entryHash, poolEntryDir, poolHash, type LoadedPool, type PoolEntry, type PoolKind, type PoolManifest } from '@arena/agent-kit';
-import { loadPack } from '@arena/harness';
+import { loadPack, packHashOf } from '@arena/harness';
+import { BALANCE_VERSION } from '@arena/spec';
 import { REPO_ROOT } from './anchors';
 import type { Board } from './publish';
 
@@ -107,7 +108,7 @@ function freezeEntry(kind: PoolKind, src: string, dst: string): void {
 export interface Forbidden { what: string; ids: Set<string> }
 /** 条目的"同一性"：造角色池比帧表+招式（packHash），只写 AI 池比 brain.js 的哈希 */
 export function dirIdentity(kind: PoolKind, dir: string): string {
-  return kind === 'fighter' ? loadPack(dir).packHash : sha(readFileSync(join(dir, 'brain.js')));
+  return kind === 'fighter' ? packHashOf(dir) : sha(readFileSync(join(dir, 'brain.js')));
 }
 export const forbiddenFromDirs = (kind: PoolKind, what: string, dirs: string[]): Forbidden => ({ what, ids: new Set(dirs.map(d => dirIdentity(kind, d))) });
 
@@ -140,7 +141,7 @@ export function buildPool(o: BuildPoolOpts): PoolManifest {
     freezeEntry(o.kind, c.dir, dst);
     return { id, hash: entryHash(o.kind, dst), tier: c.tier, cost: o.kind === 'fighter' ? c.cost : null, origin: { campaign: c.campaign, v: c.v, entryId: c.entryId, rate: c.rate, rules: c.rules } };
   });
-  const manifest: PoolManifest = { v: 1, id: basename(o.outDir), kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(), seed: o.seed, entries };
+  const manifest: PoolManifest = { v: 1, id: basename(o.outDir), kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(), balance: BALANCE_VERSION, seed: o.seed, entries };
   assertDisjoint({ dir: stage, manifest, hash: poolHash(manifest) }, o.forbidden);
   writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '\n');
   mkdirSync(o.outDir, { recursive: true });

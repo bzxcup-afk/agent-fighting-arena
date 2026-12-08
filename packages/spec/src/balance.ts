@@ -111,8 +111,10 @@ export function balanceById(id: string): BalanceParams {
 }
 
 /** 当前生效的平衡版本：校验、构建、记录都用它。bal-2 = bal-0 + 体型成本（P4b，见 docs/balance/bal-2-body.md）；bal-1 是 P1d 一次未采用的校准 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_2;
+export const ACTIVE_BALANCE: BalanceParams = BAL_3;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
+/** S3 之前冻结的锚点、练习池作品按它们当时的平衡版本校验（2026-12-08 用户决定：原样出场） */
+export const FROZEN_BALANCE = 'bal-2';
 export const LIMITS: Limits = ACTIVE_BALANCE.limits;
 
 export const slotClass = (s: Slot): 'normal' | 'special' | 'super' => (s === 'super' ? 'super' : isNormal(s) ? 'normal' : 'special');

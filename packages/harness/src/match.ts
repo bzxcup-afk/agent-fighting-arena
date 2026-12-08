@@ -5,7 +5,7 @@ import type { BrainRef, FighterPack } from './pack';
 import { TelemetryTracker, type RoundTelemetry } from './telemetry';
 
 export interface Entrant { pack: FighterPack; brain?: BrainRef }
-export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number; rules?: RulesId }
+export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number; rules?: RulesId; /** 记进对局记录的平衡版本（缺省为当前生效版本） */ balance?: string }
 export interface SideMeta { id: string; packHash: string; brain: string; brainHash: string; strategy: Record<string, number> }
 export type MatchReason = 'match' | 'forfeit' | 'frame_limit';
 export interface MatchRecord {
@@ -43,7 +43,7 @@ export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {
       return r.ok ? null : r.error;
     }) as [string | null, string | null];
 
-    const base = { version: 1 as const, rules, balance: BALANCE_VERSION, seed: spec.seed, delay, startX, p1: meta(spec.p1), p2: meta(spec.p2) };
+    const base = { version: 1 as const, rules, balance: spec.balance ?? BALANCE_VERSION, seed: spec.seed, delay, startX, p1: meta(spec.p1), p2: meta(spec.p2) };
     if (initErrors[0] || initErrors[1]) {
       const winner: Side | null = initErrors[0] && initErrors[1] ? null : initErrors[0] ? 1 : 0;
       return {

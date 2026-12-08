@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { initWorkspace, Workspace, DEFAULT_LIMITS } from '../src/workspace';
 import { KitError } from '../src/errors';
 import { tmpWs, writePool } from './fixtures';
+import { LATEST_RULES } from '@arena/sim';
 
 const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as KitError).code; } return null; };
 
@@ -17,6 +18,15 @@ describe('工作区', () => {
     expect(s.createdAt).toBe(1000);
     expect(s.submitted).toBeNull();
     expect(existsSync(join(ws.root, '.arena', 'state.json'))).toBe(true);
+  });
+
+  it('规则版本：新工作区缺省为最新规则，S3 之前的旧工作区按 rules-0.5', () => {
+    const { ws } = tmpWs();
+    expect(ws.rules()).toBe(LATEST_RULES);
+    const f = join(ws.root, '.arena', 'state.json');
+    const { rules: _r, ...old } = JSON.parse(readFileSync(f, 'utf8'));
+    writeFileSync(f, JSON.stringify(old));
+    expect(ws.rules()).toBe('rules-0.5');
   });
 
   it('限额字段为 undefined 时保留缺省值', () => {

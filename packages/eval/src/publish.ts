@@ -299,7 +299,7 @@ export async function planBoard(cfg: CampaignConfig, o: PublishOpts): Promise<Bo
   const ids = works.map(w => entryId(w.key));
   if (new Set(ids).size !== ids.length) throw new Error(`作品键转成条目 id 后重复：${ids.join('、')}`);
 
-  const packs = new Map(works.map(w => [w.key, loadPack(w.dir)]));
+  const packs = new Map(works.map(w => [w.key, loadPack(w.dir, { balance: w.balance ?? cfg.balance })]));
   const want = (mode: BoardMode) => new Map(works.map(w => {
     const p = packs.get(w.key)!;
     const b = resolveBrain(p, mode === 'generic' ? GENERIC_BRAIN : w.brain);

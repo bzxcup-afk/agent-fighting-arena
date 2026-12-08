@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { loadPack, runBrainMatch, type BrainRef } from '@arena/harness';
 import { GENERIC_STYLES } from '../../ai-runtime/src/styles';
 import type { RulesId } from '@arena/sim';
+import { FROZEN_BALANCE } from '@arena/spec';
 import { ensureAnchorsBuilt, REPO_ROOT } from '../src/anchors';
 
 const rules = (process.argv[2] ?? 'rules-0.6') as RulesId;
 if (!process.argv[3]) throw new Error('用法：generic-h2h.ts <规则版本> <旧 generic.js>');
 const oldSrc = readFileSync(process.argv[3], 'utf8');
 const newSrc = readFileSync(join(REPO_ROOT, 'packages/ai-runtime/brains/generic.js'), 'utf8');
-const packs = (await ensureAnchorsBuilt()).map(a => loadPack(a.dir));
+const packs = (await ensureAnchorsBuilt()).map(a => loadPack(a.dir, { balance: FROZEN_BALANCE }));
 let pts = 0, games = 0;
 const tot: Record<string, [number, number]> = {};
 for (const [style, strategy] of Object.entries(GENERIC_STYLES)) {

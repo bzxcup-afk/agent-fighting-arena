@@ -15,10 +15,10 @@ describe('bal-3', () => {
   const projectile = pr.def;
   const antiAir = aa.def;
 
-  it('注册但不生效', () => {
+  it('注册并在 S3 发布时生效', () => {
     expect(BAL_3.version).toBe('bal-3');
     expect(BALANCES['bal-3']).toBe(BAL_3);
-    expect(ACTIVE_BALANCE).toBe(BAL_2);
+    expect(ACTIVE_BALANCE).toBe(BAL_3);
   });
 
   it('单段火球只多半径费，半径 150 加 7 点', () => {

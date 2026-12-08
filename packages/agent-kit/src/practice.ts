@@ -25,6 +25,8 @@ const manifestSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9.@_-]*$/),
   kind: z.enum(['fighter', 'brain']),
   frozenAt: z.string(),
+  /** 条目冻结时的平衡版本：造角色池的条目按它校验、原样出场。S3 之前建的池没有这一项，按 FROZEN_BALANCE（bal-2） */
+  balance: z.string().optional(),
   seed: z.number().int(),
   entries: z.array(entrySchema).min(1),
 }).strict();

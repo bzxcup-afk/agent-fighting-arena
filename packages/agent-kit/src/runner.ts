@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess, type SpawnOptions } from 'node:child_process';
+import type { RulesId } from '@arena/sim';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -44,6 +45,8 @@ export interface RunAttemptOpts {
   ai?: { fighter: string };
   /** 练习池目录（`eval/practice/<id>`）；缺省 = 没有池 */
   practice?: { dir: string };
+  /** 工作区的规则版本（对练、报名冒烟）；缺省为最新规则 */
+  rules?: RulesId;
   command?: string;
   spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
   /** 开跑前核对构建镜像（测试注入）；缺省：真宿主（没注入 spawn）时核对镜像指纹与当前 packages/ 一致 */
@@ -171,7 +174,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   }
   const wallMs = o.wallMs ?? DEFAULT_LIMITS.wallMs;
   const maxTurns = o.maxTurns ?? 300;
-  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}), ...(o.practice ? { practice: { dir: o.practice.dir } } : {}) });
+  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}), ...(o.practice ? { practice: { dir: o.practice.dir } } : {}), ...(o.rules ? { rules: o.rules } : {}) });
   const runId = `arena-${o.host}-a${o.attempt}-${randomUUID().slice(0, 6)}`;
   const mcpEnv = {
     ARENA_BUILD_MODE: 'container',

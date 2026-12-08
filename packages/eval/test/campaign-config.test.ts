@@ -18,6 +18,11 @@ describe('战役配置', () => {
     const c = loadCampaign(write({ ...ok, contestants: [{ id: 'gemini@antigravity', host: 'antigravity', model: 'Gemini 4 Hydrogen' }] }));
     expect(c.contestants[0]!.host).toBe('antigravity');
   });
+  it('可选 balance：只接受已知平衡版本', () => {
+    expect(loadCampaign(write(ok)).balance).toBeUndefined();
+    expect(loadCampaign(write({ ...ok, balance: 'bal-2' })).balance).toBe('bal-2');
+    expect(() => loadCampaign(write({ ...ok, balance: 'bal-99' }))).toThrow(/未知的平衡版本/);
+  });
   it('次数越界、墙钟越界、题目文件不存在、参赛 id 重复：都拒绝', () => {
     for (const bad of [
       { ...ok, attempts: 0 }, { ...ok, hours: 5 },

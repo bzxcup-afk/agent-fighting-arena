@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { DEFAULT_RULES, LATEST_RULES, type RulesId } from '@arena/sim';
+import { BALANCES } from '@arena/spec';
 import { z } from 'zod';
 import { REPO_ROOT } from './anchors';
 import { checkScoring, type Scoring } from './overall';
@@ -10,8 +11,10 @@ export const HOST_IDS = ['claude', 'grok', 'opencode', 'codex', 'dsh', 'antigrav
 export interface Contestant { id: string; host: typeof HOST_IDS[number]; model: string; effort?: string; note?: string }
 export interface CampaignConfig {
   name: string;
-  /** 循环赛用的规则版本（缺省 rules-0.5） */
+  /** 循环赛用的规则版本（缺省 rules-0.5）；S3 起的战役写 rules-0.6，参赛模型的工作区也用它 */
   rules?: RulesId;
+  /** 参赛作品按哪个平衡版本校验（缺省为当前生效版本 bal-3）；复跑 S2 及以前的战役要写当时的版本 */
+  balance?: string;
   contestants: Contestant[];
   tasks: { id: string; file: string; kind?: 'fighter' | 'ai'; fighter?: string }[];
   /** 每次尝试的对练限额（缺省 50） */
@@ -33,6 +36,7 @@ const id = z.string().regex(ID_RE, '只能用小写字母、数字和 . @ _ -，
 const schema = z.object({
   name: id,
   rules: z.enum([DEFAULT_RULES, LATEST_RULES]).optional(),
+  balance: z.string().refine(b => Object.hasOwn(BALANCES, b), b => ({ message: `未知的平衡版本 ${b}，可选：${Object.keys(BALANCES).join('、')}` })).optional(),
   contestants: z.array(z.object({
     id, host: z.enum(HOST_IDS), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
   }).strict()).min(1),

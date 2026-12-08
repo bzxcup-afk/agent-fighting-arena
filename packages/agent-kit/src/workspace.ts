@@ -1,6 +1,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { KitError } from './errors';
+import { DEFAULT_RULES, LATEST_RULES, type RulesId } from '@arena/sim';
 import { isPracticeId, loadPool, type LoadedPool, type PoolKind } from './practice';
 import { ROSTER } from './roster';
 
@@ -15,13 +16,13 @@ export interface AiTask { kind: 'ai'; fighter: string; id: string }
 export const AI_FIGHTER_ID = 'mirror';
 /** AI 题里锁定的角色源文件；out/ 整个目录也锁定 */
 export const LOCKED_FILES = ['build.py', 'moves.json', 'fx.json'];
-export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask; practice?: { id: string; dir: string; hash: string; kind: PoolKind } }
+export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask; /** 对练和报名冒烟用的规则版本；S3 之前建的工作区没有这一项，按 rules-0.5 */ rules?: RulesId; practice?: { id: string; dir: string; hash: string; kind: PoolKind } }
 export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limits; used: Record<Kind, number>; remaining: Record<Kind, number>; submitted: Submission | null }
 
 const ID = /^[a-z][a-z0-9-]{1,31}$/;
 const statePath = (root: string) => join(root, '.arena', 'state.json');
 
-export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string } } = {}): Workspace {
+export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string }; /** 缺省为最新规则（S3 起 rules-0.6） */ rules?: RulesId } = {}): Workspace {
   const root = resolve(dir);
   if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
   let practice: WsState['practice'];
@@ -46,7 +47,7 @@ export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: 
     for (const f of readdirSync(join(dst, 'out'), { recursive: true, withFileTypes: true })) if (f.isFile()) utimesSync(join(f.parentPath, f.name), now, now);
     task = { kind: 'ai', fighter: o.ai.fighter, id: AI_FIGHTER_ID };
   }
-  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, ...(task ? { task } : {}), ...(practice ? { practice } : {}) };
+  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, rules: o.rules ?? LATEST_RULES, ...(task ? { task } : {}), ...(practice ? { practice } : {}) };
   writeFileSync(statePath(root), JSON.stringify(s, null, 2));
   return new Workspace(root);
 }
@@ -59,6 +60,9 @@ export class Workspace {
     if (!existsSync(statePath(root))) throw new KitError('not_found', `不是工作区（缺少 .arena/state.json）：${root}。先运行 pnpm agent init <目录>`);
     return new Workspace(root, now);
   }
+
+  /** 对练和报名冒烟用的规则版本 */
+  rules(): RulesId { return this.state().rules ?? DEFAULT_RULES; }
 
   state(): WsState { return JSON.parse(readFileSync(statePath(this.root), 'utf8')) as WsState; }
   save(s: WsState): void { writeFileSync(statePath(this.root), JSON.stringify(s, null, 2)); }

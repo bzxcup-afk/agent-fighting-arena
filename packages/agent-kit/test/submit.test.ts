@@ -135,7 +135,7 @@ describe('arena_submit', () => {
     writeBuilt(ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: 'm-1', host: 'h-1' } } });
     const s = await submit(ws, 'aa', { fightersRoot, builder: fakeBuilder });
     expect(s.author).toEqual({ model: 'm-1', host: 'h-1' });
-    expect(s.warnings).toEqual([]);
+    expect(s.warnings.join()).not.toMatch(/author/);
   }, 120_000);
   it('author 是空字符串占位：记为 null 并给警告', async () => {
     const { ws, fightersRoot } = tmpWs();

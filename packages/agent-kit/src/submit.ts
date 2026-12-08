@@ -9,6 +9,7 @@ import { filledAuthor, type Cost } from './check';
 import { KitError } from './errors';
 import { rosterDir } from './roster';
 import { AI_FIGHTER_ID, LOCKED_FILES, type AiTask, type Workspace } from './workspace';
+import { designLogWarning } from './design-log';
 
 export const ALLOWED_FILES = ['build.py', 'moves.json', 'fx.json', 'manifest.json', 'brain.js', 'DESIGN.md'];
 export interface Submission {
@@ -78,7 +79,7 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
 
   const pack = loadPack(clean);
   const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'));
-  const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1 });
+  const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1, rules: ws.rules() });
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
   const st = rec.stats[0];
 
@@ -86,6 +87,8 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
   // 作者：调用参数优先，其次 manifest.json 的 author；都没填就提醒
   const author = filledAuthor(o.author) ?? filledAuthor(pack.manifest?.author);
   const warnings = author ? [] : ['没有填写 author（模型与宿主）：在 manifest.json 的 author 里写明 model 和 host，或报名时传 author 参数'];
+  const log = designLogWarning(clean);
+  if (log) warnings.push(log);
   const sub: Submission = {
     id, hash: submissionHash(files, clean, 2), hashVersion: 2, at: Date.now(), files,
     cost: v ? { total: v.total, budget: v.budget, costs: v.costs as Record<string, number> } : null,
@@ -128,7 +131,7 @@ async function doSubmitAi(ws: Workspace, id: string, task: AiTask, o: { fighters
 
   const pack = loadPack(clean);
   const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'));
-  const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1 });
+  const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1, rules: ws.rules() });
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
   const st = rec.stats[0];
   const author = filledAuthor(o.author) ?? filledAuthor(pack.manifest?.author);
@@ -137,7 +140,7 @@ async function doSubmitAi(ws: Workspace, id: string, task: AiTask, o: { fighters
     cost: null, defaultBody: false, defaults: [],
     smoke: { timeouts: st.timeouts, errors: st.errors, invalid: st.invalid, firstProblem: st.firstProblem ?? null },
     author, dir: clean,
-    warnings: author ? [] : ['没有填写 author（模型与宿主）：在 manifest.json 的 author 里写明 model 和 host，或报名时传 author 参数'],
+    warnings: [...(author ? [] : ['没有填写 author（模型与宿主）：在 manifest.json 的 author 里写明 model 和 host，或报名时传 author 参数']), ...[designLogWarning(clean)].filter((w): w is string => !!w)],
     builder: 'local', image: null, imageId: null, kind: 'ai',
   };
   const s = ws.state();
