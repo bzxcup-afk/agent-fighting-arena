@@ -24,6 +24,7 @@
 |---|---|---|---|
 | R1 | **rules-0.6 距离与防守选项** | [设计](2026-12-05-s3-spacing-defense-design.md)、[实现计划](../superpowers/plans/2026-12-05-s3-spacing-defense.md) | 被防推开保底并逐下递增、投保护、倒地加长、起身三选一（原地 / 前滚 / 后滚）、推防。rules-0.5 必须逐帧不变 |
 | R2 | **bal-3 飞行道具计价** | [设计](2026-12-08-s3-bal3-projectile-cost-design.md)；来源：[多段飞行道具](../balance/thoughts-2026-12-05-multihit-projectile.md)、[高性价比火球](../balance/thoughts-2026-12-04-projectile-value.md) | 多段道具按 `hits × damage` 计价（用户 2026-12-08 确定，保留花点数买多段高伤的打法）；判定半径计费；速度、存在时间系数复核。和 R1 一起回测 |
+| B6 | **跳跃与控制距离（已实现）** | [设计](2026-12-08-s3-jump-spacing-design.md) · [执行计划](../superpowers/plans/2026-12-08-s3-jump-spacing.md) | 上 + L 中跳、收招反击、AI 轨迹与躲避数据、打法遥测。数值待新 AI 验证 |
 | R3 | **翅膀、尾巴松绑** | 本页 §4 | 题面措辞从“不是加分项，最多当点缀”放宽，目标是让一部分模型愿意用。代码里本来就不收费，不改数值 |
 | T1 | **蒙皮衣物积木 + 布衣范例（已完成）** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 1、4 · [实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md) | `add_sleeve` / `add_skirt`、蒙皮权重校验、布衣和硬壳范例 |
 | T4 | **预览近景（已完成）** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 5 · [实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md) | `blender_view` 通过 `target` 和 `distance` 对准当前姿态的骨骼，三视图追加上半身近景 |
@@ -44,7 +45,6 @@
 |---|---|---|---|
 | T7 | 附属骨 + 弹簧随动 | 外形工具设计 第二批、[表现力路线图](2026-12-03-expressiveness-roadmap.md) C2 | 工作量 L，要改烘焙校验、导出和渲染 |
 | T8 | 锁骨、前脚掌骨 | 路线图 C4 | 工作量 L，涉及战斗骨 |
-| B6 | 空中进攻与跳跃 | [飞行道具高度与空中](../balance/thoughts-2026-12-05-projectile-height-and-air.md) | 还没有设计，改动面大；S3 可以先在评测报告里加“立体性”指标做观测 |
 | B5 | 可取消定价 | [命中确认](../balance/thoughts-2026-12-05-hit-confirm-cancel.md) | 用户裁定不处理，算作 AI 水平差距 |
 | B7 | 伤害效率 | [伤害效率](../balance/thoughts-2026-12-02-damage-efficiency.md) | 用户裁定不处理 |
 | T9 | Tripo 整模角色 | 外观美化方案 §2 | 不进主榜，最多做开放展示赛道 |
