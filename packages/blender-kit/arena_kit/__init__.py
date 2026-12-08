@@ -3,6 +3,7 @@ from .state import STATE
 from .skeleton import SKELETON, BONE_NAMES, reset, new_fighter, armature, set_weapon_tip
 from .parts import SHAPES, material, add_part, make_part
 from .cloth import add_sleeve, add_skirt
+from .modifiers import MODIFIER_TYPES, apply_modifiers
 from .texture import TEXTURE_SIZES, TEXTURE_LAYERS, texture, normal_texture
 from .pose import local_rotation, apply_pose, make_action, pose_from, prev, mirror_pose
 from .legs import legs

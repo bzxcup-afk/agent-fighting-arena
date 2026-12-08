@@ -5,6 +5,8 @@ import struct
 import tempfile
 import unittest
 
+import bpy
+
 import arena_kit as kit
 
 
@@ -92,6 +94,52 @@ class ExportTest(unittest.TestCase):
         for name, (length, keys) in kit.DEFAULT_ACTIONS.items():
             self.assertEqual(keys[0][0], 1, name)
             self.assertTrue(all(1 <= f <= length for f, _ in keys), name)
+
+
+class ExportGuardTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        kit.new_fighter()
+        out = tempfile.TemporaryDirectory()
+        self.addCleanup(out.cleanup)
+        self.out = out.name
+
+    def add_textured_part(self, name, image):
+        material = kit.material('mat_' + name)
+        tree = material.node_tree
+        tex = tree.nodes.new('ShaderNodeTexImage')
+        tex.image = image
+        tree.links.new(tex.outputs['Color'], tree.nodes.get('Principled BSDF').inputs['Base Color'])
+        return kit.add_part('chest', 'box', (0.1, 0.1, 0.1), material=material, name=name)
+
+    def test_leftover_modifier_names_part_and_modifier(self):
+        part = kit.add_part('chest', 'box', (0.3, 0.2, 0.3), name='vest')
+        part.modifiers.new('vest_detail', 'SUBSURF')
+        with self.assertRaisesRegex(ValueError, 'vest.*vest_detail.*apply_modifiers'):
+            kit.export(self.out)
+
+    def test_more_than_four_images_names_images_and_suggests_atlas(self):
+        for i in range(5):
+            self.add_textured_part('pat%d' % i, bpy.data.images.new('img%d' % i, 64, 64))
+        with self.assertRaisesRegex(ValueError, 'img0.*img4.*上限 4.*图集'):
+            kit.export(self.out)
+
+    def test_reused_image_counts_once(self):
+        image = bpy.data.images.new('shared', 64, 64)
+        for i in range(5):
+            self.add_textured_part('mat%d' % i, image)
+        self.assertEqual(kit.export(self.out)['parts'], 5)
+
+    def test_oversized_image_names_image_and_limit(self):
+        self.add_textured_part('plate', bpy.data.images.new('wide', 2049, 1))
+        with self.assertRaisesRegex(ValueError, 'wide.*2048'):
+            kit.export(self.out)
+
+    def test_triangle_budget_names_costliest_parts(self):
+        kit.add_part('chest', 'sphere', (0.2, 0.2, 0.2), segments=128, name='huge')
+        kit.add_part('head', 'sphere', (0.1, 0.1, 0.1), segments=96, name='big')
+        with self.assertRaisesRegex(ValueError, '20000.*huge.*big'):
+            kit.export(self.out)
 
 
 class FpsLockTest(unittest.TestCase):
