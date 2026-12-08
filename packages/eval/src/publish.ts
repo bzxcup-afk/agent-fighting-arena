@@ -391,7 +391,12 @@ export function writeVersion(dst: string, base: string, plan: BoardPlan): void {
 function writeAtomic(f: string, data: string): void {
   const t = `${f}.tmp-${process.pid}-${randomUUID().slice(0, 8)}`;
   writeFileSync(t, data);
-  renameSync(t, f);
+  try { renameSync(t, f); } catch (e) {
+    // Windows：开发服务器监视 public/，占住目标文件时改名报 EPERM / EBUSY / EACCES，退回直接覆盖
+    if (!['EPERM', 'EBUSY', 'EACCES'].includes((e as NodeJS.ErrnoException).code ?? '')) throw e;
+    writeFileSync(f, data);
+    rmSync(t, { force: true });
+  }
 }
 
 /** P2d-3 的扁平布局（没有版本目录）与上次崩溃留下的临时目录 */
