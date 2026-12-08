@@ -10,6 +10,7 @@ from .pose import make_action
 from .skeleton import SKELETON, armature
 from .state import STATE
 
+# 与 packages/bake/src/visual.ts 的 VISUAL_LIMITS 保持一致（packages/bake/test/visual-limits-sync.test.ts 校验）
 MAX_TEXTURES = 4
 MAX_TEXTURE_SIZE = 2048
 MAX_TRIANGLES = 20000
@@ -36,24 +37,58 @@ def _check_skins():
                 raise ValueError('%s：第 %d 个顶点没有权重。蒙皮网格的每个顶点都要绑到至少一根骨骼' % (obj.name, v.index))
 
 
+def _exported_meshes():
+    """场景里会被 glTF 导出的作者网格，包括挂在其他部件下面的子网格，不含默认人偶。"""
+    return [o for o in bpy.context.scene.objects
+            if o.type == 'MESH' and not o.name.startswith('default_')]
+
+
+# 这些输入的贴图会被 glTF 导出器重新打包成 metallicRoughness 图，和同一张图的其他用途各算一张贴图
+_PACKED_INPUTS = ('Roughness', 'Metallic')
+
+
+def _material_images(tree):
+    """从材质输出节点倒着沿连线找到的贴图：(图像, 用途)。没接上的贴图节点不导出，不计入。"""
+    outputs = [n for n in tree.nodes if n.type == 'OUTPUT_MATERIAL']
+    active = [n for n in outputs if n.is_active_output] or outputs
+    found, seen = set(), set()
+
+    def walk(node, packed):
+        if (node.name, packed) in seen:
+            return
+        seen.add((node.name, packed))
+        if node.type == 'TEX_IMAGE' and node.image:
+            found.add((node.image.name, packed))
+        for socket in node.inputs:
+            role = packed or (node.type == 'BSDF_PRINCIPLED' and socket.name in _PACKED_INPUTS)
+            for link in socket.links:
+                walk(link.from_node, role)
+
+    for node in active[:1]:
+        walk(node, False)
+    return found
+
+
 def _check_before_export():
-    meshes = author_meshes()
+    meshes = _exported_meshes()
     for obj in meshes:
         left = [m.name for m in obj.modifiers if m.type != 'ARMATURE']
         if left:
             raise ValueError('%s：修改器 %s 不会被导出。先调用 kit.apply_modifiers(obj)，或删掉它'
                              % (obj.name, ', '.join(left)))
 
-    images = set()
+    textures = set()
     for obj in meshes:
         for slot in obj.material_slots:
-            if slot.material and slot.material.node_tree:
-                images.update(node.image for node in slot.material.node_tree.nodes
-                              if node.type == 'TEX_IMAGE' and node.image)
-    if len(images) > MAX_TEXTURES:
-        raise ValueError('用到了 %d 张贴图（%s），上限 %d 张。把几种图案合并成同一张图集'
-                         % (len(images), ', '.join(sorted(image.name for image in images)), MAX_TEXTURES))
-    for image in sorted(images, key=lambda image: image.name):
+            if slot.material and slot.material.use_nodes and slot.material.node_tree:
+                textures |= _material_images(slot.material.node_tree)
+    if len(textures) > MAX_TEXTURES:
+        names = sorted('%s（%s）' % (name, '粗糙度/金属度' if packed else '原图') for name, packed in textures)
+        raise ValueError('导出后会有 %d 张贴图（%s），上限 %d 张。把几种图案合并成同一张图集；'
+                         '同一张图既当底色又当粗糙度会导出成两张'
+                         % (len(textures), ', '.join(names), MAX_TEXTURES))
+    for name in sorted({name for name, _ in textures}):
+        image = bpy.data.images[name]
         if max(image.size) > MAX_TEXTURE_SIZE:
             raise ValueError('贴图 %s 的尺寸是 %d×%d，每边上限 %d 像素'
                              % (image.name, image.size[0], image.size[1], MAX_TEXTURE_SIZE))

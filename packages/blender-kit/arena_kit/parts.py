@@ -23,6 +23,8 @@ def material(name, color=(0.8, 0.8, 0.8), alpha=1.0, metallic=0.0, roughness=0.5
                          ('roughness_map', roughness_map)):
         if image is not None and not isinstance(image, bpy.types.Image):
             raise ValueError('kit.material：%s 要是 Blender 图像' % label)
+        if image is not None and label == 'base_color_map' and image.colorspace_settings.name != 'sRGB':
+            raise ValueError("kit.material：base_color_map 要用 sRGB 贴图（kit.texture 默认就是 sRGB），否则 Blender 预览和游戏里颜色不一致")
         if image is not None and label != 'base_color_map' and image.colorspace_settings.name != 'Non-Color':
             raise ValueError("kit.material：%s 要用 Non-Color 贴图（kit.normal_texture 或 kit.texture(..., color_space='Non-Color')）" % label)
 
