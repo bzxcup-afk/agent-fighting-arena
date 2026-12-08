@@ -1,5 +1,5 @@
 import { list, t } from './i18n';
-import { compileFighter, strategyDefaults, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
+import { compileLegacyFighter, strategyDefaults, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
 import { sha256Hex } from '@arena/render';
 import type { ArtResult, Board, VersionEntry } from '@arena/eval';
 import type { CampaignRef } from './board-model';
@@ -65,7 +65,7 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   try {
     const [movesText, framesText] = await Promise.all([text(base + 'moves.json'), text(base + 'frames.json')]);
     const moves = JSON.parse(movesText) as MovesFile;
-    const def = compileFighter(e.id, moves, JSON.parse(framesText));
+    const def = compileLegacyFighter(e.id, moves, JSON.parse(framesText));
     let manifest: Manifest | null = null;
     if (has('manifest.json')) {
       const v = validateManifest(JSON.parse(await text(base + 'manifest.json')));

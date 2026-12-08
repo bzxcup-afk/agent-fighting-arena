@@ -1,5 +1,5 @@
 import { bodyCost, bodyStats, isStandardShape, STANDARD_BODY } from './body';
-import { ACTIVE_BALANCE, minFrames, moveCost, slotClass, type BalanceParams, type Limits } from './balance';
+import { ACTIVE_BALANCE, BALANCES, minFrames, moveCost, slotClass, type BalanceParams, type Limits } from './balance';
 import { findInfiniteCombo } from './combo';
 import { compileMoves } from './compile';
 import { framesFileSchema, movesFileSchema } from './schema';
@@ -169,4 +169,18 @@ export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown
   const fr = framesFileSchema.parse(framesRaw) as FramesFile;
   const body = fr.body ?? STANDARD_BODY;
   return { id, moves: compileMoves(mv.moves, fr.moves), body, stats: bodyStats(body) };
+}
+
+/**
+ * 网页对战 / 回放用：旧赛季作品可能在当前平衡版本下超预算或不达标，但并非违规。
+ * 依次按当前版本、更早的平衡版本校验，仍不过就放开预算上限；其他错误照常报（抛当前版本的错误）。
+ */
+export function compileLegacyFighter(id: string, movesRaw: unknown, framesRaw: unknown): CompiledFighter {
+  const older = Object.values(BALANCES).filter(b => b !== ACTIVE_BALANCE).reverse();
+  const relaxed: BalanceParams = { ...ACTIVE_BALANCE, limits: { ...ACTIVE_BALANCE.limits, budget: Number.POSITIVE_INFINITY } };
+  let first: unknown;
+  for (const bal of [ACTIVE_BALANCE, ...older, relaxed]) {
+    try { return compileFighter(id, movesRaw, framesRaw, bal); } catch (e) { first ??= e; }
+  }
+  throw first;
 }
