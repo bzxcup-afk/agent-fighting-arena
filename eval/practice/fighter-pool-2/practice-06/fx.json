@@ -1,0 +1,105 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5H": {
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#e4bb65",
+        "width": 67,
+        "length": 6,
+        "lead": 1
+      }
+    },
+    "j.H": {
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#95e9da",
+        "width": 55,
+        "length": 5,
+        "lead": 0
+      }
+    },
+    "5SP": {
+      "emitters": [
+        {
+          "bone": "hand_L_tip",
+          "on": "active",
+          "colors": [
+            "#f6ffed",
+            "#7ee8d6",
+            "#198d9d"
+          ],
+          "count": 22,
+          "lifetime": 13,
+          "speed": 620,
+          "size": 39,
+          "shape": "cone"
+        }
+      ]
+    },
+    "2SP": {
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#fcba57",
+        "width": 85,
+        "length": 7,
+        "lead": 1
+      }
+    },
+    "6SP": {
+      "emitters": [
+        {
+          "bone": "hand_R",
+          "on": "active",
+          "colors": [
+            "#fff2ba",
+            "#d99d38"
+          ],
+          "count": 12,
+          "lifetime": 10,
+          "speed": 420,
+          "size": 30,
+          "shape": "sphere"
+        }
+      ]
+    },
+    "super": {
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#ffcc68",
+        "width": 118,
+        "length": 10,
+        "lead": 2
+      },
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "on": "hit",
+          "colors": [
+            "#fff2b1",
+            "#e8ad4c",
+            "#c65624"
+          ],
+          "count": 65,
+          "lifetime": 19,
+          "speed": 1300,
+          "size": 50,
+          "shape": "sphere"
+        },
+        {
+          "bone": "foot_L",
+          "on": "active",
+          "colors": [
+            "#c7eee1",
+            "#579c9a"
+          ],
+          "count": 24,
+          "lifetime": 15,
+          "speed": 620,
+          "size": 40,
+          "shape": "cone"
+        }
+      ]
+    }
+  }
+}

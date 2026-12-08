@@ -1,0 +1,235 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "emitters": [
+        {
+          "bone": "hand_L_tip",
+          "on": "hit",
+          "colors": [
+            "#eaffdb",
+            "#53edba",
+            "#16757a"
+          ],
+          "count": 12,
+          "lifetime": 11,
+          "speed": 570,
+          "size": 23,
+          "shape": "cone"
+        }
+      ]
+    },
+    "5H": {
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#ffa172",
+        "width": 63,
+        "length": 7
+      },
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "on": "hit",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 23,
+          "lifetime": 14,
+          "speed": 870,
+          "size": 29,
+          "shape": "cone"
+        }
+      ]
+    },
+    "2L": {
+      "emitters": [
+        {
+          "bone": "foot_L_tip",
+          "on": "hit",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 14,
+          "lifetime": 11,
+          "speed": 630,
+          "size": 25,
+          "shape": "cone"
+        }
+      ]
+    },
+    "j.H": {
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#ffd0a0",
+        "width": 58,
+        "length": 7
+      },
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "on": "hit",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 19,
+          "lifetime": 13,
+          "speed": 730,
+          "size": 27,
+          "shape": "cone"
+        }
+      ]
+    },
+    "5SP": {
+      "emitters": [
+        {
+          "bone": "hand_L_tip",
+          "on": "active",
+          "colors": [
+            "#eaffdb",
+            "#53edba",
+            "#16757a"
+          ],
+          "count": 25,
+          "lifetime": 20,
+          "speed": 710,
+          "size": 36,
+          "shape": "cone"
+        }
+      ]
+    },
+    "6SP": {
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#ffb174",
+        "width": 76,
+        "length": 8
+      },
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "on": "active",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 22,
+          "lifetime": 15,
+          "speed": 670,
+          "size": 24,
+          "shape": "cone"
+        },
+        {
+          "bone": "foot_R_tip",
+          "on": "hit",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 30,
+          "lifetime": 18,
+          "speed": 920,
+          "size": 26,
+          "shape": "cone"
+        }
+      ]
+    },
+    "2SP": {
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#89ffe0",
+        "width": 69,
+        "length": 8
+      },
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "on": "active",
+          "colors": [
+            "#eaffdb",
+            "#53edba",
+            "#16757a"
+          ],
+          "count": 24,
+          "lifetime": 17,
+          "speed": 800,
+          "size": 28,
+          "shape": "cone"
+        },
+        {
+          "bone": "hand_R_tip",
+          "on": "hit",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 19,
+          "lifetime": 13,
+          "speed": 680,
+          "size": 30,
+          "shape": "cone"
+        }
+      ]
+    },
+    "super": {
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#c4ffe9",
+        "width": 100,
+        "length": 11
+      },
+      "emitters": [
+        {
+          "bone": "hand_L_tip",
+          "on": "active",
+          "colors": [
+            "#eaffdb",
+            "#53edba",
+            "#16757a"
+          ],
+          "count": 41,
+          "lifetime": 22,
+          "speed": 1260,
+          "size": 43,
+          "shape": "cone"
+        },
+        {
+          "bone": "hand_R_tip",
+          "on": "active",
+          "colors": [
+            "#eaffdb",
+            "#53edba",
+            "#16757a"
+          ],
+          "count": 41,
+          "lifetime": 22,
+          "speed": 1260,
+          "size": 43,
+          "shape": "cone"
+        },
+        {
+          "bone": "hand_R_tip",
+          "on": "hit",
+          "colors": [
+            "#fff4d3",
+            "#ffab62",
+            "#c7472c"
+          ],
+          "count": 37,
+          "lifetime": 20,
+          "speed": 1160,
+          "size": 40,
+          "shape": "sphere"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": { "block": "strike", "attackParts": [{ "from": "foreArm_L", "to": "hand_L_tip", "radius": 100 }], "damage": 40, "hitstun": 36, "blockstun": 17, "guard": "mid", "knockdown": "none", "pushback": 250, "juggle": 1, "cancel": ["special", "super"] },
+    "5H": { "block": "strike", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 125 }], "damage": 115, "hitstun": 30, "blockstun": 20, "guard": "mid", "knockdown": "none", "pushback": 450, "juggle": 1, "cancel": ["special", "super"] },
+    "2L": { "block": "strike", "attackParts": [{ "from": "shin_L", "to": "foot_L_tip", "radius": 90 }], "damage": 35, "hitstun": 32, "blockstun": 11, "guard": "low", "knockdown": "none", "pushback": 200, "juggle": 1, "cancel": ["special"] },
+    "j.H": { "block": "strike", "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 130 }, { "from": "shin_L", "to": "foot_L_tip", "radius": 130 }], "damage": 90, "hitstun": 24, "blockstun": 14, "guard": "high", "knockdown": "none", "pushback": 300, "juggle": 1 },
+    "6SP": { "block": "rush", "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 150 }, { "from": "thigh_R", "to": "shin_R", "radius": 120 }], "damage": 110, "hitstun": 22, "blockstun": 14, "guard": "mid", "knockdown": "soft", "pushback": 500, "juggle": 1, "rush": { "distance": 1500, "fromFrame": 8, "toFrame": 22 } },
+    "2SP": { "block": "anti_air", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 170 }, { "from": "upperArm_R", "to": "foreArm_R", "radius": 140 }], "damage": 120, "hitstun": 24, "blockstun": 12, "guard": "mid", "knockdown": "soft", "pushback": 300, "juggle": 2, "invuln": { "kind": "all", "frames": 12 }, "antiAir": { "rise": 1000 } },
+    "super": { "block": "rush", "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 220 }, { "from": "foreArm_L", "to": "hand_L_tip", "radius": 180 }, { "from": "spine", "to": "chest", "radius": 200 }], "damage": 350, "hitstun": 30, "blockstun": 16, "guard": "mid", "knockdown": "hard", "pushback": 700, "juggle": 2, "invuln": { "kind": "all", "frames": 23 }, "rush": { "distance": 1400, "fromFrame": 12, "toFrame": 27 } }
+  }
+}

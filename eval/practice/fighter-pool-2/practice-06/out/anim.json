@@ -1,0 +1,187 @@
+{
+  "actions": {
+    "block_crouch": {
+      "end": 15,
+      "keys": 4,
+      "markers": {},
+      "start": 1
+    },
+    "block_stand": {
+      "end": 15,
+      "keys": 4,
+      "markers": {},
+      "start": 1
+    },
+    "crouch": {
+      "end": 22,
+      "keys": 4,
+      "markers": {},
+      "start": 1
+    },
+    "dash_b": {
+      "end": 20,
+      "keys": 6,
+      "markers": {},
+      "start": 1
+    },
+    "dash_f": {
+      "end": 20,
+      "keys": 6,
+      "markers": {},
+      "start": 1
+    },
+    "hitstun": {
+      "end": 20,
+      "keys": 5,
+      "markers": {},
+      "start": 1
+    },
+    "idle": {
+      "end": 72,
+      "keys": 6,
+      "markers": {},
+      "start": 1
+    },
+    "jump": {
+      "end": 44,
+      "keys": 8,
+      "markers": {},
+      "start": 1
+    },
+    "knockdown": {
+      "end": 40,
+      "keys": 6,
+      "markers": {},
+      "start": 1
+    },
+    "move_2L": {
+      "end": 36,
+      "keys": 10,
+      "markers": {
+        "active_end": 17,
+        "active_start": 15,
+        "lock_R_end": 36,
+        "lock_R_start": 1
+      },
+      "start": 1
+    },
+    "move_2SP": {
+      "end": 76,
+      "keys": 13,
+      "markers": {
+        "active_end": 30,
+        "active_start": 26,
+        "lock_L_end": 76,
+        "lock_L_start": 1
+      },
+      "start": 1
+    },
+    "move_5H": {
+      "end": 47,
+      "keys": 12,
+      "markers": {
+        "active_end": 22,
+        "active_start": 19,
+        "lock_L_end": 5,
+        "lock_L_start": 1
+      },
+      "start": 1
+    },
+    "move_5L": {
+      "end": 34,
+      "keys": 10,
+      "markers": {
+        "active_end": 15,
+        "active_start": 13,
+        "lock_L_end": 34,
+        "lock_L_start": 1,
+        "lock_R_end": 34,
+        "lock_R_start": 1
+      },
+      "start": 1
+    },
+    "move_5SP": {
+      "end": 74,
+      "keys": 11,
+      "markers": {
+        "active_end": 32,
+        "active_start": 30,
+        "lock_L_end": 74,
+        "lock_L_start": 1,
+        "lock_R_end": 74,
+        "lock_R_start": 1,
+        "spawn": 30
+      },
+      "start": 1
+    },
+    "move_6SP": {
+      "end": 64,
+      "keys": 12,
+      "markers": {
+        "active_end": 25,
+        "active_start": 23
+      },
+      "start": 1
+    },
+    "move_j.H": {
+      "end": 36,
+      "keys": 11,
+      "markers": {
+        "active_end": 17,
+        "active_start": 13
+      },
+      "start": 1
+    },
+    "move_super": {
+      "end": 88,
+      "keys": 13,
+      "markers": {
+        "active_end": 38,
+        "active_start": 34
+      },
+      "start": 1
+    },
+    "throw": {
+      "end": 32,
+      "keys": 8,
+      "markers": {},
+      "start": 1
+    },
+    "thrown": {
+      "end": 30,
+      "keys": 6,
+      "markers": {},
+      "start": 1
+    },
+    "wakeup": {
+      "end": 23,
+      "keys": 6,
+      "markers": {},
+      "start": 1
+    },
+    "walk_b": {
+      "end": 34,
+      "keys": 7,
+      "markers": {},
+      "start": 1
+    },
+    "walk_f": {
+      "end": 34,
+      "keys": 7,
+      "markers": {},
+      "start": 1
+    },
+    "win": {
+      "end": 84,
+      "keys": 9,
+      "markers": {},
+      "start": 1
+    }
+  },
+  "blender": "4.5.10 LTS",
+  "defaultBody": false,
+  "defaults": [],
+  "fps": 60,
+  "parts": 117,
+  "skeleton": "arena-humanoid-1"
+}

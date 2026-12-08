@@ -4,13 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPool, poolEntryDir } from '@arena/agent-kit';
 import { makeTestPack } from '@arena/spec/testing';
+import { FROZEN_BALANCE } from '@arena/spec';
 import { assertDisjoint, buildPool, dirIdentity, forbiddenFromDirs, quotas, readCandidates, selectEntries, tierOf, type Candidate } from '../src/practice';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'evpool-'));
 const BRAIN = (tag: string) => `export function init() {} export function decide() { return { dir: 5 }; } // ${tag}`;
 
 /** 合成一个已发布战役：rates 里每个数是一个参赛作品的得分率；再加一个锚点（kind: anchor，不该成为候选） */
-function publishedCampaign(publicDir: string, name: string, rates: number[], o: { body?: (i: number) => string } = {}) {
+function publishedCampaign(publicDir: string, name: string, rates: number[], o: { body?: (i: number) => string; balance?: string } = {}) {
   const root = join(publicDir, 'campaigns', name);
   const v1 = join(root, 'v1');
   mkdirSync(join(v1, 'fighters'), { recursive: true });
@@ -30,7 +31,7 @@ function publishedCampaign(publicDir: string, name: string, rates: number[], o: 
     return { key: `c/t/a${i + 1}`, entryId, kind: 'entry', name: `角色${name}${i}`, cost: { total: 500 + i, budget: 1000, costs: {} }, own: { rate } };
   });
   works.push({ key: 'anchor/a', entryId: 'anchor-a', kind: 'anchor', name: 'A', cost: null, own: { rate: 0.99 } } as never);
-  writeFileSync(join(v1, 'board.json'), JSON.stringify({ works, snapshot: { tournament: { own: { rules: 'rules-0.5' } } } }));
+  writeFileSync(join(v1, 'board.json'), JSON.stringify({ works, snapshot: { tournament: { own: { rules: 'rules-0.5', ...(o.balance ? { balance: o.balance } : {}) } } } }));
   return publicDir;
 }
 
@@ -49,7 +50,7 @@ describe('分档与名额', () => {
 });
 
 describe('selectEntries', () => {
-  const cand = (campaign: string, i: number, rate: number): Candidate => ({ campaign, v: 1, entryId: `${campaign}-${i}`, rate, rules: 'r', name: 'n', cost: null, dir: '/x' });
+  const cand = (campaign: string, i: number, rate: number): Candidate => ({ campaign, v: 1, entryId: `${campaign}-${i}`, rate, rules: 'r', balance: 'bal-2', name: 'n', cost: null, dir: '/x' });
   const many = [...[0.9, 0.8, 0.7, 0.65].map((r, i) => cand('a', i, r)), ...[0.5, 0.4, 0.36].map((r, i) => cand('a', 10 + i, r)), ...[0.3, 0.2, 0.1].map((r, i) => cand('b', i, r)), ...[0.95, 0.45].map((r, i) => cand('b', 10 + i, r))];
   it('同样的输入和种子得到同样的选择；换种子可能不同；档位名额对得上', () => {
     const a = selectEntries(many, 8, 1);
@@ -112,6 +113,15 @@ describe('buildPool', () => {
     const strip = (o: string) => readFileSync(join(o, 'pool.json'), 'utf8');
     expect(strip(a.out).replace(/pool-x/g, '')).toBe(strip(b.out).replace(/pool-x/g, ''));
   });
+  it('池记来源战役的平衡版本（榜单快照没记时按 FROZEN_BALANCE）；来源平衡版本不一致就拒绝', () => {
+    expect(buildPool(opts(base())).balance).toBe(FROZEN_BALANCE);
+    const pub = publishedCampaign(tmp(), 's2', [0.9, 0.8, 0.7, 0.5, 0.45, 0.4, 0.3, 0.2], { balance: 'bal-0' });
+    expect(buildPool({ ...opts({ pub, out: join(tmp(), 'pool-b') }), campaigns: ['s2'] }).balance).toBe('bal-0');
+    publishedCampaign(pub, 's3', [0.9, 0.8, 0.7, 0.5, 0.45, 0.4, 0.3, 0.2], { balance: 'bal-3' });
+    const out = join(tmp(), 'pool-m');
+    expect(() => buildPool({ ...opts({ pub, out }), campaigns: ['s2', 's3'] })).toThrow(/不同平衡版本/);
+    expect(existsSync(out)).toBe(false);
+  });
   it('输出目录已存在：拒绝（池内容变动 = 新池 id）', () => {
     const b = base();
     buildPool(opts(b));
@@ -155,7 +165,7 @@ describe('assertDisjoint / forbiddenFromDirs', () => {
 });
 
 describe('终审修正', () => {
-  const cand = (i: number, rate: number): Candidate => ({ campaign: i < 6 ? 'a' : 'b', v: 1, entryId: `e${i}`, rate, rules: 'r', name: 'n', cost: null, dir: '/x' });
+  const cand = (i: number, rate: number): Candidate => ({ campaign: i < 6 ? 'a' : 'b', v: 1, entryId: `e${i}`, rate, rules: 'r', balance: 'bal-2', name: 'n', cost: null, dir: '/x' });
   it('候选得分率全在 0.46–0.96（只写 AI 的真实情形）：三分位分档，选出 8 个、三档都有，且确定', () => {
     const rates = [0.963, 0.852, 0.75, 0.671, 0.616, 0.463, 0.917, 0.815, 0.694, 0.676, 0.657, 0.472];
     const c = rates.map((r, i) => cand(i, r));

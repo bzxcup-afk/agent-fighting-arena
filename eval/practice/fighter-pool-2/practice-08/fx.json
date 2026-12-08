@@ -1,0 +1,76 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "trail": { "bone": "hand_L_tip", "color": "#19e6ff", "width": 75, "length": 8 }
+    },
+    "2L": {
+      "trail": { "bone": "foot_R_tip", "color": "#19e6ff", "width": 75, "length": 8 }
+    },
+    "5H": {
+      "trail": { "bone": "foot_R_tip", "to": "shin_R", "color": "#4df0ff", "width": 110, "length": 12, "lead": 1 }
+    },
+    "j.H": {
+      "trail": { "bone": "foot_R_tip", "color": "#eab308", "width": 100, "length": 10, "lead": 1 }
+    },
+    "5SP": {
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "on": "active",
+          "colors": ["#ffffff", "#19e6ff", "#0284c7"],
+          "count": 45,
+          "lifetime": 24,
+          "speed": 950,
+          "size": 52,
+          "shape": "cone"
+        }
+      ]
+    },
+    "6SP": {
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "on": "hit",
+          "colors": ["#ffffff", "#38bdf8", "#eab308"],
+          "count": 55,
+          "lifetime": 22,
+          "speed": 1100,
+          "size": 60,
+          "shape": "sphere"
+        }
+      ],
+      "trail": { "bone": "hand_R_tip", "to": "foreArm_R", "color": "#19e6ff", "width": 115, "length": 14, "lead": 2 }
+    },
+    "2SP": {
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "on": "active",
+          "colors": ["#ffffff", "#38bdf8", "#eab308"],
+          "count": 55,
+          "lifetime": 26,
+          "speed": 1200,
+          "size": 56,
+          "shape": "cone"
+        }
+      ],
+      "trail": { "bone": "hand_R_tip", "color": "#38bdf8", "width": 110, "length": 14, "lead": 1 }
+    },
+    "super": {
+      "emitters": [
+        {
+          "bone": "chest",
+          "on": "active",
+          "colors": ["#ffffff", "#19e6ff", "#eab308"],
+          "count": 160,
+          "lifetime": 38,
+          "speed": 1750,
+          "size": 75,
+          "shape": "sphere"
+        }
+      ],
+      "trail": { "bone": "hand_R_tip", "color": "#67e8f9", "width": 150, "length": 16, "lead": 2 }
+    }
+  }
+}
