@@ -23,7 +23,7 @@
 | # | 项目 | 设计 / 计划 | 要点 |
 |---|---|---|---|
 | R1 | **rules-0.6 距离与防守选项** | [设计](2026-12-05-s3-spacing-defense-design.md)、[实现计划](../superpowers/plans/2026-12-05-s3-spacing-defense.md) | 被防推开保底并逐下递增、投保护、倒地加长、起身三选一（原地 / 前滚 / 后滚）、推防。rules-0.5 必须逐帧不变 |
-| R2 | **bal-3 飞行道具计价** | [多段飞行道具](../balance/thoughts-2026-12-05-multihit-projectile.md)、[高性价比火球](../balance/thoughts-2026-12-04-projectile-value.md) | 多段道具的 `damage` 改成总伤害平摊到各段（或按 `hits × damage` 计价，二选一，待设计）；判定半径计费；速度、存在时间系数复核。和 R1 一起回测 |
+| R2 | **bal-3 飞行道具计价** | [设计](2026-12-08-s3-bal3-projectile-cost-design.md)；来源：[多段飞行道具](../balance/thoughts-2026-12-05-multihit-projectile.md)、[高性价比火球](../balance/thoughts-2026-12-04-projectile-value.md) | 多段道具按 `hits × damage` 计价（用户 2026-12-08 确定，保留花点数买多段高伤的打法）；判定半径计费；速度、存在时间系数复核。和 R1 一起回测 |
 | R3 | **翅膀、尾巴松绑** | 本页 §4 | 题面措辞从“不是加分项，最多当点缀”放宽，目标是让一部分模型愿意用。代码里本来就不收费，不改数值 |
 | T1 | **蒙皮衣物积木 + 布衣范例（已完成）** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 1、4 · [实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md) | `add_sleeve` / `add_skirt`、蒙皮权重校验、布衣和硬壳范例 |
 | T4 | **预览近景（已完成）** | [外形工具设计](2026-12-05-s3-appearance-tools-design.md) 第一批 5 · [实施计划](../superpowers/plans/2026-12-07-s3-cloth-tools.md) | `blender_view` 通过 `target` 和 `distance` 对准当前姿态的骨骼，三视图追加上半身近景 |
@@ -68,7 +68,7 @@
 
 ## 6. 待定问题
 
-1. R2 多段道具用“总伤害平摊”还是“按段数乘伤害计价”。
+1. ~~R2 多段道具用“总伤害平摊”还是“按段数乘伤害计价”~~：2026-12-08 定为按段数乘伤害计价，见 [bal-3 设计](2026-12-08-s3-bal3-projectile-cost-design.md)。
 2. **T5 已定（2026-12-07）**。看过[三种风格对照](../eval/2026-12-07-render-look-comparison.md)后，用户选定写实补强（1B）为默认风格 `pbr`。环境贴图在运行时生成，`classic` 和 `toon` 可通过网址显式选择。
 3. R3 的具体措辞。
 4. S3 是否正式跑美术盲评，用来衡量外形工具的效果（外形工具设计的待定问题 3）。
