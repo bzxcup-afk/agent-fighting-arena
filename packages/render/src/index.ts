@@ -22,4 +22,10 @@ export * from './presentation';
 export * from './sound';
 
 export * from './look';
+export * from './light-curve';
+export * from './fx-timeline';
+export * from './particle-style';
+export * from './arc';
+export * from './dynamic-light';
+export * from './material-fx';
 export { createAmbient, parseAmbient, type AmbientConfig, type AmbientKind } from './ambient';

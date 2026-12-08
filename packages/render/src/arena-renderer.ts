@@ -1,5 +1,5 @@
 import { GlowLayer, Vector3, type AssetContainer, type FreeCamera, type Scene } from '@babylonjs/core';
-import { hurtBox, moveOf, toWorld, type Side, type SimEvent, type World } from '@arena/sim';
+import { moveOf, type Side, type SimEvent, type World } from '@arena/sim';
 import type { FxFile } from '@arena/spec';
 import type { AmbientConfig } from './ambient';
 import { CAMERA, frameCamera, koFrame, shakeOffset } from './camera';
@@ -7,8 +7,10 @@ import type { ShapeOffsets } from './debug';
 import { DebugView } from './debug-view';
 import { ProjectileView, SideMarkers, Sparks, type SparkKind } from './effects';
 import { FighterView } from './fighter-view';
+import { contactPoint, hitTargetPoint } from './fx';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
+import { fxMaterialNames, MaterialFx } from './material-fx';
 import type { SoundFx } from './sound';
 import { ScreenTone } from './screen-tone';
 import { createStage } from './stage';
@@ -24,31 +26,14 @@ const holdPoint = (thrower: FighterView, facing: 1 | -1): { x: number; y: number
 };
 const CAM_FOLLOW = 0.15;
 
-const clampTo = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-
-/** 打击接触点（模拟单位）：攻击圆圆心夹进防守方受击框；碰到受击延伸圆时取圆心。没有可用细节返回 null */
-export function contactPoint(w: World, e: Extract<SimEvent, { type: 'hit' | 'block' }>): { x: number; y: number } | null {
-  const d = e.detail;
-  if (!d || d.projectile || d.circle < 0 || e.slot === 'throw') return null;
-  const a = w.fighters[e.attacker]!;
-  if (a.move !== e.slot) return null;
-  const m = moveOf(a);
-  const c = m?.hit[d.mf - m.startup - 1]?.[d.circle];
-  if (!c) return null;
-  const wc = toWorld(a, c);
-  const box = d.via === 'box' ? hurtBox(w.fighters[1 - e.attacker]!) : null;
-  return box ? { x: clampTo(wc.x, box.x0, box.x1), y: clampTo(wc.y, box.y0, box.y1) } : { x: wc.x, y: wc.y };
-}
+export { contactPoint };
 
 /** 火花位置：有命中细节时在接触点，否则在防守方身上（当身成立放在当身方身上） */
 export function sparkAt(w: World, e: SimEvent): { kind: SparkKind; x: number; y: number } | null {
   if (e.type === 'counter_catch') { const f = w.fighters[e.side]; return { kind: 'catch', x: f.x, y: f.y + SPARK_Y }; }
   if (e.type !== 'hit' && e.type !== 'block') return null;
   const kind: SparkKind = e.type === 'hit' && e.counter ? 'counter' : e.type;
-  const p = contactPoint(w, e);
-  if (p) return { kind, ...p };
-  const d = w.fighters[1 - e.attacker]!;
-  return { kind, x: d.x, y: d.y + SPARK_Y };
+  return { kind, ...hitTargetPoint(w, e) };
 }
 
 export class ArenaRenderer {
@@ -67,6 +52,7 @@ export class ArenaRenderer {
   private readonly sparks: Sparks | null;
   private readonly onDanger?: (side: Side) => void;
   private readonly fxView: FxView | null;
+  private readonly materialFx: MaterialFx | null;
   private readonly sound: SoundFx | null;
   private readonly status: StatusFx | null;
   /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
@@ -79,22 +65,43 @@ export class ArenaRenderer {
   constructor(
     readonly scene: Scene,
     assets: [AssetContainer, AssetContainer],
-    opts: { effects?: boolean; scenery?: AssetContainer; ambient?: AmbientConfig | null; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void; sound?: SoundFx } = {},
+    opts: {
+      effects?: boolean;
+      scenery?: AssetContainer;
+      ambient?: AmbientConfig | null;
+      fx?: readonly [FxFile | null, FxFile | null];
+      fxLow?: boolean;
+      reducedMotion?: boolean;
+      onDanger?: (side: Side) => void;
+      sound?: SoundFx;
+    } = {},
   ) {
     const effects = opts.effects ?? true;
-    const { camera, shadow } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
+    const { camera, shadow, grounds } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
     this.camera = camera;
-    this.views = [new FighterView(scene, assets[0], 'p1_'), new FighterView(scene, assets[1], 'p2_')];
+    this.views = [
+      new FighterView(scene, assets[0], 'p1_', { fxMaterials: fxMaterialNames(opts.fx?.[0]) }),
+      new FighterView(scene, assets[1], 'p2_', { fxMaterials: fxMaterialNames(opts.fx?.[1]) }),
+    ];
     if (shadow) for (const v of this.views) for (const m of v.root.getChildMeshes()) shadow.addShadowCaster(m);
     this.projectiles = new ProjectileView(scene);
     this.debugView = new DebugView(scene);
     this.markers = new SideMarkers(scene);
     this.sparks = effects ? new Sparks(scene) : null;
-    if (effects) new GlowLayer('glow', scene).intensity = 0.8;
+    const glowLayer = effects ? new GlowLayer('glow', scene) : null;
+    if (glowLayer) glowLayer.intensity = 0.8;
     this.tone = new ScreenTone(scene.imageProcessingConfiguration, scene.imageProcessingConfiguration.exposure);
     this.onDanger = opts.onDanger;
     this.sound = opts.sound ?? null;
-    this.fxView = opts.fx ? new FxView(scene, this.views, opts.fx) : null;
+    this.materialFx = opts.fx ? new MaterialFx(this.views, opts.fx, glowLayer, { reducedMotion: opts.reducedMotion, projectiles: this.projectiles }) : null;
+    this.fxView = opts.fx
+      ? new FxView(scene, this.views, opts.fx, {
+        fxLow: opts.fxLow,
+        reducedMotion: opts.reducedMotion,
+        grounds,
+        projectiles: this.projectiles,
+      })
+      : null;
     this.status = effects ? new StatusFx(scene, this.views) : null;
   }
 
@@ -188,6 +195,7 @@ export class ArenaRenderer {
     this.applyCamera(shakeOffset(w.hitstop, w.frame, this.shakePower));
 
     this.fxView?.update(w);
+    if (this.fxView) this.materialFx?.update(w.frame, this.fxView.timeline, w);
     this.status?.update(w);
     this.debugView.update(this.debug ? w : null, off);
   }
@@ -202,6 +210,7 @@ export class ArenaRenderer {
     this.views.forEach(v => { v.clearFlash(); v.cancelBlend(); });
     this.tone.reset();
     this.fxView?.clearTrails();
+    this.materialFx?.reset();
     this.superCam = null;
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };

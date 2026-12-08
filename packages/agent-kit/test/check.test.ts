@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { makeRigGlb } from '@arena/bake/testing';
 import { FRAME_DEPENDENT_FIELDS, isDerivedFromFrames, SOURCE_ONLY_FIELDS, validate } from '../src/check';
 import { tmpWs, writeBuilt } from './fixtures';
 
@@ -134,5 +135,37 @@ describe('author 提醒（终审 I4）', () => {
     expect(validate(b.ws, 'aa').warnings.join()).toMatch(/author/);
     const c = tmpWs(); writeBuilt(c.ws.fighterDir('aa'), { manifest: { specVersion: '0.3', name: '甲', author: { model: 'm', host: 'h' } } });
     expect(validate(c.ws, 'aa').warnings.join()).not.toMatch(/author/);
+  });
+});
+
+describe('fx.json 材质名两段校验', () => {
+  it('输出目录没有 fighter.glb 时不报材质错误；有 glb 且名字不对时报错', async () => {
+    const { ws } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    writeFileSync(join(d, 'fx.json'), JSON.stringify({
+      specVersion: '0.3',
+      materials: { missing_mat: { glow: 1 } },
+      moves: {},
+    }));
+    later(join(d, 'out', 'frames.json'));
+    // 没有 fighter.glb 时，不报材质错误
+    expect(validate(ws, 'aa').errors).toEqual([]);
+
+    // 写入带 body 材质的 fighter.glb，再校验应报 missing_mat 错误
+    const glb = await makeRigGlb();
+    writeFileSync(join(d, 'out', 'fighter.glb'), glb);
+    const r = validate(ws, 'aa');
+    expect(r.ok).toBe(false);
+    expect(r.errors).toContainEqual(expect.objectContaining({
+      path: 'fx.json#materials.missing_mat',
+      actual: 'missing_mat',
+    }));
+
+    // 源文件比产物新（产物过期）：glb 可能还是改名前的材质，跳过材质检查
+    const t = new Date(Date.now() + 120_000);
+    utimesSync(join(d, 'build.py'), t, t);
+    const stale = validate(ws, 'aa');
+    expect(stale.stale).toBe(true);
+    expect(stale.errors.some(e => e.path.startsWith('fx.json#materials'))).toBe(false);
   });
 });

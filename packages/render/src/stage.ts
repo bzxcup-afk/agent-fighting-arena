@@ -1,15 +1,17 @@
 import {
-  Color3, Color4, DirectionalLight, FreeCamera, HemisphericLight, ImageProcessingConfiguration, MeshBuilder, ShadowGenerator, StandardMaterial, Vector3,
-  type AssetContainer, type Scene,
+  AbstractMesh, Color3, Color4, DirectionalLight, FreeCamera, HemisphericLight, ImageProcessingConfiguration, MeshBuilder, ShadowGenerator, StandardMaterial, Vector3,
+  type AssetContainer, type Mesh, type Scene,
 } from '@babylonjs/core';
 import { RULES } from '@arena/sim';
 import { createAmbient, type AmbientConfig } from './ambient';
+import type { V3 } from './arc';
 import { CAMERA } from './camera';
+import { isGroundMesh } from './dynamic-light';
 import { createStudioEnvironment } from './environment';
 import { currentLook } from './look';
 import { createPost } from './post';
 
-export function createStage(scene: Scene, opts: { shadows: boolean; post?: boolean; scenery?: AssetContainer; ambient?: AmbientConfig | null }): { camera: FreeCamera; shadow: ShadowGenerator | null } {
+export function createStage(scene: Scene, opts: { shadows: boolean; post?: boolean; scenery?: AssetContainer; ambient?: AmbientConfig | null }): { camera: FreeCamera; shadow: ShadowGenerator | null; grounds: AbstractMesh[] } {
   const look = currentLook();
   scene.clearColor = new Color4(0.06, 0.07, 0.1, 1);
   const half = RULES.stageHalf / 1000;
@@ -44,20 +46,28 @@ export function createStage(scene: Scene, opts: { shadows: boolean; post?: boole
   if (look.toneMapping) ipc.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   if (look.environment > 0) createStudioEnvironment(scene, look.environment);
 
+  const grounds: AbstractMesh[] = [];
   if (opts.scenery) {
     opts.scenery.addAllToScene();
-    for (const mesh of opts.scenery.meshes) mesh.receiveShadows = true;
+    for (const mesh of opts.scenery.meshes) {
+      mesh.receiveShadows = true;
+      mesh.computeWorldMatrix(true);
+      const bb = mesh.getBoundingInfo().boundingBox;
+      const min: V3 = [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z];
+      const max: V3 = [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z];
+      if (isGroundMesh(min, max)) grounds.push(mesh);
+    }
   } else {
-    createPracticeFloor(scene, half);
+    grounds.push(createPracticeFloor(scene, half));
   }
   const shadow = opts.shadows ? new ShadowGenerator(1024, sun) : null;
   if (shadow) shadow.useBlurExponentialShadowMap = true;
   if (opts.ambient) createAmbient(scene, opts.ambient);
   if (opts.post ?? opts.shadows) createPost(scene, camera, look);
-  return { camera, shadow };
+  return { camera, shadow, grounds };
 }
 
-function createPracticeFloor(scene: Scene, half: number): void {
+function createPracticeFloor(scene: Scene, half: number): Mesh {
   const floorMat = new StandardMaterial('floorMat', scene);
   floorMat.diffuseColor = new Color3(0.22, 0.23, 0.27);
   floorMat.specularColor = new Color3(0.05, 0.05, 0.05);
@@ -73,5 +83,5 @@ function createPracticeFloor(scene: Scene, half: number): void {
     wall.position.set(s * (half + 0.05), 1.5, 0);
     wall.material = wallMat;
   }
-
+  return floor;
 }

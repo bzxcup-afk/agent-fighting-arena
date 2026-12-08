@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { FxFile } from '@arena/spec';
 import { makeTestPack } from '@arena/spec/testing';
 import { planShots, renderPreview, sheetFrames, type SheetMaker, type Shooter } from '../src/preview';
 import { tmpWs, writeBuilt } from './fixtures';
@@ -79,5 +80,49 @@ describe('arena_render_preview', () => {
     built(ws);
     await expect(renderPreview(ws, 'aa', { dist: dist(), shooter: async () => { throw new Error('chrome 没起来'); } })).rejects.toMatchObject({ code: 'env' });
     expect(ws.state().used.preview).toBe(0);
+  });
+});
+
+describe('preview 光效与命中注入（Task 10）', () => {
+  it('带 on: ["hit"] 电弧的招式，sheetFrames 多出「命中 +3」一格，查询串带 hitAt；无命中类效果不变', () => {
+    const { frames } = makeTestPack();
+    const fxWithHit: FxFile = {
+      specVersion: '0.3',
+      moves: {
+        '5H': {
+          arc: { from: 'hand_R_tip', to: 'opponent', on: ['hit'], color: '#9fd8ff', width: 30, jitter: 0.3, branches: 1 },
+        },
+        '5L': {
+          emitters: [{ bone: 'hand_R_tip', on: ['active'], colors: ['#ffffff', '#ff8800'], count: 20, lifetime: 10, speed: 500, size: 40, shape: 'point' }],
+        },
+      },
+    };
+
+    const hitMove = frames.moves['5H']!;
+    const expectedHitAt = hitMove.startup + 1;
+    const expectedPlus3 = Math.min(expectedHitAt + 3, hitMove.startup + hitMove.active + hitMove.recovery);
+
+    const sfWithHit = sheetFrames(hitMove, fxWithHit.moves['5H']);
+    const sfPlain = sheetFrames(hitMove);
+    expect(sfWithHit.some(x => x.frame === expectedPlus3 && x.label.includes('命中 +3'))).toBe(true);
+    expect(sfPlain.some(x => x.label.includes('命中 +3'))).toBe(false);
+
+    const shotsHit = planShots('aa', frames, '5H', fxWithHit);
+    expect(shotsHit.every(s => new URLSearchParams(s.query).get('hitAt') === String(expectedHitAt))).toBe(true);
+
+    // 没有命中类效果的招式输出与不传 fx 时完全相同
+    expect(planShots('aa', frames, '5L', fxWithHit)).toEqual(planShots('aa', frames, '5L'));
+    expect(sheetFrames(frames.moves['5L']!, fxWithHit.moves['5L'])).toEqual(sheetFrames(frames.moves['5L']!));
+  });
+
+  it('飞行道具招式不追加「命中 +3」也不带 hitAt（预览不模拟道具飞到对手身上）', () => {
+    const { frames } = makeTestPack();
+    const shot = { ...frames.moves['5H']!, spawn: { frame: 12, x: 300, y: 1000 } };
+    const fx: FxFile['moves'][keyof FxFile['moves']] = {
+      light: { bone: 'hand_R_tip', on: ['hit'], color: '#ff7a2a', intensity: 1, range: 1200, flicker: 'burst' },
+    };
+    expect(sheetFrames(shot, fx).some(x => x.label.includes('命中 +3'))).toBe(false);
+    const withShot = { ...frames, moves: { ...frames.moves, '5H': shot } };
+    expect(planShots('aa', withShot, '5H', { specVersion: '0.3', moves: { '5H': fx } }).some(s => s.query.includes('hitAt'))).toBe(false);
   });
 });

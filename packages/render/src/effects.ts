@@ -21,6 +21,48 @@ export function dotTexture(scene: Scene): DynamicTexture {
   return t;
 }
 
+/** 沿 Y 轴拉长的亮条贴图（配合 BILLBOARDMODE_STRETCHED 沿速度方向拉长） */
+export function streakTexture(scene: Scene): DynamicTexture {
+  const t = new DynamicTexture('streakTex', 64, scene, false);
+  const ctx = t.getContext();
+  ctx.save();
+  ctx.translate(32, 32);
+  ctx.scale(0.45, 1);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 30);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.8)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-32, -32, 64, 64);
+  ctx.restore();
+  t.hasAlpha = true;
+  t.update();
+  return t;
+}
+
+/** 软烟团贴图：多团柔和径向渐变叠加 */
+export function smokeTexture(scene: Scene): DynamicTexture {
+  const t = new DynamicTexture('smokeTex', 64, scene, false);
+  const ctx = t.getContext();
+  const puffs: [number, number, number, number][] = [
+    [32, 32, 28, 0.85],
+    [23, 28, 19, 0.55],
+    [41, 30, 18, 0.55],
+    [31, 41, 19, 0.48],
+  ];
+  for (const [cx, cy, r, a] of puffs) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.55, `rgba(255,255,255,${a * 0.45})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  t.hasAlpha = true;
+  t.update();
+  return t;
+}
+
 /** 命中 / 防御火花。没有 document（Node 测试）时不创建粒子 */
 export class Sparks {
   private readonly systems = new Map<SparkKind, ParticleSystem>();

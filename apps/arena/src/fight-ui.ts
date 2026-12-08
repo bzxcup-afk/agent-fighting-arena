@@ -12,7 +12,7 @@ import { startPlay } from './play';
 import { loadRoster } from './roster-load';
 import { loadFighter, ownStrategy, type LoadedFighter } from './load';
 import { startReplay } from './replay-ui';
-import { populateStageSelect } from './stage-catalog';
+import { fxQuality, populateStageSelect } from './stage-catalog';
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -47,11 +47,15 @@ export async function startFight(q: URLSearchParams): Promise<void> {
       brains: [brain(init.p1ctl), brain(init.p2ctl)],
       seed: init.seed.trim() ? duelSeedFromQuery(init.seed) : null,
       delay: null, stage: init.stage,
+      fxLow: fxQuality(q) === 'low',
       onExit: () => location.assign(fightUrl(init, false, q) + location.hash),
     });
   }
 
-  const replay = await startReplay(new URLSearchParams(q.has('stage') ? { stage: q.get('stage')! } : {}), roster.map(i => i.entry), null);
+  const replayQ = new URLSearchParams();
+  if (q.has('stage')) replayQ.set('stage', q.get('stage')!);
+  if (q.has('fx')) replayQ.set('fx', q.get('fx')!);
+  const replay = await startReplay(replayQ, roster.map(i => i.entry), null);
   playBgm('lobby');
   const loaded = new Map<string, Promise<LoadedFighter>>();
   const getFighter = (key: string) => {

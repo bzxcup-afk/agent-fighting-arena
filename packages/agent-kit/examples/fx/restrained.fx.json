@@ -1,0 +1,24 @@
+{
+  "specVersion": "0.3",
+  "materials": {
+    "core_energy": { "glow": 0.85, "idle": "breathe" },
+    "trim_gold": { "glow": 0 },
+    "eye": { "glow": 0.5, "idle": "steady" }
+  },
+  "moves": {
+    "5H": {
+      "trail": { "bone": "foot_R_tip", "color": "#ffb060", "width": 90, "length": 10 }
+    },
+    "5SP": {
+      "emitters": [
+        { "bone": "hand_R_tip", "on": "active", "colors": ["#fff2c0", "#ff8a20", "#c02000"], "count": 40, "lifetime": 24, "speed": 900, "size": 50, "shape": "cone" }
+      ]
+    },
+    "super": {
+      "emitters": [
+        { "bone": "chest", "on": "active", "colors": ["#ffffff", "#ffb040", "#c02000"], "count": 120, "lifetime": 36, "speed": 1500, "size": 65, "shape": "sphere" }
+      ],
+      "trail": { "bone": "hand_R_tip", "color": "#ffc080", "width": 130, "length": 14 }
+    }
+  }
+}

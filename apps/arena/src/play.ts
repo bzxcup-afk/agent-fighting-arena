@@ -12,6 +12,7 @@ import { HudDom } from './hud-dom';
 import { loadArenaStage } from './scenery';
 import { legacyHuman } from './fight-model';
 import { displayName, loadFighter, ownStrategy, type FighterEntry } from './load';
+import { fxQuality, prefersReducedMotion } from './stage-catalog';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
@@ -40,6 +41,7 @@ export interface PlayOpts {
   seed: number | null;
   delay: number | null;
   stage: string | null;
+  fxLow?: boolean;
   /** 按 Esc 时调用（对战页：回到选人）；不给则 Esc 无动作 */
   onExit?: () => void;
 }
@@ -52,6 +54,7 @@ export async function startLegacyPlay(mode: 'local' | 'cpu' | 'watch', q: URLSea
     seed: q.get('seed') !== null ? Number(q.get('seed')) >>> 0 : null,
     delay: q.get('delay') !== null ? Number(q.get('delay')) : null,
     stage: q.get('stage'),
+    fxLow: fxQuality(q) === 'low',
   });
 }
 
@@ -94,7 +97,15 @@ export async function startPlay(o: PlayOpts): Promise<void> {
 
   const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
   const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
-  const renderer = new ArenaRenderer(scene, assets, { ...arenaStage, fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash, sound: sharedSound() });
+  const fxLow = o.fxLow ?? (typeof location !== 'undefined' ? fxQuality(new URLSearchParams(location.search)) === 'low' : false);
+  const renderer = new ArenaRenderer(scene, assets, {
+    ...arenaStage,
+    fx: [fighters[0]!.fx, fighters[1]!.fx],
+    fxLow,
+    reducedMotion: prefersReducedMotion(),
+    onDanger: flash,
+    sound: sharedSound(),
+  });
   playBgm('battle');
   renderer.reset(match.w);
   const hud = new HudDom(document.getElementById('hud')!, document.getElementById('banner')!);

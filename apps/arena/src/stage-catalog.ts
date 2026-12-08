@@ -41,6 +41,9 @@ export function stageAmbient(id: string | null, opts: { reducedMotion?: boolean 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+export type FxQuality = 'full' | 'low';
+export const fxQuality = (q: URLSearchParams): FxQuality => (q.get('fx') === 'low' ? 'low' : 'full');
+
 export function populateStageSelect(select: HTMLSelectElement, requested: string | null): void {
   select.replaceChildren(...stages.map(id => new Option(labels[id] ?? id, id)));
   select.value = resolveStage(requested);
