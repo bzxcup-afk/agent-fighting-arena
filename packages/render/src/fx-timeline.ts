@@ -170,7 +170,7 @@ export class FxTimeline {
         entry.fadeStart = w.frame;
       }
     }
-    this.projLights = this.projLights.filter(e => e.fadeStart === null || w.frame - e.fadeStart < PROJ_LIGHT_FADE_FRAMES);
+    this.projLights = this.projLights.filter(e => e.fadeStart === null || w.frame - e.fadeStart + 1 < PROJ_LIGHT_FADE_FRAMES);
     for (const p of w.projectiles) {
       const light = fx[p.owner]?.moves[p.slot]?.projectile?.light;
       if (!light) continue;
@@ -249,7 +249,7 @@ export class FxTimeline {
       }
       for (const p of this.projLights) {
         if (p.side !== side) continue;
-        const fadeAge = p.fadeStart === null ? 0 : w.frame - p.fadeStart;
+        const fadeAge = p.fadeStart === null ? 0 : w.frame - p.fadeStart + 1;
         if (fadeAge >= PROJ_LIGHT_FADE_FRAMES) continue;
         const fade = p.fadeStart === null ? 1 : Math.max(0, 1 - fadeAge / PROJ_LIGHT_FADE_FRAMES);
         pickLight({

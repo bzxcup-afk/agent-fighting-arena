@@ -2,7 +2,7 @@ import {
   AbstractMesh, Color3, Color4, ParticleSystem, StandardMaterial, TrailMesh, TransformNode, Vector3,
   type DynamicTexture, type Scene,
 } from '@babylonjs/core';
-import type { Side, World } from '@arena/sim';
+import type { Side, World, Projectile } from '@arena/sim';
 import type { FxEmitter, FxFile, FxProjectileEmitter, Slot } from '@arena/spec';
 import { arcSeed, ArcView, buildArcPaths, type V3 } from './arc';
 import { DynamicLightPool, needsDynamicLights } from './dynamic-light';
@@ -59,6 +59,88 @@ export function buildParticleSystem(
   return ps;
 }
 
+/** 飞行道具尾焰粒子发射器（用 WeakMap 按 Projectile 对象本身跟踪，避免数组下标前移跳变） */
+export interface ProjectileFxState {
+  ps: ParticleSystem | null;
+  pos: [number, number, number];
+  emitting: boolean;
+  emitRate: number;
+  idleFrames: number;
+}
+
+export class ProjectileFx {
+  private map = new WeakMap<Projectile, ProjectileFxState>();
+  private readonly entries = new Set<ProjectileFxState>();
+  private seq = 0;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly fx: readonly [FxFile | null, FxFile | null],
+    private readonly textures: FxTextures | null,
+    private readonly fxLow: boolean,
+  ) {}
+
+  stateOf(p: Projectile): ProjectileFxState | undefined {
+    return this.map.get(p);
+  }
+
+  update(w: World): void {
+    const seen = new Set<ProjectileFxState>();
+    for (const p of w.projectiles) {
+      const em = this.fx[p.owner]?.moves[p.slot]?.projectile?.emitter;
+      if (!em) continue;
+      let st = this.map.get(p);
+      if (!st) {
+        const params = particleParams(em, this.fxLow);
+        const ps = this.textures
+          ? buildParticleSystem(`projFx_${++this.seq}`, em, params, this.scene, this.textures)
+          : null;
+        st = {
+          ps,
+          pos: [p.x / 1000, p.y / 1000, 0],
+          emitting: true,
+          emitRate: params.emitRate,
+          idleFrames: 0,
+        };
+        this.map.set(p, st);
+        this.entries.add(st);
+      } else {
+        st.pos = [p.x / 1000, p.y / 1000, 0];
+        st.emitting = true;
+        st.idleFrames = 0;
+      }
+      seen.add(st);
+      if (st.ps) {
+        (st.ps.emitter as Vector3).set(st.pos[0], st.pos[1], st.pos[2]);
+        st.ps.emitRate = st.emitRate;
+      }
+    }
+    for (const st of this.entries) {
+      if (seen.has(st)) continue;
+      st.emitting = false;
+      if (st.ps) {
+        st.ps.emitRate = 0;
+        if (st.ps.getActiveCount() === 0 && ++st.idleFrames > 10) {
+          st.ps.dispose();
+          this.entries.delete(st);
+        }
+      } else {
+        this.entries.delete(st);
+      }
+    }
+  }
+
+  reset(): void {
+    for (const st of this.entries) st.ps?.dispose();
+    this.entries.clear();
+    this.map = new WeakMap();
+  }
+
+  dispose(): void {
+    this.reset();
+  }
+}
+
 /** fx.json 的发射器与拖尾。没有 document（Node 测试）时什么都不做 */
 export class FxView {
   private readonly systems = new Map<string, { ps: ParticleSystem; params: ParticleParams }>();
@@ -69,6 +151,7 @@ export class FxView {
   readonly timeline = new FxTimeline();
   private readonly arcView: ArcView;
   readonly lightPool: DynamicLightPool | null;
+  readonly projectileFx: ProjectileFx;
 
   constructor(
     private readonly scene: Scene,
@@ -82,6 +165,7 @@ export class FxView {
       ? null
       : { dot: dotTexture(scene), streak: streakTexture(scene), smoke: smokeTexture(scene) };
     this.arcView = new ArcView(scene);
+    this.projectileFx = new ProjectileFx(scene, fx, this.textures, this.fxLow);
     this.lightPool = !this.fxLow && needsDynamicLights(fx)
       ? new DynamicLightPool(scene, () => {
         const meshes: AbstractMesh[] = [
@@ -198,6 +282,9 @@ export class FxView {
       this.arcView.sync(items);
     }
 
+    // 飞行道具尾焰发射器
+    this.projectileFx.update(w);
+
     // 动态点光源（fx=low 或无声明时为 null）
     if (this.lightPool) {
       this.lightPool.syncTargets();
@@ -236,6 +323,7 @@ export class FxView {
     for (const t of this.trails.values()) this.disposeTrail(t);
     this.trails.clear();
     this.arcView.clear();
+    this.projectileFx.reset();
     this.lightPool?.reset();
     this.timeline.reset();
   }
@@ -260,6 +348,7 @@ export class FxView {
       this.textures.smoke.dispose();
     }
     this.arcView.dispose();
+    this.projectileFx.dispose();
     this.lightPool?.dispose();
     this.clearTrails();
   }
