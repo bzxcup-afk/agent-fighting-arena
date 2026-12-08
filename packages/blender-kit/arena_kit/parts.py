@@ -9,6 +9,7 @@ from .skeleton import armature
 from .state import STATE
 
 SHAPES = ('box', 'sphere', 'cylinder', 'cone', 'capsule', 'torus', 'lathe', 'extrude')
+UV_PROJECTIONS = ('box', 'cylinder', 'sphere')
 
 
 def material(name, color=(0.8, 0.8, 0.8), alpha=1.0, metallic=0.0, roughness=0.5,
@@ -137,11 +138,59 @@ def _twin(bone):
     return _SIDE.sub(lambda m: '_' + ('L' if m.group(1) == 'R' else 'R'), bone)
 
 
-def _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, mirrored):
+def _project_uv(bm, mode):
+    """用部件自身坐标投影。镜像件沿用相同的纹理布局。"""
+    layer = bm.loops.layers.uv.new('UVMap')
+    lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
+    span = [max(max(v.co[i] for v in bm.verts) - lo[i], 1e-9) for i in range(3)]
+
+    def norm(co, axis):
+        return (co[axis] - lo[axis]) / span[axis]
+
+    seam = 0.0
+    if mode != 'box':
+        angles = (math.atan2(v.co.y, v.co.x) for v in bm.verts if math.hypot(v.co.x, v.co.y) > 1e-9)
+        # 接缝落在最接近负 X 的网格顶点，奇数段圆环也不会从面的中间切开。
+        seam = min(angles, key=lambda a: math.pi - abs(a), default=math.pi)
+
+    bm.normal_update()
+    for face in bm.faces:
+        axis = max(range(3), key=lambda i: abs(face.normal[i]))
+        if mode == 'box' or (mode == 'cylinder' and abs(face.normal.z) > 0.999):
+            u_axis, v_axis = (axis + 1) % 3, (axis + 2) % 3
+            for loop in face.loops:
+                co = loop.vert.co
+                u = norm(co, u_axis)
+                loop[layer].uv = (u if face.normal[axis] >= 0 else 1 - u, norm(co, v_axis))
+            continue
+
+        centre = face.calc_center_median()
+        ref = (math.atan2(centre.y, centre.x) - seam) % math.tau
+        for loop in face.loops:
+            co = loop.vert.co
+            angle = ref
+            if math.hypot(co.x, co.y) > 1e-9:
+                # 用面中心选定接缝的 0 或 1 侧。极点用中心方位，避免把三角面拉开。
+                delta = math.atan2(co.y, co.x) - seam - ref
+                angle += (delta + math.pi) % math.tau - math.pi
+            u = min(1.0, max(0.0, angle / math.tau))
+            if mode == 'cylinder':
+                v = norm(co, 2)
+            else:
+                z = co.z / max(co.length, 1e-9)
+                v = 1.0 - math.acos(min(1.0, max(-1.0, z))) / math.pi
+            loop[layer].uv = (u, v)
+
+
+def _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, mirrored, uv):
     obj = armature()
     if bone not in obj.data.bones:
         raise ValueError('未知骨骼 %s' % bone)
+    if uv is not None and uv not in UV_PROJECTIONS:
+        raise ValueError("uv 只能是 None、'box'、'cylinder' 或 'sphere'")
     bm = _shape(shape, size, segments, profile, depth)
+    if uv is not None:
+        _project_uv(bm, uv)
     if mirrored:
         bmesh.ops.scale(bm, vec=(1.0, -1.0, 1.0), verts=bm.verts)
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
@@ -171,20 +220,21 @@ def _place(bone, shape, size, offset, rotation, material, name, segments, profil
 
 
 def make_part(bone, shape, size, offset=(0, 0, 0), rotation=(0, 0, 0), material=None, name=None,
-              segments=16, profile=None, depth=0.05, smooth=False):
-    """创建一个挂在骨骼上的部件（不计入作者部件数）。smooth=True 平滑着色。"""
-    return _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, False)
+              segments=16, profile=None, depth=0.05, smooth=False, uv=None):
+    """创建一个挂在骨骼上的部件（不计入作者部件数）。着色和 UV 参数同 add_part。"""
+    return _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, False, uv)
 
 
 def add_part(bone, shape, size, offset=(0, 0, 0), rotation=(0, 0, 0), material=None, name=None,
-             segments=16, profile=None, depth=0.05, smooth=False, mirror=False):
+             segments=16, profile=None, depth=0.05, smooth=False, mirror=False, uv=None):
     """作者部件：挂在 bone 上，offset 按骨架轴向从骨骼头部量起。smooth=True 平滑着色；
-    mirror=True 在另一侧（_L↔_R）同时生成镜像件，返回 (本体, 镜像)，计 2 个部件。"""
+    mirror=True 在另一侧（_L↔_R）同时生成镜像件，返回 (本体, 镜像)，计 2 个部件。
+    uv='box' | 'cylinder' | 'sphere' 生成 UV，配合 kit.material 的贴图使用；默认不生成。"""
     twin = _twin(bone) if mirror else None
-    part = _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, False)
+    part = _place(bone, shape, size, offset, rotation, material, name, segments, profile, depth, smooth, False, uv)
     STATE['parts'] += 1
     if twin is None:
         return part
-    other = _place(twin, shape, size, offset, rotation, material, name and name + '_mirror', segments, profile, depth, smooth, True)
+    other = _place(twin, shape, size, offset, rotation, material, name and name + '_mirror', segments, profile, depth, smooth, True, uv)
     STATE['parts'] += 1
     return part, other
