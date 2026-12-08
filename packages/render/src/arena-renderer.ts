@@ -63,10 +63,19 @@ export class ArenaRenderer {
   constructor(
     readonly scene: Scene,
     assets: [AssetContainer, AssetContainer],
-    opts: { effects?: boolean; scenery?: AssetContainer; ambient?: AmbientConfig | null; fx?: readonly [FxFile | null, FxFile | null]; onDanger?: (side: Side) => void; sound?: SoundFx } = {},
+    opts: {
+      effects?: boolean;
+      scenery?: AssetContainer;
+      ambient?: AmbientConfig | null;
+      fx?: readonly [FxFile | null, FxFile | null];
+      fxLow?: boolean;
+      reducedMotion?: boolean;
+      onDanger?: (side: Side) => void;
+      sound?: SoundFx;
+    } = {},
   ) {
     const effects = opts.effects ?? true;
-    const { camera, shadow } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
+    const { camera, shadow, grounds } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
     this.camera = camera;
     this.views = [new FighterView(scene, assets[0], 'p1_'), new FighterView(scene, assets[1], 'p2_')];
     if (shadow) for (const v of this.views) for (const m of v.root.getChildMeshes()) shadow.addShadowCaster(m);
@@ -78,7 +87,14 @@ export class ArenaRenderer {
     this.tone = new ScreenTone(scene.imageProcessingConfiguration, scene.imageProcessingConfiguration.exposure);
     this.onDanger = opts.onDanger;
     this.sound = opts.sound ?? null;
-    this.fxView = opts.fx ? new FxView(scene, this.views, opts.fx) : null;
+    this.fxView = opts.fx
+      ? new FxView(scene, this.views, opts.fx, {
+        fxLow: opts.fxLow,
+        reducedMotion: opts.reducedMotion,
+        grounds,
+        projectiles: this.projectiles,
+      })
+      : null;
     this.status = effects ? new StatusFx(scene, this.views) : null;
   }
 

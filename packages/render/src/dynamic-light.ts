@@ -1,0 +1,102 @@
+import {
+  AbstractMesh, Color3, Light, MultiMaterial, PointLight, Vector3,
+  type Material, type Scene,
+} from '@babylonjs/core';
+import type { Side } from '@arena/sim';
+import type { FxFile } from '@arena/spec';
+import type { V3 } from './arc';
+
+const MAX_LIGHTS = 6;
+
+/** 判断双方 fx.json 是否声明了任何招式或飞行道具动态点光源 */
+export function needsDynamicLights(fx: readonly [FxFile | null, FxFile | null]): boolean {
+  for (const f of fx) {
+    if (!f) continue;
+    for (const spec of Object.values(f.moves)) {
+      if (spec?.light || spec?.projectile?.light) return true;
+    }
+  }
+  return false;
+}
+
+/** 按世界包围盒判定是否为舞台地面（顶面 y <= 0.05m 且 x 覆盖舞台中心 0） */
+export function isGroundMesh(min: V3, max: V3): boolean {
+  return max[1] <= 0.05 && min[0] <= 0 && max[0] >= 0;
+}
+
+function raiseMaterialMaxLights(mat: Material | null | undefined, seen: WeakSet<Material>): void {
+  if (!mat) return;
+  if (mat instanceof MultiMaterial) {
+    for (const sub of mat.subMaterials) raiseMaterialMaxLights(sub, seen);
+    return;
+  }
+  if (seen.has(mat)) return;
+  seen.add(mat);
+  const m = mat as Material & { maxSimultaneousLights?: number };
+  if (typeof m.maxSimultaneousLights === 'number' && m.maxSimultaneousLights < MAX_LIGHTS) {
+    m.maxSimultaneousLights = MAX_LIGHTS;
+  }
+}
+
+/** 双方各 1 盏常驻 PointLight（开局建好，避免运行期重编译着色器） */
+export class DynamicLightPool {
+  readonly lights: [PointLight, PointLight];
+  private readonly knownMeshes = new WeakSet<AbstractMesh>();
+  private readonly knownMats = new WeakSet<Material>();
+  private readonly included: AbstractMesh[] = [];
+
+  constructor(
+    scene: Scene,
+    private readonly collectMeshes: () => AbstractMesh[],
+  ) {
+    const make = (side: Side) => {
+      const l = new PointLight(`dynLight_${side}`, Vector3.Zero(), scene);
+      l.intensity = 0;
+      l.falloffType = Light.FALLOFF_GLTF;
+      l.includedOnlyMeshes = this.included;
+      return l;
+    };
+    this.lights = [make(0), make(1)];
+    this.syncTargets();
+  }
+
+  /** 将新增网格及其材质纳入光照列表并把 maxSimultaneousLights 提到 6 */
+  syncTargets(): void {
+    const meshes = this.collectMeshes();
+    let changed = false;
+    for (const mesh of meshes) {
+      raiseMaterialMaxLights(mesh.material, this.knownMats);
+      if (this.knownMeshes.has(mesh)) continue;
+      this.knownMeshes.add(mesh);
+      this.included.push(mesh);
+      changed = true;
+    }
+    if (changed) {
+      for (const l of this.lights) l.includedOnlyMeshes = this.included;
+    }
+  }
+
+  apply(side: Side, p: { pos: Vector3; color: string; intensity: number; rangeM: number } | null): void {
+    const l = this.lights[side];
+    if (!p || p.intensity <= 0) {
+      l.intensity = 0;
+      return;
+    }
+    l.position.copyFrom(p.pos);
+    const c = Color3.FromHexString(p.color);
+    l.diffuse = c;
+    l.specular = c;
+    l.range = p.rangeM;
+    l.intensity = p.intensity;
+  }
+
+  reset(): void {
+    this.lights[0].intensity = 0;
+    this.lights[1].intensity = 0;
+  }
+
+  dispose(): void {
+    this.lights[0].dispose();
+    this.lights[1].dispose();
+  }
+}

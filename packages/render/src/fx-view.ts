@@ -1,14 +1,16 @@
 import {
-  Color3, Color4, ParticleSystem, StandardMaterial, TrailMesh, TransformNode, Vector3,
+  AbstractMesh, Color3, Color4, ParticleSystem, StandardMaterial, TrailMesh, TransformNode, Vector3,
   type DynamicTexture, type Scene,
 } from '@babylonjs/core';
 import type { Side, World } from '@arena/sim';
 import type { FxEmitter, FxFile, FxProjectileEmitter, Slot } from '@arena/spec';
 import { arcSeed, ArcView, buildArcPaths, type V3 } from './arc';
-import { dotTexture, smokeTexture, streakTexture } from './effects';
+import { DynamicLightPool, needsDynamicLights } from './dynamic-light';
+import { dotTexture, smokeTexture, streakTexture, type ProjectileView } from './effects';
 import { fxCues } from './fx';
 import { FxTimeline } from './fx-timeline';
 import type { FighterView } from './fighter-view';
+import { lightLevel } from './light-curve';
 import { particleParams, type ParticleParams, type ParticleTextureKind } from './particle-style';
 import { RibbonTrail } from './ribbon-trail';
 
@@ -66,12 +68,13 @@ export class FxView {
   private readonly reducedMotion: boolean;
   readonly timeline = new FxTimeline();
   private readonly arcView: ArcView;
+  readonly lightPool: DynamicLightPool | null;
 
   constructor(
     private readonly scene: Scene,
     private readonly views: [FighterView, FighterView],
     private readonly fx: readonly [FxFile | null, FxFile | null],
-    opts: { fxLow?: boolean; reducedMotion?: boolean } = {},
+    opts: { fxLow?: boolean; reducedMotion?: boolean; grounds?: AbstractMesh[]; projectiles?: ProjectileView } = {},
   ) {
     this.fxLow = opts.fxLow ?? false;
     this.reducedMotion = opts.reducedMotion ?? false;
@@ -79,6 +82,24 @@ export class FxView {
       ? null
       : { dot: dotTexture(scene), streak: streakTexture(scene), smoke: smokeTexture(scene) };
     this.arcView = new ArcView(scene);
+    this.lightPool = !this.fxLow && needsDynamicLights(fx)
+      ? new DynamicLightPool(scene, () => {
+        const meshes: AbstractMesh[] = [
+          ...this.views[0].root.getChildMeshes(),
+          ...this.views[1].root.getChildMeshes(),
+          ...(opts.grounds ?? []),
+        ];
+        if (opts.projectiles) {
+          meshes.push(...opts.projectiles.meshes);
+          for (const c of opts.projectiles.custom) {
+            if (!c) continue;
+            if (c instanceof AbstractMesh) meshes.push(c);
+            meshes.push(...c.getChildMeshes());
+          }
+        }
+        return meshes;
+      })
+      : null;
   }
 
   private system(side: Side, slot: Slot, index: number): { ps: ParticleSystem; params: ParticleParams } | null {
@@ -176,17 +197,46 @@ export class FxView {
       }
       this.arcView.sync(items);
     }
+
+    // 动态点光源（fx=low 或无声明时为 null）
+    if (this.lightPool) {
+      this.lightPool.syncTargets();
+      const activeLights = this.timeline.active(w).lights;
+      for (const side of [0, 1] as const) {
+        const l = activeLights.find(x => x.side === side);
+        if (!l) {
+          this.lightPool.apply(side, null);
+          continue;
+        }
+        const pos = l.source === 'projectile'
+          ? (l.pos ? new Vector3(l.pos.x / 1000, l.pos.y / 1000, 0) : null)
+          : (l.bone ? this.views[side].tryWorldPos(l.bone) : null);
+        if (!pos) {
+          this.lightPool.apply(side, null);
+          continue;
+        }
+        const seed = side * 31 + l.slot.charCodeAt(0);
+        const level = lightLevel(l.spec.flicker, l.age, seed, this.reducedMotion) * l.fade;
+        this.lightPool.apply(side, {
+          pos,
+          color: l.spec.color,
+          intensity: l.spec.intensity * level,
+          rangeM: l.spec.range / 1000,
+        });
+      }
+    }
   }
 
   private disposeTrail(t: { gen: TransformNode | null; mesh: TrailMesh | null; ribbon: RibbonTrail | null }): void {
     t.mesh?.dispose(); t.gen?.dispose(); t.ribbon?.dispose();
   }
 
-  /** 清掉所有拖尾与电弧（重开 / 拖动时） */
+  /** 清掉所有拖尾、电弧与光源（重开 / 拖动时） */
   clearTrails(): void {
     for (const t of this.trails.values()) this.disposeTrail(t);
     this.trails.clear();
     this.arcView.clear();
+    this.lightPool?.reset();
     this.timeline.reset();
   }
 
@@ -210,6 +260,7 @@ export class FxView {
       this.textures.smoke.dispose();
     }
     this.arcView.dispose();
+    this.lightPool?.dispose();
     this.clearTrails();
   }
 }
