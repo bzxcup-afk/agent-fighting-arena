@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
-import { playReplay } from '@arena/sim';
+import { LATEST_RULES, playReplay } from '@arena/sim';
 import { loadPack, runBrainMatch, resolveBrain } from '@arena/harness';
 import { readGenericBrain } from '@arena/ai-runtime/node';
 import { duelUrl, duelSeedFromQuery, runDuel, type DuelSide } from '../src/duel-model';
@@ -18,7 +18,8 @@ const generic = readGenericBrain();
 describe('runDuel（网页里无界面跑完一整场）', () => {
   it('结果与 pnpm fight 的 runBrainMatch 逐帧一致：同样的种子、同样的输入、同样的检查点', async () => {
     const mine = await runDuel({ sides: [side(gen), side(passive)], brains: ['self', 'self'], seed: 11, generic });
-    const theirs = await runBrainMatch({ p1: { pack: gen }, p2: { pack: passive }, seed: 11 });
+    const theirs = await runBrainMatch({ p1: { pack: gen }, p2: { pack: passive }, seed: 11, rules: LATEST_RULES });
+    expect(mine.rules).toBe(LATEST_RULES);
     expect(mine.replay!.inputs).toEqual(theirs.replay!.inputs);
     expect(mine.replay!.checkpoints).toEqual(theirs.replay!.checkpoints);
     expect(mine.result).toEqual(theirs.result);
