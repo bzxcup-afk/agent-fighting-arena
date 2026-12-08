@@ -1,5 +1,6 @@
 import { t, withLanguage } from './i18n';
 import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
+import { LATEST_RULES } from '@arena/sim';
 import type { MatchRecord, SideMeta } from '@arena/harness';
 import { buildRecord, LocalMatch, MatchDriver, sha256Hex, type Controller } from '@arena/render';
 import type { CompiledFighter } from '@arena/spec';
@@ -44,12 +45,12 @@ export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
       const c = chooseBrain(o.brains[i], { source: s.brainSource, strategy: s.strategy }, o.generic);
       const player = await BrainPlayer.create(c.source, { side: i, seed: o.seed });
       players.push(player);
-      const r = player.init(s.def, o.sides[1 - i]!.def, delay, c.strategy);
+      const r = player.init(s.def, o.sides[1 - i]!.def, delay, c.strategy, LATEST_RULES);
       if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, s.id, r.error));
       ctrls.push({ kind: 'brain', player });
       metas.push({ id: s.id, packHash: s.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy });
     }
-    const match = new LocalMatch(o.sides[0].def, o.sides[1].def);
+    const match = new LocalMatch(o.sides[0].def, o.sides[1].def, undefined, LATEST_RULES);
     const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
     const none = new Set<string>();
     while (!match.over && match.inputs.length < max) {

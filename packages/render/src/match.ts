@@ -1,19 +1,25 @@
 import {
-  CHECKPOINT_EVERY, createWorld, hashWorld, packInput, RULES, RULES_VERSION, sanitizeInput, step,
-  type FrameInput, type Replay, type World,
+  CHECKPOINT_EVERY, createWorld, hashWorld, LATEST_RULES, packInput, RULES, sanitizeInput, step,
+  type FrameInput, type Replay, type RulesId, type World,
 } from '@arena/sim';
 import type { CompiledFighter } from '@arena/spec';
 import { HudTracker } from './hud';
 
-/** 本地对局：只有这里调用 step 改写 World；同时录制输入和检查点，格式与 runMatch 相同 */
+/**
+ * 本地对局：只有这里调用 step 改写 World；同时录制输入和检查点，格式与 runMatch 相同。
+ * rules 缺省为最新规则：网页上的对局一律按当前规则打，回放里记的也是这个版本。
+ */
 export class LocalMatch {
   w: World;
   hud = new HudTracker();
   inputs: [number, number][] = [];
   checkpoints: string[] = [];
 
-  constructor(readonly p1: CompiledFighter, readonly p2: CompiledFighter, readonly startX: number = RULES.startX) {
-    this.w = createWorld(p1, p2, { startX });
+  constructor(
+    readonly p1: CompiledFighter, readonly p2: CompiledFighter,
+    readonly startX: number = RULES.startX, readonly rules: RulesId = LATEST_RULES,
+  ) {
+    this.w = createWorld(p1, p2, { startX, rules });
   }
 
   tick(inputs: readonly [FrameInput, FrameInput]): void {
@@ -27,14 +33,14 @@ export class LocalMatch {
 
   replay(): Replay {
     return {
-      version: 1, rules: RULES_VERSION, p1: this.p1.id, p2: this.p2.id, startX: this.w.startX,
+      version: 1, rules: this.rules, p1: this.p1.id, p2: this.p2.id, startX: this.w.startX,
       inputs: this.inputs.map(([a, b]) => [a, b]),
       checkpoints: [...this.checkpoints, hashWorld(this.w)],
     };
   }
 
   restart(): void {
-    this.w = createWorld(this.p1, this.p2, { startX: this.startX });
+    this.w = createWorld(this.p1, this.p2, { startX: this.startX, rules: this.rules });
     this.hud = new HudTracker();
     this.inputs = [];
     this.checkpoints = [];

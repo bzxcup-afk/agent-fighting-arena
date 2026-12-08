@@ -1,6 +1,7 @@
 import { list, t } from './i18n';
 import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
 import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
+import { LATEST_RULES } from '@arena/sim';
 import GENERIC from '@arena/ai-runtime/brains/generic.js?raw';
 import type { SideMeta } from '@arena/harness';
 import {
@@ -77,7 +78,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     }
     const c = chooseBrain(o.brains[i], { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
     const player = await BrainPlayer.create(c.source, { side: i, seed });
-    const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy);
+    const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy, LATEST_RULES);
     if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, f.id, r.error));
     ctrls.push({ kind: 'brain', player });
     players.push(player);
@@ -95,7 +96,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     loadArenaStage(scene, o.stage),
   ]);
 
-  const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
+  const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def, undefined, LATEST_RULES);
   const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
   const fxLow = o.fxLow ?? (typeof location !== 'undefined' ? fxQuality(new URLSearchParams(location.search)) === 'low' : false);
   const renderer = new ArenaRenderer(scene, assets, {
