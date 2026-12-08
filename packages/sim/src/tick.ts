@@ -1,14 +1,18 @@
 import { tryPushblock } from './act';
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
-import { relDir } from './input';
+import { available, consume, relDir } from './input';
 import { RULES } from './rules';
 import { isV6, R06 } from './rules06';
 import type { Fighter, Side, World } from './types';
 
-/** rules-0.6 倒地结束：按住后/前且是软倒地 → 滚动，否则原地起 */
-export function wake(f: Fighter): void {
+/**
+ * rules-0.6 倒地结束：软倒地时按住后/前并按 L（输入缓冲内）→ 滚动并吃掉这次 L，否则原地起。
+ * 只按方向不滚：按住后起身防御是常见习惯，不能被读成后滚（2026-12-08 由“只按方向”改来）。
+ */
+export function wake(f: Fighter, af: number): void {
   const rel = f.inp.dir;
-  if (f.kd === 'soft' && (rel === 4 || rel === 6)) {
+  if (f.kd === 'soft' && (rel === 4 || rel === 6) && available(f.inp, 'L', af)) {
+    consume(f.inp, 'L');
     setMode(f, 'roll', R06.roll.frames);
     f.rollDir = (rel === 6 ? f.facing : -f.facing) as 1 | -1;
   } else setMode(f, 'rise', R06.rise);
@@ -52,7 +56,7 @@ export function tickFighter(w: World, i: Side): void {
       }
       break;
     case 'knockdown':
-      if (f.t >= f.dur) { if (isV6(f)) wake(f); else toNeutral(f); }
+      if (f.t >= f.dur) { if (isV6(f)) wake(f, w.af); else toNeutral(f); }
       break;
     case 'rise':
       if (f.t >= f.dur) { toNeutral(f); f.throwProt = R06.throwProt.rise; }
