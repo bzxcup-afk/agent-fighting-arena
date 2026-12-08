@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, type Projectile, type World } from '@arena/sim';
+import { createWorld, R06, type Projectile, type World } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { TelemetryTracker } from '../src/telemetry';
 
@@ -120,6 +120,27 @@ describe('TelemetryTracker', () => {
     expect(endRound(w, t).sides[0].style).toMatchObject({
       hops: 1, jumps: 1, airAttacks: 1, normals: 1, midNormals: 1, recoveryCounters: 1,
     });
+  });
+  it('统计推防、前后滚，以及滚动无敌结束后被打中', () => {
+    const w = world(); const t = new TelemetryTracker();
+    const [a, b] = w.fighters;
+    t.observe(w);
+    w.events = [{ type: 'pushblock', side: 1 }]; t.observe(w);
+    w.events = [];
+    Object.assign(a, { mode: 'knockdown' }); t.observe(w);
+    Object.assign(a, { mode: 'roll', t: 0, rollDir: -1 }); t.observe(w); // P1 朝右，向左滚 = 后滚
+    Object.assign(a, { t: R06.roll.invuln - 1 }); t.observe(w);
+    // 无敌帧内被打（实际不会发生，这里只验证计数口径）不算，无敌结束后才算
+    w.events = [{ type: 'hit', attacker: 1, slot: '5L', damage: 30, counter: false, combo: 1 }];
+    Object.assign(a, { t: R06.roll.invuln }); t.observe(w);
+    w.events = [{ type: 'hit', attacker: 1, slot: '5L', damage: 30, counter: false, combo: 1 }];
+    Object.assign(a, { mode: 'hitstun', t: 0 }); t.observe(w);
+    w.events = [];
+    Object.assign(b, { mode: 'knockdown' }); t.observe(w);
+    Object.assign(b, { mode: 'roll', t: 0, rollDir: -1 }); t.observe(w); // P2 朝左，向左滚 = 前滚
+    const r = endRound(w, t);
+    expect(r.sides[0].style).toMatchObject({ rollsBack: 1, rollsFwd: 0, rollPunished: 1, pushblocks: 0 });
+    expect(r.sides[1].style).toMatchObject({ rollsBack: 0, rollsFwd: 1, pushblocks: 1 });
   });
   it('只统计同一颗飞行道具从脚下穿过，中心重合帧不丢失穿越', () => {
     const w = world(); const t = new TelemetryTracker();

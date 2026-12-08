@@ -112,5 +112,8 @@ export function gameInfo(self: CompiledFighter, opponent: CompiledFighter, side:
     rules: JSON.parse(JSON.stringify(RULES)) as Record<string, unknown>,
     rulesVersion: rules,
     jumps: { jump, hop },
+    defense: rules === 'rules-0.6'
+      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...R06.pushblock }, buffer: RULES.buffer }
+      : null,
   };
 }

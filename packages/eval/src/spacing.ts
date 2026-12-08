@@ -7,6 +7,8 @@ export interface SpacingRow {
   /** 按 3600 个交战帧折算为每分钟次数。 */
   hopsPerMin: number; jumpsPerMin: number;
   midNormalPct: number; recoveryCounters: number; projJumped: number;
+  /** rules-0.6 防守选项的总次数：推防、滚动起身（前后合计）、滚动破绽被打。 */
+  pushblocks: number; rolls: number; rollPunished: number;
 }
 
 /** 作品包里哪些槽位是飞行道具 */
@@ -25,7 +27,7 @@ export function spacingReport(tournamentDir: string, projSlotsOf: (dir: string) 
   const projSlots = new Map(s.works.map(w => [w.key, projSlotsOf(w.dir)]));
   const acc = new Map(s.works.map(w => [w.key, {
     frames: 0, sum: 0, far: 0, dmg: 0, proj: 0,
-    hops: 0, jumps: 0, normals: 0, mid: 0, recoveryCounters: 0, projJumped: 0,
+    hops: 0, jumps: 0, normals: 0, mid: 0, recoveryCounters: 0, projJumped: 0, pushblocks: 0, rolls: 0, rollPunished: 0,
   }]));
   for (const r of s.results) {
     if (!r.replayFile) continue;
@@ -45,6 +47,10 @@ export function spacingReport(tournamentDir: string, projSlotsOf: (dir: string) 
           a.mid += style.midNormals;
           a.recoveryCounters += style.recoveryCounters;
           a.projJumped += style.projJumped;
+          // 早于 S3 防守遥测的回放没有这些字段
+          a.pushblocks += style.pushblocks ?? 0;
+          a.rolls += (style.rollsBack ?? 0) + (style.rollsFwd ?? 0);
+          a.rollPunished += style.rollPunished ?? 0;
         }
         for (const [slot, st] of Object.entries(slots)) {
           if (!st) continue;
@@ -64,5 +70,6 @@ export function spacingReport(tournamentDir: string, projSlotsOf: (dir: string) 
     midNormalPct: a.normals ? a.mid / a.normals : 0,
     recoveryCounters: a.recoveryCounters,
     projJumped: a.projJumped,
+    pushblocks: a.pushblocks, rolls: a.rolls, rollPunished: a.rollPunished,
   }));
 }

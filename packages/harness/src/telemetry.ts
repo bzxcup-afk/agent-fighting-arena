@@ -1,4 +1,4 @@
-import { moveOf, RULES, type Mode, type Projectile, type Side, type World } from '@arena/sim';
+import { moveOf, R06, RULES, type Mode, type Projectile, type Side, type World } from '@arena/sim';
 import { ALL_SLOTS, type Slot } from '@arena/spec';
 
 export interface SlotStats { uses: number; hit: number; block: number; whiff: number; damage: number }
@@ -10,19 +10,21 @@ export interface StyleStats {
   recoveryCounters: number;
   /** 从自己脚下穿过的对手飞行道具次数。 */
   projJumped: number;
+  /** rules-0.6：推防次数、后滚 / 前滚起身次数、滚动最后几帧（无敌结束后）被打中的次数。 */
+  pushblocks: number; rollsBack: number; rollsFwd: number; rollPunished: number;
 }
 export interface SideTelemetry { slots: Partial<Record<Slot | 'throw', SlotStats>>; damageDealt: number; damageTaken: number; punished: number[]; style?: StyleStats }
 export interface RoundSpacing { frames: number; sum: number; far: number }
 export interface RoundTelemetry { round: number; winner: Side | null; reason: 'ko' | 'time'; frames: number; sides: [SideTelemetry, SideTelemetry]; facts: string[]; spacing: RoundSpacing }
 
-interface Prev { mode: Mode; move: Slot | null; mf: number; contact: boolean; inRecovery: boolean; x: number }
+interface Prev { mode: Mode; t: number; move: Slot | null; mf: number; contact: boolean; inRecovery: boolean; x: number }
 
 const WHIFF_TO: readonly Mode[] = ['stand', 'crouch', 'walk_f', 'walk_b', 'air', 'landing'];
 const KEYS: readonly (Slot | 'throw')[] = [...ALL_SLOTS, 'throw'];
 const NORMALS: readonly Slot[] = ['5L', '2L', '5H'];
 const newSide = (): SideTelemetry & { style: StyleStats } => ({
   slots: {}, damageDealt: 0, damageTaken: 0, punished: [],
-  style: { hops: 0, jumps: 0, airAttacks: 0, normals: 0, midNormals: 0, recoveryCounters: 0, projJumped: 0 },
+  style: { hops: 0, jumps: 0, airAttacks: 0, normals: 0, midNormals: 0, recoveryCounters: 0, projJumped: 0, pushblocks: 0, rollsBack: 0, rollsFwd: 0, rollPunished: 0 },
 });
 
 export class TelemetryTracker {
@@ -51,6 +53,10 @@ export class TelemetryTracker {
       if (p?.mode === 'prejump' && f.mode === 'air') {
         if (f.hop) style.hops++;
         else style.jumps++;
+      }
+      if (f.mode === 'roll' && p && p.mode !== 'roll') {
+        if (f.rollDir === f.facing) style.rollsFwd++;
+        else style.rollsBack++;
       }
       if (f.mode === 'attack' && f.move && (!p || p.mode !== 'attack' || p.move !== f.move || f.mf < p.mf)) {
         this.slot(side, f.move).uses++;
@@ -90,6 +96,8 @@ export class TelemetryTracker {
           this.sides[d].damageTaken += e.damage;
           if (prev?.[d].inRecovery) this.sides[d].punished.push(prev[d].x);
           if (e.whiff) this.sides[e.attacker].style.recoveryCounters++;
+          const was = prev?.[d];
+          if (was?.mode === 'roll' && was.t >= R06.roll.invuln) this.sides[d].style.rollPunished++;
         } else {
           s.block++;
           if (e.chip > 0) {
@@ -99,6 +107,7 @@ export class TelemetryTracker {
           }
         }
       }
+      if (e.type === 'pushblock') this.sides[e.side].style.pushblocks++;
       if (e.type === 'round_end') { this.finish(w, e.winner, e.reason); ended = true; }
     }
     this.prev = ended ? null : [this.snap(w, 0), this.snap(w, 1)];
@@ -107,7 +116,7 @@ export class TelemetryTracker {
   private snap(w: World, side: Side): Prev {
     const f = w.fighters[side];
     const m = f.mode === 'attack' ? moveOf(f) : null;
-    return { mode: f.mode, move: f.move, mf: f.mf, contact: f.contact, inRecovery: !!m && f.mf > m.startup + m.active, x: f.x };
+    return { mode: f.mode, t: f.t, move: f.move, mf: f.mf, contact: f.contact, inRecovery: !!m && f.mf > m.startup + m.active, x: f.x };
   }
 
   private finish(w: World, winner: Side | null, reason: 'ko' | 'time'): void {
