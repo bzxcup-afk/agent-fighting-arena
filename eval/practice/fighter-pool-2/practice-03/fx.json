@@ -1,0 +1,36 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "trail": { "bone": "hand_L_tip", "color": "#9fe8ff", "width": 55, "length": 7 }
+    },
+    "5H": {
+      "trail": { "bone": "foot_R_tip", "color": "#8fe6ff", "width": 110, "length": 12 },
+      "emitters": [{ "bone": "foot_R_tip", "on": "active", "colors": ["#ffffff", "#9fe8ff", "#2a80ff"], "count": 20, "lifetime": 16, "speed": 700, "size": 40, "shape": "sphere" }]
+    },
+    "2L": {
+      "trail": { "bone": "foot_R_tip", "color": "#a8ecff", "width": 85, "length": 9 }
+    },
+    "j.H": {
+      "trail": { "bone": "foot_R_tip", "color": "#bff4ff", "width": 100, "length": 10 }
+    },
+    "5SP": {
+      "emitters": [{ "bone": "hand_R_tip", "on": "active", "colors": ["#ffffff", "#9fe8ff", "#2a80ff"], "count": 40, "lifetime": 24, "speed": 900, "size": 55, "shape": "cone" }]
+    },
+    "6SP": {
+      "trail": { "bone": "hand_R_tip", "color": "#c8f6ff", "width": 100, "length": 14 },
+      "emitters": [{ "bone": "hand_R_tip", "on": "active", "colors": ["#ffffff", "#9fe8ff", "#2a80ff"], "count": 26, "lifetime": 18, "speed": 800, "size": 45, "shape": "sphere" }]
+    },
+    "2SP": {
+      "trail": { "bone": "foot_R_tip", "color": "#bff4ff", "width": 95, "length": 12 },
+      "emitters": [{ "bone": "shin_R", "on": "active", "colors": ["#ffffff", "#9fe8ff", "#2a80ff"], "count": 24, "lifetime": 18, "speed": 900, "size": 45, "shape": "sphere" }]
+    },
+    "super": {
+      "emitters": [
+        { "bone": "chest", "on": "active", "colors": ["#ffffff", "#9fe8ff", "#2a80ff"], "count": 120, "lifetime": 34, "speed": 1500, "size": 65, "shape": "sphere" },
+        { "bone": "hand_R_tip", "on": "active", "colors": ["#ffffff", "#c8f6ff", "#2a80ff"], "count": 70, "lifetime": 28, "speed": 1200, "size": 60, "shape": "cone" }
+      ],
+      "trail": { "bone": "hand_R_tip", "color": "#d8faff", "width": 140, "length": 18 }
+    }
+  }
+}

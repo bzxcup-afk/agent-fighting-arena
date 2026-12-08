@@ -159,6 +159,8 @@ eval/practice/<pool>/<entry>/       # 冻结产物：moves.json、manifest.json�
 - `eval/practice/fighter-pool-1/`：来自 `r05-fighter`、`p2-first`，强 4 / 中 2 / 弱 2，哈希前缀 `ce432a7819db`。**不含** 0.883 的 grok a1（选取按种子洗牌，与锚点和战役作品不相交）。
 - `eval/practice/ai-pool-1/`：来自 `r05-mirror`、`p3d-mirror`，按排名三分位分档（见 §3.2），哈希前缀 `38e5e195e642`，含 grok a3（0.963）。
 - 条目均匿名为 `practice-NN`；`eval/practice/** -text`，池哈希按字节核对，不做换行转换。
+- `eval/practice/fighter-pool-2/`（2026-12-08，S3 用）：来自 `s2-champion` v15 的 17 件参赛作品，种子 20261208，强 3 / 中 3 / 弱 2，哈希前缀 `1d292b74f484`，平衡版本 bal-2。旧池的作品停在 rules-0.3–0.5 时期，对 S3 参赛模型已经没有梯度，所以换池（用户决定）。条目在 rules-0.6 下按原平衡版本出场，AI 是 S2 写的，不会用推防和滚动。grok-4.6 的 S2 作品不在池里。
+- 池清单的 `balance` 取来源战役榜单快照里的平衡版本（快照没记时按 `FROZEN_BALANCE`）；选中的条目来自不同平衡版本就拒绝建池，建池时逐个按该版本加载校验。S2 作品大多超出 bal-3 预算，若按当前生效版本记，建出来的池加载不了。
 
 ### 9.2 实验设置
 

@@ -1,0 +1,9 @@
+{
+  "specVersion": "0.3",
+  "name": "玄汐 · 潮闸守卫",
+  "body": {
+    "height": 1.2,
+    "arm": 0.9,
+    "leg": 1
+  }
+}

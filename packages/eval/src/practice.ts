@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { entryHash, poolEntryDir, poolHash, type LoadedPool, type PoolEntry, type PoolKind, type PoolManifest } from '@arena/agent-kit';
 import { loadPack, packHashOf } from '@arena/harness';
-import { BALANCE_VERSION } from '@arena/spec';
+import { FROZEN_BALANCE } from '@arena/spec';
 import { REPO_ROOT } from './anchors';
 import type { Board } from './publish';
 
@@ -34,7 +34,8 @@ export function quotas(size: number): Record<Tier, number> {
   return { strong, mid: size - strong - weak, weak };
 }
 
-export interface Candidate { campaign: string; v: number; entryId: string; rate: number; rules: string; name: string; cost: { total: number; budget: number } | null; dir: string }
+/** balance：来源战役比赛时的平衡版本（榜单快照里记的；更早的榜没有记，按 FROZEN_BALANCE） */
+export interface Candidate { campaign: string; v: number; entryId: string; rate: number; rules: string; balance: string; name: string; cost: { total: number; budget: number } | null; dir: string }
 
 /** 已发布战役最新版本的参赛作品（不含锚点 / 基线）；dir 是发布目录里的平铺文件夹 */
 export function readCandidates(campaign: string, publicDir: string): Candidate[] {
@@ -43,7 +44,7 @@ export function readCandidates(campaign: string, publicDir: string): Candidate[]
   const v = Math.max(...versions.map(e => e.v));
   const board = readJson<Board>(join(root, `v${v}`, 'board.json'));
   return board.works.filter(w => w.kind === 'entry').map(w => ({
-    campaign, v, entryId: w.entryId, rate: w.own.rate, rules: board.snapshot.tournament.own.rules, name: w.name,
+    campaign, v, entryId: w.entryId, rate: w.own.rate, rules: board.snapshot.tournament.own.rules, balance: board.snapshot.tournament.own.balance ?? FROZEN_BALANCE, name: w.name,
     cost: w.cost ? { total: w.cost.total, budget: w.cost.budget } : null, dir: join(root, `v${v}`, 'fighters', w.entryId),
   }));
 }
@@ -132,6 +133,10 @@ export function buildPool(o: BuildPoolOpts): PoolManifest {
   if (existsSync(o.outDir) && readdirSync(o.outDir).length) throw new Error(`输出目录已存在且非空：${o.outDir}（池内容变动必须换新池 id）`);
   const cands = o.campaigns.flatMap(c => readCandidates(c, o.publicDir));
   const chosen = shuffled(selectEntries(cands, o.size, o.seed), mulberry32(o.seed ^ 0x9e3779b9));
+  // 冻结的对手按原平衡版本出场：池只记一个版本，所以选中的条目必须来自同一平衡版本
+  const balances = [...new Set(chosen.map(c => c.balance))];
+  if (balances.length !== 1) throw new Error(`选中的条目来自不同平衡版本（${balances.join('、')}）：一个池只能有一个平衡版本，换一组来源战役`);
+  const balance = balances[0]!;
   // 先写到临时目录，通过不相交检查后再整体拷到输出目录：检查失败不留下半成品
   const stage = join(mkdtempSync(join(tmpdir(), 'pool-')), basename(o.outDir));
   mkdirSync(stage, { recursive: true });
@@ -139,9 +144,12 @@ export function buildPool(o: BuildPoolOpts): PoolManifest {
     const id = `practice-${String(i + 1).padStart(2, '0')}`;
     const dst = join(stage, id);
     freezeEntry(o.kind, c.dir, dst);
+    if (o.kind === 'fighter') {
+      try { loadPack(dst, { balance }); } catch (e) { throw new Error(`${c.campaign} 的 ${c.entryId} 按 ${balance} 加载失败：${(e as Error).message}`); }
+    }
     return { id, hash: entryHash(o.kind, dst), tier: c.tier, cost: o.kind === 'fighter' ? c.cost : null, origin: { campaign: c.campaign, v: c.v, entryId: c.entryId, rate: c.rate, rules: c.rules } };
   });
-  const manifest: PoolManifest = { v: 1, id: basename(o.outDir), kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(), balance: BALANCE_VERSION, seed: o.seed, entries };
+  const manifest: PoolManifest = { v: 1, id: basename(o.outDir), kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(), balance, seed: o.seed, entries };
   assertDisjoint({ dir: stage, manifest, hash: poolHash(manifest) }, o.forbidden);
   writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '\n');
   mkdirSync(o.outDir, { recursive: true });
