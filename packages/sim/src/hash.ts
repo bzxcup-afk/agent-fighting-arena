@@ -27,6 +27,7 @@ export function hashWorld(w: World): string {
     if (f.pbUsed) ints.push(7103);
     if (f.pbMelee) ints.push(7104);
     if (f.rollDir) ints.push(7105, f.rollDir);
+    if (f.hop) ints.push(7106);
   }
   for (const p of w.projectiles) ints.push(p.owner, ALL_SLOTS.indexOf(p.slot), p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
   let h = 0x811c9dc5;

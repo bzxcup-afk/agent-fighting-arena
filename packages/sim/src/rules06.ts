@@ -15,6 +15,8 @@ export const R06 = {
   rise: 12,
   roll: { frames: 24, invuln: 16, back: 1200, fwd: 1000 },
   pushblock: { cost: 250, distance: 1000 },
+  /** 中跳只降低初始竖直速度，水平速度和重力与大跳一致。 */
+  hop: { vy: 98 },
 } as const;
 
 /** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */

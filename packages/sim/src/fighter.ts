@@ -17,6 +17,8 @@ export function setMode(f: Fighter, mode: Mode, dur = 0): void {
     f.pbMelee = false;
   }
   if (mode !== 'roll' && f.mode === 'roll') f.rollDir = 0;
+  // 起跳前被打或被投时丢弃这次中跳选择。
+  if (f.mode === 'prejump' && mode !== 'air') f.hop = false;
   f.mode = mode;
   f.t = 0;
   f.dur = dur;

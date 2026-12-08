@@ -41,7 +41,7 @@ export function tickFighter(w: World, i: Side): void {
         setMode(f, 'air');
         f.air = true;
         f.airAtk = false;
-        f.vy = RULES.jumpVy;
+        f.vy = f.hop ? R06.hop.vy : RULES.jumpVy;
         f.vx = f.airDir * f.facing * RULES.jumpVx;
       }
       break;

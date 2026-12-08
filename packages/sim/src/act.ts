@@ -1,7 +1,7 @@
 import { isNormal, type Slot } from '@arena/spec';
 import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
 import { push } from './combat';
-import { available, consume } from './input';
+import { available, BTN, consume } from './input';
 import { RULES } from './rules';
 import { isV6, R06 } from './rules06';
 import { startThrow } from './throw';
@@ -40,6 +40,13 @@ export function act(w: World, i: Side): void {
   if (trySuper(w, i)) return;
   if (available(f.inp, 'G', w.af)) { consume(f.inp, 'G'); startThrow(f); return; }
   if (trySpecial(w, i)) return;
+  // 输入先登记，再推进有效帧。只识别这次有效帧的 L，不抢较早缓冲的站轻。
+  const s = f.inp;
+  if (isV6(f) && s.dir >= 7 && s.prevButtons === BTN.L && s.press.L === w.af - 1 && available(s, 'L', w.af)) {
+    consume(s, 'L');
+    moveByStick(f, true);
+    return;
+  }
   if (startGroundAttack(f, w.af)) return;
   moveByStick(f);
 }
@@ -69,13 +76,14 @@ export function startGroundAttack(f: Fighter, af: number): boolean {
   return false;
 }
 
-export function moveByStick(f: Fighter): void {
+export function moveByStick(f: Fighter, hop = false): void {
   const s = f.inp;
   if (s.dash === 6) { setMode(f, 'dash_f', RULES.dashF.frames); return; }
   if (s.dash === 4) { setMode(f, 'dash_b', RULES.dashB.frames); return; }
   if (s.dir >= 7) {
     setMode(f, 'prejump');
     f.airDir = s.dir === 7 ? -1 : s.dir === 9 ? 1 : 0;
+    f.hop = hop;
     return;
   }
   const next: Mode = s.dir <= 3 ? 'crouch' : s.dir === 6 ? 'walk_f' : s.dir === 4 ? 'walk_b' : 'stand';
