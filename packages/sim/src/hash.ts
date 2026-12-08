@@ -28,6 +28,8 @@ export function hashWorld(w: World): string {
     if (f.pbMelee) ints.push(7104);
     if (f.rollDir) ints.push(7105, f.rollDir);
     if (f.hop) ints.push(7106);
+    // upL 只影响 rules-0.6 的中跳；rules-0.5 不计入，旧回放哈希不变
+    if (w.rules === 'rules-0.6' && s.upL) ints.push(7107);
   }
   for (const p of w.projectiles) ints.push(p.owner, ALL_SLOTS.indexOf(p.slot), p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
   let h = 0x811c9dc5;

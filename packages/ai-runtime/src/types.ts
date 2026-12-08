@@ -112,6 +112,6 @@ export interface GameInfo {
   rules: Record<string, unknown>;
   /** 'rules-0.5' 或 'rules-0.6'；中跳和收招 counter 只在 rules-0.6 生效 */
   rulesVersion: RulesId;
-  /** 自己的跳跃轨迹。只按上方向是大跳，向上并在该有效帧新按 L 是中跳（rules-0.6） */
+  /** 自己的跳跃轨迹。只按上方向是大跳；按着上方向按下 L、且起跳时仍按着上是中跳（rules-0.6，L 在输入缓冲内有效，同时按着别的键也行）。按 L 时没按上，缓冲的 L 出站轻 */
   jumps: { jump: JumpArc; hop: JumpArc | null };
 }

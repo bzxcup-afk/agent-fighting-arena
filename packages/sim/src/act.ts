@@ -1,7 +1,7 @@
 import { isNormal, type Slot } from '@arena/spec';
 import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
 import { push } from './combat';
-import { available, BTN, consume } from './input';
+import { available, consume } from './input';
 import { RULES } from './rules';
 import { isV6, R06 } from './rules06';
 import { startThrow } from './throw';
@@ -40,9 +40,9 @@ export function act(w: World, i: Side): void {
   if (trySuper(w, i)) return;
   if (available(f.inp, 'G', w.af)) { consume(f.inp, 'G'); startThrow(f); return; }
   if (trySpecial(w, i)) return;
-  // 输入先登记，再推进有效帧。只识别这次有效帧的 L，不抢较早缓冲的站轻。
+  // 中跳：缓冲中的 L 是按着上方向按下的，且现在仍按着上。按 L 时没按上的缓冲仍出站轻；同时按着别的键不影响。
   const s = f.inp;
-  if (isV6(f) && s.dir >= 7 && s.prevButtons === BTN.L && s.press.L === w.af - 1 && available(s, 'L', w.af)) {
+  if (isV6(f) && s.dir >= 7 && s.upL && available(s, 'L', w.af)) {
     consume(s, 'L');
     moveByStick(f, true);
     return;

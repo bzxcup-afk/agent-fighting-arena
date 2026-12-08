@@ -6,7 +6,7 @@ export interface StyleStats {
   hops: number; jumps: number; airAttacks: number;
   /** 普通技出手总数，其中多少次在 [1500, 2200) u。 */
   normals: number; midNormals: number;
-  /** 打中上一帧仍在收招的对手，且这次命中算 counter。 */
+  /** 打中挥空收招的对手而算 counter 的次数（取模拟器的 whiff 标记）。 */
   recoveryCounters: number;
   /** 从自己脚下穿过的对手飞行道具次数。 */
   projJumped: number;
@@ -71,7 +71,9 @@ export class TelemetryTracker {
       const now = Math.sign(shot.x - defender.x);
       if (!now) continue; // 中心重合时保留上一侧，下一帧仍能识别穿越。
       const before = this.projSide.get(shot);
-      if (before !== undefined && before !== now && defender.air && defender.y > shot.y + shot.r) {
+      // 只算主动起跳：被打飞、空中受击时道具从身下经过不算
+      const jumping = defender.mode === 'air' || (defender.mode === 'attack' && defender.air);
+      if (before !== undefined && before !== now && jumping && defender.y > shot.y + shot.r) {
         this.sides[side].style.projJumped++;
       }
       this.projSide.set(shot, now);
@@ -86,10 +88,8 @@ export class TelemetryTracker {
           s.damage += e.damage;
           this.sides[e.attacker].damageDealt += e.damage;
           this.sides[d].damageTaken += e.damage;
-          if (prev?.[d].inRecovery) {
-            this.sides[d].punished.push(prev[d].x);
-            if (e.counter) this.sides[e.attacker].style.recoveryCounters++;
-          }
+          if (prev?.[d].inRecovery) this.sides[d].punished.push(prev[d].x);
+          if (e.whiff) this.sides[e.attacker].style.recoveryCounters++;
         } else {
           s.block++;
           if (e.chip > 0) {

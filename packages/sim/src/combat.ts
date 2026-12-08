@@ -85,7 +85,7 @@ export function collectHits(w: World): HitCheck[] {
   return out;
 }
 
-interface Snap { mode: Mode; y: number; air: boolean; crouch: boolean; stance: Stance; inStartup: boolean; inRecovery: boolean }
+interface Snap { mode: Mode; y: number; air: boolean; crouch: boolean; stance: Stance; inStartup: boolean; whiffRecovery: boolean }
 function snap(f: Fighter): Snap {
   const m = moveOf(f);
   return {
@@ -93,7 +93,8 @@ function snap(f: Fighter): Snap {
     crouch: f.mode === 'crouch' || f.crouching,
     stance: blockStance(f),
     inStartup: (f.mode === 'attack' && !!m && f.mf <= m.startup) || (f.mode === 'throw' && f.mf <= RULES.throw.startup),
-    inRecovery: f.mode === 'attack' && !!m && f.mf > m.startup + m.active,
+    // 收招中且这一招没有打中或被防（飞行道具不算接触，放波后的收招也算）
+    whiffRecovery: f.mode === 'attack' && !!m && f.mf > m.startup + m.active && !f.contact,
   };
 }
 
@@ -189,7 +190,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   const n = sd.mode === 'hitstun' || sd.mode === 'launched' ? D.combo + 1 : 1;
   if (n === 1) D.comboStart = w.af;
   D.combo = n;
-  const counter = sd.inStartup || (isV6(D) && sd.inRecovery);
+  const counter = sd.inStartup || (isV6(D) && sd.whiffRecovery);
   let dmg = idiv(m.damage * Math.max(RULES.scaling.minPct, 100 - RULES.scaling.stepPct * (n - 1)), 100);
   if (counter) dmg = idiv(dmg * RULES.counter.damagePct, 100);
   dmg = buffed(dmg, A, D);
@@ -209,6 +210,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   }
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
-  w.events.push({ type: 'hit', attacker: h.attacker, slot: h.slot, damage: dmg, counter, combo: n, detail });
+  const whiff = !sd.inStartup && isV6(D) && sd.whiffRecovery;
+  w.events.push({ type: 'hit', attacker: h.attacker, slot: h.slot, damage: dmg, counter, combo: n, detail, ...(whiff ? { whiff: true as const } : {}) });
   return RULES.hitstop.hit;
 }

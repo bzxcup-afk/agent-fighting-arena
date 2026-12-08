@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hashWorld } from '../src/hash';
+import { BTN } from '../src/input';
 import { R06 } from '../src/rules06';
 import { RULES } from '../src/rules';
 import type { World } from '../src/types';
@@ -50,6 +51,29 @@ describe('rules-0.6 中跳', () => {
     const old = duel();
     run(old, 1, IN(9, 'L'));
     expect(old.fighters[0]).toMatchObject({ mode: 'attack', move: '5L', hop: false });
+  });
+
+  it('着地硬直里提前按上 + L 并一直按着上，能行动时缓冲成中跳', () => {
+    const w = duel6();
+    Object.assign(w.fighters[0], { mode: 'landing', dur: 2 });
+    run(w, 1, IN(9, 'L'));
+    run(w, 1, IN(9));
+    expect(w.fighters[0]).toMatchObject({ mode: 'prejump', hop: true });
+  });
+
+  it('按 L 时按着上、能行动时已松开上，仍按缓冲出站轻', () => {
+    const w = duel6();
+    Object.assign(w.fighters[0], { mode: 'landing', dur: 2 });
+    run(w, 1, IN(9, 'L'));
+    run(w, 1, IN(5));
+    expect(w.fighters[0]).toMatchObject({ mode: 'attack', move: '5L', hop: false });
+  });
+
+  it('同时按着其他键也能中跳', () => {
+    const w = duel6();
+    Object.assign(w.fighters[0].inp, { prevButtons: BTN.H });
+    run(w, 1, IN(9, 'L', 'H'));
+    expect(w.fighters[0]).toMatchObject({ mode: 'prejump', hop: true });
   });
 
   it.each([

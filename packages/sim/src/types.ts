@@ -72,7 +72,8 @@ export interface Projectile {
 export interface HitDetail { mf: number; circle: number; via: 'box' | 'ext'; projectile: boolean }
 
 export type SimEvent =
-  | { type: 'hit'; attacker: Side; slot: Slot | 'throw'; damage: number; counter: boolean; combo: number; detail?: HitDetail }
+  /** whiff：rules-0.6 打中挥空收招而算 counter 时为 true（前摇中被打不算），只给遥测用，不进哈希 */
+  | { type: 'hit'; attacker: Side; slot: Slot | 'throw'; damage: number; counter: boolean; combo: number; detail?: HitDetail; whiff?: true }
   | { type: 'block'; attacker: Side; slot: Slot; chip: number; detail?: HitDetail }
   | { type: 'throw_tech' }
   | { type: 'pushblock'; side: Side }
