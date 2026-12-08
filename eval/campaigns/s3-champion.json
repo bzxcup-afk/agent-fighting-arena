@@ -6,6 +6,13 @@
   "practice": "fighter-pool-2",
   "contestants": [
     {
+      "id": "grok-4.7-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.7",
+      "effort": "xhigh",
+      "note": "S3 报名；grok CLI（Grok Build），推理强度 xhigh"
+    },
+    {
       "id": "deepseek-v4.1-flash-max@dsh",
       "host": "dsh",
       "model": "deepseek-flash",
