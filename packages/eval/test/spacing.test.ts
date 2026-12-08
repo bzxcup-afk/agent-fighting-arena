@@ -33,7 +33,11 @@ describe('spacingReport', () => {
     mkdirSync(join(dir, 'matches'));
     const m0 = join(dir, 'matches', '0.json'), m1 = join(dir, 'matches', '1.json');
     writeFileSync(m0, JSON.stringify({ record: { telemetry: [round(10, 15000, 2, { '5SP': slot(50), '5L': slot(50) }, { '5H': slot(100) })] } }));
-    writeFileSync(m1, JSON.stringify({ record: { telemetry: [round(10, 15000, 4, { '5H': slot(100) }, { '5L': slot(40) })] } }));
+    const recent = round(10, 15000, 4, { '5H': slot(100) }, { '5L': slot(40) });
+    Object.assign(recent.sides[1]!, { style: {
+      hops: 1, jumps: 2, airAttacks: 1, normals: 2, midNormals: 1, recoveryCounters: 3, projJumped: 4,
+    } });
+    writeFileSync(m1, JSON.stringify({ record: { telemetry: [recent] } }));
     writeFileSync(join(dir, 'summary.json'), JSON.stringify({
       works: [{ key: 'a', dir: 'A' }, { key: 'b', dir: 'B' }],
       results: [{ p1: 'a', p2: 'b', replayFile: m0 }, { p1: 'b', p2: 'a', replayFile: m1 }],
@@ -43,6 +47,9 @@ describe('spacingReport', () => {
     expect(a.avgDist).toBe(1500);        // 两场各 frames=10、sum=15000
     expect(a.farPct).toBe(0.3);          // far 共 6 / 20 帧
     expect(a.projDamagePct).toBe(50 / 140); // a 的总伤害：50 + 50 + 40；其中 5SP 50
-    expect(rows.find(r => r.key === 'b')!.projDamagePct).toBe(0);
+    expect(a).toMatchObject({ hopsPerMin: 180, jumpsPerMin: 360, midNormalPct: 0.5, recoveryCounters: 3, projJumped: 4 });
+    expect(rows.find(r => r.key === 'b')).toMatchObject({
+      projDamagePct: 0, hopsPerMin: 0, jumpsPerMin: 0, midNormalPct: 0, recoveryCounters: 0, projJumped: 0,
+    });
   });
 });
