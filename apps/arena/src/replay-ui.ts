@@ -7,7 +7,7 @@ import type { Board } from '@arena/eval';
 import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
 import { playBgm, sharedSound } from './audio';
 import { HudDom } from './hud-dom';
-import { loadScenery } from './scenery';
+import { loadArenaStage } from './scenery';
 import { shouldHandleHotkey } from './hotkey';
 import { campaignBase, displayName, loadFighter, resolveDataUrl, type FighterEntry } from './load';
 
@@ -70,12 +70,12 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     const target = scene;
-    const [assets, scenery] = await Promise.all([
+    const [assets, arenaStage] = await Promise.all([
       Promise.all([loadFighterAsset(target, fighters[0]!.glbUrl), loadFighterAsset(target, fighters[1]!.glbUrl)]),
-      loadScenery(target, stage),
+      loadArenaStage(target, stage),
     ]);
     if (scene !== target) return;
-    renderer = new ArenaRenderer(scene, assets, { scenery, fx: [fighters[0]!.fx, fighters[1]!.fx], sound: sharedSound() });
+    renderer = new ArenaRenderer(scene, assets, { ...arenaStage, fx: [fighters[0]!.fx, fighters[1]!.fx], sound: sharedSound() });
     playBgm('battle');
     renderer.debug = document.body.hasAttribute('data-analysis'); // 默认干净；展开分析面板时一并打开判定框
     renderer.reset(player.w);

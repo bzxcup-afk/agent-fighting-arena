@@ -9,7 +9,7 @@ import {
 } from '@arena/render';
 import { playBgm, sharedSound } from './audio';
 import { HudDom } from './hud-dom';
-import { loadScenery } from './scenery';
+import { loadArenaStage } from './scenery';
 import { legacyHuman } from './fight-model';
 import { displayName, loadFighter, ownStrategy, type FighterEntry } from './load';
 
@@ -87,14 +87,14 @@ export async function startPlay(o: PlayOpts): Promise<void> {
   scene.useRightHandedSystem = true;
   const cache = new Map<string, Promise<AssetContainer>>();
   const asset = (url: string) => { if (!cache.has(url)) cache.set(url, loadFighterAsset(scene, url)); return cache.get(url)!; };
-  const [assets, scenery] = await Promise.all([
+  const [assets, arenaStage] = await Promise.all([
     Promise.all([asset(fighters[0]!.glbUrl), asset(fighters[1]!.glbUrl)]),
-    loadScenery(scene, o.stage),
+    loadArenaStage(scene, o.stage),
   ]);
 
   const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def);
   const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
-  const renderer = new ArenaRenderer(scene, assets, { scenery, fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash, sound: sharedSound() });
+  const renderer = new ArenaRenderer(scene, assets, { ...arenaStage, fx: [fighters[0]!.fx, fighters[1]!.fx], onDanger: flash, sound: sharedSound() });
   playBgm('battle');
   renderer.reset(match.w);
   const hud = new HudDom(document.getElementById('hud')!, document.getElementById('banner')!);

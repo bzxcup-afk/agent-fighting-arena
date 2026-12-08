@@ -267,6 +267,7 @@ export const english: Readonly<Record<string, string>> = {
   "未知模式 \"{0}\"：可用 {1}": "Unknown mode \"{0}\". Available: {1}",
   "赛事": "Events",
   "展开 / 收起导航": "Toggle navigation",
+  "场景 {0} 的 ambient.json 无效：{1}": "Stage {0} has an invalid ambient.json: {1}",
   "未知场景 {0}，使用练习台": "Unknown stage {0}. Using the practice stage.",
   "场景 {0} 加载失败，使用练习台": "Could not load stage {0}. Using the practice stage.",
   "子午台": "Meridian Court",
