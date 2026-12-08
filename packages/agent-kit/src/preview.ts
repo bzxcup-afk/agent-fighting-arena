@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { BakedMove, FramesFile, MovesFile } from '@arena/spec';
+import { fxFileSchema, type BakedMove, type FramesFile, type FxFile, type MovesFile, type Slot } from '@arena/spec';
 import { chromium } from 'playwright-core';
 import { isFresh } from './check';
 import { KitError } from './errors';
@@ -30,8 +30,18 @@ export const chromeShooter: Shooter = async (url, shots, outDir) => {
   }
 };
 
-/** 连拍帧：起手 / 两张蓄力 / 前摇末 / 首生效 / 最远 / 末生效 / 回收 / 收招；同帧的标签合并（如 首生效·最远），按帧号排 */
-export function sheetFrames(b: BakedMove): { frame: number; label: string }[] {
+/** 招式是否配置了会在命中时触发的特效（hit 触发器或 flash 曲线） */
+export function hasHitFx(moveFx?: FxFile['moves'][Slot]): boolean {
+  if (!moveFx) return false;
+  if (moveFx.emitters?.some(e => e.on.includes('hit'))) return true;
+  if (moveFx.arc?.on.includes('hit')) return true;
+  if (moveFx.light?.on.includes('hit')) return true;
+  if (moveFx.emissive?.curve === 'flash' || moveFx.emissive?.on.includes('hit')) return true;
+  return false;
+}
+
+/** 连拍帧：起手 / 两张蓄力 / 前摇末 / 首生效 / 最远 / 末生效 / 回收 / 收招（有命中光效时追加 命中 +3）；同帧的标签合并，按帧号排 */
+export function sheetFrames(b: BakedMove, moveFx?: FxFile['moves'][Slot]): { frame: number; label: string }[] {
   const s = b.startup, a = b.active, total = b.startup + b.active + b.recovery;
   let peak = b.spawn?.frame ?? s + 1;
   let far = -Infinity;
@@ -40,6 +50,7 @@ export function sheetFrames(b: BakedMove): { frame: number; label: string }[] {
     [1, '起手'], [Math.ceil(s / 3), '蓄力'], [Math.ceil((2 * s) / 3), '蓄力'], [s, '前摇末'],
     [s + 1, '首生效'], [peak, '最远'], [s + a, '末生效'], [s + a + Math.ceil(b.recovery / 2), '回收'], [total, '收招'],
   ];
+  if (hasHitFx(moveFx)) want.push([s + 4, '命中 +3']);
   const byFrame = new Map<number, string[]>();
   for (const [f0, label] of want) {
     const f = Math.min(Math.max(f0, 1), total);
@@ -68,16 +79,18 @@ export const chromeSheet: SheetMaker = async (images, labels, outPath) => {
   }
 };
 
-export function planShots(id: string, frames: FramesFile, move?: string): ShotSpec[] {
+export function planShots(id: string, frames: FramesFile, move?: string, fx?: FxFile | null): ShotSpec[] {
   const pid = encodeURIComponent(id);
   const moves = frames.moves as Record<string, BakedMove | undefined>;
   if (move !== undefined) {
     const b = moves[move];
     if (!b) throw new KitError('bad_input', `角色 ${id} 没有招式 ${move}`);
-    return sheetFrames(b).map(({ frame, label }) => ({
+    const mFx = fx?.moves[move as Slot];
+    const hitParam = hasHitFx(mFx) ? `&hitAt=${Math.min(b.startup + 1, b.startup + b.active + b.recovery)}` : '';
+    return sheetFrames(b, mFx).map(({ frame, label }) => ({
       name: `${move}-f${frame}`,
       label: `${label} f${frame}`,
-      query: `mode=preview&p1=${pid}&move=${encodeURIComponent(move)}&frame=${frame}&hitbox=1`,
+      query: `mode=preview&p1=${pid}&move=${encodeURIComponent(move)}&frame=${frame}&hitbox=1${hitParam}`,
     }));
   }
   const shots: ShotSpec[] = (['front', 'side', 'back', 'closeup'] as const).map(v => ({
@@ -86,10 +99,12 @@ export function planShots(id: string, frames: FramesFile, move?: string): ShotSp
   }));
   for (const [slot, b] of Object.entries(moves)) {
     if (!b) continue;
-    const mf = Math.min(b.startup + 1, b.startup + b.active + b.recovery);
+    const total = b.startup + b.active + b.recovery;
+    const mf = Math.min(b.startup + 1, total);
+    const hitParam = hasHitFx(fx?.moves[slot as Slot]) ? `&hitAt=${mf}` : '';
     shots.push({
       name: `${slot}-f${mf}`,
-      query: `mode=preview&p1=${pid}&move=${encodeURIComponent(slot)}&frame=${mf}&hitbox=1`,
+      query: `mode=preview&p1=${pid}&move=${encodeURIComponent(slot)}&frame=${mf}&hitbox=1${hitParam}`,
     });
   }
   return shots;
@@ -116,7 +131,15 @@ export async function renderPreview(
   }
 
   const frames = JSON.parse(readFileSync(join(dir, 'out', 'frames.json'), 'utf8')) as FramesFile;
-  const shots = planShots(id, frames, o.move);
+  let fx: FxFile | null = null;
+  const fxPath = join(dir, 'fx.json');
+  if (existsSync(fxPath)) {
+    try {
+      const parsedFx = fxFileSchema.safeParse(JSON.parse(readFileSync(fxPath, 'utf8')));
+      if (parsedFx.success) fx = parsedFx.data;
+    } catch { /* fx.json 损坏时忽略光效预览信息 */ }
+  }
+  const shots = planShots(id, frames, o.move, fx);
 
   ws.charge('preview', 1);
   let outDir: string | null = null;

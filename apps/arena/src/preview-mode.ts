@@ -1,9 +1,13 @@
 import { list, t } from './i18n';
-import { Color4, Engine, MeshBuilder, Scene, Vector3, type Mesh } from '@babylonjs/core';
-import { createStage, FighterView, loadFighterAsset } from '@arena/render';
-import type { BakedMove, FramesFile } from '@arena/spec';
+import { Color4, Engine, GlowLayer, MeshBuilder, ParticleSystem, Scene, Vector3, type Mesh } from '@babylonjs/core';
+import {
+  createStage, FighterView, fxMaterialNames, FxView, loadFighterAsset, MaterialFx, ProjectileView,
+} from '@arena/render';
+import { createWorld, startMove, type SimEvent } from '@arena/sim';
+import type { BakedMove, FramesFile, Slot } from '@arena/spec';
 import { fighterBase, loadFighter, type FighterEntry } from './load';
 import { overlayAt, type OverlayCircle } from './overlay';
+import { fxQuality, prefersReducedMotion } from './stage-catalog';
 
 const VIEW_POS: Record<string, [number, number, number]> = {
   front: [4, 1.0, 0],
@@ -59,6 +63,10 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     }
     const frame = move ? Number(q.get('frame') ?? '1') : 0;
     const hitbox = q.get('hitbox') === '1';
+    const hitAtRaw = q.get('hitAt');
+    const hitAt = hitAtRaw !== null && /^\d+$/.test(hitAtRaw) ? Number(hitAtRaw) : null;
+    const fxLow = fxQuality(q) === 'low';
+    const reducedMotion = prefersReducedMotion();
 
     const [fighter, frames] = await Promise.all([
       loadFighter(entry),
@@ -73,25 +81,96 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     addEventListener('resize', () => engine.resize());
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
-    const { camera, shadow } = createStage(scene, { shadows: true });
+    const { camera, shadow, grounds } = createStage(scene, { shadows: true });
+    const glowLayer = new GlowLayer('glow', scene);
+    glowLayer.intensity = 0.8;
 
     const asset = await loadFighterAsset(scene, fighter.glbUrl);
-    const fv = new FighterView(scene, asset, 'p1_', { hideProjectiles: false });
+    const fv = new FighterView(scene, asset, 'p1_', { hideProjectiles: false, fxMaterials: fxMaterialNames(fighter.fx) });
     if (shadow) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
     fv.place(0, 0, 1);
+
+    const dummy = move && hitAt !== null ? new FighterView(scene, asset, 'p2_') : null;
+    if (dummy && shadow) for (const m of dummy.root.getChildMeshes()) shadow.addShadowCaster(m);
+    const projectiles = new ProjectileView(scene);
+    const views: [FighterView, FighterView] = [fv, dummy ?? fv];
+    const materialFx = fighter.fx ? new MaterialFx(views, [fighter.fx, null], glowLayer, { reducedMotion, projectiles }) : null;
+    const fxView = fighter.fx ? new FxView(scene, views, [fighter.fx, null], { fxLow, reducedMotion, grounds, projectiles }) : null;
 
     if (move) {
       const b = (frames.moves as Record<string, BakedMove | undefined>)[move];
       if (!b) throw new Error(t("角色 \"{0}\" 没有招式 \"{1}\"", id, move));
+      const firstHit = b.hit[0]?.[0];
+      const dummyX = firstHit ? Math.max(700, firstHit.x + 150) : 950;
+      const w = createWorld(fighter.def, fighter.def);
+      w.fighters[0].x = 0;
+      w.fighters[1].x = dummyX;
+      const slot = move as Slot;
+      const mDef = fighter.def.moves[slot];
+
+      if (dummy) {
+        dummy.place(dummyX, 0, -1);
+        dummy.show({ group: 'idle', frame: 0 });
+      }
+
+      if (fxView || materialFx) {
+        const targetFrame = Math.max(1, frame);
+        startMove(w.fighters[0], slot);
+        for (let k = 1; k <= targetFrame; k++) {
+          w.frame = k;
+          w.af = k;
+          w.fighters[0].mf = k;
+          if (mDef?.block === 'projectile' && b.spawn) {
+            if (k === b.spawn.frame && w.projectiles.length === 0) {
+              w.projectiles.push({
+                owner: 0, slot, x: b.spawn.x, y: b.spawn.y,
+                vx: mDef.projectile.speed, r: mDef.projectile.radius,
+                life: mDef.projectile.lifetime, hits: mDef.projectile.hits, cooldown: 0,
+              });
+            } else {
+              for (const p of w.projectiles) { p.x += p.vx; p.life--; }
+            }
+          }
+          w.events = [];
+          if (hitAt !== null && k === hitAt) {
+            const ev: SimEvent = {
+              type: 'hit',
+              attacker: 0,
+              slot,
+              damage: mDef?.damage ?? 50,
+              counter: false,
+              combo: 1,
+              detail: firstHit ? { mf: b.startup + 1, circle: 0, via: 'box', projectile: false } : undefined,
+            };
+            w.events.push(ev);
+          }
+          fv.update(w.fighters[0], 0, 0);
+          projectiles.update(w, [s => fv.projectileProto(s), () => undefined]);
+          fxView?.onStep(w);
+          fxView?.update(w);
+          if (fxView) materialFx?.update(w.frame, fxView.timeline, w);
+          for (const ps of scene.particleSystems) {
+            if (ps instanceof ParticleSystem) ps.animate(true);
+            else ps.animate();
+          }
+        }
+      }
       fv.show({ group: `move_${move}`, frame: frame - 1 });
-      camera.position.set(0, 1.0, 4);
+      const camX = dummy ? dummyX / 2000 : 0;
+      const camZ = dummy ? 4.6 : 4;
+      camera.position.set(camX, 1.0, camZ);
+      camera.setTarget(new Vector3(camX, 1.0, 0));
       if (hitbox) drawOverlay(scene, overlayAt(b, frame));
     } else {
       fv.show({ group: 'idle', frame: 0 });
+      if (fxView && materialFx) {
+        const w = createWorld(fighter.def, fighter.def);
+        materialFx.update(0, fxView.timeline, w);
+      }
       const [cx, cy, cz] = VIEW_POS[view]!;
       camera.position.set(cx, cy, cz);
+      camera.setTarget(new Vector3(0, VIEW_TARGET_Y[view] ?? 1.0, 0));
     }
-    camera.setTarget(new Vector3(0, move ? 1.0 : VIEW_TARGET_Y[view] ?? 1.0, 0));
 
     if (!clean) {
       const label = document.createElement('div');
