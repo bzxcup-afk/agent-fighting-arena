@@ -7,9 +7,16 @@ import type { ValidationError } from './validate';
 const int = z.number().int();
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
-export const fxEmitterSchema = z.object({
-  bone: z.string().min(1),
-  on: z.enum(['startup', 'active', 'recovery', 'hit', 'block']),
+export const fxPhaseSchema = z.enum(['startup', 'active', 'recovery', 'hit', 'block']);
+export type FxPhase = z.infer<typeof fxPhaseSchema>;
+
+export const fxStyleSchema = z.enum(['glow', 'spark', 'flame', 'electric', 'smoke']);
+export type FxStyle = z.infer<typeof fxStyleSchema>;
+
+const fxOnSchema = z.union([fxPhaseSchema, z.array(fxPhaseSchema).min(1)]).transform((v): FxPhase[] => (Array.isArray(v) ? v : [v]));
+
+const emitterCoreFields = {
+  style: fxStyleSchema.optional(),
   colors: z.array(hex).min(2).max(3),
   count: int.min(1).max(200),
   /** 粒子寿命（逻辑帧） */
@@ -19,7 +26,21 @@ export const fxEmitterSchema = z.object({
   /** 粒子大小（u） */
   size: int.min(10).max(400),
   shape: z.enum(['point', 'sphere', 'cone']),
-}).strict();
+};
+
+function checkSmokeCount(e: { style?: FxStyle; count: number }, ctx: z.RefinementCtx) {
+  if (e.style === 'smoke' && e.count > 100) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['count'], message: 'smoke 风格发射器 count 上限为 100' });
+  }
+}
+
+export const fxEmitterSchema = z.object({
+  bone: z.string().min(1),
+  on: fxOnSchema,
+  ...emitterCoreFields,
+}).strict().superRefine(checkSmokeCount);
+
+export const fxProjectileEmitterSchema = z.object(emitterCoreFields).strict().superRefine(checkSmokeCount);
 
 export const fxTrailSchema = z.object({
   bone: z.string().min(1),
@@ -34,14 +55,93 @@ export const fxTrailSchema = z.object({
   lead: int.min(0).max(2).optional(),
 }).strict();
 
+export const fxArcSchema = z.object({
+  from: z.string().min(1),
+  to: z.string().min(1),
+  on: fxOnSchema,
+  color: hex,
+  width: int.min(20).max(120),
+  jitter: z.number().min(0.05).max(0.6),
+  branches: int.min(0).max(2),
+}).strict().superRefine((a, ctx) => {
+  if (a.to === 'opponent' && !(a.on.length === 1 && a.on[0] === 'hit')) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'arc.to 为 "opponent" 时仅允许 on 为 ["hit"]' });
+  }
+});
+
+const lightCoreFields = {
+  color: hex,
+  intensity: z.number().min(0.1).max(3),
+  range: int.min(200).max(3000),
+  flicker: z.enum(['steady', 'fire', 'burst']),
+};
+
+export const fxLightSchema = z.object({
+  bone: z.string().min(1),
+  on: fxOnSchema,
+  ...lightCoreFields,
+}).strict();
+
+export const fxProjectileLightSchema = z.object(lightCoreFields).strict();
+
+export const fxEmissiveSchema = z.object({
+  material: z.string().min(1),
+  curve: z.enum(['ramp', 'flash', 'pulse']),
+  peak: z.number().min(1).max(4),
+  on: fxOnSchema,
+}).strict();
+
+export const fxMaterialSettingSchema = z.object({
+  glow: z.number().min(0).max(1).optional(),
+  idle: z.enum(['steady', 'breathe', 'flicker']).optional(),
+}).strict();
+
+export const fxProjectileSchema = z.object({
+  emitter: fxProjectileEmitterSchema.optional(),
+  light: fxProjectileLightSchema.optional(),
+}).strict();
+
+const moveFxSchema = z.object({
+  emitters: z.array(fxEmitterSchema).max(3).optional(),
+  trail: fxTrailSchema.optional(),
+  arc: fxArcSchema.optional(),
+  light: fxLightSchema.optional(),
+  emissive: fxEmissiveSchema.optional(),
+  projectile: fxProjectileSchema.optional(),
+}).strict();
+
 export const fxFileSchema = z.object({
   specVersion: z.literal('0.3'),
-  moves: z.record(slotKey, z.object({ emitters: z.array(fxEmitterSchema).max(3).optional(), trail: fxTrailSchema.optional() }).strict()),
+  materials: z.record(z.string().min(1), fxMaterialSettingSchema).optional(),
+  moves: z.record(slotKey, moveFxSchema),
 }).strict();
 
 export type FxEmitter = z.infer<typeof fxEmitterSchema>;
+export type FxProjectileEmitter = z.infer<typeof fxProjectileEmitterSchema>;
 export type FxTrail = z.infer<typeof fxTrailSchema>;
+export type FxArc = z.infer<typeof fxArcSchema>;
+export type FxLight = z.infer<typeof fxLightSchema>;
+export type FxProjectileLight = z.infer<typeof fxProjectileLightSchema>;
+export type FxEmissive = z.infer<typeof fxEmissiveSchema>;
+export type FxMaterialSetting = z.infer<typeof fxMaterialSettingSchema>;
+export type FxProjectile = z.infer<typeof fxProjectileSchema>;
 export type FxFile = z.infer<typeof fxFileSchema>;
+
+/** 列出 fx.json 引用的所有材质名及其 JSON 路径 */
+export function fxMaterialRefs(fx: FxFile): { path: string; name: string }[] {
+  const refs: { path: string; name: string }[] = [];
+  if (fx.materials) {
+    for (const name of Object.keys(fx.materials)) {
+      refs.push({ path: `fx.json#materials.${name}`, name });
+    }
+  }
+  for (const [slot, spec] of Object.entries(fx.moves) as [Slot, NonNullable<FxFile['moves'][Slot]>][]) {
+    if (spec?.emissive) {
+      refs.push({ path: `fx.json#moves.${slot}.emissive.material`, name: spec.emissive.material });
+    }
+  }
+  return refs;
+}
 
 /** 校验 fx.json；bones 给出时同时检查骨骼名（烘焙器传入标准骨架） */
 export function validateFx(raw: unknown, moves: MovesFile, bones?: ReadonlySet<string>): { ok: boolean; errors: ValidationError[]; fx: FxFile | null } {
@@ -50,14 +150,26 @@ export function validateFx(raw: unknown, moves: MovesFile, bones?: ReadonlySet<s
     return { ok: false, fx: null, errors: r.error.issues.map(i => ({ path: `fx.json#${i.path.join('.')}`, actual: undefined, allowed: i.message })) };
   }
   const errors: ValidationError[] = [];
+  const checkBone = (path: string, name: string) => {
+    if (bones && !bones.has(name)) errors.push({ path, actual: name, allowed: '标准骨骼或挂点的名字' });
+  };
   for (const [slot, spec] of Object.entries(r.data.moves) as [Slot, NonNullable<FxFile['moves'][Slot]>][]) {
-    if (!moves.moves[slot]) { errors.push({ path: `fx.json#moves.${slot}`, actual: slot, allowed: '只能给角色已有的招式配特效' }); continue; }
+    const move = moves.moves[slot];
+    if (!move) { errors.push({ path: `fx.json#moves.${slot}`, actual: slot, allowed: '只能给角色已有的招式配特效' }); continue; }
+    if (spec.projectile && move.block !== 'projectile') {
+      errors.push({ path: `fx.json#moves.${slot}.projectile`, actual: move.block, allowed: '只有 block 为 projectile 的招式才能配置 projectile 光效' });
+    }
     if (!bones) continue;
-    spec.emitters?.forEach((e, i) => {
-      if (!bones.has(e.bone)) errors.push({ path: `fx.json#moves.${slot}.emitters.${i}.bone`, actual: e.bone, allowed: '标准骨骼或挂点的名字' });
-    });
-    if (spec.trail?.to && !bones.has(spec.trail.to)) errors.push({ path: `fx.json#moves.${slot}.trail.to`, actual: spec.trail.to, allowed: '标准骨骼或挂点的名字' });
-    if (spec.trail && !bones.has(spec.trail.bone)) errors.push({ path: `fx.json#moves.${slot}.trail.bone`, actual: spec.trail.bone, allowed: '标准骨骼或挂点的名字' });
+    spec.emitters?.forEach((e, i) => checkBone(`fx.json#moves.${slot}.emitters.${i}.bone`, e.bone));
+    if (spec.trail) {
+      if (spec.trail.to) checkBone(`fx.json#moves.${slot}.trail.to`, spec.trail.to);
+      checkBone(`fx.json#moves.${slot}.trail.bone`, spec.trail.bone);
+    }
+    if (spec.arc) {
+      checkBone(`fx.json#moves.${slot}.arc.from`, spec.arc.from);
+      if (spec.arc.to !== 'opponent') checkBone(`fx.json#moves.${slot}.arc.to`, spec.arc.to);
+    }
+    if (spec.light) checkBone(`fx.json#moves.${slot}.light.bone`, spec.light.bone);
   }
   return { ok: errors.length === 0, errors, fx: errors.length ? null : r.data };
 }

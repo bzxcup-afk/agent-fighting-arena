@@ -21,7 +21,7 @@ export function fxCues(w: World, fx: readonly [FxFile | null, FxFile | null]) {
     const ph = movePhase(f);
     const spec = f.move ? fx[side]?.moves[f.move] : undefined;
     if (!ph || !spec || !f.move) continue;
-    spec.emitters?.forEach((e, index) => { if (e.on === ph) streams.push({ side, slot: f.move!, index }); });
+    spec.emitters?.forEach((e, index) => { if (e.on.includes(ph)) streams.push({ side, slot: f.move!, index }); });
     const lead = spec.trail?.lead ?? 0;
     const m = moveOf(f);
     const early = ph === 'startup' && lead > 0 && !!m && f.mf > m.startup - lead;
@@ -29,7 +29,7 @@ export function fxCues(w: World, fx: readonly [FxFile | null, FxFile | null]) {
   }
   for (const e of w.events) {
     if ((e.type !== 'hit' && e.type !== 'block') || e.slot === 'throw') continue;
-    fx[e.attacker]?.moves[e.slot]?.emitters?.forEach((em, index) => { if (em.on === e.type) bursts.push({ side: e.attacker, slot: e.slot as Slot, index }); });
+    fx[e.attacker]?.moves[e.slot]?.emitters?.forEach((em, index) => { if (em.on.includes(e.type)) bursts.push({ side: e.attacker, slot: e.slot as Slot, index }); });
   }
   return { streams, bursts, trails };
 }

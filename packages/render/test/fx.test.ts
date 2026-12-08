@@ -15,8 +15,8 @@ const FX: FxFile = {
   moves: {
     '5H': {
       emitters: [
-        { bone: 'hand_R', on: 'active', colors: ['#ffffff', '#ff8800'], count: 50, lifetime: 20, speed: 1000, size: 60, shape: 'sphere' },
-        { bone: 'hand_R', on: 'hit', colors: ['#ffff00', '#ff0000'], count: 30, lifetime: 10, speed: 2000, size: 40, shape: 'point' },
+        { bone: 'hand_R', on: ['active'], colors: ['#ffffff', '#ff8800'], count: 50, lifetime: 20, speed: 1000, size: 60, shape: 'sphere' },
+        { bone: 'hand_R', on: ['hit'], colors: ['#ffff00', '#ff0000'], count: 30, lifetime: 10, speed: 2000, size: 40, shape: 'point' },
       ],
       trail: { bone: 'hand_R', color: '#88ccff', width: 80, length: 10 },
     },
