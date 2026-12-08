@@ -9,12 +9,12 @@ const B = makeTestFighter('b');
 const N: FrameInput = { dir: 5, buttons: 0 };
 const forwardJump: FrameInput = { dir: 9, buttons: 0 };
 
-function playedArc(rules: RulesId, hold: boolean) {
+function playedArc(rules: RulesId, buttons = 0) {
   const world = createWorld(A, B, { startX: 1500, rules });
   const f = world.fighters[0];
   const origin = f.x;
-  step(world, [forwardJump, N]);
-  for (let i = 0; i < RULES.prejump; i++) step(world, [hold ? forwardJump : N, N]);
+  step(world, [{ ...forwardJump, buttons }, N]);
+  for (let i = 0; i < RULES.prejump; i++) step(world, [N, N]);
   const frames: { dx: number; y: number }[] = [];
   for (let i = 0; i < 100 && f.air; i++) {
     frames.push({ dx: f.x - origin, y: f.y });
@@ -25,15 +25,15 @@ function playedArc(rules: RulesId, hold: boolean) {
 }
 
 describe('S3 AI 数据', () => {
-  it('两种跳跃的每一帧轨迹与模拟一致，0.5 松开仍是大跳', () => {
+  it('两种跳跃的每一帧轨迹与模拟一致，单按上再松开仍是大跳', () => {
     const hurt = { w: 600, h: 1400 };
     const hop = jumpArc(98, hurt);
     const jump = jumpArc(RULES.jumpVy, hurt);
     expect([hop.air.length, hop.peak, jump.air.length, jump.peak]).toEqual([28, 735, 40, 1470]);
     expect(jump.prejump).toBe(RULES.prejump);
-    expect(jump.air).toEqual(playedArc('rules-0.6', true));
-    expect(jump.air).toEqual(playedArc('rules-0.5', false));
-    expect(hop.air).toEqual(playedArc('rules-0.6', false));
+    expect(jump.air).toEqual(playedArc('rules-0.6'));
+    expect(jump.air).toEqual(playedArc('rules-0.5'));
+    expect(hop.air).toEqual(playedArc('rules-0.6', BTN.L));
   });
 
   it('初始化数据带规则版本和自己的空中受击框', () => {
