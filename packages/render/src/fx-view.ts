@@ -4,8 +4,10 @@ import {
 } from '@babylonjs/core';
 import type { Side, World } from '@arena/sim';
 import type { FxEmitter, FxFile, FxProjectileEmitter, Slot } from '@arena/spec';
+import { arcSeed, ArcView, buildArcPaths, type V3 } from './arc';
 import { dotTexture, smokeTexture, streakTexture } from './effects';
 import { fxCues } from './fx';
+import { FxTimeline } from './fx-timeline';
 import type { FighterView } from './fighter-view';
 import { particleParams, type ParticleParams, type ParticleTextureKind } from './particle-style';
 import { RibbonTrail } from './ribbon-trail';
@@ -62,6 +64,8 @@ export class FxView {
   private readonly textures: FxTextures | null;
   private readonly fxLow: boolean;
   private readonly reducedMotion: boolean;
+  readonly timeline = new FxTimeline();
+  private readonly arcView: ArcView;
 
   constructor(
     private readonly scene: Scene,
@@ -74,6 +78,7 @@ export class FxView {
     this.textures = typeof document === 'undefined'
       ? null
       : { dot: dotTexture(scene), streak: streakTexture(scene), smoke: smokeTexture(scene) };
+    this.arcView = new ArcView(scene);
   }
 
   private system(side: Side, slot: Slot, index: number): { ps: ParticleSystem; params: ParticleParams } | null {
@@ -104,6 +109,7 @@ export class FxView {
 
   /** 每个显示帧调用：持续发射器跟随骨骼，拖尾在生效段显示 */
   update(w: World): void {
+    this.timeline.step(w, this.fx);
     const { streams, trails } = fxCues(w, this.fx);
     const on = new Set(streams.map(c => `${c.side}:${c.slot}:${c.index}`));
     for (const [key, entry] of this.systems) if (!on.has(key)) entry.ps.emitRate = 0;
@@ -148,20 +154,45 @@ export class FxView {
       const spec = this.fx[side]!.moves[slot]!.trail!;
       t.ribbon.push(this.views[side].worldPos(spec.bone), this.views[side].worldPos(spec.to!));
     }
+
+    // 电弧（fx=low 时不画）
+    if (this.fxLow) {
+      this.arcView.clear();
+    } else {
+      const activeArcs = this.timeline.active(w).arcs;
+      const items: { key: string; paths: V3[][]; widthM: number; color: string }[] = [];
+      for (const a of activeArcs) {
+        const fromV = this.views[a.side].tryWorldPos(a.spec.from);
+        const toV = a.spec.to === 'opponent'
+          ? (a.hitPoint ? new Vector3(a.hitPoint.x / 1000, a.hitPoint.y / 1000, 0) : null)
+          : this.views[a.side].tryWorldPos(a.spec.to);
+        if (!fromV || !toV) continue;
+        const seed = arcSeed(a.side, a.slot, w.frame, this.reducedMotion);
+        const paths = buildArcPaths([fromV.x, fromV.y, fromV.z], [toV.x, toV.y, toV.z], {
+          jitter: a.spec.jitter,
+          branches: a.spec.branches,
+        }, seed);
+        items.push({ key: `${a.side}:${a.slot}`, paths, widthM: a.spec.width / 1000, color: a.spec.color });
+      }
+      this.arcView.sync(items);
+    }
   }
 
   private disposeTrail(t: { gen: TransformNode | null; mesh: TrailMesh | null; ribbon: RibbonTrail | null }): void {
     t.mesh?.dispose(); t.gen?.dispose(); t.ribbon?.dispose();
   }
 
-  /** 清掉所有拖尾（重开 / 拖动时） */
+  /** 清掉所有拖尾与电弧（重开 / 拖动时） */
   clearTrails(): void {
     for (const t of this.trails.values()) this.disposeTrail(t);
     this.trails.clear();
+    this.arcView.clear();
+    this.timeline.reset();
   }
 
-  /** 每次 step 之后调用：命中 / 被防时在挂点爆发 */
+  /** 每次 step 之后调用：命中 / 被防时在挂点爆发，推进光效时间线 */
   onStep(w: World): void {
+    this.timeline.step(w, this.fx);
     for (const c of fxCues(w, this.fx).bursts) {
       const entry = this.system(c.side, c.slot, c.index);
       const e = this.fx[c.side]!.moves[c.slot]!.emitters![c.index]!;
@@ -178,6 +209,7 @@ export class FxView {
       this.textures.streak.dispose();
       this.textures.smoke.dispose();
     }
+    this.arcView.dispose();
     this.clearTrails();
   }
 }
