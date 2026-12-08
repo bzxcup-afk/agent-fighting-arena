@@ -12,11 +12,23 @@ SHAPES = ('box', 'sphere', 'cylinder', 'cone', 'capsule', 'torus', 'lathe', 'ext
 
 
 def material(name, color=(0.8, 0.8, 0.8), alpha=1.0, metallic=0.0, roughness=0.5,
-             emissive=(0.0, 0.0, 0.0), emissive_strength=0.0):
-    """只用 glTF 能导出的 Principled BSDF 参数。"""
+             emissive=(0.0, 0.0, 0.0), emissive_strength=0.0, base_color_map=None,
+             normal_map=None, normal_strength=1.0, roughness_map=None):
+    """设置可导出到 glTF 的 Principled BSDF 参数。
+    base_color_map 替代 color。normal_map 和 roughness_map 必须是 Non-Color；
+    粗糙度取 G 通道，normal_strength 调节法线贴图强度。
+    贴图须配 UV：add_sleeve / add_skirt 自带，add_part 可指定 uv='box'、'cylinder' 或 'sphere'。"""
+    for label, image in (('base_color_map', base_color_map), ('normal_map', normal_map),
+                         ('roughness_map', roughness_map)):
+        if image is not None and not isinstance(image, bpy.types.Image):
+            raise ValueError('kit.material：%s 要是 Blender 图像' % label)
+        if image is not None and label != 'base_color_map' and image.colorspace_settings.name != 'Non-Color':
+            raise ValueError("kit.material：%s 要用 Non-Color 贴图（kit.normal_texture 或 kit.texture(..., color_space='Non-Color')）" % label)
+
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    bsdf = m.node_tree.nodes['Principled BSDF']
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    bsdf = nodes['Principled BSDF']
     bsdf.inputs['Base Color'].default_value = (color[0], color[1], color[2], 1.0)
     bsdf.inputs['Alpha'].default_value = alpha
     bsdf.inputs['Metallic'].default_value = metallic
@@ -25,6 +37,23 @@ def material(name, color=(0.8, 0.8, 0.8), alpha=1.0, metallic=0.0, roughness=0.5
     bsdf.inputs['Emission Strength'].default_value = emissive_strength
     if alpha < 1.0:
         m.surface_render_method = 'BLENDED'
+
+    def image_output(image):
+        node = nodes.new('ShaderNodeTexImage')
+        node.image = image
+        return node.outputs['Color']
+
+    if base_color_map is not None:
+        links.new(image_output(base_color_map), bsdf.inputs['Base Color'])
+    if roughness_map is not None:
+        channels = nodes.new('ShaderNodeSeparateColor')
+        links.new(image_output(roughness_map), channels.inputs['Color'])
+        links.new(channels.outputs['Green'], bsdf.inputs['Roughness'])
+    if normal_map is not None:
+        normal = nodes.new('ShaderNodeNormalMap')
+        normal.inputs['Strength'].default_value = normal_strength
+        links.new(image_output(normal_map), normal.inputs['Color'])
+        links.new(normal.outputs['Normal'], bsdf.inputs['Normal'])
     return m
 
 

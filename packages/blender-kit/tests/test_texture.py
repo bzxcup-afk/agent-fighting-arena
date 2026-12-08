@@ -1,5 +1,10 @@
+import json
+import struct
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+import bpy
 import numpy as np
 
 import arena_kit as kit
@@ -89,3 +94,68 @@ class TextureTest(unittest.TestCase):
         image = kit.texture('emb', 64, [{'type': 'solid', 'color': (1, 0, 0)}])
         self.assertIsNotNone(image.packed_file)
         self.assertEqual(image.packed_file.data[:8], b'\x89PNG\r\n\x1a\n')
+
+
+class MaterialMapTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        kit.new_fighter()
+
+    def test_no_maps_keeps_plain_node_tree(self):
+        m = kit.material('plain', color=(1, 0, 0), roughness=0.2, alpha=0.5)
+        self.assertEqual(sorted(n.type for n in m.node_tree.nodes), ['BSDF_PRINCIPLED', 'OUTPUT_MATERIAL'])
+        inputs = m.node_tree.nodes['Principled BSDF'].inputs
+        self.assertEqual(tuple(inputs['Base Color'].default_value), (1, 0, 0, 1))
+        self.assertAlmostEqual(inputs['Roughness'].default_value, 0.2)
+        self.assertEqual(inputs['Alpha'].default_value, 0.5)
+        self.assertEqual(m.surface_render_method, 'BLENDED')
+
+    def test_base_color_map_links_image(self):
+        image = kit.texture('c', 64, [{'type': 'solid', 'color': (0, 1, 0)}])
+        m = kit.material('tex', base_color_map=image)
+        link = m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].links[0]
+        self.assertEqual(link.from_node.type, 'TEX_IMAGE')
+        self.assertEqual(link.from_node.image, image)
+
+    def test_normal_and_roughness_maps_link_data_channels(self):
+        normal = kit.normal_texture('n', 64, [{'type': 'weave', 'count': 8}])
+        roughness = kit.texture('r', 64, color_space='Non-Color')
+        m = kit.material('full', normal_map=normal, normal_strength=0.6, roughness_map=roughness)
+        inputs = m.node_tree.nodes['Principled BSDF'].inputs
+        nm = inputs['Normal'].links[0].from_node
+        self.assertEqual(nm.type, 'NORMAL_MAP')
+        self.assertEqual(nm.inputs['Color'].links[0].from_node.image, normal)
+        self.assertAlmostEqual(nm.inputs['Strength'].default_value, 0.6)
+        sep = inputs['Roughness'].links[0].from_node
+        self.assertEqual(sep.type, 'SEPARATE_COLOR')
+        self.assertEqual(sep.inputs['Color'].links[0].from_node.image, roughness)
+        self.assertEqual(inputs['Roughness'].links[0].from_socket.name, 'Green')
+
+    def test_srgb_images_as_data_maps_raise(self):
+        image = kit.texture('srgb', 64)
+        for param in ('normal_map', 'roughness_map'):
+            with self.subTest(param=param), self.assertRaisesRegex(ValueError, 'Non-Color'):
+                kit.material('bad', **{param: image})
+
+    def test_generated_material_embeds_all_three_maps_in_glb(self):
+        base = kit.texture('albedo', 64, [{'type': 'solid', 'color': (0, 1, 0)}])
+        normal = kit.normal_texture('normal', 64, [{'type': 'weave', 'count': 8}])
+        roughness = kit.texture('rough', 64, [{'type': 'solid', 'color': (0.2, 0.4, 0.6)}], color_space='Non-Color')
+        material = kit.material('mapped', color=(1, 0, 0), metallic=0.3, base_color_map=base,
+                                normal_map=normal, roughness_map=roughness, normal_strength=0.6)
+        bpy.ops.mesh.primitive_plane_add()
+        bpy.context.object.data.materials.append(material)
+        with TemporaryDirectory() as temp:
+            path = Path(temp, 'material.glb')
+            bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', use_selection=True)
+            blob = path.read_bytes()
+        json_length = struct.unpack_from('<I', blob, 12)[0]
+        gltf = json.loads(blob[20:20 + json_length])
+        material = gltf['materials'][0]
+        pbr = material['pbrMetallicRoughness']
+        self.assertEqual(pbr.get('baseColorFactor', [1, 1, 1, 1]), [1, 1, 1, 1])
+        self.assertAlmostEqual(material['normalTexture']['scale'], 0.6)
+        maps = (pbr['baseColorTexture'], material['normalTexture'], pbr['metallicRoughnessTexture'])
+        images = [gltf['images'][gltf['textures'][texture['index']]['source']] for texture in maps]
+        self.assertEqual(len({image['bufferView'] for image in images}), 3)
+        self.assertTrue(all(image['mimeType'] == 'image/png' and 'uri' not in image for image in images))
