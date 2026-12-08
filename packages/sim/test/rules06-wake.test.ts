@@ -31,11 +31,11 @@ describe('rules-0.6 倒地与起身', () => {
     expect(f.mode).toBe('stand');
     expect(f.throwProt).toBeGreaterThan(0);
   });
-  it('软倒地按住后（P2 朝左，后 = 屏幕 6）：后滚 1200，前 16 帧无敌，后 8 帧不无敌', () => {
+  it('软倒地按住后 + L（P2 朝左，后 = 屏幕 6）：后滚 1200，前 16 帧无敌，后 8 帧不无敌', () => {
     const w = duel6(1500);
     down(w, 'soft', 1);
     const x0 = w.fighters[1].x;
-    run(w, 1, N, IN(6));
+    run(w, 1, N, IN(6, 'L'));
     const f = w.fighters[1];
     expect(f.mode).toBe('roll');
     run(w, R06.roll.invuln - 1, N, IN(6));
@@ -47,16 +47,16 @@ describe('rules-0.6 倒地与起身', () => {
     expect(f.mode).toBe('stand');
     expect(f.throwProt).toBe(0);
   });
-  it('硬倒地按住方向也只能原地起', () => {
+  it('硬倒地按方向 + L 也只能原地起', () => {
     const w = duel6();
     down(w, 'hard', 1);
-    run(w, 1, N, IN(4));
+    run(w, 1, N, IN(4, 'L'));
     expect(w.fighters[1].mode).toBe('rise');
   });
   it('前滚穿过对手：滚完双方不重叠，朝向修正', () => {
     const w = duel6(300); // P1 在 -300，P2 在 +300；P2 前滚 1000 到 -700，越过 P1
     down(w, 'soft', 1);
-    run(w, 1, N, IN(4)); // P2 朝左，前 = 屏幕 4
+    run(w, 1, N, IN(4, 'L')); // P2 朝左，前 = 屏幕 4
     run(w, R06.roll.frames + 2, N, N);
     const [p1, p2] = w.fighters;
     expect(p2.x).toBeLessThan(p1.x);
@@ -67,7 +67,7 @@ describe('rules-0.6 倒地与起身', () => {
     const w = duel6(300);
     const [opponent, roller] = w.fighters;
     down(w, 'soft', 1);
-    run(w, 1, N, IN(4));
+    run(w, 1, N, IN(4, 'L'));
     run(w, R06.roll.frames - 1);
     run(w, 1, N, IN(5, 'L'));
     expect(roller.x).toBeLessThan(opponent.x);
@@ -80,7 +80,8 @@ describe('rules-0.6 倒地与起身', () => {
     f.x = -500; opp.x = 500; // P2 原本朝左；对手跳到了它右边
     expect(f.facing).toBe(-1);
     down(w, 'soft', 3);
-    run(w, 3, N, IN(4)); // 屏幕 4 = 远离对手
+    run(w, 1, N, IN(4, 'L')); // 屏幕 4 = 远离对手；L 在倒地最后几帧按下，缓冲到起身
+    run(w, 2, N, IN(4));
     expect(f.facing).toBe(1);
     expect(f.mode).toBe('roll');
     expect(f.rollDir).toBe(-1);
@@ -99,9 +100,40 @@ describe('rules-0.6 倒地与起身', () => {
     const w = duel6();
     w.fighters[1].x = 4600;
     down(w, 'soft', 1);
-    run(w, 1, N, IN(6));
+    run(w, 1, N, IN(6, 'L'));
     run(w, R06.roll.frames, N, N);
     expect(w.fighters[1].x).toBe(wallOf(w.fighters[1]));
+  });
+  it('只按住方向不按 L：原地起（按住后照常是起身防御的习惯，不读成后滚）', () => {
+    for (const dir of [4, 6]) {
+      const w = duel6();
+      down(w, 'soft', 3);
+      run(w, 3, N, IN(dir));
+      expect(w.fighters[1].mode, String(dir)).toBe('rise');
+    }
+  });
+  it('L 在倒地中提前按下、超出输入缓冲就不算', () => {
+    const w = duel6();
+    down(w, 'soft', 10);
+    run(w, 1, N, IN(6, 'L'));
+    run(w, 9, N, IN(6));
+    expect(w.fighters[1].mode).toBe('rise');
+  });
+  it('滚动吃掉 L：滚完不会冒出一次 5L', () => {
+    const w = duel6(1500);
+    const f = w.fighters[1];
+    down(w, 'soft', 1);
+    run(w, 1, N, IN(6, 'L'));
+    expect(f.mode).toBe('roll');
+    run(w, R06.roll.frames, N, N);
+    expect(f.mode).toBe('stand');
+    expect(f.move).toBeNull();
+  });
+  it('只按 L 不按方向：原地起', () => {
+    const w = duel6();
+    down(w, 'soft', 1);
+    run(w, 1, N, IN(5, 'L'));
+    expect(w.fighters[1].mode).toBe('rise');
   });
   it('倒地帧数：0.6 软倒地 30 帧', () => {
     const w = duel6(300);
