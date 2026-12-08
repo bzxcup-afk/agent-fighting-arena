@@ -137,6 +137,11 @@ class MaterialMapTest(unittest.TestCase):
             with self.subTest(param=param), self.assertRaisesRegex(ValueError, 'Non-Color'):
                 kit.material('bad', **{param: image})
 
+    def test_non_color_image_as_base_color_raises(self):
+        data = kit.texture('data', 64, color_space='Non-Color')
+        with self.assertRaisesRegex(ValueError, 'base_color_map.*sRGB'):
+            kit.material('wrong', base_color_map=data)
+
     def test_generated_material_embeds_all_three_maps_in_glb(self):
         base = kit.texture('albedo', 64, [{'type': 'solid', 'color': (0, 1, 0)}])
         normal = kit.normal_texture('normal', 64, [{'type': 'weave', 'count': 8}])

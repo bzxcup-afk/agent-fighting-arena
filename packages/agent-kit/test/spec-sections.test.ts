@@ -48,6 +48,7 @@ describe('arena_get_spec 分节', () => {
   });
   it('looks 分节说明贴图需要 UV', () => {
     expect(text('looks')).toContain("uv='box'");
+    expect(text('looks')).toContain(`最多 ${VISUAL_LIMITS.maxTextures} 张贴图，每张最大 ${VISUAL_LIMITS.maxTextureSize}²，三角面合计 ≤ ${VISUAL_LIMITS.maxTriangles}`);
   });
   it('balance 带当前生效版本和预算', () => {
     expect(text('balance')).toMatch(/bal-0[\s\S]*1000/);

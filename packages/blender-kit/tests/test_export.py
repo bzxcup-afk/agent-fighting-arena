@@ -130,6 +130,46 @@ class ExportGuardTest(unittest.TestCase):
             self.add_textured_part('mat%d' % i, image)
         self.assertEqual(kit.export(self.out)['parts'], 5)
 
+    def test_unlinked_image_node_not_counted(self):
+        for i in range(4):
+            self.add_textured_part('pat%d' % i, bpy.data.images.new('img%d' % i, 64, 64))
+        stray = kit.material('stray')
+        stray.node_tree.nodes.new('ShaderNodeTexImage').image = bpy.data.images.new('unused', 64, 64)
+        kit.add_part('head', 'box', (0.1, 0.1, 0.1), material=stray)
+        self.assertEqual(kit.export(self.out)['parts'], 5)
+
+    def test_image_as_base_and_roughness_counts_twice_like_gltf(self):
+        both = kit.texture('both', 64, color_space='Non-Color')
+        material = kit.material('dual', roughness_map=both)
+        tree = material.node_tree
+        tex = tree.nodes.new('ShaderNodeTexImage')
+        tex.image = both
+        tree.links.new(tex.outputs['Color'], tree.nodes.get('Principled BSDF').inputs['Base Color'])
+        kit.add_part('chest', 'box', (0.1, 0.1, 0.1), material=material, uv='box')
+        kit.export(self.out)
+        with open(os.path.join(self.out, 'fighter.glb'), 'rb') as fh:
+            fh.read(12)
+            length, _ = struct.unpack('<I4s', fh.read(8))
+            gltf = json.loads(fh.read(length))
+        self.assertEqual(len(gltf.get('textures', [])), 2)
+        for i in range(3):
+            self.add_textured_part('pat%d' % i, bpy.data.images.new('img%d' % i, 64, 64))
+        with self.assertRaisesRegex(ValueError, '5 张'):
+            kit.export(self.out)
+
+    def test_nested_mesh_modifier_and_triangles_checked(self):
+        parent = kit.add_part('chest', 'box', (0.3, 0.2, 0.3), name='vest')
+        child = kit.add_part('chest', 'box', (0.1, 0.1, 0.1), name='pad')
+        child.parent = parent
+        child.modifiers.new('pad_round', 'SUBSURF')
+        with self.assertRaisesRegex(ValueError, 'pad.*pad_round'):
+            kit.export(self.out)
+        child.modifiers.clear()
+        for name, segments in (('bigball', 128), ('midball', 96)):
+            kit.add_part('head', 'sphere', (0.1, 0.1, 0.1), segments=segments, name=name).parent = parent
+        with self.assertRaisesRegex(ValueError, 'bigball'):
+            kit.export(self.out)
+
     def test_oversized_image_names_image_and_limit(self):
         self.add_textured_part('plate', bpy.data.images.new('wide', 2049, 1))
         with self.assertRaisesRegex(ValueError, 'wide.*2048'):
