@@ -5,9 +5,14 @@ import bmesh
 import bpy
 
 from .defaults import COMMON, DEFAULT_ACTIONS, use_default_body
+from .modifiers import _triangle_count
 from .pose import make_action
 from .skeleton import SKELETON, armature
 from .state import STATE
+
+MAX_TEXTURES = 4
+MAX_TEXTURE_SIZE = 2048
+MAX_TRIANGLES = 20000
 
 
 def author_meshes():
@@ -29,6 +34,35 @@ def _check_skins():
         for v in obj.data.vertices:
             if sum(g.weight for g in v.groups) <= 0:
                 raise ValueError('%s：第 %d 个顶点没有权重。蒙皮网格的每个顶点都要绑到至少一根骨骼' % (obj.name, v.index))
+
+
+def _check_before_export():
+    meshes = author_meshes()
+    for obj in meshes:
+        left = [m.name for m in obj.modifiers if m.type != 'ARMATURE']
+        if left:
+            raise ValueError('%s：修改器 %s 不会被导出。先调用 kit.apply_modifiers(obj)，或删掉它'
+                             % (obj.name, ', '.join(left)))
+
+    images = set()
+    for obj in meshes:
+        for slot in obj.material_slots:
+            if slot.material and slot.material.node_tree:
+                images.update(node.image for node in slot.material.node_tree.nodes
+                              if node.type == 'TEX_IMAGE' and node.image)
+    if len(images) > MAX_TEXTURES:
+        raise ValueError('用到了 %d 张贴图（%s），上限 %d 张。把几种图案合并成同一张图集'
+                         % (len(images), ', '.join(sorted(image.name for image in images)), MAX_TEXTURES))
+    for image in sorted(images, key=lambda image: image.name):
+        if max(image.size) > MAX_TEXTURE_SIZE:
+            raise ValueError('贴图 %s 的尺寸是 %d×%d，每边上限 %d 像素'
+                             % (image.name, image.size[0], image.size[1], MAX_TEXTURE_SIZE))
+
+    counts = [(_triangle_count(obj), obj.name) for obj in meshes]
+    total = sum(count for count, _ in counts)
+    if total > MAX_TRIANGLES:
+        top = '、'.join('%s %d' % (name, count) for count, name in sorted(counts, reverse=True)[:3])
+        raise ValueError('三角面合计 %d，上限 %d。最贵的部件：%s' % (total, MAX_TRIANGLES, top))
 
 
 def _face_key(face):
@@ -93,6 +127,7 @@ def export(out_dir):
     used = finalize()
     obj = armature()
     _check_skins()
+    _check_before_export()
     canonicalize_meshes()
     obj.animation_data.use_nla = True
     bpy.ops.export_scene.gltf(

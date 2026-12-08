@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, copyFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
 import { afterAll, describe, it, expect } from 'vitest';
 import { buildFighter } from '../../src/build';
 import { findBlender } from '../../src/blender';
@@ -36,11 +37,25 @@ describe.skipIf(!blender)('构建流水线（需要 Blender 4.5）', () => {
       expect(r.errors).toEqual([]);
       expect(r.ok).toBe(true);
       expect(r.defaultBody).toBe(false);
-      const rig = await readRig(new Uint8Array(readFileSync(join(outDir, 'fighter.glb'))));
+      const glb = readFileSync(join(outDir, 'fighter.glb'));
+      const rig = await readRig(glb);
       const skins = [...rig.nodes.values()].filter(n => n.getSkin());
       expect(skins).toHaveLength(expectedSkins);
       for (const node of skins) {
         for (const mesh of node.getMesh()!.listPrimitives()) expect(mesh.getAttribute('TEXCOORD_0')).toBeTruthy();
+      }
+      if (name === 'robe') {
+        const doc = await new NodeIO().readBinary(glb);
+        const textures = doc.getRoot().listTextures();
+        expect(textures.length).toBeGreaterThanOrEqual(2);
+        expect(textures.length).toBeLessThanOrEqual(4);
+        for (const texture of textures) {
+          expect(texture.getMimeType()).toBe('image/png');
+          expect(texture.getImage()?.byteLength).toBeGreaterThan(0);
+        }
+        const cloth = doc.getRoot().listMaterials().find(mat => mat.getName() === 'cloth');
+        expect(cloth?.getBaseColorTexture()).toBeTruthy();
+        expect(cloth?.getNormalTexture()).toBeTruthy();
       }
     });
   }

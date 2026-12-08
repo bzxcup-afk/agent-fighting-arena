@@ -92,3 +92,56 @@ class PartsTest(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             kit.add_part('chest', 'box', (.1, .1, .1), mirror=True)
         self.assertIn('mirror', str(cm.exception))
+
+
+class PartUvTest(unittest.TestCase):
+    def setUp(self):
+        kit.reset()
+        kit.new_fighter()
+
+    def _uvs(self, obj):
+        return [tuple(uv.vector) for uv in obj.data.uv_layers['UVMap'].uv]
+
+    def test_default_has_no_uv(self):
+        for create in (kit.add_part, kit.make_part):
+            part = create('chest', 'box', (0.3, 0.2, 0.3))
+            self.assertFalse(part.data.uv_layers)
+
+    def test_each_projection_stays_in_unit_square(self):
+        for shape, size, mode in [('box', (.3, .2, .4), 'box'), ('cylinder', (.1, .3), 'cylinder'),
+                                  ('sphere', (.1, .1, .12), 'sphere'), ('capsule', (.1, .2), 'cylinder')]:
+            with self.subTest(shape=shape):
+                part = kit.add_part('chest', shape, size, uv=mode)
+                uvs = self._uvs(part)
+                self.assertTrue(uvs)
+                self.assertTrue(all(0 <= c <= 1 for xy in uvs for c in xy))
+                self.assertGreaterEqual(len(set(uvs)), 4)
+
+    def test_cylinder_caps_have_area_and_odd_segments_do_not_stretch_at_seam(self):
+        part = kit.make_part('chest', 'cylinder', (.1, .3), segments=15, uv='cylinder')
+        uvs = self._uvs(part)
+        self.assertEqual(kit.STATE['parts'], 0)
+        spans = []
+        for poly in part.data.polygons:
+            us, vs = zip(*(uvs[i] for i in poly.loop_indices))
+            if abs(poly.normal.z) > .99:
+                self.assertGreater(max(vs) - min(vs), .9)
+            else:
+                spans.append(max(us) - min(us))
+        self.assertEqual(len(spans), 15)
+        for span in spans:
+            self.assertAlmostEqual(span, 1 / 15, places=6)
+
+    def test_mirror_preserves_uv_at_each_reflected_vertex(self):
+        a, b = kit.add_part('upperArm_L', 'cylinder', (.06, .25), uv='cylinder', mirror=True)
+
+        def corners(obj, side):
+            vertices = obj.data.vertices
+            return sorted((vertices[loop.vertex_index].co.x, side * vertices[loop.vertex_index].co.y,
+                           vertices[loop.vertex_index].co.z, uv) for loop, uv in zip(obj.data.loops, self._uvs(obj)))
+
+        self.assertEqual(corners(a, 1), corners(b, -1))
+
+    def test_unknown_projection_raises(self):
+        with self.assertRaisesRegex(ValueError, 'uv'):
+            kit.add_part('chest', 'box', (.3, .2, .3), uv='planar')

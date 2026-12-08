@@ -41,6 +41,14 @@ describe('arena_get_spec 分节', () => {
     expect(t).toContain('### kit.add_skirt(');
     expect(t).toContain('from .cloth import add_sleeve, add_skirt');
   });
+  it('kit 分节列出程序化贴图和修改器函数', () => {
+    for (const name of ['texture', 'normal_texture', 'apply_modifiers']) {
+      expect(text('kit')).toContain(`### kit.${name}(`);
+    }
+  });
+  it('looks 分节说明贴图需要 UV', () => {
+    expect(text('looks')).toContain("uv='box'");
+  });
   it('balance 带当前生效版本和预算', () => {
     expect(text('balance')).toMatch(/bal-0[\s\S]*1000/);
   });

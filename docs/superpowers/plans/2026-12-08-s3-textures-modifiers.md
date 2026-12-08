@@ -60,7 +60,7 @@
   - 颜色是 0–1 的 RGB，按存储值写入（sRGB 图就是显示色）。
   - 常量 `TEXTURE_SIZES = (64, 128, 256, 512, 1024, 2048)`、`TEXTURE_LAYERS = ('solid', 'stripes', 'checker', 'gradient', 'noise', 'stitch', 'weave')`。
 
-- [ ] **Step 1: 写失败的测试**
+- [x] **Step 1: 写失败的测试**
 
 ```python
 # packages/blender-kit/tests/test_texture.py
@@ -133,12 +133,12 @@ class TextureTest(unittest.TestCase):
         self.assertIsNotNone(img.packed_file)
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: FAIL，`AttributeError: module 'arena_kit' has no attribute 'texture'`
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 ```python
 # packages/blender-kit/arena_kit/texture.py
@@ -306,12 +306,12 @@ def normal_texture(name, size=512, layers=(), seed=0, strength=1.0):
 from .texture import TEXTURE_SIZES, TEXTURE_LAYERS, texture, normal_texture
 ```
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: `test_texture` 全部 PASS，其他测试不受影响。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add packages/blender-kit/arena_kit/texture.py packages/blender-kit/arena_kit/__init__.py packages/blender-kit/tests/test_texture.py
@@ -334,7 +334,7 @@ git commit -m "feat(blender-kit): 程序化贴图 kit.texture / kit.normal_textu
   - `normal_map`：Image Texture（Non-Color）→ Normal Map 节点（`strength`）→ Normal。
   - 三个参数都不给时，节点树与现在完全相同。
 
-- [ ] **Step 1: 写失败的测试**
+- [x] **Step 1: 写失败的测试**
 
 ```python
 # 追加到 packages/blender-kit/tests/test_texture.py
@@ -374,12 +374,12 @@ class MaterialMapTest(unittest.TestCase):
             kit.material('bad', normal_map=img)
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: FAIL，`TypeError: material() got an unexpected keyword argument 'base_color_map'`
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 `parts.py` 的 `material` 改为：
 
@@ -429,12 +429,12 @@ def material(name, color=(0.8, 0.8, 0.8), alpha=1.0, metallic=0.0, roughness=0.5
     return m
 ```
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: PASS，`test_parts.py` 原有用例不变。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add packages/blender-kit/arena_kit/parts.py packages/blender-kit/tests/test_texture.py
@@ -452,7 +452,7 @@ git commit -m "feat(blender-kit): kit.material 支持底色、法线、粗糙度
 **Interfaces:**
 - Produces: `add_part(..., uv=None)` 与 `make_part(..., uv=None)`；`uv` 取 `None`（默认，不生成 UV，与现在相同）、`'box'`、`'cylinder'`、`'sphere'`。生成的 UV 层名 `UVMap`，坐标在 0–1。
 
-- [ ] **Step 1: 写失败的测试**
+- [x] **Step 1: 写失败的测试**
 
 ```python
 # 追加到 packages/blender-kit/tests/test_parts.py
@@ -487,12 +487,12 @@ class PartUvTest(unittest.TestCase):
             kit.add_part('chest', 'box', (0.3, 0.2, 0.3), uv='planar')
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: FAIL，`TypeError: add_part() got an unexpected keyword argument 'uv'`
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 在 `parts.py` 加投影函数，`_place` 多一个 `uv` 参数，在 `_shape` 之后、镜像缩放之前调用（UV 按部件自身坐标算，镜像件和本体 UV 相同）：
 
@@ -544,7 +544,7 @@ def _project_uv(bm, mode):
 
 `add_part` 和 `make_part` 加 `uv=None` 参数并原样传给 `_place`（两处 `_place` 调用都传）。`add_part` 文档字符串追加一句：“uv='box' | 'cylinder' | 'sphere' 生成 UV，配合 kit.material 的贴图使用；默认不生成。”
 
-- [ ] **Step 4: 跑测试确认通过，并确认老角色产物不变**
+- [x] **Step 4: 跑测试确认通过，并确认老角色产物不变**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: PASS
@@ -554,7 +554,7 @@ Expected: PASS（paper-crane 用例不传 `uv`，产物与改动前一致）
 
 再手工核对一次：在主目录 `main` 上构建 `fighters/paper-crane` 记下 `out/frames.json` 的 `glbHash`，切到本分支重建，`glbHash` 相同。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add packages/blender-kit/arena_kit/parts.py packages/blender-kit/tests/test_parts.py
@@ -579,7 +579,7 @@ git commit -m "feat(blender-kit): add_part 可选 UV 投影（box / cylinder / s
     2. 作者网格材质用到的不同图像超过 4 张 → `ValueError`，列出图像名，提示合并成图集
     3. 作者网格三角面合计超过 20000 → `ValueError`，列出最贵的 3 个部件及面数
 
-- [ ] **Step 1: 写失败的测试**
+- [x] **Step 1: 写失败的测试**
 
 ```python
 # packages/blender-kit/tests/test_modifiers.py
@@ -669,12 +669,12 @@ class ExportGuardTest(unittest.TestCase):
 
 `segments=128` 的球约 128 × 64 × 2 ≈ 16k 面，加上 96 段的球约 9k 面，合计超过 20000。实现时用 `tris()` 实际量一次，若不够就把段数调高。
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: FAIL，`AttributeError: module 'arena_kit' has no attribute 'apply_modifiers'`，以及导出用例未抛错
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 ```python
 # packages/blender-kit/arena_kit/modifiers.py
@@ -755,12 +755,12 @@ def _check_before_export():
 
 注意 `calc_loop_triangles` 数的是原始网格；修改器在这一步之前已确认全部应用或只剩 Armature，所以数字就是导出后的面数。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm test:blender -- packages/bake/test/integration/kit.test.ts`
 Expected: PASS
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add packages/blender-kit/arena_kit/modifiers.py packages/blender-kit/arena_kit/__init__.py packages/blender-kit/arena_kit/export.py packages/blender-kit/tests/test_modifiers.py packages/blender-kit/tests/test_export.py
@@ -781,7 +781,7 @@ git commit -m "feat(blender-kit): kit.apply_modifiers 与导出前修改器、�
 **Interfaces:**
 - Consumes: Task 1–4 的全部公开函数。`kit` 分节由 `kitApi` 从文档字符串自动生成，新函数写好文档字符串即可出现，不用手改。
 
-- [ ] **Step 1: 写失败的测试**
+- [x] **Step 1: 写失败的测试**
 
 `build.test.ts` 追加一个用例：用 robe 范例加 `mini` 的动作构建（沿用 T1 加的拼接写法），断言 GLB 里有贴图：
 
@@ -811,7 +811,7 @@ it('looks 分节提到贴图要配 UV', () => {
 
 （`specSection` / `REPO` 用该测试文件已有的导入名。）
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm exec vitest run packages/agent-kit/test/spec-sections.test.ts`
 Expected: FAIL（`looks` 分节还没有 `uv='box'`；`kit` 分节在 Task 1–4 合并后已含函数名，这一条会直接通过）
@@ -819,7 +819,7 @@ Expected: FAIL（`looks` 分节还没有 `uv='box'`；`kit` 分节在 Task 1–4
 Run: `pnpm test:blender -- packages/bake/test/integration/build.test.ts`
 Expected: FAIL（范例还没用贴图，`textures.length` 为 0）
 
-- [ ] **Step 3: 改范例和说明**
+- [x] **Step 3: 改范例和说明**
 
 `robe.py` 的材质改成带布纹，躯干件加 UV：
 
@@ -859,7 +859,7 @@ export const LOOKS_NOTE = [
 ].join('\n');
 ```
 
-- [ ] **Step 4: 确定性测试**
+- [x] **Step 4: 确定性测试**
 
 `determinism.test.ts` 与 `container-build.test.ts` 里 T1 加的布衣用例已经读 `robe.py`，范例改完就自动覆盖贴图和修改器，不需要新用例。跑：
 
@@ -872,17 +872,17 @@ Expected: PASS（容器内两次构建逐字节相同；与本机除 `glbHash` �
 Run: `pnpm test && pnpm typecheck`
 Expected: 全部通过
 
-- [ ] **Step 5: 浏览器核对**
+- [x] **Step 5: 浏览器核对**
 
 `pnpm --filter @arena/app build` 后，用本地开发服务器打开布衣范例的预览页（`?mode=preview&p1=<id>&view=closeup`，`look=pbr` 与 `look=classic` 各一次），确认布纹和法线起伏可见、没有接缝错位或发黑。截图放仓库外（例如 `E:/fg-scratch/s3tex/`），文档里只写结论，不写本机路径。
 
-- [ ] **Step 6: 文档与记忆**
+- [x] **Step 6: 文档与记忆**
 
 - [S3 外形工具设计](../../specs/2026-12-05-s3-appearance-tools-design.md) 顶部状态改为“第一批第 1–5 项已实现”，验收记录追加一段：两种贴图、法线贴图、修改器应用的结论，以及确定性测试结果。
 - [S3 赛季计划](../../specs/2026-12-07-s3-season-plan.md) P1 表 T2、T3 标“已完成”并链接本计划。
 - [项目记忆索引](../../project-memory/README.md) 的 S3 蒙皮衣物那一条补一句：贴图只由参数生成、法线粗糙度图必须 Non-Color、修改器必须 `kit.apply_modifiers` 否则导出前报错。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```bash
 git add packages/agent-kit/examples/looks/robe.py packages/agent-kit/examples/looks/armor.py packages/agent-kit/src/spec-sections.ts packages/agent-kit/test/spec-sections.test.ts packages/bake/test/integration/build.test.ts docs/specs/2026-12-05-s3-appearance-tools-design.md docs/specs/2026-12-07-s3-season-plan.md docs/project-memory/README.md

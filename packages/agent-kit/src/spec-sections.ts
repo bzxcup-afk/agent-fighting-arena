@@ -117,9 +117,10 @@ function examples(repo: string): string {
 
 export const LOOKS_NOTE = [
   '两份外形写法范例，只示范技法，不是成品角色。两种都可以，按角色设定选用或混搭，并接上自己为 moves.json 制作的招式动作。',
-  '- **布衣**：袖子、裤管、下摆用 `kit.add_sleeve` / `kit.add_skirt`，跨关节连续变形、下摆跟着腿走；躯干、头、手脚仍用 `kit.add_part`。',
-  '- **硬壳**：全部用 `kit.add_part`，甲片之间的接缝正好落在关节上。',
-  '衣物积木只影响外观，不影响受击框和攻击判定；它们和 `add_part` 一样计入部件数和三角面上限。',
+  '- **布衣**：袖子、裤管和下摆用 `kit.add_sleeve` / `kit.add_skirt`，跨关节连续变形。躯干、头、手脚仍用 `kit.add_part`。布纹和缝线用 `kit.texture` / `kit.normal_texture` 生成，再接到 `kit.material`。',
+  '- **硬壳**：全部用 `kit.add_part`，把甲片的接缝留在关节上。用 bpy 添加倒角、细分后，调用 `kit.apply_modifiers` 才能导出。',
+  "贴图要配 UV。衣物积木自带 UV，`kit.add_part` 可传 `uv='box'`、`'cylinder'` 或 `'sphere'`。全角色最多 4 张贴图，每张最大 2048²，三角面合计 ≤ 20000。",
+  '衣物积木、贴图和修改器只影响外观。衣物网格也计入部件数和三角面上限。',
 ].join('\n');
 
 function looks(repo: string): string {
