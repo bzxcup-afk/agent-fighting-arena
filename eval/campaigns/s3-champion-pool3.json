@@ -32,6 +32,13 @@
       "model": "xiaomi-token-plan-cn/mimo-v2.6-pro",
       "effort": "high",
       "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；opencode CLI，小米 Token Plan，思考 high（该来源最高档）"
+    },
+    {
+      "id": "kimi-k3.1-pro-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/kimi-k3.1-pro",
+      "effort": "max",
+      "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；opencode CLI，OpenCode Go 套餐，思考 max"
     }
   ],
   "tasks": [
