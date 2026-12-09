@@ -7,9 +7,15 @@ export const CTL_LABEL: Record<string, string> = {
   'generic:zoner': t("通用 AI · 远程"), 'generic:counter': t("通用 AI · 反击"),
 };
 
+import { LATEST_RULES, RULE_IDS, type RulesId } from '@arena/sim';
 import { resolveStage } from './stage-catalog';
 
-export interface FightState { p1: string; p2: string; p1ctl: string; p2ctl: string; seed: string; stage: string }
+/** 对战可选的规则版本（新的在前）；缺省为最新规则 */
+export const FIGHT_RULES: readonly RulesId[] = [...RULE_IDS].reverse();
+export const rulesLabel = (r: RulesId) => (r === LATEST_RULES ? t("{0}（最新）", r) : r);
+const rulesOr = (v: string | null): RulesId => ((RULE_IDS as readonly string[]).includes(v ?? '') ? (v as RulesId) : LATEST_RULES);
+
+export interface FightState { p1: string; p2: string; p1ctl: string; p2ctl: string; seed: string; stage: string; /** 对局用的规则版本，网址参数 rules；缺省最新 */ rules: RulesId }
 
 const ctl = (v: string | null, fallback: string) => ((CTLS as readonly string[]).includes(v ?? '') ? v! : fallback);
 
@@ -22,6 +28,7 @@ export function parseFight(q: URLSearchParams): FightState {
     p2ctl: ctl(q.get('p2ctl') ?? q.get('p2brain'), 'self'),
     seed: q.get('seed') ?? '',
     stage: resolveStage(q.get('stage')),
+    rules: rulesOr(q.get('rules')),
   };
 }
 
@@ -35,6 +42,7 @@ export function fightUrl(s: FightState, live = false, keep?: URLSearchParams): s
   if (s.seed.trim()) q.set('seed', s.seed.trim());
   if (live) q.set('live', '1');
   q.set('stage', s.stage);
+  if (s.rules !== LATEST_RULES) q.set('rules', s.rules);
   for (const key of ['hidenav', 'look']) {
     const value = keep?.get(key);
     if (value) q.set(key, value);

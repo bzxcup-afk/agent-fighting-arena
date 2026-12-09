@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVE_BALANCE, BAL_4, BAL_5, BALANCE_VERSION, moveCost } from '../src/balance';
+import { ACTIVE_BALANCE, BAL_4, BAL_5, BALANCE_VERSION, minFrames, moveCost, projectileBase } from '../src/balance';
 import { capProjectileSpeed } from '../src/pad';
 import { bakeFor, DUMMY_MOVES, makeTestFighter, makeTestPack } from '../src/testing';
 import type { MoveDef } from '../src/types';
@@ -17,10 +17,28 @@ describe('bal-5', () => {
     expect(BALANCE_VERSION).toBe('bal-5');
   });
 
-  it('弹速 ≤ 60 与 bal-4 同价；超过 60 的部分每 1 u/帧多收 1.5 点', () => {
-    expect(moveCost('5SP', withSpeed(60), baked, BAL_5)).toBe(moveCost('5SP', withSpeed(60), baked, BAL_4));
+  it('弹速超过 60 的部分每 1 u/帧多收 1.5 点', () => {
     // 60 → 100：原有的 0.2 点/1 照收（20 − 12 = 8），另加 40 × 1.5 = 60
     expect(moveCost('5SP', withSpeed(100), baked, BAL_5) - moveCost('5SP', withSpeed(60), baked, BAL_5)).toBe(68);
+  });
+
+  it('飞行道具最小前摇比 bal-4 多 4 帧，收招下限不变；基准仍是 +4 / +18', () => {
+    const m4 = minFrames('5SP', def, baked.lEff, BAL_4);
+    const m5 = minFrames('5SP', def, baked.lEff, BAL_5);
+    expect(m5.startup - m4.startup).toBe(4);
+    expect(m5.recovery).toBe(m4.recovery);
+    expect(projectileBase('5SP', def, baked, BAL_5)).toEqual({ startup: m5.startup + 4, recovery: m5.recovery + 18 });
+  });
+
+  it('买回：前摇每帧 8 点，收招每帧 6 点；全部买满 4 × 8 + 18 × 6 = 140 点', () => {
+    const b = projectileBase('5SP', def, baked, BAL_5)!;
+    const at = (s: number, r: number) => moveCost('5SP', def, { ...baked, startup: s, recovery: r }, BAL_5);
+    const base = at(b.startup, b.recovery);
+    expect(at(b.startup - 1, b.recovery) - base).toBe(8);
+    expect(at(b.startup, b.recovery - 1) - base).toBe(6);
+    // 前摇短于 15 帧另有 startupW 收费；测试角色的最小前摇不低于 15 帧时，差值只来自买回
+    const mn = minFrames('5SP', def, baked.lEff, BAL_5);
+    if (mn.startup >= 15) expect(at(mn.startup, mn.recovery) - base).toBe(140);
   });
 
   it('弹速上限 100：超过报错，bal-4 不限', () => {

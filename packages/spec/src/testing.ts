@@ -94,13 +94,13 @@ export const DUMMY_MOVES: Record<Slot, MoveSrc> = {
 };
 
 /**
- * 角色包测试夹具的默认招式：在 DUMMY_MOVES 基础上把 2SP 对空上升降到 500、5SP 飞行道具放到 bal-4 基准帧（+4 / +18），
- * 让当前生效平衡版本下总成本在 1000 点预算内（984）。
+ * 角色包测试夹具的默认招式：在 DUMMY_MOVES 基础上把 2SP 对空上升降到 500、5SP 飞行道具放到 bal-5 基准帧（前摇 +8 / 收招 +18；
+ * bal-5 最小前摇比 bal-0 多 4 帧，基准再加 4），让当前生效平衡版本下总成本在 1000 点预算内。
  * 模拟器测试仍用 DUMMY_MOVES（makeTestFighter），金样回放不受影响
  */
 export const PACK_MOVES: Record<Slot, MoveSrc> = {
   ...DUMMY_MOVES,
-  '5SP': { ...DUMMY_MOVES['5SP'], geo: { ...DUMMY_MOVES['5SP'].geo, extraStartup: 4, extraRecovery: 18 } },
+  '5SP': { ...DUMMY_MOVES['5SP'], geo: { ...DUMMY_MOVES['5SP'].geo, extraStartup: 8, extraRecovery: 18 } },
   '2SP': { ...DUMMY_MOVES['2SP'], def: { ...DUMMY_MOVES['2SP'].def, antiAir: { rise: 500 } } as MoveDef },
 };
 

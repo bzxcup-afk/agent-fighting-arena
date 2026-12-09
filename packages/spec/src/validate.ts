@@ -147,7 +147,11 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: Bala
     checkMove(s, m!, b!, bal, errors);
     mins[s] = minFrames(s, m!, b!.lEff, bal);
     const pb = projectileBase(s, m!, b!, bal);
-    if (pb) bases[s] = { ...pb, buy: Math.floor(((Math.max(0, pb.startup - b!.startup) + Math.max(0, pb.recovery - b!.recovery)) * bal.cost.projBuyW) / 1000) };
+    if (pb) {
+      const C = bal.cost;
+      const buy = Math.floor((Math.max(0, pb.startup - b!.startup) * C.projBuyW) / 1000) + Math.floor((Math.max(0, pb.recovery - b!.recovery) * (C.projBuyRW || C.projBuyW)) / 1000);
+      bases[s] = { ...pb, buy };
+    }
     costs[s] = moveCost(s, m!, b!, bal);
     total += costs[s]!;
   }

@@ -47,8 +47,10 @@ export interface CostCoeffs {
   projBase: number; projSpeedW: number; projLifeW: number; projHitW: number;
   /** 1 = 飞行道具伤害项按 hits × damage 计，0 = 只算一段。 */
   projDmgByHits: number; projRadiusW: number; projRadiusFree: number;
-  /** bal-4：飞行道具基准帧 = 最小帧 + projBaseS / projBaseR；低于基准每帧收 projBuyW/1000 点。0 = 不启用 */
+  /** bal-4：飞行道具基准帧 = 最小帧 + projBaseS / projBaseR；低于基准每帧收 projBuyW/1000 点（bal-5 起收招按 projBuyRW）。0 = 不启用 */
   projBaseS: number; projBaseR: number; projBuyW: number;
+  /** bal-5：收招买回单独计价（千分之一点/帧）；0 = 与前摇一样按 projBuyW */
+  projBuyRW: number;
   /** bal-5：弹速超过 projSpeedFree 的部分另按 projSpeedOverW 计价。0 = 不启用 */
   projSpeedFree: number; projSpeedOverW: number;
   rushW: number; aaW: number; counterWinW: number; counterBase: number; cgrabBase: number;
@@ -88,7 +90,7 @@ export const BAL_0: BalanceParams = {
     low: 10, high: 15, cancelSpecial: 15, cancelSuper: 5, invAir: 20, invAll: 35,
     projBase: 40, projSpeedW: 200, projLifeW: 100, projHitW: 10,
     projDmgByHits: 0, projRadiusW: 0, projRadiusFree: 100,
-    projBaseS: 0, projBaseR: 0, projBuyW: 0,
+    projBaseS: 0, projBaseR: 0, projBuyW: 0, projBuyRW: 0,
     projSpeedFree: 0, projSpeedOverW: 0,
     rushW: 20, aaW: 10, counterWinW: 3, counterBase: 15, cgrabBase: 40,
     aaTopFree: 2200, aaTopW: 0,
@@ -112,11 +114,16 @@ export const BAL_3: BalanceParams = {
 };
 /** bal-4：飞行道具默认更慢，可以花点买快（docs/specs/2026-12-09-rules07-bal4-jump-projectile-design.md） */
 export const BAL_4: BalanceParams = { ...BAL_3, version: 'bal-4', cost: { ...BAL_3.cost, projBaseS: 4, projBaseR: 18, projBuyW: 4000 } };
-/** bal-5：弹速上限 100，超过 60 的部分每 1 u/帧另收 1.5 点（docs/balance/2026-12-10-s4-trial.md：s4-trial 里弹速 140 的作品通吃） */
+/**
+ * bal-5（docs/balance/2026-12-10-s4-trial.md：s4-trial 里弹速 140 的作品通吃）：
+ * 弹速上限 100，超过 60 的部分每 1 u/帧另收 1.5 点；飞行道具最小前摇再加 4 帧（projS 6 → 10），
+ * 前摇买回每帧 8 点、收招买回每帧 6 点。
+ */
 export const BAL_5: BalanceParams = {
   ...BAL_4, version: 'bal-5',
   limits: { ...BAL_4.limits, projectileMaxSpeed: 100 },
-  cost: { ...BAL_4.cost, projSpeedFree: 60, projSpeedOverW: 1500 },
+  tags: { ...BAL_4.tags, projS: 10000 },
+  cost: { ...BAL_4.cost, projSpeedFree: 60, projSpeedOverW: 1500, projBuyW: 8000, projBuyRW: 6000 },
 };
 export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4, 'bal-5': BAL_5 };
 
@@ -204,7 +211,7 @@ function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams): n
     c += C.projBase + pm(p.speed, C.projSpeedW) + pm(Math.max(0, p.speed - C.projSpeedFree), C.projSpeedOverW) + pm(p.lifetime, C.projLifeW)
       + C.projHitW * (p.hits - 1) + pm(Math.max(0, p.radius - C.projRadiusFree), C.projRadiusW);
     const base = projectileBase(slot, m, b, bal);
-    if (base) c += pm(Math.max(0, base.startup - b.startup) + Math.max(0, base.recovery - b.recovery), C.projBuyW);
+    if (base) c += pm(Math.max(0, base.startup - b.startup), C.projBuyW) + pm(Math.max(0, base.recovery - b.recovery), C.projBuyRW || C.projBuyW);
   }
   if (m.block === 'rush') c += pm(m.rush.distance, C.rushW);
   if (m.block === 'anti_air') {

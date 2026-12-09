@@ -1,7 +1,7 @@
 import { list, t } from './i18n';
 import { Engine, Scene, type AssetContainer } from '@babylonjs/core';
 import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
-import { LATEST_RULES } from '@arena/sim';
+import { LATEST_RULES, type RulesId } from '@arena/sim';
 import GENERIC from '@arena/ai-runtime/brains/generic.js?raw';
 import type { SideMeta } from '@arena/harness';
 import {
@@ -43,6 +43,8 @@ export interface PlayOpts {
   delay: number | null;
   stage: string | null;
   fxLow?: boolean;
+  /** 规则版本；缺省最新 */
+  rules?: RulesId;
   /** 按 Esc 时调用（对战页：回到选人）；不给则 Esc 无动作 */
   onExit?: () => void;
 }
@@ -63,6 +65,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
   const fighters = await Promise.all(o.entries.map(loadFighter));
   const seed = o.seed ?? randomSeed();
   const delay = o.delay ?? REACTION_DELAY;
+  const rules = o.rules ?? LATEST_RULES;
   const human = o.human;
 
   const ctrls: Controller[] = [];
@@ -78,7 +81,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     }
     const c = chooseBrain(o.brains[i], { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
     const player = await BrainPlayer.create(c.source, { side: i, seed });
-    const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy, LATEST_RULES);
+    const r = player.init(f.def, fighters[1 - i]!.def, delay, c.strategy, rules);
     if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, f.id, r.error));
     ctrls.push({ kind: 'brain', player });
     players.push(player);
@@ -96,7 +99,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     loadArenaStage(scene, o.stage),
   ]);
 
-  const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def, undefined, LATEST_RULES);
+  const match = new LocalMatch(fighters[0]!.def, fighters[1]!.def, undefined, rules);
   const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
   const fxLow = o.fxLow ?? (typeof location !== 'undefined' ? fxQuality(new URLSearchParams(location.search)) === 'low' : false);
   const renderer = new ArenaRenderer(scene, assets, {

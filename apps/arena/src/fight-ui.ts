@@ -3,7 +3,8 @@ import GENERIC from '@arena/ai-runtime/brains/generic.js?raw';
 import type { MatchRecord } from '@arena/harness';
 import { duelSeedFromQuery, runDuel, type DuelSide } from './duel-model';
 import { groupRoster } from './duel-roster';
-import { CTL_LABEL, CTLS, fightUrl, humanSides, isLive, parseFight, pickKey, type FightState } from './fight-model';
+import { CTL_LABEL, CTLS, FIGHT_RULES, fightUrl, humanSides, isLive, parseFight, pickKey, rulesLabel, type FightState } from './fight-model';
+import type { RulesId } from '@arena/sim';
 import { P1_KEYS, P2_KEYS } from '@arena/render';
 import { playBgm } from './audio';
 import { controlsTableHtml } from './controls';
@@ -46,7 +47,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
       human: humanSides(init),
       brains: [brain(init.p1ctl), brain(init.p2ctl)],
       seed: init.seed.trim() ? duelSeedFromQuery(init.seed) : null,
-      delay: null, stage: init.stage,
+      delay: null, stage: init.stage, rules: init.rules,
       fxLow: fxQuality(q) === 'low',
       onExit: () => location.assign(fightUrl(init, false, q) + location.hash),
     });
@@ -69,14 +70,15 @@ export async function startFight(q: URLSearchParams): Promise<void> {
   const fighters = groups
     .map(g => `<optgroup label="${esc(groupLabel(g.group))}">${g.items.map(i => opt(i.key, i.source ? t("{0}　〔{1}〕", i.label, i.source) : i.label)).join('')}</optgroup>`).join('');
   const ctls = CTLS.map(c => opt(c, CTL_LABEL[c]!)).join('');
+  const rulesOpts = FIGHT_RULES.map(r => opt(r, rulesLabel(r))).join('');
   panel.innerHTML = `
     <h2>${t("对战")}</h2>
     <div class="side"><b>P1</b><select name="p1">${fighters}</select><select name="p1ctl">${ctls}</select></div>
     <div class="side"><b>P2</b><select name="p2">${fighters}</select><select name="p2ctl">${ctls}</select></div>
-    <div class="row"><label>${t("场景")} <select name="stage"></select></label><label>${t("种子")} <input name="seed" placeholder="${t("留空随机")}" size="12"></label><button data-act="go">${t("开打")}</button><button data-act="swap">${t("互换 P1 / P2")}</button></div>
+    <div class="row"><label>${t("场景")} <select name="stage"></select></label><label>${t("规则")} <select name="rules">${rulesOpts}</select></label><label>${t("种子")} <input name="seed" placeholder="${t("留空随机")}" size="12"></label><button data-act="go">${t("开打")}</button><button data-act="swap">${t("互换 P1 / P2")}</button></div>
     <div class="status"></div>
     <details class="keys" open><summary>${t("操作说明（对局中 Esc 返回选人）")}</summary>${controlsTableHtml(P1_KEYS, P2_KEYS)}</details>
-    <p>${t("有玩家一方时实时开打；两边都是 AI 时网页里直接打完整场，打完自动回放（空格播放 / 暂停，←/→ 逐帧，A 分析面板）。同样的种子和选择得到同样的结果。共 {0} 个角色；旧赛季的角色按当前规则重打，结果可能与当年榜上不同。", roster.length)}</p>`;
+    <p>${t("有玩家一方时实时开打；两边都是 AI 时网页里直接打完整场，打完自动回放（空格播放 / 暂停，←/→ 逐帧，A 分析面板）。同样的种子和选择得到同样的结果。共 {0} 个角色；所有角色都按所选规则重打（缺省最新规则），结果可能与当年榜上不同。", roster.length)}</p>`;
   const field = (n: string) => panel.querySelector(`[name="${n}"]`) as HTMLInputElement | HTMLSelectElement;
   const status = panel.querySelector('.status') as HTMLElement;
   const go = panel.querySelector('[data-act="go"]') as HTMLButtonElement;
@@ -84,21 +86,21 @@ export async function startFight(q: URLSearchParams): Promise<void> {
   // 面板里的按键不要冒泡到回放页的快捷键（空格 / 方向键 / A）
   for (const t of ['keydown', 'keyup'] as const) panel.addEventListener(t, e => e.stopPropagation());
 
-  for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed'] as const) field(n).value = init[n];
+  for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed', 'rules'] as const) field(n).value = init[n];
   const stageSelect = panel.querySelector<HTMLSelectElement>('select[name="stage"]')!;
   populateStageSelect(stageSelect, init.stage);
 
-  const state = (): FightState => ({ p1: field('p1').value, p2: field('p2').value, p1ctl: field('p1ctl').value, p2ctl: field('p2ctl').value, seed: field('seed').value, stage: stageSelect.value });
+  const state = (): FightState => ({ p1: field('p1').value, p2: field('p2').value, p1ctl: field('p1ctl').value, p2ctl: field('p2ctl').value, seed: field('seed').value, stage: stageSelect.value, rules: field('rules').value as RulesId });
   const syncUrl = () => history.replaceState(null, '', fightUrl(state(), false, q) + location.hash);
   syncUrl();
-  for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed', 'stage']) field(n).addEventListener('change', syncUrl);
+  for (const n of ['p1', 'p2', 'p1ctl', 'p2ctl', 'seed', 'stage', 'rules']) field(n).addEventListener('change', syncUrl);
 
   const setStatus = (msg: string, bad = false) => {
     status.textContent = msg;
     status.classList.toggle('bad', bad);
     if (panel.hidden && msg) { bar.hidden = false; bar.textContent = msg; } // 面板收起时（再来一场）进度显示在顶栏
   };
-  const busy = (b: boolean) => { go.disabled = b; swap.disabled = b; stageSelect.disabled = b; };
+  const busy = (b: boolean) => { go.disabled = b; swap.disabled = b; stageSelect.disabled = b; field('rules').disabled = b; };
   let last: MatchRecord | null = null;
   if (warnings.length) setStatus(warnings.join('\n'), true);
 
@@ -118,7 +120,7 @@ export async function startFight(q: URLSearchParams): Promise<void> {
       const seed = duelSeedFromQuery(seedText);
       const [a, b] = await Promise.all([getFighter(s.p1), getFighter(s.p2)]);
       const rec = await runDuel({
-        sides: [sideOf(a), sideOf(b)], brains: [s.p1ctl, s.p2ctl], seed, generic: GENERIC,
+        sides: [sideOf(a), sideOf(b)], brains: [s.p1ctl, s.p2ctl], seed, generic: GENERIC, rules: s.rules,
         onProgress: f => setStatus(t("对战中… 已模拟 {0} 帧", f)),
       });
       if (!rec.replay) throw new Error(t("这场没有生成回放"));

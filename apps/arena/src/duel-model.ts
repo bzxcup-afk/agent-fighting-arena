@@ -1,6 +1,6 @@
 import { t, withLanguage } from './i18n';
 import { BrainPlayer, chooseBrain, REACTION_DELAY } from '@arena/ai-runtime';
-import { LATEST_RULES } from '@arena/sim';
+import { LATEST_RULES, type RulesId } from '@arena/sim';
 import type { MatchRecord, SideMeta } from '@arena/harness';
 import { buildRecord, LocalMatch, MatchDriver, sha256Hex, type Controller } from '@arena/render';
 import type { CompiledFighter } from '@arena/spec';
@@ -22,6 +22,8 @@ export interface DuelOpts {
   yieldEvery?: number;
   onProgress?: (frame: number) => void;
   yieldFn?: () => Promise<void>;
+  /** 规则版本；缺省最新 */
+  rules?: RulesId;
 }
 
 const nextTask = () => new Promise<void>(r => setTimeout(r, 0));
@@ -33,6 +35,7 @@ const nextTask = () => new Promise<void>(r => setTimeout(r, 0));
  */
 export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
   const delay = o.delay ?? REACTION_DELAY;
+  const rules = o.rules ?? LATEST_RULES;
   const max = o.maxFrames ?? 25000;
   const every = o.yieldEvery ?? 300;
   const yieldFn = o.yieldFn ?? nextTask;
@@ -45,12 +48,12 @@ export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
       const c = chooseBrain(o.brains[i], { source: s.brainSource, strategy: s.strategy }, o.generic);
       const player = await BrainPlayer.create(c.source, { side: i, seed: o.seed });
       players.push(player);
-      const r = player.init(s.def, o.sides[1 - i]!.def, delay, c.strategy, LATEST_RULES);
+      const r = player.init(s.def, o.sides[1 - i]!.def, delay, c.strategy, rules);
       if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, s.id, r.error));
       ctrls.push({ kind: 'brain', player });
       metas.push({ id: s.id, packHash: s.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy, balance: s.def.balance ?? null });
     }
-    const match = new LocalMatch(o.sides[0].def, o.sides[1].def, undefined, LATEST_RULES);
+    const match = new LocalMatch(o.sides[0].def, o.sides[1].def, undefined, rules);
     const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
     const none = new Set<string>();
     while (!match.over && match.inputs.length < max) {
