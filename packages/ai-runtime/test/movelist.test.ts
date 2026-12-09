@@ -19,7 +19,7 @@ describe('moveInfo', () => {
   });
   it('飞行道具：参数与生成高度', () => {
     const i = moveInfo(F.moves['5SP']!);
-    expect(i.projectile).toEqual({ speed: 60, radius: 150, lifetime: 90, y: 1200, evade: null });
+    expect(i.projectile).toEqual({ speed: 60, radius: 150, lifetime: 90, y: 1200, frame: F.moves['5SP']!.spawn!.frame, evade: null });
     expect(i.reachY).toEqual([1200 - 150, 1200 + 150]);
     expect(i.zone).toEqual([]);
   });

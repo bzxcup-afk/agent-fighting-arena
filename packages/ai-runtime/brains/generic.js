@@ -2,7 +2,7 @@
 // 风格由策略旋钮决定：aggression、range、block、antiAir、zoning、throwRate、jump（见 styles.ts）。
 // 输出相对方向：6 = 前进，4 = 后退 / 立防，1 = 蹲防。所有随机都来自 rng，同种子可复现。
 // rules-0.6（S3）：另外会选起身方式、推防、追打滚动破绽、压起身、中跳，并按 evade 蹲躲或跳过飞行道具。
-// 这些分支只在 rules-0.6 下进入；rules-0.5 下随机数的消耗顺序和输出与之前逐帧一致。
+// 这些分支在 rules-0.6 起进入；rules-0.5 下随机数的消耗顺序和输出与之前逐帧一致。
 
 let I = null;
 /** 根据对手招式表算出的针对性信息（init 时算一次） */
@@ -22,7 +22,7 @@ export function init(info) {
     opCounter: om.some(m => m.block === 'counter'),
     opGrab: om.find(m => m.block === 'command_grab' && m.slot !== 'super') || null,
     opReversal: om.some(m => m.invuln && m.invuln.kind === 'all'),
-    v6: info.rulesVersion === 'rules-0.6' && !!info.defense,
+    v6: (info.rulesVersion === 'rules-0.6' || info.rulesVersion === 'rules-0.7') && !!info.defense,
     opProj: om.filter(m => m.projectile).map(m => m.projectile),
   };
 }

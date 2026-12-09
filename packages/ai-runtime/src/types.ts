@@ -103,8 +103,8 @@ export interface MoveInfo {
   travel: number;
   /** 对空上升高度（u），非对空为 0 */
   rise: number;
-  /** y 是飞行道具生成高度。evade 用受攻击方的体型，即自己的招按对手体型、对手的招按自己体型 */
-  projectile: { speed: number; radius: number; lifetime: number; y: number; evade: ProjectileEvade | null } | null;
+  /** y 是飞行道具生成高度，frame 是生成帧（从 1 起）。evade 用受攻击方的体型，即自己的招按对手体型、对手的招按自己体型 */
+  projectile: { speed: number; radius: number; lifetime: number; y: number; frame: number | null; evade: ProjectileEvade | null } | null;
   /** 逐个生效帧的攻击圆。飞行道具和无攻击圆的积木为空；空中招式须叠加自身跳跃位移，当身成立才出判定 */
   zone: ZoneFrame[];
   /** 当身窗口（招式帧号），非当身为 null */
@@ -125,7 +125,7 @@ export interface GameInfo {
   self: FighterInfo;
   opponent: FighterInfo;
   rules: Record<string, unknown>;
-  /** 'rules-0.5' 或 'rules-0.6'；中跳和收招 counter 只在 rules-0.6 生效 */
+  /** 'rules-0.5'、'rules-0.6' 或 'rules-0.7'；中跳和收招 counter 在 0.6 起生效 */
   rulesVersion: RulesId;
   /** 自己的跳跃轨迹。只按上方向是大跳；按着上方向按下 L、且起跳时仍按着上是中跳（rules-0.6，L 在输入缓冲内有效，同时按着别的键也行）。按 L 时没按上，缓冲的 L 出站轻 */
   jumps: { jump: JumpArc; hop: JumpArc | null };

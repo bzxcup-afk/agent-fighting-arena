@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, R06, RULES, type RulesId } from '@arena/sim';
+import { DEFAULT_RULES, fighterForRules, isV6, physicsOf, R06, RULES, type Physics, type RulesId } from '@arena/sim';
 import { bodyStats, frameAdvantage, STANDARD_BODY, type BodyStats, type CompiledFighter, type CompiledMove, type Slot } from '@arena/spec';
 import type { ButtonName, FighterInfo, GameInfo, JumpArc, MoveInfo, ProjectileEvade, ZoneFrame } from './types';
 
@@ -14,15 +14,15 @@ export const SLOT_INPUT: Record<Slot, { dir: number; buttons: ButtonName[] }> = 
 };
 
 /** 同模拟器逐帧积分，落地一帧不计入离地轨迹。 */
-export function jumpArc(vy: number, hurt: JumpArc['hurt']): JumpArc {
+export function jumpArc(vy: number, hurt: JumpArc['hurt'], P: Pick<Physics, 'gravity' | 'jumpVx'> = physicsOf(DEFAULT_RULES)): JumpArc {
   const air: JumpArc['air'] = [];
   let y = 0;
   let dx = 0;
   let peak = 0;
   while (y + vy > 0) {
     y += vy;
-    vy -= RULES.gravity;
-    dx += RULES.jumpVx;
+    vy -= P.gravity;
+    dx += P.jumpVx;
     air.push({ dx, y });
     peak = Math.max(peak, y);
   }
@@ -79,7 +79,7 @@ export function moveInfo(m: CompiledMove, vs?: Vs): MoveInfo {
     travel: m.block === 'rush' ? m.rush.distance : 0,
     rise: m.block === 'anti_air' ? m.antiAir.rise : 0,
     projectile: m.block === 'projectile'
-      ? { speed: m.projectile.speed, radius: m.projectile.radius, lifetime: m.projectile.lifetime, y: m.spawn?.y ?? 0, evade: vs ? evadeOf(m, vs.stats, vs.peaks) : null }
+      ? { speed: m.projectile.speed, radius: m.projectile.radius, lifetime: m.projectile.lifetime, y: m.spawn?.y ?? 0, frame: m.spawn?.frame ?? null, evade: vs ? evadeOf(m, vs.stats, vs.peaks) : null }
       : null,
     zone: zoneOf(m),
     counterWindow: m.block === 'counter' ? [m.counter.from, m.counter.to] : null,
@@ -98,21 +98,25 @@ export function fighterInfo(f: CompiledFighter, vs?: Vs): FighterInfo {
 
 const statsFor = (f: CompiledFighter): BodyStats => f.stats ?? bodyStats(f.body ?? STANDARD_BODY);
 
-export function gameInfo(self: CompiledFighter, opponent: CompiledFighter, side: 0 | 1, delay: number, rules: RulesId = DEFAULT_RULES): GameInfo {
+export function gameInfo(selfIn: CompiledFighter, opponentIn: CompiledFighter, side: 0 | 1, delay: number, rules: RulesId = DEFAULT_RULES): GameInfo {
+  const self = fighterForRules(selfIn, rules);
+  const opponent = fighterForRules(opponentIn, rules);
+  const P = physicsOf(rules);
+  const v6 = isV6({ rules });
   const selfStats = statsFor(self);
   const hurt = selfStats.hurt.air;
-  const jump = jumpArc(RULES.jumpVy, hurt);
-  const hop = rules === 'rules-0.6' ? jumpArc(R06.hop.vy, hurt) : null;
+  const jump = jumpArc(P.jumpVy, hurt, P);
+  const hop = v6 ? jumpArc(P.hopVy, hurt, P) : null;
   // 体型影响受击框，跳跃速度和脚底最高点两边相同。
   const peaks = { hop: hop?.peak ?? null, jump: jump.peak };
   return {
     side, delay,
     self: fighterInfo(self, { stats: statsFor(opponent), peaks }),
     opponent: fighterInfo(opponent, { stats: selfStats, peaks }),
-    rules: JSON.parse(JSON.stringify(RULES)) as Record<string, unknown>,
+    rules: { ...(JSON.parse(JSON.stringify(RULES)) as Record<string, unknown>), gravity: P.gravity, jumpVy: P.jumpVy, jumpVx: P.jumpVx, launchVy: P.launchVy, juggleVy: P.juggleVy },
     rulesVersion: rules,
     jumps: { jump, hop },
-    defense: rules === 'rules-0.6'
+    defense: v6
       ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...R06.pushblock }, throwSlide: { ...R06.throwSlide }, buffer: RULES.buffer }
       : null,
   };
