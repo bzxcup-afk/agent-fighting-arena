@@ -1,0 +1,97 @@
+{
+  "name": "s3-champion-pool3",
+  "versions": [
+    {
+      "v": 1,
+      "id": "e6142112f1328e077245835b7400c60a49a9897a58513271df9121d08f04af09",
+      "publishedAt": "2026-12-09T04:17:25.710Z",
+      "publisher": {
+        "commit": "9f001e2cc959024a52277472e8f4ab9b11c5e2db",
+        "dirty": false
+      },
+      "bootstrap": {
+        "iterations": 2000,
+        "seed": 20261128
+      },
+      "tournament": {
+        "own": {
+          "rules": "rules-0.6",
+          "balance": "bal-3",
+          "delay": 10,
+          "startXs": [
+            1500,
+            2500
+          ],
+          "repeats": 3,
+          "seed": 1,
+          "engine": {
+            "commit": "9f001e2cc959024a52277472e8f4ab9b11c5e2db",
+            "dirty": false
+          },
+          "matches": 180,
+          "replayDigest": "2fc793e09f7967a4f8665c87e9143bd2a960b0ed7ae1f69e60ebce79a17990cd"
+        },
+        "generic": null
+      },
+      "practice": {
+        "id": "fighter-pool-3",
+        "hash": "b18967fb966210c8cda3196298bbc392165818d9d23b33a9574551b44014cb03",
+        "kind": "fighter",
+        "entries": 8
+      },
+      "works": [
+        {
+          "key": "deepseek-v4.1-flash-max@opencode/champion/a1",
+          "hash": "8f510f17234c0cb08d04fc030e5d7f34569d456fc5f1fda7443f3685ad838a32",
+          "packHash": "9fa913a3174b76b75ad895a57cde4d1bfc453cb9ac38a93e5335a666b15ae72f",
+          "imageId": "sha256:cf8ae7c5d4d005e86ba5b805cc3c757ed7871d37985d426dd6f4e2d2d10b9f33"
+        },
+        {
+          "key": "anchor/utsusemi",
+          "hash": "9a43fd4eac6705431ec817fd46e4bf1d9c2014ceafe9ea63873dbfa22239c277",
+          "packHash": "3f5e6bca0d3f08e4d13726b32504d4312bd147080952012e9fa9aa41d6437352",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-hook",
+          "hash": "2bb51d37c2554355bd53197096cd6731493d0555e9c87966460a79de740873d7",
+          "packHash": "c70d688d99472fdba5da1151758bcb61ad87ee2f681f8c89d469eb85bbe2e5fa",
+          "imageId": null
+        },
+        {
+          "key": "anchor/silk-fox",
+          "hash": "290882e231a8226c157bb793aea708a1275a60612dd20e3bc530614603ae868b",
+          "packHash": "3c41da52c2a0938656af78dc1e245ed01b0f1dfaa4990b7cbb08403ad188d820",
+          "imageId": null
+        },
+        {
+          "key": "anchor/lure-moth",
+          "hash": "4635bd327d6da7dad64fe3d025781dbea71c23f1d5beafc214d25907e8b47a0f",
+          "packHash": "4e3a4d06442007f11da8e926d5870401b5380903d182eb94e1f06371fe22cea1",
+          "imageId": null
+        },
+        {
+          "key": "anchor/white-fox",
+          "hash": "0ed6ed17b78aac1b711648b1222cdaac6b4788f9d3480e0b6f75763d145710ed",
+          "packHash": "daedb8d652f7adeeab94952a1711067498b03cb90599424c0634061660180902",
+          "imageId": null
+        }
+      ],
+      "models": {
+        "own": [
+          {
+            "contestant": "deepseek-v4.1-flash-max@opencode",
+            "works": 1,
+            "mean": 0.8166666666666667,
+            "ci": [
+              0.7166666666666667,
+              0.9166666666666666
+            ],
+            "crossModelMean": null
+          }
+        ],
+        "generic": null
+      }
+    }
+  ]
+}

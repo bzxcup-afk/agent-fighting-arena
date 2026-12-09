@@ -1,0 +1,26 @@
+{
+  "name": "s3-champion-pool3",
+  "rules": "rules-0.6",
+  "balance": "bal-3",
+  "root": "E:/arena-runs",
+  "practice": "fighter-pool-3",
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；opencode CLI，OpenCode Go 套餐，思考 max"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50
+}
