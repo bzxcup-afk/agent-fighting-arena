@@ -2,6 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
+import { BAL_3 } from '@arena/spec';
+import { DUMMY_MOVES, makeTestPack } from '@arena/spec/testing';
 import { GENERIC_STYLES } from '@arena/ai-runtime';
 import { loadPack, resolveBrain } from '../src/pack';
 import { PASSIVE, TEST_BALANCE, writePack } from './fixtures';
@@ -38,6 +40,15 @@ describe('loadPack', () => {
     const dir = writePack(root, 'tampered');
     writeFileSync(join(dir, 'out', 'frames.json'), '{"specVersion":"0.3","glbHash":"x","moves":{}}');
     expect(() => loadPack(dir, { balance: TEST_BALANCE })).toThrow(/校验失败/);
+  });
+  it('legacy: true 按旧平衡版本编译在当前版本超预算的旧角色', () => {
+    const dir = writePack(root, 'legacy-bal3');
+    const { moves, frames } = makeTestPack({ '5SP': DUMMY_MOVES['5SP'] }, BAL_3);
+    writeFileSync(join(dir, 'moves.json'), JSON.stringify(moves));
+    writeFileSync(join(dir, 'out', 'frames.json'), JSON.stringify(frames));
+    expect(() => loadPack(dir)).toThrow(/校验失败/);
+    const p = loadPack(dir, { legacy: true });
+    expect(p.fighter.balance).toBe('bal-3');
   });
 });
 

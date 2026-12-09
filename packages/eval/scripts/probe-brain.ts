@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadPack, runBrainMatch, type BrainRef, type Entrant, type StyleStats } from '@arena/harness';
-import { COMPATIBLE_RULES, type RulesId } from '@arena/sim';
+import { COMPATIBLE_RULES, LATEST_RULES, type RulesId } from '@arena/sim';
 import { FROZEN_BALANCE } from '@arena/spec';
 import { ensureAnchorsBuilt } from '../src/anchors';
 
-const [packDir, brainFile, rulesArg = 'rules-0.6'] = process.argv.slice(2);
-if (!packDir || !brainFile) throw new Error('用法：probe-brain.ts <角色包目录> <brain.js> [rules-0.6]');
+const [packDir, brainFile, rulesArg = LATEST_RULES] = process.argv.slice(2);
+if (!packDir || !brainFile) throw new Error('用法：probe-brain.ts <角色包目录> <brain.js> [rules-0.7]');
 if (!COMPATIBLE_RULES.some(id => id === rulesArg)) throw new Error('未知规则版本：' + rulesArg);
 const rules = rulesArg as RulesId;
 const pack = loadPack(packDir, { balance: FROZEN_BALANCE }); // 探针用的是冻结锚点的角色

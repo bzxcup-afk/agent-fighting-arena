@@ -22,7 +22,7 @@ export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limi
 const ID = /^[a-z][a-z0-9-]{1,31}$/;
 const statePath = (root: string) => join(root, '.arena', 'state.json');
 
-export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string }; /** 缺省为最新规则（S3 起 rules-0.6） */ rules?: RulesId } = {}): Workspace {
+export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string }; /** 缺省为最新规则（现为 rules-0.7） */ rules?: RulesId } = {}): Workspace {
   const root = resolve(dir);
   if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
   let practice: WsState['practice'];

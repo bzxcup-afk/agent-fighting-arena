@@ -11,6 +11,9 @@ export const ROSTER = [
   { id: 'brass-ram', role: 'example', style: '突进压制型' },
 ] as const satisfies readonly { id: string; role: 'sparring' | 'example'; style: string }[];
 
+/** fighters/ 下的陪练与示例角色按 bal-3 构建；rules-0.7 下按旧角色补飞行道具帧，不当 bal-4 作品计价 */
+export const ROSTER_BALANCE = 'bal-3';
+
 export interface RosterEntry { id: string; role: 'sparring' | 'example' | 'practice'; style: string; name: string; summary: string; built: boolean; cost: { total: number; budget: number } | null; body?: string | null }
 
 export function rosterDir(fightersRoot: string, id: string): string {

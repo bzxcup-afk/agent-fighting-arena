@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { initWorkspace } from '../src/workspace';
 import { entryHash } from '../src/practice';
-import { spar } from '../src/spar';
+import { resolveOpponent, spar } from '../src/spar';
 import { tmpWs, writeBuilt, writePool, writeRoster } from './fixtures';
 
 const later = (p: string) => { const t = new Date(Date.now() + 60_000); utimesSync(p, t, t); };
@@ -165,4 +165,9 @@ describe('练习对手：记录里不带对手的策略旋钮', () => {
     expect(opp.strategy).toEqual({});
     expect(text).not.toContain('secretknob');
   }, 120_000);
+
+  it('内置陪练按 bal-3 加载，rules-0.7 下才能识别为旧角色补帧', () => {
+    const { ws, fightersRoot } = tmpWs();
+    expect(resolveOpponent(ws, 'spar-zoner', fightersRoot).pack.fighter.balance).toBe('bal-3');
+  });
 });

@@ -18,7 +18,8 @@ async function match(): Promise<number> {
     brain1: { type: 'string' }, brain2: { type: 'string' }, seed: { type: 'string' }, startX: { type: 'string' }, delay: { type: 'string' }, out: { type: 'string' }, rules: { type: 'string' },
   } });
   if (positionals.length !== 2) { console.error('用法: pnpm fight match <角色目录A> <角色目录B> [--brain1 S] [--brain2 S] [--seed N] [--startX U] [--delay D] [--rules R] [--out 文件]'); return 2; }
-  const [a, b] = positionals.map(p => loadPack(p));
+  // 命令行对打可能用任何赛季的旧角色：按能通过的最新平衡版本编译
+  const [a, b] = positionals.map(p => loadPack(p, { legacy: true }));
   const rec = await runBrainMatch({
     p1: { pack: a!, brain: resolveBrain(a!, values.brain1) }, p2: { pack: b!, brain: resolveBrain(b!, values.brain2) },
     seed: num(values.seed, 1), startX: values.startX ? Number(values.startX) : undefined, delay: values.delay ? Number(values.delay) : undefined,
@@ -45,7 +46,7 @@ async function batch(): Promise<number> {
   if (positionals.length < 1) { console.error('用法: pnpm fight batch <角色目录…> [--styles a,b] [--repeats N] [--startX U1,U2] [--seed N] [--delay D] [--rules R] [--workers K] [--out 目录]'); return 2; }
   const styles = values.styles?.split(',').filter(Boolean);
   const entrants: BatchEntrant[] = positionals.flatMap(d => {
-    const id = loadPack(d).id;
+    const id = loadPack(d, { legacy: true }).id;
     return styles ? styles.map(s => ({ key: `${id}@${s}`, dir: resolve(d), brain: `generic:${s}` })) : [{ key: id, dir: resolve(d) }];
   });
   const plan = {
@@ -87,7 +88,7 @@ function verify(): number {
   const rec = (raw.record ?? raw) as MatchRecord;
   if (!rec.replay) { console.log('这场是弃权局，没有回放'); return 0; }
   const dirs = raw.job ? [raw.job.p1.dir, raw.job.p2.dir] : resolveFighterDirs(rec, values['fighter-dir'] ?? []);
-  const packs = dirs.map(d => loadPack(d));
+  const packs = dirs.map(d => loadPack(d, { legacy: true }));
   packs.forEach((p, i) => {
     const want = (i === 0 ? rec.p1 : rec.p2).packHash;
     if (p.packHash !== want) throw new Error(`角色 ${p.id} 的内容哈希与记录不一致（记录 ${want.slice(0, 12)}…，当前 ${p.packHash.slice(0, 12)}…）`);

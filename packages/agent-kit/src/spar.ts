@@ -5,7 +5,7 @@ import { FROZEN_BALANCE } from '@arena/spec';
 import { isFresh } from './check';
 import { KitError } from './errors';
 import { isPracticeId, loadPoolBrain, poolEntryDir, verifyPoolEntry } from './practice';
-import { ROSTER, rosterDir } from './roster';
+import { ROSTER, ROSTER_BALANCE, rosterDir } from './roster';
 import type { Workspace } from './workspace';
 
 export interface SparMatch { file: string; side: 0 | 1; startX: number; seed: number; result: 'win' | 'loss' | 'draw'; wins: [number, number]; reason: string; rounds: { round: number; winner: 'self' | 'opponent' | null; reason: string; facts: string[] }[] }
@@ -17,9 +17,9 @@ const START_XS = [1500, 2500];
 
 export const opponentIds = (ws: Workspace): string[] => [...ROSTER.map(r => r.id), ...(ws.pool()?.manifest.entries.map(e => e.id) ?? [])];
 
-/** 陪练 / 示例角色 → 公共目录里的角色；练习条目 → 池里的角色（fighter 池），或"公共角色 + 池里的 brain"（brain 池） */
-function resolveOpponent(ws: Workspace, opponent: string, fightersRoot: string): Entrant {
-  if (ROSTER.some(r => r.id === opponent)) return { pack: loadPack(rosterDir(fightersRoot, opponent)) };
+/** 陪练 / 示例角色 → 公共目录里的角色；练习条目 → 池里的角色（fighter 池），或"公共角色 + 池里的 brain"（brain 池）。导出仅供测试用 */
+export function resolveOpponent(ws: Workspace, opponent: string, fightersRoot: string): Entrant {
+  if (ROSTER.some(r => r.id === opponent)) return { pack: loadPack(rosterDir(fightersRoot, opponent), { balance: ROSTER_BALANCE }) };
   const pool = ws.pool();
   if (!pool?.manifest.entries.some(e => e.id === opponent)) throw new KitError('not_found', `没有对手 ${opponent}；可选：${opponentIds(ws).join('、')}`);
   verifyPoolEntry(pool, opponent);
@@ -27,7 +27,7 @@ function resolveOpponent(ws: Workspace, opponent: string, fightersRoot: string):
   if (pool.manifest.kind === 'fighter') return { pack: loadPack(dir, { balance: pool.manifest.balance ?? FROZEN_BALANCE }) };
   const task = ws.state().task;
   if (task?.kind !== 'ai') throw new KitError('env', '只写 AI 的练习池只能用在 AI 题工作区');
-  return { pack: loadPack(join(fightersRoot, task.fighter)), brain: loadPoolBrain(dir, opponent) };
+  return { pack: loadPack(join(fightersRoot, task.fighter), { balance: ROSTER_BALANCE }), brain: loadPoolBrain(dir, opponent) };
 }
 
 export async function spar(ws: Workspace, id: string, opponent: string, n: number, o: { fightersRoot: string }): Promise<SparResult> {
@@ -36,7 +36,7 @@ export async function spar(ws: Workspace, id: string, opponent: string, n: numbe
   const opp = resolveOpponent(ws, opponent, o.fightersRoot);
   if (!isFresh(dir)) throw new KitError('not_built', `角色 ${id} 没有可用的构建产物（未构建、构建失败或已过期）：先调用 arena_build`);
   const first = ws.state().used.spar;
-  const self = loadPack(dir);
+  const self = loadPack(dir, ws.state().task?.kind === 'ai' ? { balance: ROSTER_BALANCE } : {});
   ws.charge('spar', n); // 先装载再扣费：装载失败（对手未构建、manifest 损坏）不消耗限额
   mkdirSync(join(ws.root, 'runs'), { recursive: true });
 

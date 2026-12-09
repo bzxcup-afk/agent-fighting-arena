@@ -6,7 +6,7 @@ import {
   P1_KEYS, P2_KEYS, snapPositions, SoundFx, webAudioPlayer,
   type Controller, type KeyMap, type PosSnap,
 } from '@arena/render';
-import { compileFighter, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
+import { compileLegacyFighter, validateFx, validateManifest, type CompiledFighter, type FxFile, type Manifest, type MovesFile } from '@arena/spec';
 import { buildArcadeLadder, type ArcadeStageSpec, type CgFighterCard, type CgMode } from './cg-arcade';
 import { initCrazyGamesSdk, notifyGameplayStart, notifyGameplayStop, notifyHappytime } from './cg-sdk';
 import { HudDom } from './hud-dom';
@@ -159,7 +159,7 @@ function loadCgFighter(card: CgFighterCard): Promise<LoadedCgFighter> {
       fetchText(`${card.base}frames.json`),
     ]);
     const moves = JSON.parse(movesText) as MovesFile;
-    const def = compileFighter(card.id, moves, JSON.parse(framesText));
+    const def = compileLegacyFighter(card.id, moves, JSON.parse(framesText));
     let manifest: Manifest | null = null;
     if (card.files.includes('manifest.json')) {
       const v = validateManifest(JSON.parse(await fetchText(`${card.base}manifest.json`)));

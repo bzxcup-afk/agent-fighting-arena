@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { submissionHash, type AttemptResult } from '@arena/agent-kit';
-import { loadPack, runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
+import { packHashOf, runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
 import { DEFAULT_RULES, type RulesId } from '@arena/sim';
 import { BALANCE_VERSION, FROZEN_BALANCE } from '@arena/spec';
 import { ANCHORS_DIR, ensureAnchorsBuilt, loadAnchors, REPO_ROOT, sourceFiles } from './anchors';
@@ -52,9 +52,9 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
     const dir = join(o.fightersRoot ?? join(REPO_ROOT, 'fighters'), fighter);
     if (!existsSync(join(dir, 'out', 'frames.json'))) throw new Error(`公共角色 ${fighter} 没有构建产物：${dir}`);
     // 镜像战：每件报名驾驶的角色必须与基线用的公共角色完全相同（帧表哈希一致），否则不是镜像对局
-    const pub = loadPack(dir).packHash;
+    const pub = packHashOf(dir);
     for (const e of entries) {
-      if (loadPack(e.dir).packHash !== pub) throw new Error(`${e.key} 驾驶的角色与公共角色 ${fighter} 不是同一个角色（帧表哈希不同）：公共角色可能在报名之后改过或重建过，不跑非镜像的对局`);
+      if (packHashOf(e.dir) !== pub) throw new Error(`${e.key} 驾驶的角色与公共角色 ${fighter} 不是同一个角色（帧表哈希不同）：公共角色可能在报名之后改过或重建过，不跑非镜像的对局`);
     }
     assertNotCustom(entries.map(e => ({ label: e.key, dir: e.dir })), o.customRoot);
     const baselines: Work[] = GENERIC_STYLES.map(s => ({ key: `baseline/${s}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir, fighterId: fighter, brain: `generic:${s}`, label: `通用 AI（${s}）` }));

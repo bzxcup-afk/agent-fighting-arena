@@ -1,15 +1,15 @@
 // 新旧通用 AI 对照：当前 generic.js 对另一份 generic.js（如 git show main:packages/ai-runtime/brains/generic.js 导出的旧版），
 // 四种风格 × 锚点角色两两组合 × 换位 × 2 个种子。输出当前版本的得分率和双方打法计数。
-// 用法：pnpm exec tsx packages/eval/scripts/generic-h2h.ts [rules-0.6] <旧 generic.js>
+// 用法：pnpm exec tsx packages/eval/scripts/generic-h2h.ts [rules-0.7] <旧 generic.js>
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadPack, runBrainMatch, type BrainRef } from '@arena/harness';
 import { GENERIC_STYLES } from '../../ai-runtime/src/styles';
-import type { RulesId } from '@arena/sim';
+import { LATEST_RULES, type RulesId } from '@arena/sim';
 import { FROZEN_BALANCE } from '@arena/spec';
 import { ensureAnchorsBuilt, REPO_ROOT } from '../src/anchors';
 
-const rules = (process.argv[2] ?? 'rules-0.6') as RulesId;
+const rules = (process.argv[2] ?? LATEST_RULES) as RulesId;
 if (!process.argv[3]) throw new Error('用法：generic-h2h.ts <规则版本> <旧 generic.js>');
 const oldSrc = readFileSync(process.argv[3], 'utf8');
 const newSrc = readFileSync(join(REPO_ROOT, 'packages/ai-runtime/brains/generic.js'), 'utf8');

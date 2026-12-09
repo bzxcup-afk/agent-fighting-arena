@@ -1,6 +1,4 @@
-import { DEFAULT_RULES, LATEST_RULES, type RulesId } from '@arena/sim';
-
-const RULE_IDS: readonly RulesId[] = [DEFAULT_RULES, LATEST_RULES];
+import { LATEST_RULES, RULE_IDS, type RulesId } from '@arena/sim';
 
 /** pnpm fight 的 --rules：缺省用最新规则，与网页对战台一致；也可以指定旧规则复现旧赛季的对局 */
 export function parseRules(v: string | undefined): RulesId {

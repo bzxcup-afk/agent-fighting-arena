@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it, expect } from 'vitest';
-import { spacingReport } from '../src/spacing';
+import { packProjectileSlots, spacingReport } from '../src/spacing';
 
 const slot = (damage: number) => ({ uses: 1, hit: 1, block: 0, whiff: 0, damage });
 const round = (frames: number, sum: number, far: number, s0: Record<string, unknown>, s1: Record<string, unknown>) =>
@@ -51,5 +51,14 @@ describe('spacingReport', () => {
     expect(rows.find(r => r.key === 'b')).toMatchObject({
       projDamagePct: 0, hopsPerMin: 0, jumpsPerMin: 0, midNormalPct: 0, recoveryCounters: 0, projJumped: 0, pushblocks: 0, rolls: 0, rollPunished: 0,
     });
+  });
+
+  it('packProjectileSlots 只读 moves.json，即使角色按当前版本超预算或不完整也不报错', () => {
+    const dir = makeDir();
+    writeFileSync(join(dir, 'moves.json'), JSON.stringify({
+      specVersion: '0.3',
+      moves: { '5L': { block: 'strike' }, '5SP': { block: 'projectile' } },
+    }));
+    expect(packProjectileSlots(dir)).toEqual(new Set(['5SP']));
   });
 });

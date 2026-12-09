@@ -7,7 +7,7 @@ import { loadPack, runBrainMatch } from '@arena/harness';
 import type { Builder } from './build';
 import { filledAuthor, type Cost } from './check';
 import { KitError } from './errors';
-import { rosterDir } from './roster';
+import { ROSTER_BALANCE, rosterDir } from './roster';
 import { AI_FIGHTER_ID, LOCKED_FILES, type AiTask, type Workspace } from './workspace';
 import { designLogWarning } from './design-log';
 
@@ -78,7 +78,7 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
   }
 
   const pack = loadPack(clean);
-  const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'));
+  const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'), { balance: ROSTER_BALANCE });
   const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1, rules: ws.rules() });
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
   const st = rec.stats[0];
@@ -129,8 +129,8 @@ async function doSubmitAi(ws: Workspace, id: string, task: AiTask, o: { fighters
   for (const f of ['brain.js', 'manifest.json', 'DESIGN.md']) if (existsSync(join(dir, f))) copyFileSync(join(dir, f), join(clean, f));
   const files = readdirSync(clean, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name).sort();
 
-  const pack = loadPack(clean);
-  const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'));
+  const pack = loadPack(clean, { balance: ROSTER_BALANCE });
+  const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'), { balance: ROSTER_BALANCE });
   const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1, rules: ws.rules() });
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);
   const st = rec.stats[0];

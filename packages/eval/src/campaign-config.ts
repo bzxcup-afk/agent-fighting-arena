@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { DEFAULT_RULES, LATEST_RULES, type RulesId } from '@arena/sim';
+import { RULE_IDS, type RulesId } from '@arena/sim';
 import { BALANCES } from '@arena/spec';
 import { z } from 'zod';
 import { REPO_ROOT } from './anchors';
@@ -35,7 +35,7 @@ export interface CampaignConfig {
 const id = z.string().regex(ID_RE, '只能用小写字母、数字和 . @ _ -，且以字母或数字开头');
 const schema = z.object({
   name: id,
-  rules: z.enum([DEFAULT_RULES, LATEST_RULES]).optional(),
+  rules: z.enum(RULE_IDS).optional(),
   balance: z.string().refine(b => Object.hasOwn(BALANCES, b), b => ({ message: `未知的平衡版本 ${b}，可选：${Object.keys(BALANCES).join('、')}` })).optional(),
   contestants: z.array(z.object({
     id, host: z.enum(HOST_IDS), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),

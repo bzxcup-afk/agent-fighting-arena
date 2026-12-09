@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadPack, type MatchRecord, type MatchSummary } from '@arena/harness';
+import { type MatchRecord, type MatchSummary } from '@arena/harness';
 
 export interface SpacingRow {
   key: string; avgDist: number; farPct: number; projDamagePct: number;
@@ -11,9 +11,9 @@ export interface SpacingRow {
   pushblocks: number; rolls: number; rollPunished: number;
 }
 
-/** 作品包里哪些槽位是飞行道具 */
+/** 作品包里哪些槽位是飞行道具（直接读 moves.json，不按当前平衡版本校验：冻结锚点在新版本下可能超预算） */
 export function packProjectileSlots(dir: string): Set<string> {
-  const moves = loadPack(dir).fighter.moves;
+  const moves = (JSON.parse(readFileSync(join(dir, 'moves.json'), 'utf8')) as { moves: Record<string, { block?: string } | null> }).moves;
   return new Set(Object.entries(moves).filter(([, move]) => move?.block === 'projectile').map(([slot]) => slot));
 }
 
