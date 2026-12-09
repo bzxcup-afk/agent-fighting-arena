@@ -1,0 +1,56 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "block": "strike",
+      "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 105 }],
+      "damage": 42, "hitstun": 16, "blockstun": 12, "guard": "mid", "knockdown": "none",
+      "pushback": 320, "juggle": 1, "cancel": ["special"]
+    },
+    "5H": {
+      "block": "strike",
+      "attackParts": [
+        { "from": "foreArm_R", "to": "hand_R_tip", "radius": 135 },
+        { "from": "upperArm_R", "to": "foreArm_R", "radius": 110 }
+      ],
+      "damage": 140, "hitstun": 24, "blockstun": 16, "guard": "mid", "knockdown": "none",
+      "pushback": 520, "juggle": 1, "cancel": ["special"]
+    },
+    "2L": {
+      "block": "strike",
+      "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 95 }],
+      "damage": 38, "hitstun": 16, "blockstun": 11, "guard": "low", "knockdown": "none",
+      "pushback": 300, "juggle": 1, "cancel": ["special"]
+    },
+    "j.H": {
+      "block": "strike",
+      "attackParts": [{ "from": "shin_R", "to": "foot_R_tip", "radius": 145 }],
+      "damage": 82, "hitstun": 20, "blockstun": 14, "guard": "high", "knockdown": "soft",
+      "pushback": 360, "juggle": 2
+    },
+    "5SP": {
+      "block": "projectile",
+      "attackParts": [],
+      "damage": 145, "hitstun": 18, "blockstun": 14, "guard": "mid", "knockdown": "none",
+      "pushback": 420, "juggle": 1,
+      "projectile": { "speed": 68, "radius": 140, "lifetime": 95, "hits": 1, "from": "hand_R_tip" }
+    },
+    "6SP": {
+      "block": "rush",
+      "attackParts": [{ "from": "foreArm_R", "to": "hand_R_tip", "radius": 150 }],
+      "damage": 185, "hitstun": 22, "blockstun": 16, "guard": "mid", "knockdown": "soft",
+      "pushback": 600, "juggle": 2, "cancel": ["super"],
+      "rush": { "distance": 1600, "fromFrame": 4, "toFrame": 24 }
+    },
+    "super": {
+      "block": "strike",
+      "attackParts": [
+        { "from": "foreArm_R", "to": "hand_R_tip", "radius": 180 },
+        { "from": "foreArm_L", "to": "hand_L_tip", "radius": 180 }
+      ],
+      "damage": 340, "hitstun": 30, "blockstun": 20, "guard": "mid", "knockdown": "hard",
+      "pushback": 900, "juggle": 3,
+      "invuln": { "kind": "all", "frames": 20 }
+    }
+  }
+}

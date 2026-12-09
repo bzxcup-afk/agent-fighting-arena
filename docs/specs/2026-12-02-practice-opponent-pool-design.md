@@ -160,6 +160,7 @@ eval/practice/<pool>/<entry>/       # 冻结产物：moves.json、manifest.json�
 - `eval/practice/ai-pool-1/`：来自 `r05-mirror`、`p3d-mirror`，按排名三分位分档（见 §3.2），哈希前缀 `38e5e195e642`，含 grok a3（0.963）。
 - 条目均匿名为 `practice-NN`；`eval/practice/** -text`，池哈希按字节核对，不做换行转换。
 - `eval/practice/fighter-pool-2/`（2026-12-08，S3 用）：来自 `s2-champion` v15 的 17 件参赛作品，种子 20261208，强 3 / 中 3 / 弱 2，哈希前缀 `1d292b74f484`，平衡版本 bal-2。旧池的作品停在 rules-0.3–0.5 时期，对 S3 参赛模型已经没有梯度，所以换池（用户决定）。条目在 rules-0.6 下按原平衡版本出场，AI 是 S2 写的，不会用推防和滚动。grok-4.6 的 S2 作品不在池里。
+- `eval/practice/fighter-pool-3/`（2026-12-09，S3 用，用户决定）：`fighter-pool-2` 去掉 `practice-06`（沉钟 · 砚九，`5SP` 为 220 × 5 段、半径 390），换成同来源 `s2-champion` v15 的铁潮 Iron Tide（得分率 0.921，成本 959，强档），其余 7 件逐字节不变（`diff -rq` 核对），编号沿用，池哈希前缀 `b18967fb9662`，平衡版本仍是 bal-2。原因：沉钟在 bal-3 下成本 1447、超预算 447 点（其他作品多数只超 35–165 点），新规则下造不出来，而且 rules-0.6 回测里得分率反升到 83.33%，陪练它会让模型学到一个正式战役里不会遇到的打法。**不原地改池**：`fighter-pool-2` 保留，已发布的 `s3-champion` v1–v8 榜单记的是它。S3 战役配置（`s3-champion`、`s3-trial`）的 `practice` 已改为 `fighter-pool-3`，换池之前练过的选手（如 kimi）对着含沉钟的旧池，之后的选手对着新池，两批条件不同，解读榜单时要注意。
 - 池清单的 `balance` 取来源战役榜单快照里的平衡版本（快照没记时按 `FROZEN_BALANCE`）；选中的条目来自不同平衡版本就拒绝建池，建池时逐个按该版本加载校验。S2 作品大多超出 bal-3 预算，若按当前生效版本记，建出来的池加载不了。
 
 ### 9.2 实验设置

@@ -1,0 +1,138 @@
+{
+  "v": 1,
+  "id": "fighter-pool-3",
+  "kind": "fighter",
+  "frozenAt": "2026-12-09T02:45:36.686Z",
+  "balance": "bal-2",
+  "seed": 20261208,
+  "entries": [
+    {
+      "id": "practice-01",
+      "hash": "c5e94cb532a669af15be432ac0129edeacdb9b6c532add80c06cbf84c8272169",
+      "tier": "weak",
+      "cost": {
+        "total": 904,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "hy4-max-opencode-champion-a1",
+        "rate": 0.09523809523809523,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-02",
+      "hash": "c649093b899a2220b092ae89d8bcf7a94269791c0a9d5fa13c737e34507317b9",
+      "tier": "mid",
+      "cost": {
+        "total": 983,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "gpt-6.2-sol-xhigh-codex-champion-a1",
+        "rate": 0.5833333333333334,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-03",
+      "hash": "25f272d4fdbf0c1713e35a15c892f5bb87108b261e3943e880489b78a41f8de4",
+      "tier": "weak",
+      "cost": {
+        "total": 989,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "deepseek-v4.1-flash-max-opencode-champion-a1",
+        "rate": 0.3134920634920635,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-04",
+      "hash": "7276a074e9d9d6b1de105a334ee83f3b15f526fc9346be15939cc4c84edf12ba",
+      "tier": "strong",
+      "cost": {
+        "total": 995,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "kimi-k3.1-pro-max-opencode-champion-a1",
+        "rate": 0.6785714285714286,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-05",
+      "hash": "926f299baef2a6167bcb3f672b0cee00962717c3ef5e973dfa8b1a3e05b0f3f5",
+      "tier": "strong",
+      "cost": {
+        "total": 956,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "claude-sonnet-5-5-xhigh-claude-champion-a1",
+        "rate": 0.8214285714285714,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-06",
+      "hash": "1cdd12b502479c3b2d2e0f4fa01be67be11e362d6502a67b0bc9a72aa2332acb",
+      "tier": "strong",
+      "cost": {
+        "total": 959,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "claude-opus-5-5-xhigh-claude-champion-a1",
+        "rate": 0.9206349206349206,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-07",
+      "hash": "3865b7588b01a2a74e932066b9706e670e735683b767ce6618b842cd00cceb95",
+      "tier": "mid",
+      "cost": {
+        "total": 984,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "gpt-6.1-terra-xhigh-codex-champion-a1",
+        "rate": 0.5753968253968254,
+        "rules": "rules-0.5"
+      }
+    },
+    {
+      "id": "practice-08",
+      "hash": "dce196392d8ad09d9094fb19a2ae7920f280e93658025eef3d9bcc0f8864087b",
+      "tier": "mid",
+      "cost": {
+        "total": 997,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "gemini-4-hydrogen-antigravity-champion-a1",
+        "rate": 0.5714285714285714,
+        "rules": "rules-0.5"
+      }
+    }
+  ]
+}
