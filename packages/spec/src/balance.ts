@@ -116,12 +116,12 @@ export const BAL_3: BalanceParams = {
 export const BAL_4: BalanceParams = { ...BAL_3, version: 'bal-4', cost: { ...BAL_3.cost, projBaseS: 4, projBaseR: 18, projBuyW: 4000 } };
 /**
  * bal-5（docs/balance/2026-12-10-s4-trial.md：s4-trial 里弹速 140 的作品通吃）：
- * 弹速上限 100，超过 60 的部分每 1 u/帧另收 1.5 点；飞行道具最小前摇再加 4 帧（projS 6 → 10），
+ * 弹速上限 80（原定 100，用户对战觉得仍太快，同日改 80），超过 60 的部分每 1 u/帧另收 1.5 点；飞行道具最小前摇再加 4 帧（projS 6 → 10），
  * 前摇买回每帧 8 点、收招买回每帧 6 点。
  */
 export const BAL_5: BalanceParams = {
   ...BAL_4, version: 'bal-5',
-  limits: { ...BAL_4.limits, projectileMaxSpeed: 100 },
+  limits: { ...BAL_4.limits, projectileMaxSpeed: 80 },
   tags: { ...BAL_4.tags, projS: 10000 },
   cost: { ...BAL_4.cost, projSpeedFree: 60, projSpeedOverW: 1500, projBuyW: 8000, projBuyRW: 6000 },
 };

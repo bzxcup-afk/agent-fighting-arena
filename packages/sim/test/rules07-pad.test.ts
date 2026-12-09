@@ -36,16 +36,16 @@ describe('rules-0.8 下旧角色按 bal-5 补帧、弹速压到上限', () => {
 
   it('0.7 不压弹速（0.7 回放不变），0.8 压', () => {
     expect(proj(fighterForRules(fast('bal-3'), 'rules-0.7')).projectile.speed).toBe(140);
-    expect(proj(fighterForRules(fast('bal-3'), 'rules-0.8')).projectile).toMatchObject({ speed: 100, lifetime: 140 });
+    expect(proj(fighterForRules(fast('bal-3'), 'rules-0.8')).projectile).toMatchObject({ speed: 80, lifetime: 175 });
   });
 
   it('0.8 下：bal-3、bal-4 都补到 bal-5 基准并压速；bal-5 都不动；没记版本按最旧处理', () => {
-    const want = (f: CompiledFighter) => proj(capProjectileSpeed(padProjectiles(f, BAL_5), 100));
+    const want = (f: CompiledFighter) => proj(capProjectileSpeed(padProjectiles(f, BAL_5), 80));
     for (const b of ['bal-3', 'bal-4', undefined]) {
       const out = proj(fighterForRules(fast(b), 'rules-0.8'));
       expect(out, String(b)).toEqual(want(fast(b)));
       expect(out.pad, String(b)).toBeDefined();
-      expect(out.projectile.speed).toBe(100);
+      expect(out.projectile.speed).toBe(80);
     }
     // 0.8 的前摇比 0.7（bal-4 基准）多补 4 帧
     expect(proj(fighterForRules(fast('bal-3'), 'rules-0.8')).startup - proj(fighterForRules(fast('bal-3'), 'rules-0.7')).startup).toBe(4);

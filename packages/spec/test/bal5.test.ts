@@ -18,8 +18,8 @@ describe('bal-5', () => {
   });
 
   it('弹速超过 60 的部分每 1 u/帧多收 1.5 点', () => {
-    // 60 → 100：原有的 0.2 点/1 照收（20 − 12 = 8），另加 40 × 1.5 = 60
-    expect(moveCost('5SP', withSpeed(100), baked, BAL_5) - moveCost('5SP', withSpeed(60), baked, BAL_5)).toBe(68);
+    // 60 → 80：原有的 0.2 点/1 照收（16 − 12 = 4），另加 20 × 1.5 = 30
+    expect(moveCost('5SP', withSpeed(80), baked, BAL_5) - moveCost('5SP', withSpeed(60), baked, BAL_5)).toBe(34);
   });
 
   it('飞行道具最小前摇比 bal-4 多 4 帧，收招下限不变；基准仍是 +4 / +18', () => {
@@ -41,10 +41,10 @@ describe('bal-5', () => {
     if (mn.startup >= 15) expect(at(mn.startup, mn.recovery) - base).toBe(140);
   });
 
-  it('弹速上限 100：超过报错，bal-4 不限', () => {
+  it('弹速上限 80：超过报错，bal-4 不限', () => {
     const pack = makeTestPack({}, BAL_5);
     const mv = pack.moves as { moves: Record<string, { projectile: { speed: number } }> };
-    mv.moves['5SP']!.projectile.speed = 101;
+    mv.moves['5SP']!.projectile.speed = 81;
     expect(validateFighter(pack.moves, pack.frames, BAL_5).errors.some(e => e.path.includes('projectile.speed'))).toBe(true);
     expect(validateFighter(pack.moves, pack.frames, BAL_4).errors.some(e => e.path.includes('projectile.speed'))).toBe(false);
   });
