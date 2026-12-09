@@ -39,6 +39,13 @@
       "model": "opencode-go/kimi-k3.1-pro",
       "effort": "max",
       "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；opencode CLI，OpenCode Go 套餐，思考 max"
+    },
+    {
+      "id": "gpt-6.1-terra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 无此模型）；codex CLI（ChatGPT 登录），推理强度 xhigh"
     }
   ],
   "tasks": [
