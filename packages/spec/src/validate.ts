@@ -1,5 +1,5 @@
 import { bodyCost, bodyStats, isStandardShape, STANDARD_BODY } from './body';
-import { ACTIVE_BALANCE, BALANCES, minFrames, moveCost, slotClass, type BalanceParams, type Limits } from './balance';
+import { ACTIVE_BALANCE, BALANCES, minFrames, moveCost, projectileBase, slotClass, type BalanceParams, type Limits } from './balance';
 import { findInfiniteCombo } from './combo';
 import { compileMoves } from './compile';
 import { framesFileSchema, movesFileSchema } from './schema';
@@ -15,6 +15,7 @@ export interface ValidationReport {
   total: number;
   budget: number;
   minFrames: Partial<Record<Slot, { startup: number; recovery: number }>>;
+  projectileBase: Partial<Record<Slot, { startup: number; recovery: number; buy: number }>>;
   balanceVersion: string;
 }
 
@@ -119,9 +120,10 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: Bala
   const errors: ValidationError[] = [];
   const costs: Partial<Record<Slot, number>> = {};
   const mins: Partial<Record<Slot, { startup: number; recovery: number }>> = {};
+  const bases: ValidationReport['projectileBase'] = {};
   let total = 0;
   let bodyCostV = 0;
-  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, bodyCost: bodyCostV, budget: bal.limits.budget, minFrames: mins, balanceVersion: bal.version });
+  const report = (): ValidationReport => ({ ok: errors.length === 0, errors, costs, total, bodyCost: bodyCostV, budget: bal.limits.budget, minFrames: mins, projectileBase: bases, balanceVersion: bal.version });
 
   const mp = movesFileSchema.safeParse(movesRaw);
   const fp = framesFileSchema.safeParse(framesRaw);
@@ -141,6 +143,8 @@ export function validateFighter(movesRaw: unknown, framesRaw: unknown, bal: Bala
     if (!m && b) { errors.push({ path: `moves.json#moves.${s}`, actual: undefined, allowed: '这份烘焙数据没有对应的招式定义' }); continue; }
     checkMove(s, m!, b!, bal, errors);
     mins[s] = minFrames(s, m!, b!.lEff, bal);
+    const pb = projectileBase(s, m!, b!, bal);
+    if (pb) bases[s] = { ...pb, buy: Math.floor(((Math.max(0, pb.startup - b!.startup) + Math.max(0, pb.recovery - b!.recovery)) * bal.cost.projBuyW) / 1000) };
     costs[s] = moveCost(s, m!, b!, bal);
     total += costs[s]!;
   }

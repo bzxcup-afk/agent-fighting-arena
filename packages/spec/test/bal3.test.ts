@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVE_BALANCE, BAL_2, BAL_3, BALANCES, moveCost } from '../src/balance';
+import { BAL_2, BAL_3, BALANCES, moveCost } from '../src/balance';
 import type { Slot } from '../src/slots';
 import { bakeFor, DUMMY_MOVES, makeTestPack, type MoveSrc } from '../src/testing';
 import { validateFighter } from '../src/validate';
@@ -18,7 +18,6 @@ describe('bal-3', () => {
   it('注册并在 S3 发布时生效', () => {
     expect(BAL_3.version).toBe('bal-3');
     expect(BALANCES['bal-3']).toBe(BAL_3);
-    expect(ACTIVE_BALANCE).toBe(BAL_3);
   });
 
   it('单段火球只多半径费，半径 150 加 7 点', () => {

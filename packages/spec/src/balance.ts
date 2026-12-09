@@ -115,8 +115,8 @@ export function balanceById(id: string): BalanceParams {
   return b;
 }
 
-/** 当前生效的平衡版本：校验、构建、记录都用它。bal-2 = bal-0 + 体型成本（P4b，见 docs/balance/bal-2-body.md）；bal-1 是 P1d 一次未采用的校准 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_3;
+/** 当前生效的平衡版本：校验、构建、记录都用它。bal-4（rules-0.7 起）：飞行道具基准帧与买回计价 */
+export const ACTIVE_BALANCE: BalanceParams = BAL_4;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
 /** S3 之前冻结的锚点、练习池作品按它们当时的平衡版本校验（2026-12-08 用户决定：原样出场） */
 export const FROZEN_BALANCE = 'bal-2';
@@ -174,7 +174,8 @@ export function projectileBase(slot: Slot, m: MoveDef, b: Pick<BakedMove, 'lEff'
 /** 招式在第一个生效帧接触后，攻方比对手早几帧恢复行动（负数 = 攻方吃亏） */
 export const frameAdvantage = (stun: number, b: { active: number; recovery: number }): number => stun - b.active - b.recovery;
 
-function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, C: CostCoeffs): number {
+function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams): number {
+  const C = bal.cost;
   const damage = m.block === 'projectile' && C.projDmgByHits ? m.damage * m.projectile.hits : m.damage;
   let c = pm(damage, C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW);
   c += pm(Math.max(0, frameAdvantage(m.blockstun, b) + C.blockAdvOffset), C.blockAdvW);
@@ -191,6 +192,8 @@ function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, C: CostCoeffs): number
     const p = m.projectile;
     c += C.projBase + pm(p.speed, C.projSpeedW) + pm(p.lifetime, C.projLifeW)
       + C.projHitW * (p.hits - 1) + pm(Math.max(0, p.radius - C.projRadiusFree), C.projRadiusW);
+    const base = projectileBase(slot, m, b, bal);
+    if (base) c += pm(Math.max(0, base.startup - b.startup) + Math.max(0, base.recovery - b.recovery), C.projBuyW);
   }
   if (m.block === 'rush') c += pm(m.rush.distance, C.rushW);
   if (m.block === 'anti_air') {
@@ -216,7 +219,7 @@ export function moveCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParam
   } else if (m.block === 'command_grab') {
     c = pm(m.damage, C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW) + early + C.cgrabBase;
   } else {
-    c = strikeCost(slot, m, b, C);
+    c = strikeCost(slot, m, b, bal);
   }
   if (m.invuln && NON_STRIKING.includes(m.block)) c += m.invuln.kind === 'air' ? C.invAir : C.invAll;
   const cls = slotClass(slot);
