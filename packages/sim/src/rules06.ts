@@ -1,9 +1,10 @@
 import { RULES } from './rules';
 import type { Fighter } from './types';
 
-export type RulesId = 'rules-0.5' | 'rules-0.6';
+export type RulesId = 'rules-0.5' | 'rules-0.6' | 'rules-0.7';
+export const RULE_IDS = ['rules-0.5', 'rules-0.6', 'rules-0.7'] as const satisfies readonly RulesId[];
 export const DEFAULT_RULES: RulesId = 'rules-0.5';
-export const LATEST_RULES: RulesId = 'rules-0.6';
+export const LATEST_RULES: RulesId = 'rules-0.7';
 
 /** rules-0.6 新增的数值（S3 距离与防守选项，见 docs/specs/2026-12-05-s3-spacing-defense-design.md） */
 export const R06 = {
@@ -21,12 +22,21 @@ export const R06 = {
   throwSlide: { distance: 1000, frames: 15 },
 } as const;
 
-/** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */
-export const rulesOf = (recorded: string): RulesId => (recorded === LATEST_RULES ? LATEST_RULES : DEFAULT_RULES);
+/** rules-0.7：全局重力 7 → 10，大跳、中跳更快；浮空、追打按新重力保持原滞空帧数（docs/specs/2026-12-09-rules07-bal4-jump-projectile-design.md） */
+export const R07 = { gravity: 10, jumpVy: 168, jumpVx: 68, hopVy: 120, launchVy: 143, juggleVy: 100 } as const;
 
-export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6';
+export interface Physics { gravity: number; jumpVy: number; jumpVx: number; hopVy: number; launchVy: number; juggleVy: number }
+const PHYS_OLD: Physics = { gravity: RULES.gravity, jumpVy: RULES.jumpVy, jumpVx: RULES.jumpVx, hopVy: R06.hop.vy, launchVy: RULES.launchVy, juggleVy: RULES.juggleVy };
+export const physicsOf = (rules: RulesId): Physics => (rules === 'rules-0.7' ? R07 : PHYS_OLD);
+
+/** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */
+export const rulesOf = (recorded: string): RulesId => (recorded === 'rules-0.6' || recorded === 'rules-0.7' ? recorded : DEFAULT_RULES);
+
+/** rules-0.6 的改动在 0.7 里全部保留 */
+export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6' || f.rules === 'rules-0.7';
+export const isV7 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.7';
 export const knockdownFrames = (rules: RulesId, kind: 'soft' | 'hard'): number =>
-  rules === 'rules-0.6' ? R06.knockdown[kind] : RULES.knockdown[kind];
+  isV6({ rules }) ? R06.knockdown[kind] : RULES.knockdown[kind];
 
 /** rules-0.6 滚动的前 R06.roll.invuln 帧（t 从 0 起）：对打击、飞行道具无敌，也不能被投 */
 export const rollInvuln = (o: Fighter): boolean => o.mode === 'roll' && o.t < R06.roll.invuln;

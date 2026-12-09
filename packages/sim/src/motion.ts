@@ -1,7 +1,7 @@
 import { statsOf, wallOf, FACE_MODES, moveOf, setMode } from './fighter';
 import { clamp, idiv, share } from './math';
 import { RULES } from './rules';
-import { isV6, knockdownFrames, R06 } from './rules06';
+import { isV6, knockdownFrames, physicsOf, R06 } from './rules06';
 import type { Fighter, Side, World } from './types';
 
 export function physics(w: World, i: Side): void {
@@ -39,7 +39,7 @@ export function physics(w: World, i: Side): void {
   if (f.air) {
     f.x += f.vx;
     f.y += f.vy;
-    f.vy -= RULES.gravity;
+    f.vy -= physicsOf(f.rules).gravity;
     if (f.y <= 0) land(f);
   }
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeTestFighter } from '@arena/spec/testing';
-import { playReplay, runMatch, MODES, DEFAULT_RULES, LATEST_RULES, R06, knockdownFrames, rulesOf } from '../src';
+import { playReplay, runMatch, MODES, DEFAULT_RULES, R06, knockdownFrames, rulesOf } from '../src';
 import { duel, duel6 } from './helpers';
 
 const a = makeTestFighter('a');
@@ -10,7 +10,6 @@ const idle = () => [{ dir: 5, buttons: 0 }, { dir: 5, buttons: 0 }] as const;
 describe('rules-0.6 版本贯通', () => {
   it('缺省仍是 rules-0.5，世界和角色都带版本', () => {
     expect(DEFAULT_RULES).toBe('rules-0.5');
-    expect(LATEST_RULES).toBe('rules-0.6');
     const w = duel();
     expect(w.rules).toBe('rules-0.5');
     expect(w.fighters[0].rules).toBe('rules-0.5');

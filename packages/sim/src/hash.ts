@@ -1,5 +1,6 @@
 import { ALL_SLOTS } from '@arena/spec';
 import type { Button } from './input';
+import { isV6, isV7 } from './rules06';
 import { MODES, PHASES, type World } from './types';
 
 const BUTTON_ORDER: readonly Button[] = ['L', 'H', 'SP', 'G'];
@@ -7,7 +8,8 @@ const BUTTON_ORDER: readonly Button[] = ['L', 'H', 'SP', 'G'];
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */
 export function hashWorld(w: World): string {
   const ints: number[] = [w.frame, w.af, w.hitstop, w.round, w.timer, w.wins[0], w.wins[1], w.draws, PHASES.indexOf(w.phase), w.pauseLeft];
-  if (w.rules === 'rules-0.6') ints.push(7100);
+  if (isV6(w)) ints.push(7100);
+  if (isV7(w)) ints.push(7110);
   for (const f of w.fighters) {
     ints.push(
       f.x, f.y, f.vx, f.vy, f.facing, f.air ? 1 : 0, f.airAtk ? 1 : 0, f.hp, f.meter, MODES.indexOf(f.mode), f.t, f.dur,
@@ -30,7 +32,7 @@ export function hashWorld(w: World): string {
     if (f.hop) ints.push(7106);
     if (f.slideDir) ints.push(7108, f.slideDir);
     // upL 只影响 rules-0.6 的中跳；rules-0.5 不计入，旧回放哈希不变
-    if (w.rules === 'rules-0.6' && s.upL) ints.push(7107);
+    if (isV6(w) && s.upL) ints.push(7107);
   }
   for (const p of w.projectiles) ints.push(p.owner, ALL_SLOTS.indexOf(p.slot), p.x, p.y, p.vx, p.r, p.life, p.hits, p.cooldown);
   let h = 0x811c9dc5;

@@ -2,7 +2,7 @@ import { tryPushblock } from './act';
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
 import { available, consume, relDir } from './input';
 import { RULES } from './rules';
-import { isV6, R06 } from './rules06';
+import { isV6, physicsOf, R06 } from './rules06';
 import type { Fighter, Side, World } from './types';
 
 /**
@@ -41,8 +41,9 @@ export function tickFighter(w: World, i: Side): void {
         setMode(f, 'air');
         f.air = true;
         f.airAtk = false;
-        f.vy = f.hop ? R06.hop.vy : RULES.jumpVy;
-        f.vx = f.airDir * f.facing * RULES.jumpVx;
+        const P = physicsOf(f.rules);
+        f.vy = f.hop ? P.hopVy : P.jumpVy;
+        f.vx = f.airDir * f.facing * P.jumpVx;
       }
       break;
     case 'dash_f': case 'dash_b': case 'landing': case 'recover': case 'tech':

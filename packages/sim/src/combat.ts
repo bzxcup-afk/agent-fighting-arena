@@ -3,7 +3,7 @@ import { wallOf, statsOf, buffed, gain, moveOf, setMode } from './fighter';
 import { touchVia, toWorld } from './geometry';
 import { clamp, idiv } from './math';
 import { RULES } from './rules';
-import { isV6, knockdownFrames, R06, rollInvuln } from './rules06';
+import { isV6, knockdownFrames, physicsOf, R06, rollInvuln } from './rules06';
 import { canBeThrown, commandGrab, grab, techThrow } from './throw';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
 
@@ -135,7 +135,8 @@ export function push(A: Fighter, D: Fighter, dx: number, melee: boolean): void {
 function launch(D: Fighter, already: boolean, dirX: 1 | -1): void {
   setMode(D, 'launched');
   D.air = true;
-  D.vy = already ? RULES.juggleVy : RULES.launchVy;
+  const P = physicsOf(D.rules);
+  D.vy = already ? P.juggleVy : P.launchVy;
   D.vx = dirX * RULES.launchVx;
 }
 
