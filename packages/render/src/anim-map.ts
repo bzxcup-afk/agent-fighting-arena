@@ -1,4 +1,5 @@
-import { RULES, type Fighter } from '@arena/sim';
+import { isV6, RULES, type Fighter } from '@arena/sim';
+import { sourceFrame } from '@arena/spec';
 
 export type ClipLengths = Readonly<Record<string, number>>;
 /** frame 从 0 开始，是相对动画组起始帧的偏移 */
@@ -15,7 +16,11 @@ export function pickAnim(f: Fighter, lens: ClipLengths, opts: { holdFirst?: numb
 
   let p: AnimPick | null;
   switch (f.mode) {
-    case 'attack': p = f.move ? hold(`move_${f.move}`, f.mf - 1) : null; break;
+    case 'attack': {
+      const m = f.move ? f.def.moves[f.move] : undefined;
+      p = f.move ? hold(`move_${f.move}`, (m ? sourceFrame(m, f.mf) : f.mf) - 1) : null;
+      break;
+    }
     case 'stand': case 'landing': p = loop('idle', f.t); break;
     case 'walk_f': case 'walk_b': p = loop(f.mode, f.t); break;
     case 'crouch': p = hold('crouch', f.t); break;
@@ -33,7 +38,7 @@ export function pickAnim(f: Fighter, lens: ClipLengths, opts: { holdFirst?: numb
       const left = f.dur - f.t;
       const w = n('wakeup');
       // holdFirst：投摔 / 铲倒时姿态层在转，前 holdFirst 帧定格受击姿势，转完才倒下
-      p = f.rules !== 'rules-0.6' && w && left <= w ? hold('wakeup', w - left) : hold('knockdown', Math.max(0, f.t - (opts.holdFirst ?? 0)));
+      p = !isV6(f) && w && left <= w ? hold('wakeup', w - left) : hold('knockdown', Math.max(0, f.t - (opts.holdFirst ?? 0)));
       break;
     }
     case 'rise': p = scaled('wakeup'); break;

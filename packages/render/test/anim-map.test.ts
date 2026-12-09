@@ -88,4 +88,22 @@ describe('pickAnim', () => {
     expect(pick({ rules: 'rules-0.6', mode: 'roll', t: 3, dur: 24, rollDir: 1, facing: 1 }).group).toBe('dash_f');
     expect(pick({ rules: 'rules-0.6', mode: 'roll', t: 3, dur: 24, rollDir: -1, facing: 1 }, { ...LENS, roll: 24 }).group).toBe('roll');
   });
+  it('补帧的招式：补的前摇、收招定格，其余按原动画帧播放', () => {
+    const f = fighter({ mode: 'attack', move: '5L', mf: 1 });
+    const m = f.def.moves['5L']!;
+    // 手造一个补了 2 帧前摇、3 帧收招的 5L（只测帧号换算）
+    f.def = { ...f.def, moves: { ...f.def.moves, '5L': { ...m, startup: m.startup + 2, recovery: m.recovery + 3, pad: { startup: 2, recovery: 3 } } } };
+    const at = (mf: number) => pickAnim(Object.assign(f, { mf }), LENS).frame;
+    const s0 = m.startup;
+    expect(at(s0)).toBe(s0 - 1);
+    expect(at(s0 + 2)).toBe(s0 - 1);
+    expect(at(s0 + 3)).toBe(s0);
+    const a1 = s0 + 2 + m.active;
+    expect(at(a1 + 3)).toBe(s0 + m.active - 1);
+    expect(at(a1 + 4)).toBe(s0 + m.active);
+  });
+  it('rules-0.7 的倒地按 0.6 起的方式播放', () => {
+    const p = pickAnim(fighter({ mode: 'knockdown', t: 25, dur: 30, rules: 'rules-0.7' }), LENS);
+    expect(p).toEqual(pickAnim(fighter({ mode: 'knockdown', t: 25, dur: 30, rules: 'rules-0.6' }), LENS));
+  });
 });
