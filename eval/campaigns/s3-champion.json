@@ -6,6 +6,13 @@
   "practice": "fighter-pool-2",
   "contestants": [
     {
+      "id": "mimo-v2.6-pro-high@opencode",
+      "host": "opencode",
+      "model": "xiaomi-token-plan-cn/mimo-v2.6-pro",
+      "effort": "high",
+      "note": "S3 报名；opencode CLI，小米 Token Plan，思考 high（该来源最高档）"
+    },
+    {
       "id": "kimi-k3.1-pro-max@opencode",
       "host": "opencode",
       "model": "opencode-go/kimi-k3.1-pro",
