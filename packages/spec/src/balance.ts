@@ -45,6 +45,8 @@ export interface CostCoeffs {
   projBase: number; projSpeedW: number; projLifeW: number; projHitW: number;
   /** 1 = 飞行道具伤害项按 hits × damage 计，0 = 只算一段。 */
   projDmgByHits: number; projRadiusW: number; projRadiusFree: number;
+  /** bal-4：飞行道具基准帧 = 最小帧 + projBaseS / projBaseR；低于基准每帧收 projBuyW/1000 点。0 = 不启用 */
+  projBaseS: number; projBaseR: number; projBuyW: number;
   rushW: number; aaW: number; counterWinW: number; counterBase: number; cgrabBase: number;
   /** 对空攻击圆的最高点加上升高度，超过 aaTopFree 的部分按 aaTopW 计价。 */
   aaTopFree: number; aaTopW: number;
@@ -82,6 +84,7 @@ export const BAL_0: BalanceParams = {
     low: 10, high: 15, cancelSpecial: 15, cancelSuper: 5, invAir: 20, invAll: 35,
     projBase: 40, projSpeedW: 200, projLifeW: 100, projHitW: 10,
     projDmgByHits: 0, projRadiusW: 0, projRadiusFree: 100,
+    projBaseS: 0, projBaseR: 0, projBuyW: 0,
     rushW: 20, aaW: 10, counterWinW: 3, counterBase: 15, cgrabBase: 40,
     aaTopFree: 2200, aaTopW: 0,
     tpBase: 30, tpDistW: 20, tpOpp: 30, buffBase: 20, buffPctW: 4, buffDurW: 100,
@@ -102,7 +105,9 @@ export const BAL_3: BalanceParams = {
   limits: { ...BAL_2.limits, antiAirMaxRise: 1000, projectileMaxBottom: 1600 },
   cost: { ...BAL_2.cost, projHitW: 0, projDmgByHits: 1, projRadiusW: 150, aaW: 60, aaTopW: 100 },
 };
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3 };
+/** bal-4：飞行道具默认更慢，可以花点买快（docs/specs/2026-12-09-rules07-bal4-jump-projectile-design.md） */
+export const BAL_4: BalanceParams = { ...BAL_3, version: 'bal-4', cost: { ...BAL_3.cost, projBaseS: 4, projBaseR: 18, projBuyW: 4000 } };
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4 };
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];
@@ -157,6 +162,13 @@ export function minFrames(slot: Slot, m: MoveDef, lEff: number, bal: BalancePara
     startup: Math.max(bal.limits.minStartup, Math.ceil(s / 1000)),
     recovery: Math.max(bal.limits.minRecovery, Math.ceil(r / 1000)),
   };
+}
+
+/** 飞行道具的基准前摇、收招；不是飞行道具或该平衡版本没有基准时返回 null */
+export function projectileBase(slot: Slot, m: MoveDef, b: Pick<BakedMove, 'lEff'>, bal: BalanceParams): { startup: number; recovery: number } | null {
+  if (m.block !== 'projectile' || !bal.cost.projBaseR) return null;
+  const mn = minFrames(slot, m, b.lEff, bal);
+  return { startup: mn.startup + bal.cost.projBaseS, recovery: mn.recovery + bal.cost.projBaseR };
 }
 
 /** 招式在第一个生效帧接触后，攻方比对手早几帧恢复行动（负数 = 攻方吃亏） */

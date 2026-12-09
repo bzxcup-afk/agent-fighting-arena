@@ -5,11 +5,12 @@ import { RULES } from './rules';
 import type { Fighter, World } from './types';
 
 import { DEFAULT_RULES, type RulesId } from './rules06';
+import { fighterForRules } from './pad-rules';
 
 export interface WorldOptions { startX?: number; rules?: RulesId }
 
 export const newFighter = (def: CompiledFighter, rules: RulesId = DEFAULT_RULES): Fighter => ({
-  def, x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
+  def: fighterForRules(def, rules), x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
   mode: 'stand', t: 0, dur: 0, crouching: false, move: null, mf: 0, contact: false, airDir: 0,
   combo: 0, comboStart: 0, juggle: 0, kd: 'soft', caught: false, parried: false, buff: null,
   rules, blockChain: 0, throwProt: 0, pbUsed: false, pbMelee: false, rollDir: 0, hop: false, slideDir: 0,

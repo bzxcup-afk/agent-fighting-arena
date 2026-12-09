@@ -9,3 +9,4 @@ export { hashWorld } from './hash';
 export { RULES_VERSION, COMPATIBLE_RULES, CHECKPOINT_EVERY, packInput, unpackInput, runMatch, playReplay, type Replay, type InputSource } from './replay';
 
 export { DEFAULT_RULES, LATEST_RULES, RULE_IDS, R06, R07, isV6, isV7, knockdownFrames, physicsOf, rulesOf, type Physics, type RulesId } from './rules06';
+export { fighterForRules } from './pad-rules';

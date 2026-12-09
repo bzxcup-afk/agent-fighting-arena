@@ -168,7 +168,7 @@ export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown
   const mv = movesFileSchema.parse(movesRaw) as MovesFile;
   const fr = framesFileSchema.parse(framesRaw) as FramesFile;
   const body = fr.body ?? STANDARD_BODY;
-  return { id, moves: compileMoves(mv.moves, fr.moves), body, stats: bodyStats(body) };
+  return { id, moves: compileMoves(mv.moves, fr.moves), body, stats: bodyStats(body), balance: bal.version };
 }
 
 /**

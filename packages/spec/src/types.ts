@@ -69,5 +69,7 @@ export interface BakedMove {
 }
 export interface FramesFile { body?: Body; specVersion: '0.3'; glbHash: string; moves: Partial<Record<Slot, BakedMove>> }
 
-export type CompiledMove = MoveDef & BakedMove & { slot: Slot };
-export interface CompiledFighter { body?: Body; stats?: BodyStats; id: string; moves: Partial<Record<Slot, CompiledMove>> }
+/** 旧角色在 rules-0.7 下补的帧数（前摇、收招） */
+export interface MovePad { startup: number; recovery: number }
+export type CompiledMove = MoveDef & BakedMove & { slot: Slot; pad?: MovePad };
+export interface CompiledFighter { body?: Body; stats?: BodyStats; id: string; moves: Partial<Record<Slot, CompiledMove>>; /** 编译时用的平衡版本 */ balance?: string }
