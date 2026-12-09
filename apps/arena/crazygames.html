@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Agent Fighting Arena — 3D AI Fighter</title>
+  <link rel="stylesheet" href="./src/cg-style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- 实战 HUD（复用 HudDom） -->
+  <div id="hud" hidden>
+    <div class="side p1">
+      <div class="name"></div><div class="label"></div>
+      <div class="bar hp"><i></i></div>
+      <div class="bar meter"><i></i></div>
+      <div class="wins"></div><div class="combo"></div>
+    </div>
+    <div class="center"><div class="timer"></div><div class="round"></div></div>
+    <div class="side p2">
+      <div class="name"></div><div class="label"></div>
+      <div class="bar hp"><i></i></div>
+      <div class="bar meter"><i></i></div>
+      <div class="wins"></div><div class="combo"></div>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div id="flash"></div>
+
+  <!-- 实战顶栏小工具 + 底部按键条 -->
+  <div id="battle-top" hidden>
+    <span id="battle-stage-tag"></span>
+    <div class="battle-actions">
+      <button id="battle-mute" type="button" title="Mute / Unmute">🔊</button>
+      <button id="battle-pause" type="button">⏸ ESC</button>
+    </div>
+  </div>
+  <div id="controls-bar" hidden></div>
+
+  <!-- 街机大厅 & 选人 UI -->
+  <div id="cg-lobby"></div>
+
+  <!-- 暂停 / 结算弹窗 -->
+  <div id="cg-modal" hidden></div>
+
+  <!-- 加载遮罩 -->
+  <div id="cg-loading" hidden>
+    <div class="cg-spinner"></div>
+    <div id="cg-loading-text">Loading...</div>
+  </div>
+
+  <script type="module" src="./src/cg-main.ts"></script>
+</body>
+</html>

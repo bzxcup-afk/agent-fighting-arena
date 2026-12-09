@@ -7,6 +7,7 @@
     "prepare-fighters": "tsx scripts/prepare.ts",
     "sync-r2": "tsx scripts/sync-r2.ts",
     "check-stages": "tsx scripts/check-stages.ts",
+    "build:crazygames": "tsx scripts/build-crazygames.ts",
     "dev": "vite",
     "build": "vite build"
   },

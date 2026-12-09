@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, renameSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -23,7 +23,44 @@ function copyPublicWithoutCampaigns(): Plugin {
   };
 }
 
+/** CrazyGames 构建将 crazygames.html 重命名为包根目录 index.html */
+function renameCrazyGamesIndex(): Plugin {
+  let outDir = '';
+  return {
+    name: 'arena-rename-crazygames-index',
+    apply: 'build',
+    configResolved(cfg) {
+      outDir = resolve(cfg.root, cfg.build.outDir);
+    },
+    closeBundle() {
+      const from = join(outDir, 'crazygames.html');
+      const to = join(outDir, 'index.html');
+      if (existsSync(from)) renameSync(from, to);
+    },
+  };
+}
+
 export default defineConfig(() => {
+  const isCrazyGames = process.env.VITE_TARGET === 'crazygames';
+  if (isCrazyGames) {
+    return {
+      base: './',
+      publicDir: resolve(import.meta.dirname, '.cg-public'),
+      resolve: { dedupe: ['@babylonjs/core', '@babylonjs/loaders'] },
+      optimizeDeps: { exclude: ['quickjs-emscripten', 'quickjs-emscripten-core', '@jitl/quickjs-wasmfile-release-sync'] },
+      build: {
+        outDir: 'dist-crazygames',
+        emptyOutDir: true,
+        rollupOptions: {
+          input: resolve(import.meta.dirname, 'crazygames.html'),
+        },
+      },
+      plugins: [renameCrazyGamesIndex()],
+      server: { host: '127.0.0.1', port: 5192, strictPort: true },
+      preview: { host: '127.0.0.1', port: 5192, strictPort: true },
+    };
+  }
+
   const excludeCampaigns = Boolean(process.env.VITE_DATA_BASE?.trim() || process.env.ARENA_EXCLUDE_CAMPAIGNS === '1');
   return {
     // 渲染包和应用必须共用同一份 Babylon，否则 instanceof 判断和全局注册（glTF 加载器）会失效

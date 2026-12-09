@@ -15,5 +15,9 @@ custom/*
 !custom/orders/
 !custom/config.json
 apps/arena/public/custom/
+apps/arena/.cg-public/
+apps/arena/dist-crazygames/
+apps/arena/dist-crazygames.zip
+apps/arena/crazygames-assets/
 docs/project-memory/local/
 .wrangler/
