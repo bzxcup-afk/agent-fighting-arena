@@ -30,8 +30,9 @@ export function loadPack(dirIn: string, opts: { balance?: string; legacy?: boole
   const framesText = readFileSync(framesPath, 'utf8');
   const moves = JSON.parse(movesText);
   const frames = JSON.parse(framesText);
+  // legacy：旧赛季作品，按 balance（来源版本，可不给）优先、通不过再试其他版本；结果只记来源版本
   const fighter = opts.legacy
-    ? compileLegacyFighter(id, moves, frames)
+    ? compileLegacyFighter(id, moves, frames, opts.balance)
     : compileFighter(id, moves, frames, opts.balance ? balanceById(opts.balance) : undefined);
 
   let manifest: Manifest | null = null;

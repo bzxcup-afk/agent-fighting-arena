@@ -84,7 +84,8 @@ export function customItems(list: CustomEntry[]): RosterItem[] {
 }
 
 /** 一个已发布战役版本里的作品；works、contestants 来自它的 board.json */
-export function campaignItems(campaign: string, v: number, rules: string | null, entries: FighterEntry[], works: CampaignWork[], contestants: ContestantInfo[] = []): RosterItem[] {
+/** balance：循环赛记录的参赛作品平衡版本；只给参赛作品，锚点和基线是更早冻结的角色，来源不明时按旧角色处理 */
+export function campaignItems(campaign: string, v: number, rules: string | null, entries: FighterEntry[], works: CampaignWork[], contestants: ContestantInfo[] = [], balance: string | null = null): RosterItem[] {
   const by = new Map(works.map(w => [w.entryId, w]));
   const cfg = new Map(contestants.map(c => [c.id, c]));
   const source = `${campaign} v${v}${rules ? ` · ${rules}` : ''}`;
@@ -104,7 +105,7 @@ export function campaignItems(campaign: string, v: number, rules: string | null,
       };
     }
     return {
-      ...base, name: w.name, model, dedupe: false,
+      ...base, ...(balance ? { entry: { ...base.entry, balance } } : {}), name: w.name, model, dedupe: false,
       group: seasonGroup(campaign) ?? (model ? modelFamily(model) : w.contestant ?? G_OTHER),
       label: withModel(w.name, model) + (w.attempt !== null ? ` #${w.attempt}` : ''),
     };

@@ -5,7 +5,7 @@ import type { ArtResult, Board, VersionEntry } from '@arena/eval';
 import type { CampaignRef } from './board-model';
 import type { CustomEntry } from './duel-roster';
 
-export interface FighterEntry { id: string; files: string[]; /** 产物目录 URL（战役作品）；缺省为 /fighters/<id>/ */ base?: string }
+export interface FighterEntry { id: string; files: string[]; /** 产物目录 URL（战役作品）；缺省为 /fighters/<id>/ */ base?: string; /** 作品做出来时的平衡版本（战役参赛作品取自循环赛记录）；不知道时留空，rules-0.7 下按 bal-4 之前的角色补飞行道具帧 */ balance?: string }
 export interface LoadedFighter {
   id: string; name: string; label: string; def: CompiledFighter; packHash: string;
   manifest: Manifest | null; brainSource: string | null; fx: FxFile | null; glbUrl: string;
@@ -65,7 +65,7 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   try {
     const [movesText, framesText] = await Promise.all([text(base + 'moves.json'), text(base + 'frames.json')]);
     const moves = JSON.parse(movesText) as MovesFile;
-    const def = compileLegacyFighter(e.id, moves, JSON.parse(framesText));
+    const def = compileLegacyFighter(e.id, moves, JSON.parse(framesText), e.balance);
     let manifest: Manifest | null = null;
     if (has('manifest.json')) {
       const v = validateManifest(JSON.parse(await text(base + 'manifest.json')));

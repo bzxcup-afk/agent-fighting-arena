@@ -4,7 +4,7 @@ import type { MatchRecord } from '@arena/harness';
 import { ArenaRenderer, explain, FixedStep, hpPath, loadFighterAsset, ReplayPlayer, sideRows, type TimelineEntry } from '@arena/render';
 import type { SimEvent } from '@arena/sim';
 import type { Board } from '@arena/eval';
-import { boardHref, entriesForReplay, type CampaignRef } from './board-model';
+import { boardHref, entriesForReplay, replaySideBalances, type CampaignRef } from './board-model';
 import { playBgm, sharedSound } from './audio';
 import { HudDom } from './hud-dom';
 import { loadArenaStage } from './scenery';
@@ -62,7 +62,9 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
   async function load(raw: unknown, stage = q.get('stage')): Promise<void> {
     const rec = asRecord(raw);
     const entries = entriesForReplay(raw, index, campaign?.board ?? null);
-    const fighters = await Promise.all(entries.map(loadFighter));
+    const bals = replaySideBalances(raw);
+    // 按记录里这一方的平衡版本加载，rules-0.7 回放的补帧才与对局时一致
+    const fighters = await Promise.all(entries.map((e, i) => loadFighter(bals[i] ? { ...e, balance: bals[i] } : e)));
     packOk = [fighters[0]!.packHash === rec.p1.packHash, fighters[1]!.packHash === rec.p2.packHash];
     names = [displayName(fighters[0]!), displayName(fighters[1]!)];
     player = new ReplayPlayer(fighters[0]!.def, fighters[1]!.def, rec.replay!);

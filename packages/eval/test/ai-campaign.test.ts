@@ -46,6 +46,12 @@ describe('AI 战役', () => {
     expect(works.find(w => w.key === 'A/m/a1')!.brain).toBeUndefined();
   });
 
+  it('公共角色（报名和基线）按 ROSTER_BALANCE 加载，与练习时一致，不按战役 balance', async () => {
+    const { cfg, fightersRoot } = await aiCampaign();
+    const works = await collectWorks({ ...cfg, balance: 'bal-4' } as never, { fightersRoot });
+    expect(new Set(works.map(w => w.balance))).toEqual(new Set(['bal-3']));
+  });
+
   it('镜像循环赛：每件作品用自己的 AI；发布时逐场核对通过，基线名字是"通用 AI（风格）"', async () => {
     const { cfg, fightersRoot } = await aiCampaign();
     const works = await collectWorks(cfg as never, { fightersRoot });

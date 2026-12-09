@@ -10,7 +10,8 @@ import { runBrainMatch, type MatchReason } from './match';
 import { loadPack, resolveBrain, type FighterPack } from './pack';
 
 /** balance：这件作品按哪个平衡版本校验（冻结对手用冻结时的版本），缺省用对局的 balance */
-export interface BatchEntrant { key: string; dir: string; brain?: string; balance?: string; inline?: { fighter: CompiledFighter } }
+/** legacy：来源不明的旧作品（命令行直接给目录），按 loadPack 的 legacy 方式加载，不套对局的 balance */
+export interface BatchEntrant { key: string; dir: string; brain?: string; balance?: string; legacy?: boolean; inline?: { fighter: CompiledFighter } }
 export interface BatchPlan { entrants: BatchEntrant[]; startXs: number[]; repeats: number; seed: number; delay?: number; balance?: string; rules?: RulesId }
 export interface MatchJob { index: number; p1: BatchEntrant; p2: BatchEntrant; seed: number; startX: number; delay: number; balance?: string; rules?: RulesId }
 export interface MatchSummary {
@@ -76,10 +77,10 @@ export async function runJob(job: MatchJob, opts: { outDir?: string; cache?: Map
         };
       }
       const bal = e.balance ?? job.balance;
-      const k = `${bal ?? ''}|${e.dir}`;
+      const k = `${e.legacy ? 'legacy:' + (e.balance ?? '') : bal ?? ''}|${e.dir}`;
       const hit = opts.cache?.get(k);
       if (hit) return hit;
-      const p = loadPack(e.dir, { balance: bal });
+      const p = loadPack(e.dir, e.legacy ? { legacy: true, balance: e.balance } : { balance: bal });
       opts.cache?.set(k, p);
       return p;
     };

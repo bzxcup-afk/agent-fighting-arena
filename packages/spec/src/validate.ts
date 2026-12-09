@@ -177,14 +177,22 @@ export function compileFighter(id: string, movesRaw: unknown, framesRaw: unknown
 
 /**
  * 网页对战 / 回放用：旧赛季作品可能在当前平衡版本下超预算或不达标，但并非违规。
- * 依次按当前版本、更早的平衡版本校验，仍不过就放开预算上限；其他错误照常报（抛当前版本的错误）。
+ * 依次按来源版本（已知时）、当前版本、更早的平衡版本校验，仍不过就放开预算上限；其他错误照常报（抛第一个错误）。
+ *
+ * 结果的 `balance` 只记来源版本 `known`：能通过哪个版本不等于是按哪个版本做的（旧作品成本低时也能通过 bal-4），
+ * 来源不明时留空，rules-0.7 下按 bal-4 之前的角色补飞行道具帧（`fighterForRules`）。
  */
-export function compileLegacyFighter(id: string, movesRaw: unknown, framesRaw: unknown): CompiledFighter {
-  const older = Object.values(BALANCES).filter(b => b !== ACTIVE_BALANCE).reverse();
+export function compileLegacyFighter(id: string, movesRaw: unknown, framesRaw: unknown, known?: string): CompiledFighter {
+  const own = known ? BALANCES[known] : undefined;
+  const older = Object.values(BALANCES).filter(b => b !== ACTIVE_BALANCE && b !== own).reverse();
   const relaxed: BalanceParams = { ...ACTIVE_BALANCE, limits: { ...ACTIVE_BALANCE.limits, budget: Number.POSITIVE_INFINITY } };
+  const order = [...(own ? [own] : []), ...(own === ACTIVE_BALANCE ? [] : [ACTIVE_BALANCE]), ...older, relaxed];
   let first: unknown;
-  for (const bal of [ACTIVE_BALANCE, ...older, relaxed]) {
-    try { return compileFighter(id, movesRaw, framesRaw, bal); } catch (e) { first ??= e; }
+  for (const bal of order) {
+    try {
+      const { balance: _passed, ...f } = compileFighter(id, movesRaw, framesRaw, bal);
+      return known ? { ...f, balance: known } : f;
+    } catch (e) { first ??= e; }
   }
   throw first;
 }

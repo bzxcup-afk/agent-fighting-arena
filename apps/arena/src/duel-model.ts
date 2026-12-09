@@ -48,7 +48,7 @@ export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
       const r = player.init(s.def, o.sides[1 - i]!.def, delay, c.strategy, LATEST_RULES);
       if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, s.id, r.error));
       ctrls.push({ kind: 'brain', player });
-      metas.push({ id: s.id, packHash: s.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy });
+      metas.push({ id: s.id, packHash: s.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy, balance: s.def.balance ?? null });
     }
     const match = new LocalMatch(o.sides[0].def, o.sides[1].def, undefined, LATEST_RULES);
     const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);

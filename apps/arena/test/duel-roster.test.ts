@@ -32,6 +32,11 @@ describe('战役作品', () => {
     expect(items[0]!.key).toBe('r05-fighter:deepseek-x-a1');
     expect(items[0]!.entry).toEqual({ ...es[0]!, id: 'r05-fighter:deepseek-x-a1' });
   });
+  it('给了循环赛的平衡版本：只记到参赛作品上，锚点、基线来源不明', () => {
+    const b = campaignItems('s3', 1, 'rules-0.6', es, ws, [], 'bal-3');
+    expect(b.map(i => i.entry.balance)).toEqual(['bal-3', undefined, undefined]);
+    expect(items.map(i => i.entry.balance)).toEqual([undefined, undefined, undefined]);
+  });
   it('分组：参赛作品按作者模型，锚点一组，基线一组', () => {
     expect(items.map(i => i.group)).toEqual(['deepseek', '锚点', '基线（通用 AI 驾驶公共角色）']);
   });

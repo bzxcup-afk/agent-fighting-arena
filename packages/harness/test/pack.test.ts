@@ -47,8 +47,10 @@ describe('loadPack', () => {
     writeFileSync(join(dir, 'moves.json'), JSON.stringify(moves));
     writeFileSync(join(dir, 'out', 'frames.json'), JSON.stringify(frames));
     expect(() => loadPack(dir)).toThrow(/校验失败/);
-    const p = loadPack(dir, { legacy: true });
-    expect(p.fighter.balance).toBe('bal-3');
+    // 来源版本不明：能编译，但不记版本（rules-0.7 下按旧角色补帧）
+    expect(loadPack(dir, { legacy: true }).fighter.balance).toBeUndefined();
+    // 来源版本已知：记下来
+    expect(loadPack(dir, { legacy: true, balance: 'bal-3' }).fighter.balance).toBe('bal-3');
   });
 });
 

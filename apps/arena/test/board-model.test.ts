@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Board, BoardMatch, BoardWork } from '@arena/eval';
-import { artLabel, boardHref, engineLabel, entriesForReplay, pairCell, pairGames, pct, previewHref, ranked, replayHref, versionOptions } from '../src/board-model';
+import { artLabel, boardHref, engineLabel, entriesForReplay, pairCell, pairGames, pct, previewHref, ranked, replayHref, replaySideBalances, versionOptions } from '../src/board-model';
 
 const ws = (key: string, fighterId: string, rate: number, grate: number | null): BoardWork => ({
   key, entryId: key.replace(/[^A-Za-z0-9.-]+/g, '-'), kind: key.startsWith('anchor/') ? 'anchor' : 'entry',
@@ -102,5 +102,13 @@ describe('artLabel', () => {
   it('评分取整，附区间；没被比较时写"未被比较"', () => {
     expect(artLabel(1043.6, [990.2, 1101.9])).toBe('1044（990–1102）');
     expect(artLabel(1000, null)).toBe('1000（未被比较）');
+  });
+});
+
+describe('回放每一方的平衡版本', () => {
+  it('优先记录里这一方的版本，null 为来源不明；旧记录退回任务和对局版本', () => {
+    expect(replaySideBalances({ record: { balance: 'bal-4', p1: { balance: 'bal-3' }, p2: { balance: null } } })).toEqual(['bal-3', undefined]);
+    expect(replaySideBalances({ job: { balance: 'bal-3', p2: { balance: 'bal-2' } }, record: { balance: 'bal-4', p1: {}, p2: {} } })).toEqual(['bal-3', 'bal-2']);
+    expect(replaySideBalances({ balance: 'bal-2', p1: {}, p2: {} })).toEqual(['bal-2', 'bal-2']);
   });
 });

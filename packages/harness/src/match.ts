@@ -6,7 +6,18 @@ import { TelemetryTracker, type RoundTelemetry } from './telemetry';
 
 export interface Entrant { pack: FighterPack; brain?: BrainRef }
 export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number; rules?: RulesId; /** 记进对局记录的平衡版本（缺省为当前生效版本） */ balance?: string }
-export interface SideMeta { id: string; packHash: string; brain: string; brainHash: string; strategy: Record<string, number> }
+/** balance：这一方的角色是按哪个平衡版本做的（rules-0.7 下决定是否补飞行道具帧）；null = 来源不明，按 bal-4 之前的角色处理。旧记录没有这一项 */
+export interface SideMeta { id: string; packHash: string; brain: string; brainHash: string; strategy: Record<string, number>; balance?: string | null }
+
+/**
+ * 重放时这一方该按哪个平衡版本加载：优先记录里这一方的 balance（null = 来源不明 → undefined），
+ * 旧记录退回循环赛任务里的作品版本、任务版本、对局版本。
+ */
+export function sideBalance(raw: { job?: { balance?: string; p1?: { balance?: string }; p2?: { balance?: string } } }, rec: Pick<MatchRecord, 'balance' | 'p1' | 'p2'>, i: 0 | 1): string | undefined {
+  const side = i === 0 ? rec.p1 : rec.p2;
+  if (side.balance !== undefined) return side.balance ?? undefined;
+  return (i === 0 ? raw.job?.p1 : raw.job?.p2)?.balance ?? raw.job?.balance ?? rec.balance;
+}
 export type MatchReason = 'match' | 'forfeit' | 'frame_limit';
 export interface MatchRecord {
   version: 1;
@@ -25,7 +36,7 @@ export interface MatchRecord {
 
 const meta = (e: Entrant): SideMeta => {
   const b = e.brain ?? e.pack.brain;
-  return { id: e.pack.id, packHash: e.pack.packHash, brain: b.name, brainHash: b.hash, strategy: b.strategy };
+  return { id: e.pack.id, packHash: e.pack.packHash, brain: b.name, brainHash: b.hash, strategy: b.strategy, balance: e.pack.fighter.balance ?? null };
 };
 
 export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {

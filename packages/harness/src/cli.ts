@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { playReplay } from '@arena/sim';
 import { runBatch, type BatchEntrant } from './batch';
-import { runBrainMatch, type MatchRecord } from './match';
+import { runBrainMatch, sideBalance, type MatchRecord } from './match';
 import { loadPack, resolveBrain, resolveFighterDirs } from './pack';
 import { parseRules } from './rules-arg';
 
@@ -47,7 +47,7 @@ async function batch(): Promise<number> {
   const styles = values.styles?.split(',').filter(Boolean);
   const entrants: BatchEntrant[] = positionals.flatMap(d => {
     const id = loadPack(d, { legacy: true }).id;
-    return styles ? styles.map(s => ({ key: `${id}@${s}`, dir: resolve(d), brain: `generic:${s}` })) : [{ key: id, dir: resolve(d) }];
+    return styles ? styles.map(s => ({ key: `${id}@${s}`, dir: resolve(d), brain: `generic:${s}`, legacy: true })) : [{ key: id, dir: resolve(d), legacy: true }];
   });
   const plan = {
     entrants, repeats: num(values.repeats, 1), seed: num(values.seed, 1),
@@ -84,11 +84,12 @@ function verify(): number {
   });
   const [file] = positionals;
   if (!file) { console.error('用法: pnpm fight verify <记录文件> [--fighter-dir <目录>]...'); return 2; }
-  const raw = JSON.parse(readFileSync(file, 'utf8')) as { record?: MatchRecord; job?: { p1: { dir: string }; p2: { dir: string } } } & Partial<MatchRecord>;
+  const raw = JSON.parse(readFileSync(file, 'utf8')) as { record?: MatchRecord; job?: { balance?: string; p1: { dir: string; balance?: string }; p2: { dir: string; balance?: string } } } & Partial<MatchRecord>;
   const rec = (raw.record ?? raw) as MatchRecord;
   if (!rec.replay) { console.log('这场是弃权局，没有回放'); return 0; }
   const dirs = raw.job ? [raw.job.p1.dir, raw.job.p2.dir] : resolveFighterDirs(rec, values['fighter-dir'] ?? []);
-  const packs = dirs.map(d => loadPack(d, { legacy: true }));
+  // 按记录里每一方的平衡版本加载：rules-0.7 下是否补飞行道具帧取决于它
+  const packs = dirs.map((d, i) => loadPack(d, { legacy: true, balance: sideBalance(raw, rec, i as 0 | 1) }));
   packs.forEach((p, i) => {
     const want = (i === 0 ? rec.p1 : rec.p2).packHash;
     if (p.packHash !== want) throw new Error(`角色 ${p.id} 的内容哈希与记录不一致（记录 ${want.slice(0, 12)}…，当前 ${p.packHash.slice(0, 12)}…）`);

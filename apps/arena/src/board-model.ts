@@ -86,5 +86,23 @@ export function entriesForReplay<E extends { id: string }>(raw: unknown, index: 
   return [find(rec.p1?.id ?? '', t("角色")), find(rec.p2?.id ?? '', t("角色"))];
 }
 
+interface RawSides { job?: { balance?: string; p1?: { balance?: string }; p2?: { balance?: string } }; record?: RawRecordSides; balance?: string; p1?: { balance?: string | null }; p2?: { balance?: string | null } }
+type RawRecordSides = Pick<RawSides, 'balance' | 'p1' | 'p2'>;
+
+/**
+ * 回放每一方该按哪个平衡版本加载（同 @arena/harness 的 sideBalance）：优先记录里这一方的 balance（null = 来源不明），
+ * 旧记录退回循环赛任务里的作品版本、任务版本、对局版本。rules-0.7 下决定是否补飞行道具帧。
+ */
+export function replaySideBalances(raw: unknown): [string | undefined, string | undefined] {
+  const r = (raw ?? {}) as RawSides;
+  const rec: RawRecordSides = r.record ?? r;
+  const one = (i: 0 | 1): string | undefined => {
+    const side = i === 0 ? rec.p1 : rec.p2;
+    if (side && side.balance !== undefined) return side.balance ?? undefined;
+    return (i === 0 ? r.job?.p1 : r.job?.p2)?.balance ?? r.job?.balance ?? rec.balance;
+  };
+  return [one(0), one(1)];
+}
+
 export const artLabel = (rating: number, ci: [number, number] | null) =>
   `${Math.round(rating)}${t("（{0}）", ci ? `${Math.round(ci[0])}–${Math.round(ci[1])}` : t("未被比较"))}`;

@@ -73,7 +73,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     if (human[i]) {
       ctrls.push({ kind: 'human', keys: i === 0 ? P1_KEYS : P2_KEYS });
       players.push(null);
-      sides.push({ id: f.id, packHash: f.packHash, brain: 'keyboard', brainHash: '', strategy: {} });
+      sides.push({ id: f.id, packHash: f.packHash, brain: 'keyboard', brainHash: '', strategy: {}, balance: f.def.balance ?? null });
       continue;
     }
     const c = chooseBrain(o.brains[i], { source: f.brainSource, strategy: ownStrategy(f) }, GENERIC);
@@ -82,7 +82,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     if (!r.ok) throw new Error(t("P{0}（{1}）的 AI 初始化失败：{2}", i + 1, f.id, r.error));
     ctrls.push({ kind: 'brain', player });
     players.push(player);
-    sides.push({ id: f.id, packHash: f.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy });
+    sides.push({ id: f.id, packHash: f.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy, balance: f.def.balance ?? null });
   }
 
   const canvas = document.getElementById('view') as HTMLCanvasElement;

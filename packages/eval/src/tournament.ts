@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { submissionHash, type AttemptResult } from '@arena/agent-kit';
+import { ROSTER_BALANCE, submissionHash, type AttemptResult } from '@arena/agent-kit';
 import { packHashOf, runBatch, type BatchEntrant, type MatchSummary } from '@arena/harness';
 import { DEFAULT_RULES, type RulesId } from '@arena/sim';
 import { BALANCE_VERSION, FROZEN_BALANCE } from '@arena/spec';
@@ -57,8 +57,9 @@ export async function collectWorks(cfg: CampaignConfig, o: { anchorsDir?: string
       if (packHashOf(e.dir) !== pub) throw new Error(`${e.key} 驾驶的角色与公共角色 ${fighter} 不是同一个角色（帧表哈希不同）：公共角色可能在报名之后改过或重建过，不跑非镜像的对局`);
     }
     assertNotCustom(entries.map(e => ({ label: e.key, dir: e.dir })), o.customRoot);
-    const baselines: Work[] = GENERIC_STYLES.map(s => ({ key: `baseline/${s}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir, fighterId: fighter, brain: `generic:${s}`, label: `通用 AI（${s}）` }));
-    return [...entries.map(({ v2: _v2, ...w }) => w), ...baselines];
+    // 公共角色（纸鹤等）按 bal-3 构建，和练习时（spar.ts）一样按 ROSTER_BALANCE 加载：rules-0.7 下补飞行道具帧，不按战役 balance 计价
+    const baselines: Work[] = GENERIC_STYLES.map(s => ({ key: `baseline/${s}`, kind: 'anchor', contestant: null, task: null, attempt: null, dir, fighterId: fighter, brain: `generic:${s}`, label: `通用 AI（${s}）`, balance: ROSTER_BALANCE }));
+    return [...entries.map(({ v2: _v2, ...w }) => ({ ...w, balance: ROSTER_BALANCE })), ...baselines];
   }
   const anchorsDir = o.anchorsDir ?? ANCHORS_DIR;
   const built = await ensureAnchorsBuilt(anchorsDir);
