@@ -10,13 +10,13 @@ const EXAMPLE = 'packages/agent-kit/examples/ember-monk';
 
 type Source = { headings: string[] } | { gen: (repo: string) => string };
 const DEFS: { id: string; title: string; src: Source }[] = [
-  { id: 'rules', title: '擂台规则（rules-0.6）：时间与坐标、输入（含中跳、推防、起身）、公共动作、帧结构与判定、防御与推防、命中与反击、倒地与起身、能量槽', src: { headings: ['## 3.'] } },
+  { id: 'rules', title: '擂台规则（rules-0.7）：时间与坐标、输入（含中跳、推防、起身）、公共动作、帧结构与判定、防御与推防、命中与反击、倒地与起身、能量槽', src: { headings: ['## 3.'] } },
   { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4', '### 4.8'] } },
   { id: 'blocks', title: '机制积木：每种积木的 JSON 字段、取值范围和最小示例', src: { gen: () => blocksText() } },
   { id: 'blender', title: '外形与动作（Blender）的要求', src: { gen: blenderDoc } },
   { id: 'motion', title: '让动作好看：表现力指引与可粘贴的 pose 辅助函数', src: { gen: motion } },
   { id: 'fx', title: '特效 fx.json：发射器风格、电弧、光源、自发光、飞行道具光效，附克制 / 火焰 / 雷电范例', src: { gen: fx } },
-  { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- balanceVersion：生效的平衡版本。' } },
+  { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- projectileBase：各飞行道具的基准前摇、基准收招，以及本招低于基准、按每帧 4 点算出的买回点数（buy）；\n- balanceVersion：生效的平衡版本。' } },
   { id: 'balance', title: '平衡：最小帧数公式、预算、飞行道具与对空计价、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
   { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { gen: ai } },
   { id: 'skeleton', title: '标准骨架：26 根骨骼 + 8 根可选骨骼、父子关系、坐标约定', src: { gen: skeleton } },
