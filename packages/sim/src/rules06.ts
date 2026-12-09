@@ -36,6 +36,12 @@ export const rulesOf = (recorded: string): RulesId => (recorded === 'rules-0.6' 
 /** rules-0.6 的改动在 0.7、0.8 里全部保留；0.7 的改动在 0.8 里全部保留 */
 export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6' || isV7(f);
 export const isV7 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.7' || f.rules === 'rules-0.8';
+/**
+ * 循环赛与陪练轮换的起始位置（双方站在 ±startX，间距是它的两倍）。
+ * rules-0.8 起远档从 2500 改成 2000（间距 5000 → 4000 u，2026-12-10 用户决定：开局就在放弹距离上，对放弹打法有利）；
+ * 旧规则保持 2500，重跑旧战役条件不变。
+ */
+export const startXsOf = (rules: RulesId): number[] => (rules === 'rules-0.8' ? [1500, 2000] : [1500, 2500]);
 export const knockdownFrames = (rules: RulesId, kind: 'soft' | 'hard'): number =>
   isV6({ rules }) ? R06.knockdown[kind] : RULES.knockdown[kind];
 

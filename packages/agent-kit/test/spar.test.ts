@@ -15,7 +15,8 @@ describe('arena_spar', () => {
     writeBuilt(ws.fighterDir('aa'));
     const r = await spar(ws, 'aa', 'spar-pressure', 4, { fightersRoot });
     expect(r.matches.map(m => m.side)).toEqual([0, 1, 0, 1]);
-    expect(r.matches.map(m => m.startX)).toEqual([1500, 1500, 2500, 2500]);
+    // 新工作区缺省最新规则（rules-0.8）：远档 2000
+    expect(r.matches.map(m => m.startX)).toEqual([1500, 1500, 2000, 2000]);
     expect(new Set(r.matches.map(m => m.seed)).size).toBe(4);
     expect(r.record.win + r.record.loss + r.record.draw).toBe(4);
     expect(r.remainingSpar).toBe(46);

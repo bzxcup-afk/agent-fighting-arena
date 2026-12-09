@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { MatchSummary } from '@arena/harness';
+import { DEFAULT_RULES, startXsOf, type RulesId } from '@arena/sim';
 import { ensureAnchorsBuilt, REPO_ROOT } from './anchors';
 import { poolHash } from '@arena/agent-kit';
 import { buildPool, forbiddenFromDirs, POOL_SEED } from './practice';
@@ -36,8 +37,8 @@ const USAGE = `用法：
 export const BOOTSTRAP_ITERATIONS = 2000;
 export const BOOTSTRAP_SEED = 20261128;
 
-/** 与 arena_spar 相同的两个起始距离 */
-export const TOURNAMENT_START_XS = [1500, 2500];
+/** 与 arena_spar 相同的两个起始位置，按战役规则版本取（rules-0.8 起 1500 / 2000，之前 1500 / 2500） */
+export const tournamentStartXs = (rules: RulesId) => startXsOf(rules);
 export const TOURNAMENT_SEED = 1;
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -88,7 +89,7 @@ async function main(): Promise<number> {
     assertTournamentMode(cfg, mode);
     const works = await collectWorks(cfg);
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
-    const { results } = await runTournament(works, { mode, repeats, rules: cfg.rules, balance: cfg.balance, startXs: TOURNAMENT_START_XS, seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
+    const { results } = await runTournament(works, { mode, repeats, rules: cfg.rules, balance: cfg.balance, startXs: tournamentStartXs(cfg.rules ?? DEFAULT_RULES), seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
     return 0;
   }

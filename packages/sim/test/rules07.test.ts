@@ -76,3 +76,11 @@ describe('rules-0.7', () => {
     expect(r7.checkpoints.at(-1)).not.toBe(r6.checkpoints.at(-1));
   });
 });
+
+describe('起始位置', () => {
+  it('rules-0.8 起远档 2000，旧规则保持 2500', async () => {
+    const { startXsOf } = await import('../src/rules06');
+    expect(startXsOf('rules-0.8')).toEqual([1500, 2000]);
+    for (const r of ['rules-0.5', 'rules-0.6', 'rules-0.7'] as const) expect(startXsOf(r)).toEqual([1500, 2500]);
+  });
+});

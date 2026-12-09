@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadPack, runBrainMatch, type Entrant, type SlotStats } from '@arena/harness';
+import { startXsOf } from '@arena/sim';
 import { FROZEN_BALANCE } from '@arena/spec';
 import { isFresh } from './check';
 import { KitError } from './errors';
@@ -13,7 +14,6 @@ export interface OpponentTally { win: number; loss: number; draw: number; rounds
 export interface SparResult { id: string; opponent: string; record: { win: number; loss: number; draw: number }; matches: SparMatch[]; slots: Record<string, SlotStats>; ai: { timeouts: number; errors: number; invalid: number; firstProblem: string | null }; remainingSpar: number; byOpponent: Record<string, OpponentTally> }
 
 export const MAX_SPAR_PER_CALL = 10;
-const START_XS = [1500, 2500];
 
 export const opponentIds = (ws: Workspace): string[] => [...ROSTER.map(r => r.id), ...(ws.pool()?.manifest.entries.map(e => e.id) ?? [])];
 
@@ -48,7 +48,7 @@ export async function spar(ws: Workspace, id: string, opponent: string, n: numbe
   for (let k = 0; k < n; k++) {
     const index = first + k;
     const side = (index % 2) as 0 | 1;
-    const startX = START_XS[Math.floor(index / 2) % 2]!;
+    const startX = startXsOf(ws.rules())[Math.floor(index / 2) % 2]!;
     const seed = 1000 + index;
     const rec = await runBrainMatch({ p1: side === 0 ? me : opp, p2: side === 0 ? opp : me, seed, startX, rules: ws.rules() });
     // 练习对手的策略旋钮是它 AI 配置的一部分：不写进 agent 能读到的对练记录
