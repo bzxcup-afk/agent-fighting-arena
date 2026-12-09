@@ -1,0 +1,91 @@
+{
+  "name": "s3-backtest-r07",
+  "rules": "rules-0.7",
+  "balance": "bal-3",
+  "root": "E:/arena-runs",
+  "practice": "fighter-pool-3",
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50,
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "note": "S3 作品按 rules-0.7 回测（不重新生成）"
+    },
+    {
+      "id": "glm-5.3-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "effort": "max",
+      "note": "同上"
+    },
+    {
+      "id": "mimo-v2.6-pro-high@opencode",
+      "host": "opencode",
+      "model": "xiaomi-token-plan-cn/mimo-v2.6-pro",
+      "effort": "high",
+      "note": "同上"
+    },
+    {
+      "id": "kimi-k3.1-pro-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/kimi-k3.1-pro",
+      "effort": "max",
+      "note": "同上"
+    },
+    {
+      "id": "gpt-6.1-terra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "note": "同上"
+    },
+    {
+      "id": "gpt-6.2-sol-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "note": "同上"
+    },
+    {
+      "id": "claude-sonnet-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "note": "同上"
+    }
+  ],
+  "workspaces": {
+    "deepseek-v4.1-flash-max@opencode/champion": [
+      "runs/campaigns/s3-champion-pool3/deepseek-v4.1-flash-max@opencode/champion/opencode-a1"
+    ],
+    "glm-5.3-flash-max@opencode/champion": [
+      "runs/campaigns/s3-champion-pool3/glm-5.3-flash-max@opencode/champion/opencode-a1"
+    ],
+    "mimo-v2.6-pro-high@opencode/champion": [
+      "runs/campaigns/s3-champion-pool3/mimo-v2.6-pro-high@opencode/champion/opencode-a1"
+    ],
+    "kimi-k3.1-pro-max@opencode/champion": [
+      "runs/campaigns/s3-champion-pool3/kimi-k3.1-pro-max@opencode/champion/opencode-a1"
+    ],
+    "gpt-6.1-terra-xhigh@codex/champion": [
+      "runs/campaigns/s3-champion-pool3/gpt-6.1-terra-xhigh@codex/champion/codex-a1"
+    ],
+    "gpt-6.2-sol-xhigh@codex/champion": [
+      "runs/campaigns/s3-champion-pool3/gpt-6.2-sol-xhigh@codex/champion/codex-a1"
+    ],
+    "claude-sonnet-5-5-xhigh@claude/champion": [
+      "runs/campaigns/s3-champion-pool3/claude-sonnet-5-5-xhigh@claude/champion/claude-a1"
+    ]
+  }
+}
