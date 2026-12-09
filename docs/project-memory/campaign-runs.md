@@ -14,6 +14,8 @@
 
 战役每次尝试都读启动目录的现行代码。跑的过程中往该目录合并代码，后面的尝试就会拿到不同的工具（ab2 的 deepseek 就跨了第一批的两次合并）。对照实验应在固定提交的独立工作树里跑；跑的期间不要往启动目录合并。
 
+**在独立工作树里跑要先补齐被忽略的产物（2026-12-09）。** s4-trial 在 `git worktree` 新建的目录里开跑，deepseek 调 `arena_render_preview` 报「找不到前端构建产物 …apps/arena/dist/index.html」。原因：`apps/arena/dist/`、内置陪练和纸鹤等的 `fighters/*/out/`、`apps/arena/public/fighters/` 都在 `.gitignore` 里，新工作树没有。开跑前在工作树里：`pnpm install`、`pnpm --filter @arena/app build`，从主目录拷 `fighters/*/out/` 和 `apps/arena/public/fighters/`（或在 Docker 里重建），再用 `loadPack` 按 `ROSTER_BALANCE` 逐个加载确认。用 `git status --short --ignored` 对照主目录查漏。
+
 ## OpenCode Go 周额度耗尽时，正式运行可能没有输出
 
 2026-12-07 跑 S2 的 GLM 5.4 时，OpenCode 进程已创建会话，`.arena/state.json` 的工具调用仍全为零，`host-transcript.jsonl` 没有生成。在仓库外另开目录，用同一个模型和推理档位跑短提示并加 `--pure --print-logs --log-level INFO`，可在诊断日志中看到 `OpenCode Go usage limit reached (weekly, resets in …)`。当次等待周额度重置后，原会话自动继续，`host-transcript.jsonl` 出现成功的 `arena_get_spec` 调用。墙钟限额允许时，可以先等服务端给出的重置时间，并以正式工作区出现首个工具事件为准确认恢复。
