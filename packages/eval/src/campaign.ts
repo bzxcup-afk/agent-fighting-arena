@@ -33,7 +33,7 @@ export function planCampaign(cfg: CampaignConfig): AttemptRow[] {
         });
         continue;
       }
-      for (let n = 1; n <= cfg.attempts; n++) {
+      for (let n = 1; n <= (c.attempts ?? cfg.attempts); n++) {
         const ws = join(outRootOf(cfg, c.id, t.id), `${c.host}-a${n}`);
         rows.push({ contestant: c.id, task: t.id, attempt: n, workspace: ws, status: statusOf(ws) });
       }

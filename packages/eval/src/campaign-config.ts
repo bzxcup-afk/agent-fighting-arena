@@ -8,7 +8,11 @@ import { checkScoring, type Scoring } from './overall';
 
 export const ID_RE = /^[a-z0-9][a-z0-9.@_-]*$/;
 export const HOST_IDS = ['claude', 'grok', 'opencode', 'codex', 'dsh', 'antigravity'] as const;
-export interface Contestant { id: string; host: typeof HOST_IDS[number]; model: string; effort?: string; note?: string }
+export interface Contestant {
+  id: string; host: typeof HOST_IDS[number]; model: string; effort?: string; note?: string;
+  /** 这个参赛配置的尝试次数（缺省用战役的 attempts），例如某个宿主没额度时让另一个模型多跑几次 */
+  attempts?: number;
+}
 export interface CampaignConfig {
   name: string;
   /** 循环赛用的规则版本（缺省 rules-0.5）；S3 起的战役写 rules-0.6，参赛模型的工作区也用它 */
@@ -39,6 +43,7 @@ const schema = z.object({
   balance: z.string().refine(b => Object.hasOwn(BALANCES, b), b => ({ message: `未知的平衡版本 ${b}，可选：${Object.keys(BALANCES).join('、')}` })).optional(),
   contestants: z.array(z.object({
     id, host: z.enum(HOST_IDS), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
+    attempts: z.number().int().min(1).max(10).optional(),
   }).strict()).min(1),
   tasks: z.array(z.object({ id, file: z.string().min(1), kind: z.enum(['fighter', 'ai']).optional(), fighter: id.optional() }).strict()).min(1),
   spar: z.number().int().min(1).max(200).optional(),

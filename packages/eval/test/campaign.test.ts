@@ -34,6 +34,11 @@ describe('战役运行', () => {
     expect(rows).toHaveLength(6);
     expect(rows.every(r => r.status === 'pending')).toBe(true);
   });
+  it('参赛配置自己的 attempts 覆盖战役的 attempts', () => {
+    const c = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
+    const rows = planCampaign({ ...c, contestants: [c.contestants[0]!, { ...c.contestants[1]!, attempts: 1 }] });
+    expect(rows.map(r => `${r.contestant}#${r.attempt}`)).toEqual(['a@grok#1', 'a@grok#2', 'a@grok#3', 'b@claude#1']);
+  });
   it('依次运行全部尝试，参数与配置一致，写出 campaign.json', async () => {
     const c = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
     const { run, calls } = fakeRun();
