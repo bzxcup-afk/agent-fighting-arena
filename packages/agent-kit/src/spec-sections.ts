@@ -10,7 +10,7 @@ const EXAMPLE = 'packages/agent-kit/examples/ember-monk';
 
 type Source = { headings: string[] } | { gen: (repo: string) => string };
 const DEFS: { id: string; title: string; src: Source }[] = [
-  { id: 'rules', title: '擂台规则（rules-0.7）：时间与坐标、输入（含中跳、推防、起身）、公共动作、帧结构与判定、防御与推防、命中与反击、倒地与起身、能量槽', src: { headings: ['## 3.'] } },
+  { id: 'rules', title: '擂台规则（rules-0.8）：时间与坐标、输入（含中跳、推防、起身）、公共动作、帧结构与判定、防御与推防、命中与反击、倒地与起身、能量槽', src: { headings: ['## 3.'] } },
   { id: 'pack', title: '角色包：目录结构、moves.json 与动画的约定、烘焙、机制积木', src: { headings: ['### 4.1', '### 4.2', '### 4.3', '### 4.4', '### 4.8'] } },
   { id: 'blocks', title: '机制积木：每种积木的 JSON 字段、取值范围和最小示例', src: { gen: () => blocksText() } },
   { id: 'blender', title: '外形与动作（Blender）的要求', src: { gen: blenderDoc } },

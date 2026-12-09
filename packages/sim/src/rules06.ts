@@ -1,10 +1,10 @@
 import { RULES } from './rules';
 import type { Fighter } from './types';
 
-export type RulesId = 'rules-0.5' | 'rules-0.6' | 'rules-0.7';
-export const RULE_IDS = ['rules-0.5', 'rules-0.6', 'rules-0.7'] as const satisfies readonly RulesId[];
+export type RulesId = 'rules-0.5' | 'rules-0.6' | 'rules-0.7' | 'rules-0.8';
+export const RULE_IDS = ['rules-0.5', 'rules-0.6', 'rules-0.7', 'rules-0.8'] as const satisfies readonly RulesId[];
 export const DEFAULT_RULES: RulesId = 'rules-0.5';
-export const LATEST_RULES: RulesId = 'rules-0.7';
+export const LATEST_RULES: RulesId = 'rules-0.8';
 
 /** rules-0.6 新增的数值（S3 距离与防守选项，见 docs/specs/2026-12-05-s3-spacing-defense-design.md） */
 export const R06 = {
@@ -27,14 +27,15 @@ export const R07 = { gravity: 10, jumpVy: 168, jumpVx: 68, hopVy: 120, launchVy:
 
 export interface Physics { gravity: number; jumpVy: number; jumpVx: number; hopVy: number; launchVy: number; juggleVy: number }
 const PHYS_OLD: Physics = { gravity: RULES.gravity, jumpVy: RULES.jumpVy, jumpVx: RULES.jumpVx, hopVy: R06.hop.vy, launchVy: RULES.launchVy, juggleVy: RULES.juggleVy };
-export const physicsOf = (rules: RulesId): Physics => (rules === 'rules-0.7' ? R07 : PHYS_OLD);
+/** rules-0.8 的物理与 0.7 相同，只多了旧角色弹速压到上限（pad-rules.ts） */
+export const physicsOf = (rules: RulesId): Physics => (rules === 'rules-0.7' || rules === 'rules-0.8' ? R07 : PHYS_OLD);
 
 /** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */
-export const rulesOf = (recorded: string): RulesId => (recorded === 'rules-0.6' || recorded === 'rules-0.7' ? recorded : DEFAULT_RULES);
+export const rulesOf = (recorded: string): RulesId => (recorded === 'rules-0.6' || recorded === 'rules-0.7' || recorded === 'rules-0.8' ? recorded : DEFAULT_RULES);
 
-/** rules-0.6 的改动在 0.7 里全部保留 */
-export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6' || f.rules === 'rules-0.7';
-export const isV7 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.7';
+/** rules-0.6 的改动在 0.7、0.8 里全部保留；0.7 的改动在 0.8 里全部保留 */
+export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6' || isV7(f);
+export const isV7 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.7' || f.rules === 'rules-0.8';
 export const knockdownFrames = (rules: RulesId, kind: 'soft' | 'hard'): number =>
   isV6({ rules }) ? R06.knockdown[kind] : RULES.knockdown[kind];
 

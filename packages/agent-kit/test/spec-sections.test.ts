@@ -20,11 +20,11 @@ describe('arena_get_spec 分节', () => {
     expect(t).toContain('3.1');
     expect(t).not.toContain('## 4.');
   });
-  it('rules-0.7 / bal-4 提示词：rules 写明 rules-0.7 的跳跃与 0.6 机制，balance 写明 bal-4 计价且生效版本为 bal-4', () => {
+  it('rules-0.8 / bal-5 提示词：rules 写明 rules-0.8 的跳跃与 0.6 机制，balance 写明 bal-4、bal-5 计价且生效版本为 bal-5', () => {
     const r = text('rules');
-    for (const k of ['rules-0.7', '重力 10', '滞空 34 帧', '中跳', '推防', '投保护', '前滚', '后滚', '挥空后的收招', '滑出 1000 u']) expect(r, k).toContain(k);
+    for (const k of ['rules-0.8', '重力 10', '滞空 34 帧', '中跳', '推防', '投保护', '前滚', '后滚', '挥空后的收招', '滑出 1000 u']) expect(r, k).toContain(k);
     const b = text('balance');
-    for (const k of ['bal-4', 'projBaseR', 'projBuyW', 'hits × damage', 'projRadiusW', '"version": "bal-4"', '"antiAirMaxRise": 1000']) expect(b, k).toContain(k);
+    for (const k of ['bal-4', 'bal-5', 'projBaseR', 'projBuyW', 'projSpeedOverW', '"projectileMaxSpeed": 100', 'hits × damage', 'projRadiusW', '"version": "bal-5"', '"antiAirMaxRise": 1000']) expect(b, k).toContain(k);
     expect(text('validator')).toContain('projectileBase');
     expect(text('ai')).toContain("type: 'pushblock'");
     expect(text('ai')).toContain('projectile.frame');

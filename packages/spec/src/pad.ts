@@ -1,4 +1,4 @@
-import { BAL_4, projectileBase, type BalanceParams } from './balance';
+import { BAL_4, BAL_5, projectileBase, type BalanceParams } from './balance';
 import type { Slot } from './slots';
 import type { CompiledFighter, CompiledMove } from './types';
 
@@ -44,4 +44,17 @@ export function sourceFrame(m: Pick<CompiledMove, 'startup' | 'active' | 'pad'>,
   if (mf <= a1) return mf - p.startup;
   if (mf <= a1 + p.recovery) return a1 - p.startup;
   return mf - p.startup - p.recovery;
+}
+
+/** 弹速超过 max 的飞行道具压到 max，寿命按原射程拉长；没有要压的招式时原样返回同一个对象 */
+export function capProjectileSpeed(def: CompiledFighter, max: number = BAL_5.limits.projectileMaxSpeed!): CompiledFighter {
+  let changed = false;
+  const moves = { ...def.moves };
+  for (const [slot, m] of Object.entries(def.moves) as [Slot, CompiledMove | undefined][]) {
+    if (!m || m.block !== 'projectile' || m.projectile.speed <= max) continue;
+    const { speed, lifetime } = m.projectile;
+    moves[slot] = { ...m, projectile: { ...m.projectile, speed: max, lifetime: Math.ceil((speed * lifetime) / max) } } as CompiledMove;
+    changed = true;
+  }
+  return changed ? { ...def, moves } : def;
 }

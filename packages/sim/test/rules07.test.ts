@@ -23,8 +23,9 @@ function jump(w: World, dir: number, hop = false) {
 
 describe('rules-0.7', () => {
   it('是最新规则；物理表按版本取值', () => {
-    expect(LATEST_RULES).toBe('rules-0.7');
+    expect(LATEST_RULES).toBe('rules-0.8');
     expect(physicsOf('rules-0.7')).toEqual({ gravity: 10, jumpVy: 168, jumpVx: 68, hopVy: 120, launchVy: 143, juggleVy: 100 });
+    expect(physicsOf('rules-0.8')).toEqual(physicsOf('rules-0.7'));
     const old = { gravity: RULES.gravity, jumpVy: RULES.jumpVy, jumpVx: RULES.jumpVx, hopVy: R06.hop.vy, launchVy: RULES.launchVy, juggleVy: RULES.juggleVy };
     expect(physicsOf('rules-0.6')).toEqual(old);
     expect(physicsOf('rules-0.5')).toEqual(old);

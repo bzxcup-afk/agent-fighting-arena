@@ -8,7 +8,7 @@ import { createWorld, type WorldOptions } from './world';
 
 export const RULES_VERSION = DEFAULT_RULES;
 /** rules-0.4 起模拟逻辑不变：0.4 把公共属性改成随体型推出，0.5 改的是 AI 观测（被抓时自己看不到）。回放只记输入，所以旧回放照常重放 */
-export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4', 'rules-0.5', 'rules-0.6', 'rules-0.7'] as const;
+export const COMPATIBLE_RULES = ['rules-0.3', 'rules-0.4', 'rules-0.5', 'rules-0.6', 'rules-0.7', 'rules-0.8'] as const;
 export const CHECKPOINT_EVERY = 60;
 
 export interface Replay {

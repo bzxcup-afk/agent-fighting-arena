@@ -10,6 +10,7 @@ export function hashWorld(w: World): string {
   const ints: number[] = [w.frame, w.af, w.hitstop, w.round, w.timer, w.wins[0], w.wins[1], w.draws, PHASES.indexOf(w.phase), w.pauseLeft];
   if (isV6(w)) ints.push(7100);
   if (isV7(w)) ints.push(7110);
+  if (w.rules === 'rules-0.8') ints.push(8100);
   for (const f of w.fighters) {
     ints.push(
       f.x, f.y, f.vx, f.vy, f.facing, f.air ? 1 : 0, f.airAtk ? 1 : 0, f.hp, f.meter, MODES.indexOf(f.mode), f.t, f.dur,

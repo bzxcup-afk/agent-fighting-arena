@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { ACTIVE_BALANCE, BAL_4, BAL_5, BALANCE_VERSION, moveCost } from '../src/balance';
+import { capProjectileSpeed } from '../src/pad';
+import { bakeFor, DUMMY_MOVES, makeTestFighter, makeTestPack } from '../src/testing';
+import type { MoveDef } from '../src/types';
+import { validateFighter } from '../src/validate';
+
+const pr = DUMMY_MOVES['5SP'];
+if (pr.def.block !== 'projectile') throw new Error('测试角色缺少飞行道具');
+const def = pr.def;
+const baked = bakeFor('5SP', def, pr.geo, BAL_5);
+const withSpeed = (speed: number): MoveDef => ({ ...def, projectile: { ...def.projectile, speed } } as MoveDef);
+
+describe('bal-5', () => {
+  it('是当前生效版本', () => {
+    expect(ACTIVE_BALANCE).toBe(BAL_5);
+    expect(BALANCE_VERSION).toBe('bal-5');
+  });
+
+  it('弹速 ≤ 60 与 bal-4 同价；超过 60 的部分每 1 u/帧多收 1.5 点', () => {
+    expect(moveCost('5SP', withSpeed(60), baked, BAL_5)).toBe(moveCost('5SP', withSpeed(60), baked, BAL_4));
+    // 60 → 100：原有的 0.2 点/1 照收（20 − 12 = 8），另加 40 × 1.5 = 60
+    expect(moveCost('5SP', withSpeed(100), baked, BAL_5) - moveCost('5SP', withSpeed(60), baked, BAL_5)).toBe(68);
+  });
+
+  it('弹速上限 100：超过报错，bal-4 不限', () => {
+    const pack = makeTestPack({}, BAL_5);
+    const mv = pack.moves as { moves: Record<string, { projectile: { speed: number } }> };
+    mv.moves['5SP']!.projectile.speed = 101;
+    expect(validateFighter(pack.moves, pack.frames, BAL_5).errors.some(e => e.path.includes('projectile.speed'))).toBe(true);
+    expect(validateFighter(pack.moves, pack.frames, BAL_4).errors.some(e => e.path.includes('projectile.speed'))).toBe(false);
+  });
+
+  it('capProjectileSpeed：压到上限，寿命按原射程拉长；不超的原样返回', () => {
+    const f = makeTestFighter('f', {}, BAL_4);
+    const m = f.moves['5SP']!;
+    if (m.block !== 'projectile') throw new Error('x');
+    const fast = { ...f, moves: { ...f.moves, '5SP': { ...m, projectile: { ...m.projectile, speed: 150, lifetime: 67 } } } };
+    const c = capProjectileSpeed(fast, 100).moves['5SP']!;
+    if (c.block !== 'projectile') throw new Error('x');
+    expect(c.projectile.speed).toBe(100);
+    expect(c.projectile.lifetime).toBe(101);
+    const slow = { ...f, moves: { ...f.moves, '5SP': { ...m, projectile: { ...m.projectile, speed: 80 } } } };
+    expect(capProjectileSpeed(slow, 100)).toBe(slow);
+  });
+});

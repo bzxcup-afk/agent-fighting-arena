@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVE_BALANCE, BAL_3, BAL_4, BALANCE_VERSION, minFrames, moveCost } from '../src/balance';
+import { BAL_3, BAL_4, minFrames, moveCost } from '../src/balance';
 import { bakeFor, DUMMY_MOVES, makeTestPack } from '../src/testing';
 import type { BakedMove } from '../src/types';
 import { validateFighter } from '../src/validate';
@@ -12,11 +12,6 @@ const mn = minFrames('5SP', def, baked.lEff, BAL_4);
 const at = (startup: number, recovery: number): BakedMove => ({ ...baked, startup, recovery });
 
 describe('bal-4', () => {
-  it('是当前生效版本', () => {
-    expect(ACTIVE_BALANCE).toBe(BAL_4);
-    expect(BALANCE_VERSION).toBe('bal-4');
-  });
-
   it('达到基准不加价，比 bal-3 不多收', () => {
     const b = at(mn.startup + 4, mn.recovery + 18);
     expect(moveCost('5SP', def, b, BAL_4)).toBe(moveCost('5SP', def, b, BAL_3));

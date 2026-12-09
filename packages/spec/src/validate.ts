@@ -73,6 +73,9 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams, errors
   if (m.block === 'projectile') {
     if (b.startup < L.projectile.minStartup) add(q('startup'), b.startup, `≥ ${L.projectile.minStartup}（飞行道具）`);
     if (b.recovery < L.projectile.minRecovery) add(q('recovery'), b.recovery, `≥ ${L.projectile.minRecovery}（飞行道具）`);
+    if (L.projectileMaxSpeed !== undefined && m.projectile.speed > L.projectileMaxSpeed) {
+      add(p('projectile.speed'), m.projectile.speed, `≤ ${L.projectileMaxSpeed}`, '降低弹速；要保持射程可以加长 lifetime');
+    }
     if (!b.spawn) add(q('spawn'), undefined, '飞行道具招式需要 spawn 标记', '在 Blender 动作中添加 spawn 时间轴标记');
     else {
       const a0 = b.startup + 1;

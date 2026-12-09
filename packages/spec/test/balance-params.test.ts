@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ACTIVE_BALANCE, BAL_0, BAL_4, BALANCES, balanceById, BALANCE_VERSION, LIMITS, minFrames, moveCost } from '../src/balance';
+import { ACTIVE_BALANCE, BAL_0, BAL_4, BAL_5, BALANCES, balanceById, BALANCE_VERSION, LIMITS, minFrames, moveCost } from '../src/balance';
 import { validateFighter } from '../src/validate';
 import { bakeFor, DUMMY_MOVES, EXTRA_MOVES, makeTestPack } from '../src/testing';
 
@@ -8,8 +8,8 @@ describe('BalanceParams', () => {
     expect(BALANCES['bal-0']).toBe(BAL_0);
     expect(balanceById('bal-0')).toBe(BAL_0);
     // P1d 校准未达标，bal-1 没有发布（参数存档在 docs/balance/bal-1-rejected.json）
-    expect(Object.keys(BALANCES)).toEqual(['bal-0', 'bal-2', 'bal-3', 'bal-4']);
-    expect(ACTIVE_BALANCE).toBe(BAL_4);
+    expect(Object.keys(BALANCES)).toEqual(['bal-0', 'bal-2', 'bal-3', 'bal-4', 'bal-5']);
+    expect(ACTIVE_BALANCE).toBe(BAL_5);
     expect(() => balanceById('bal-9')).toThrow(/bal-9/);
     expect(BALANCE_VERSION).toBe(ACTIVE_BALANCE.version);
     expect(LIMITS).toBe(ACTIVE_BALANCE.limits);

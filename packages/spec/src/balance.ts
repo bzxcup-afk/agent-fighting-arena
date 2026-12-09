@@ -18,6 +18,8 @@ export interface Limits {
   antiAirMaxRise?: number;
   /** 飞行道具下沿（生成点 y − 半径）的上限（u）。 */
   projectileMaxBottom?: number;
+  /** bal-5：飞行道具速度上限（u/帧） */
+  projectileMaxSpeed?: number;
 }
 
 /** 最小帧数公式的系数，单位为千分之一帧 */
@@ -47,6 +49,8 @@ export interface CostCoeffs {
   projDmgByHits: number; projRadiusW: number; projRadiusFree: number;
   /** bal-4：飞行道具基准帧 = 最小帧 + projBaseS / projBaseR；低于基准每帧收 projBuyW/1000 点。0 = 不启用 */
   projBaseS: number; projBaseR: number; projBuyW: number;
+  /** bal-5：弹速超过 projSpeedFree 的部分另按 projSpeedOverW 计价。0 = 不启用 */
+  projSpeedFree: number; projSpeedOverW: number;
   rushW: number; aaW: number; counterWinW: number; counterBase: number; cgrabBase: number;
   /** 对空攻击圆的最高点加上升高度，超过 aaTopFree 的部分按 aaTopW 计价。 */
   aaTopFree: number; aaTopW: number;
@@ -85,6 +89,7 @@ export const BAL_0: BalanceParams = {
     projBase: 40, projSpeedW: 200, projLifeW: 100, projHitW: 10,
     projDmgByHits: 0, projRadiusW: 0, projRadiusFree: 100,
     projBaseS: 0, projBaseR: 0, projBuyW: 0,
+    projSpeedFree: 0, projSpeedOverW: 0,
     rushW: 20, aaW: 10, counterWinW: 3, counterBase: 15, cgrabBase: 40,
     aaTopFree: 2200, aaTopW: 0,
     tpBase: 30, tpDistW: 20, tpOpp: 30, buffBase: 20, buffPctW: 4, buffDurW: 100,
@@ -107,7 +112,13 @@ export const BAL_3: BalanceParams = {
 };
 /** bal-4：飞行道具默认更慢，可以花点买快（docs/specs/2026-12-09-rules07-bal4-jump-projectile-design.md） */
 export const BAL_4: BalanceParams = { ...BAL_3, version: 'bal-4', cost: { ...BAL_3.cost, projBaseS: 4, projBaseR: 18, projBuyW: 4000 } };
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4 };
+/** bal-5：弹速上限 100，超过 60 的部分每 1 u/帧另收 1.5 点（docs/balance/2026-12-10-s4-trial.md：s4-trial 里弹速 140 的作品通吃） */
+export const BAL_5: BalanceParams = {
+  ...BAL_4, version: 'bal-5',
+  limits: { ...BAL_4.limits, projectileMaxSpeed: 100 },
+  cost: { ...BAL_4.cost, projSpeedFree: 60, projSpeedOverW: 1500 },
+};
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4, 'bal-5': BAL_5 };
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];
@@ -115,8 +126,8 @@ export function balanceById(id: string): BalanceParams {
   return b;
 }
 
-/** 当前生效的平衡版本：校验、构建、记录都用它。bal-4（rules-0.7 起）：飞行道具基准帧与买回计价 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_4;
+/** 当前生效的平衡版本：校验、构建、记录都用它。bal-5（rules-0.8 起）：飞行道具基准帧与买回计价、弹速上限与计价 */
+export const ACTIVE_BALANCE: BalanceParams = BAL_5;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
 /** S3 之前冻结的锚点、练习池作品按它们当时的平衡版本校验（2026-12-08 用户决定：原样出场） */
 export const FROZEN_BALANCE = 'bal-2';
@@ -190,7 +201,7 @@ function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams): n
   if (m.invuln) c += m.invuln.kind === 'air' ? C.invAir : C.invAll;
   if (m.block === 'projectile') {
     const p = m.projectile;
-    c += C.projBase + pm(p.speed, C.projSpeedW) + pm(p.lifetime, C.projLifeW)
+    c += C.projBase + pm(p.speed, C.projSpeedW) + pm(Math.max(0, p.speed - C.projSpeedFree), C.projSpeedOverW) + pm(p.lifetime, C.projLifeW)
       + C.projHitW * (p.hits - 1) + pm(Math.max(0, p.radius - C.projRadiusFree), C.projRadiusW);
     const base = projectileBase(slot, m, b, bal);
     if (base) c += pm(Math.max(0, base.startup - b.startup) + Math.max(0, base.recovery - b.recovery), C.projBuyW);
