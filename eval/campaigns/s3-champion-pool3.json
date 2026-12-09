@@ -11,6 +11,20 @@
       "model": "opencode-go/deepseek-v4.1-flash",
       "effort": "max",
       "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；opencode CLI，OpenCode Go 套餐，思考 max"
+    },
+    {
+      "id": "grok-4.6-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；grok CLI，推理强度 xhigh"
+    },
+    {
+      "id": "glm-5.3-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "effort": "max",
+      "note": "S3 第二次报名，用 fighter-pool-3 陪练（pool-2 的结果见 s3-champion）；opencode CLI，OpenCode Go 套餐，思考 max"
     }
   ],
   "tasks": [
