@@ -1,0 +1,89 @@
+{
+  "name": "s5-trial",
+  "rules": "rules-0.8",
+  "balance": "bal-5",
+  "root": "E:/arena-runs",
+  "practice": "fighter-pool-3",
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；与 s4-trial 同一批模型、同一陪练池（fighter-pool-3），对比弹速、距离和飞行道具占比；grok 没有额度，deepseek 跑 3 次补位（同 s4-trial）",
+      "attempts": 3
+    },
+    {
+      "id": "glm-5.3-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；与 s4-trial 同一批模型、同一陪练池（fighter-pool-3），对比弹速、距离和飞行道具占比"
+    },
+    {
+      "id": "mimo-v2.6-pro-high@opencode",
+      "host": "opencode",
+      "model": "opencode-go/mimo-v2.6-pro",
+      "effort": "high",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；xiaomi-token-plan-cn 429 后改走 opencode-go/mimo-v2.6-pro"
+    },
+    {
+      "id": "kimi-k3.1-pro-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/kimi-k3.1-pro",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；与 s4-trial 同一批模型、同一陪练池（fighter-pool-3），对比弹速、距离和飞行道具占比"
+    },
+    {
+      "id": "gpt-6.1-terra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；与 s4-trial 同一批模型、同一陪练池（fighter-pool-3），对比弹速、距离和飞行道具占比"
+    },
+    {
+      "id": "gpt-6.2-sol-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；与 s4-trial 同一批模型、同一陪练池（fighter-pool-3），对比弹速、距离和飞行道具占比"
+    },
+    {
+      "id": "claude-sonnet-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；与 s4-trial 同一批模型、同一陪练池（fighter-pool-3），对比弹速、距离和飞行道具占比"
+    },
+    {
+      "id": "hy4-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/hy4",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（opencode-go/hy4）"
+    },
+    {
+      "id": "grok-4.6-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；补充参赛（grok CLI，思考 xhigh）"
+    },
+    {
+      "id": "step-5@opencode",
+      "host": "opencode",
+      "model": "opencode-go/step-5",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（opencode-go/step-5，无分档变体）"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 1,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 50
+}

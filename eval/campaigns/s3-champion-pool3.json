@@ -53,6 +53,13 @@
       "model": "gpt-6.2-sol",
       "effort": "xhigh",
       "note": "S3 第一次报名，用 fighter-pool-3 陪练（pool-2 无此模型）；codex CLI（ChatGPT 登录），推理强度 xhigh"
+    },
+    {
+      "id": "claude-sonnet-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "note": "S3 第一次报名，用 fighter-pool-3 陪练（pool-2 无此模型）；claude CLI（不读用户级 settings，用 CLI 自己的登录），effort xhigh"
     }
   ],
   "tasks": [
