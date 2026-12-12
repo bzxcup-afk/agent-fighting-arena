@@ -11,7 +11,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CompiledFighter, CompiledMove, Slot } from '../../packages/spec/src/index.ts';
+import { BAL_5, minFrames, padMove, type CompiledFighter, type CompiledMove, type Slot } from '../../packages/spec/src/index.ts';
 import { runBrainMatch, type Entrant } from '../../packages/harness/src/index.ts';
 import type { SimExperiment } from '../../packages/sim/src/index.ts';
 import type { LadderState } from '../../packages/eval/src/ladder.ts';
@@ -23,24 +23,57 @@ const SEEDS = [20261212, 20261213];
 const STARTS = [1500, 2000];
 const TOP = 10;
 
-/** V5：必杀技无敌帧数上限 min(前摇 − 4, 12)，超杀不变 */
-function capInvuln(def: CompiledFighter): CompiledFighter {
+/** V5：必杀技无敌帧 ≤ min(前摇 − minus, max)，超杀不变 */
+function capInvuln(def: CompiledFighter, minus: number, max: number): CompiledFighter {
   const moves = { ...def.moves };
   let changed = false;
   for (const [slot, m] of Object.entries(def.moves) as [Slot, CompiledMove | undefined][]) {
     if (!m?.invuln || slot === 'super') continue;
-    const frames = Math.max(0, Math.min(m.invuln.frames, m.startup - 4, 12));
+    const frames = Math.max(0, Math.min(m.invuln.frames, m.startup - minus, max));
     if (frames !== m.invuln.frames) { moves[slot] = { ...m, invuln: { ...m.invuln, frames } }; changed = true; }
   }
   return changed ? { ...def, moves } : def;
 }
 
-const GROUPS: Record<string, { exp?: SimExperiment; v5?: boolean; label: string }> = {
+/** R：带全身无敌的必杀技收招 ≥ max(floor, bal-5 最小收招 + plus)，补的帧沿用 padMove */
+function padInvulnRecovery(def: CompiledFighter, floor: number, plus: number): CompiledFighter {
+  const moves = { ...def.moves };
+  let changed = false;
+  for (const [slot, m] of Object.entries(def.moves) as [Slot, CompiledMove | undefined][]) {
+    if (!m?.invuln || m.invuln.kind !== 'all' || slot === 'super') continue;
+    const need = Math.max(floor, minFrames(slot, m, m.lEff, BAL_5).recovery + plus);
+    const p = padMove(m, { startup: m.startup, recovery: need });
+    if (p !== m) { moves[slot] = p; changed = true; }
+  }
+  return changed ? { ...def, moves } : def;
+}
+
+type Xf = (d: CompiledFighter) => CompiledFighter;
+const V5S: Xf = d => capInvuln(d, 4, 12);
+const V5L: Xf = d => capInvuln(d, 2, 14);
+const R36: Xf = d => padInvulnRecovery(d, 36, 0);
+const R8: Xf = d => padInvulnRecovery(d, 0, 8);
+const B = { counterPct: 110, superCounterPct: 100 };
+const E1 = { invulnNoCounter: true };
+const C1 = { comboStun: { from: 4, per: 4, floor: 1 } };
+const C2 = { sameMovePush: { from: 3, extra: 150 } };
+
+const GROUPS: Record<string, { exp?: SimExperiment; xf?: Xf[]; label: string }> = {
   A: { label: '对照：rules-0.8 原样' },
-  B: { exp: { counterPct: 110, superCounterPct: 100 }, label: '打康 120% → 110%，超杀打康 100%' },
-  E1: { exp: { invulnNoCounter: true }, label: '无敌技命中不算打康' },
-  V5: { v5: true, label: '必杀技无敌帧数 ≤ min(前摇 − 4, 12)' },
-  BEV: { exp: { counterPct: 110, superCounterPct: 100, invulnNoCounter: true }, v5: true, label: 'B + E1 + V5' },
+  B: { exp: B, label: '打康 120% → 110%，超杀打康 100%' },
+  E1: { exp: E1, label: '无敌技命中不算打康' },
+  V5: { xf: [V5S], label: '必杀技无敌帧数 ≤ min(前摇 − 4, 12)' },
+  BEV: { exp: { ...B, ...E1 }, xf: [V5S], label: 'B + E1 + V5' },
+  C1: { exp: C1, label: '连段第 4 段起每段硬直 −4，最低 1' },
+  C2: { exp: C2, label: '同招第 3 次命中起推距 +150' },
+  F1: { exp: { chip: { specialPct: 20, normalPct: 5, noKill: true } }, label: '磨血 必杀 20% / 普通 5%，不致死' },
+  F2a: { exp: { pushblock: { cost: 400, distance: 1000 } }, label: '推防消耗 400' },
+  F2b: { exp: { pushblock: { cost: 250, distance: 700 } }, label: '推防距离 700' },
+  F3: { exp: { blockThrowProt: 3 }, label: '防御后防投保护 3 帧' },
+  R: { xf: [R36], label: '全身无敌必杀收招 ≥ 36' },
+  R8: { xf: [R8], label: '全身无敌必杀收招 ≥ 最小收招 + 8' },
+  VRE: { exp: E1, xf: [V5L, R36], label: 'V5 放宽 + R + E1' },
+  D: { exp: { ...E1, ...C1, ...C2 }, xf: [V5L, R36], label: 'VRE + C1 + C2（门槛一的组合候选）' },
 };
 
 interface Game { a: string; b: string; startX: number; seed: number; winner: 0 | 1 | null; wins: [number, number]; frames: number; sides: [SideStats, SideStats]; quiet: { segments: number; frames: number; far: number } }
@@ -51,20 +84,22 @@ function roster() {
   return state.entries.filter(e => e.available).sort((x, y) => x.rank - y.rank).slice(0, TOP);
 }
 
-async function run(group: string) {
+async function run(group: string, limit = Infinity) {
   const cfg = GROUPS[group];
   if (!cfg) throw new Error(`未知的组 ${group}，可选：${Object.keys(GROUPS).join(' ')}`);
   const top = roster();
   const entrants = new Map<string, Entrant>();
   for (const e of top) {
     const ent = loadEntrant({ key: e.key, resource: e.resource });
-    entrants.set(e.key, cfg.v5 ? { ...ent, pack: { ...ent.pack, fighter: capInvuln(ent.pack.fighter) } } : ent);
+    const fighter = (cfg.xf ?? []).reduce((d, f) => f(d), ent.pack.fighter);
+    entrants.set(e.key, fighter === ent.pack.fighter ? ent : { ...ent, pack: { ...ent.pack, fighter } });
   }
   const path = cachePath(group);
   const cache: Record<string, Game> = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
   const t0 = Date.now();
   let n = 0;
-  for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) for (const flip of [false, true]) for (const startX of STARTS) for (const seed of SEEDS) {
+  outer: for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) for (const flip of [false, true]) for (const startX of STARTS) for (const seed of SEEDS) {
+    if (n >= limit) break outer;
     const [a, b] = flip ? [top[j]!.key, top[i]!.key] : [top[i]!.key, top[j]!.key];
     const id = `${a}|${b}|${startX}|${seed}`;
     if (cache[id]) continue;
@@ -87,24 +122,35 @@ function report() {
   const groups = Object.keys(GROUPS).filter(g => existsSync(cachePath(g)));
   const rows: string[] = [];
   const scoreBy: Record<string, Record<string, number>> = {};
-  rows.push('组 | 场 | 无敌技伤害占比 | 超杀无敌占比 | 打康伤害占比 | 对手出招时升龙：使用 / 命中率 | 升龙落空或被防 | 判时回合 | 平均回合秒数 | ≥5 秒僵持占比 | 每回合伤害');
+  rows.push('组 | 场 | 无敌技伤害占比 | 超杀无敌占比 | 打康伤害占比 | 对手出招时升龙：使用 / 命中率 | 升龙落空或被防 | 判时回合 | 平均回合秒数 | ≥5 秒僵持占比 | 每回合伤害 | 单套伤害 p95 | 单套最高伤害 | 逐日隼单套最高伤害');
   for (const g of groups) {
     const games = Object.values(JSON.parse(readFileSync(cachePath(g), 'utf8')) as Record<string, Game>);
     let dmg = 0, inv = 0, sup = 0, cnt = 0, reactUse = 0, reactHit = 0, miss = 0, uses = 0, to = 0, rounds = 0, frames = 0, quiet = 0, fight = 0;
     const score: Record<string, number> = {}, played: Record<string, number> = {};
+    const allCombos: number[] = [];
+    let astraMax = 0;
     for (const x of games) {
       for (const [k, s] of [[x.a, x.sides[0]], [x.b, x.sides[1]]] as const) {
         dmg += s.dmg; inv += s.invDmg; sup += s.superInvDmg; cnt += s.counterDmg;
         for (const c of ['opp_attack', 'opp_rush']) { reactUse += s.inv.context[c] ?? 0; reactHit += s.inv.ctxHit?.[c] ?? 0; }
         uses += s.inv.uses; miss += s.inv.block + s.inv.whiff;
         played[k] = (played[k] ?? 0) + 1;
+        const combos = s.combos ?? [];
+        for (const cv of combos) {
+          allCombos.push(cv);
+          if (name.get(k)?.includes('逐日隼') && cv > astraMax) astraMax = cv;
+        }
       }
       to += x.sides[0].timeouts; rounds += x.sides[0].rounds; frames += x.sides[0].frames; quiet += x.quiet.frames; fight += x.sides[0].frames;
       score[x.a] = (score[x.a] ?? 0) + (x.winner === 0 ? 1 : x.winner === null ? 0.5 : 0);
       score[x.b] = (score[x.b] ?? 0) + (x.winner === 1 ? 1 : x.winner === null ? 0.5 : 0);
     }
     for (const k of Object.keys(played)) (scoreBy[k] ??= {})[g] = score[k]! / played[k]!;
-    rows.push(`${g}（${GROUPS[g]!.label}） | ${games.length} | ${pct(inv, dmg)} | ${pct(sup, dmg)} | ${pct(cnt, dmg)} | ${reactUse} / ${pct(reactHit, reactUse)} | ${miss}/${uses} | ${pct(to, rounds)} | ${(frames / rounds / 60).toFixed(1)} | ${pct(quiet, fight)} | ${(dmg / rounds).toFixed(0)}`);
+    allCombos.sort((a, b) => a - b);
+    const p95 = allCombos.length ? String(allCombos[Math.floor(0.95 * (allCombos.length - 1))]) : '—';
+    const maxCombo = allCombos.length ? String(allCombos[allCombos.length - 1]) : '—';
+    const astraStr = allCombos.length ? String(astraMax) : '—';
+    rows.push(`${g}（${GROUPS[g]!.label}） | ${games.length} | ${pct(inv, dmg)} | ${pct(sup, dmg)} | ${pct(cnt, dmg)} | ${reactUse} / ${pct(reactHit, reactUse)} | ${miss}/${uses} | ${pct(to, rounds)} | ${(frames / rounds / 60).toFixed(1)} | ${pct(quiet, fight)} | ${(dmg / rounds).toFixed(0)} | ${p95} | ${maxCombo} | ${astraStr}`);
   }
   console.log(rows.join('\n'));
   console.log('\n各角色 BO3 得分率（胜 1、平 0.5）：');
@@ -112,7 +158,10 @@ function report() {
   for (const e of top) console.log([name.get(e.key), ...groups.map(g => scoreBy[e.key]?.[g] === undefined ? '—' : pct(scoreBy[e.key]![g]!, 1))].join(' | '));
 }
 
-const [cmd, group] = process.argv.slice(2);
-if (cmd === 'run') await run(group ?? '');
+const args = process.argv.slice(2);
+const [cmd, group] = args;
+const li = args.indexOf('--limit');
+const limit = li !== -1 && args[li + 1] ? Number(args[li + 1]) : Infinity;
+if (cmd === 'run') await run(group ?? '', limit);
 else if (cmd === 'report') report();
-else console.log('用法：run <A|B|E1|V5|BEV> | report');
+else console.log(`用法：run <${Object.keys(GROUPS).join('|')}> [--limit N] | report`);

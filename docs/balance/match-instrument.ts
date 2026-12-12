@@ -29,13 +29,15 @@ export interface SideStats {
   /** 后退（按后方向或后撤步）、防御硬直、前进的帧数 */
   back: number; guard: number; fwd: number;
   distSum: number;
+  /** 每个完整连段的总伤害 */
+  combos: number[]; comboCur: number;
 }
 export interface MatchStats { seq: number; ok: boolean; sides: [SideStats, SideStats]; quiet: { segments: number; frames: number; far: number } }
 
 export const newSide = (key: string): SideStats => ({
   key, frames: 0, rounds: 0, timeouts: 0, dmg: 0, dmgTaken: 0, invDmg: 0, superInvDmg: 0, counterDmg: 0,
   inv: { uses: 0, hit: 0, block: 0, whiff: 0, punished: 0, punishDmg: 0, context: {}, from: {}, ctxHit: {} },
-  openers: 0, invOpeners: 0, attackStarts: 0, back: 0, guard: 0, fwd: 0, distSum: 0,
+  openers: 0, invOpeners: 0, attackStarts: 0, back: 0, guard: 0, fwd: 0, distSum: 0, combos: [], comboCur: 0,
 });
 const bump = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
 
@@ -87,13 +89,19 @@ export function instrument(defs: [Entrant, Entrant], inputs: [number, number][],
         if (inv) s[atk].invDmg += e.damage;
         if (m?.invuln && e.slot === 'super') s[atk].superInvDmg += e.damage;
         if (e.combo === 1) { s[atk].openers++; if (inv) s[atk].invOpeners++; }
+        if (e.combo === 1 && s[atk].comboCur > 0) { s[atk].combos.push(s[atk].comboCur); s[atk].comboCur = 0; }
+        s[atk].comboCur += e.damage;
         if (live[atk] && live[atk]!.move === e.slot) live[atk]!.hit = true;
         if (w.frame <= punishUntil[def]) { s[def].inv.punishDmg += e.damage; punishFlag[def] = true; }
       } else if (e.type === 'block') {
         contact = true;
         if (live[e.attacker] && live[e.attacker]!.move === e.slot) live[e.attacker]!.block = true;
       } else if (e.type === 'round_end') {
-        for (const side of [0, 1] as const) { s[side].rounds++; if (e.reason === 'time') s[side].timeouts++; }
+        for (const side of [0, 1] as const) {
+          s[side].rounds++;
+          if (e.reason === 'time') s[side].timeouts++;
+          if (s[side].comboCur > 0) { s[side].combos.push(s[side].comboCur); s[side].comboCur = 0; }
+        }
       }
     }
     if (w.phase === 'fight') {
@@ -140,6 +148,7 @@ export function instrument(defs: [Entrant, Entrant], inputs: [number, number][],
       prevMode[side] = f.mode; prevMove[side] = f.move ?? null; prevMf[side] = f.mf;
     }
   }
+  for (const side of [0, 1] as const) if (s[side].comboCur > 0) { s[side].combos.push(s[side].comboCur); s[side].comboCur = 0; }
   return Object.assign(s, { quiet });
 }
 
