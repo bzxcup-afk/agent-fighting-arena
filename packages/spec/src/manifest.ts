@@ -4,6 +4,11 @@ import type { ValidationError } from './validate';
 
 export const MAX_KNOBS = 16;
 
+export const VISUAL_PROFILES = ['standard', 'showcase'] as const;
+export const REST_POSES = ['arms-down', 'a-pose'] as const;
+export type VisualProfile = (typeof VISUAL_PROFILES)[number];
+export type RestPose = (typeof REST_POSES)[number];
+
 export const knobSchema = z.object({
   value: z.number().finite(),
   min: z.number().finite(),
@@ -20,7 +25,15 @@ export const manifestSchema = z.object({
   strategy: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,31}$/), knobSchema)
     .refine(r => Object.keys(r).length <= MAX_KNOBS, { message: `策略旋钮最多 ${MAX_KNOBS} 个` })
     .optional(),
-}).strict();
+  /** 视觉档位：showcase 放宽面数、贴图并允许装饰骨，只给定制角色用 */
+  visualProfile: z.enum(VISUAL_PROFILES, { message: 'visualProfile 只能是 standard 或 showcase' }).optional(),
+  /** 静止姿态：a-pose = 双臂外展 40°，只改蒙皮静止骨位，不改任何判定 */
+  restPose: z.enum(REST_POSES, { message: 'restPose 只能是 arms-down 或 a-pose' }).optional(),
+}).strict().superRefine((m, ctx) => {
+  if (m.restPose === 'a-pose' && m.visualProfile !== 'showcase') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['restPose'], message: 'restPose 为 a-pose 时 visualProfile 必须是 showcase（A-Pose 只给定制的高精角色用）' });
+  }
+});
 
 export type Knob = z.infer<typeof knobSchema>;
 export type Manifest = z.infer<typeof manifestSchema>;
@@ -38,3 +51,9 @@ export function validateManifest(raw: unknown): { ok: boolean; errors: Validatio
 
 export const strategyDefaults = (m: Manifest | null): Record<string, number> =>
   Object.fromEntries(Object.entries(m?.strategy ?? {}).map(([k, v]) => [k, v.value]));
+
+export interface RigOptions { visualProfile: VisualProfile; restPose: RestPose }
+export const rigOf = (m: Manifest | null): RigOptions => ({
+  visualProfile: m?.visualProfile ?? 'standard',
+  restPose: m?.restPose ?? 'arms-down',
+});

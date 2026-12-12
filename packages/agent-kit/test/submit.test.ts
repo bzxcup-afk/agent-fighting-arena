@@ -72,6 +72,14 @@ describe('arena_submit', () => {
     expect(ws.state().submitted).toBeNull();
   });
 
+  it('showcase 视觉档位不能正式报名', async () => {
+    const { ws, fightersRoot } = tmpWs();
+    const d = writeBuilt(ws.fighterDir('aa'));
+    writeFileSync(join(d, 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: '甲', visualProfile: 'showcase' }));
+    await expect(submit(ws, 'aa', { fightersRoot, builder: fakeBuilder })).rejects.toThrow(/showcase/);
+    expect(ws.state().submitted).toBeNull();
+  }, 120_000);
+
   it('重建失败：build_failed，不标记已报名', async () => {
     const { ws, fightersRoot } = tmpWs();
     writeBuilt(ws.fighterDir('aa'));

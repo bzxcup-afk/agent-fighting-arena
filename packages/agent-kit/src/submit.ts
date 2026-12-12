@@ -1,4 +1,4 @@
-import { isStandardBody, toBody, validateManifest } from '@arena/spec';
+import { isStandardBody, rigOf, toBody, validateManifest, type Manifest } from '@arena/spec';
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,6 +59,12 @@ export async function submit(ws: Workspace, id: string, o: { fightersRoot: strin
   try { return await (task?.kind === 'ai' ? doSubmitAi(ws, id, task, o) : doSubmit(ws, id, o)); } finally { inFlight.delete(ws.root); }
 }
 
+function requireStandardProfile(manifest: Manifest | null): void {
+  if (rigOf(manifest).visualProfile !== 'standard') {
+    throw new KitError('bad_input', 'showcase 视觉档位只给定制角色用：正式报名要删掉 manifest.json 里的 visualProfile 和 restPose');
+  }
+}
+
 async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; builder?: Builder; builderKind?: 'local' | 'container'; image?: string | null; imageId?: string | null; author?: { model: string; host: string } }): Promise<Submission> {
   const dir = ws.fighterDir(id, { mustExist: true });
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -66,6 +72,13 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
   if (extra.length) throw new KitError('bad_input', `角色目录里有协议之外的文件，请删除：${extra.join('、')}（允许：${ALLOWED_FILES.join('、')}，以及构建产物目录 out/）`);
   const files = entries.filter(e => e.isFile()).map(e => e.name).sort();
   for (const need of ['build.py', 'moves.json']) if (!files.includes(need)) throw new KitError('bad_input', `缺少 ${need}`);
+
+  if (files.includes('manifest.json')) {
+    let raw: unknown = null;
+    try { raw = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')); } catch { /* 坏 JSON 交给构建报错 */ }
+    const m = raw === null ? null : validateManifest(raw);
+    if (m?.ok) requireStandardProfile(m.manifest);
+  }
 
   // 组织方重建：拷到干净目录（不带 out/），在那里构建、校验
   const clean = join(ws.root, '.arena', 'submission', id);
@@ -116,6 +129,7 @@ async function doSubmitAi(ws: Workspace, id: string, task: AiTask, o: { fighters
     catch { throw new KitError('bad_input', 'manifest.json 必须是合法的 JSON'); }
     const report = validateManifest(raw);
     if (!report.ok) throw new KitError('bad_input', report.errors.map(e => e.path + ' ' + e.allowed).join('；'));
+    requireStandardProfile(report.manifest);
     if (!isStandardBody(toBody(report.manifest?.body))) {
       throw new KitError('bad_input', '本题角色是公共的：manifest.json 里不能改体型（body）。删掉 body 或把它改回标准值再报名');
     }

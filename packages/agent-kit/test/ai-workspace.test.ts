@@ -63,6 +63,15 @@ describe('AI 工作区', () => {
 const BRAIN = 'export function init() {} export function decide() { return { dir: 5 }; }';
 
 describe('AI 报名', () => {
+  it('拒绝 showcase 视觉档位', async () => {
+    const { ws, fightersRoot } = aiWs();
+    const d = join(ws.root, 'fighters', AI_FIGHTER_ID);
+    wf(join(d, 'brain.js'), BRAIN);
+    wf(join(d, 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: '纸鹤', visualProfile: 'showcase' }));
+    await expect(submit(ws, AI_FIGHTER_ID, { fightersRoot })).rejects.toThrow(/showcase/);
+    expect(ws.state().submitted).toBeNull();
+  });
+
   it.each([{ height: 1.2 }, { tail: true }])('拒绝修改公共角色的体型 %j', async body => {
     const { ws, fightersRoot } = aiWs();
     const d = join(ws.root, 'fighters', AI_FIGHTER_ID);
