@@ -74,6 +74,55 @@
       "host": "opencode",
       "model": "opencode-go/step-5",
       "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（opencode-go/step-5，无分档变体）"
+    },
+    {
+      "id": "muse-ember-1.1-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/muse-ember-1.1-free",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（opencode-go/muse-ember-1.1-free，思考 max）",
+      "attempts": 2
+    },
+    {
+      "id": "glm-5.3-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（opencode-go/glm-5.3，思考 max）"
+    },
+    {
+      "id": "gpt-6.2-astra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（codex CLI，推理强度 xhigh）"
+    },
+    {
+      "id": "grok-4.7-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.7",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（grok CLI，思考 xhigh）"
+    },
+    {
+      "id": "subq-savant-1.4-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/subq-savant-1.4-free",
+      "effort": "max",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（opencode-go/subq-savant-1.4-free，思考 max）"
+    },
+    {
+      "id": "gemini-4-hydrogen@antigravity",
+      "host": "antigravity",
+      "model": "Gemini 4 Hydrogen",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（Antigravity 手动宿主，内置工具无法关闭、无对话记录与用量，成绩单独标注）"
+    },
+    {
+      "id": "gpt-6.3-astra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "note": "rules-0.8 / bal-5 试验：弹速上限 80 与计价、飞行道具前摇 +4、买回前摇 8 点 / 收招 6 点；追加参赛（codex CLI，推理强度 xhigh）"
     }
   ],
   "tasks": [
