@@ -4,6 +4,8 @@
 
 ## 项目入口
 
+- 规划下一版本和 S6 时查阅[演出与平衡试验提案](../specs/2026-12-12-s6-roadmap.md)。S4/S5 的新作品互打基线按回合统计，排除锚点，见[复算脚本](../balance/season-baseline.py)。规则和预算参数为候选，尚未启用。四项画面升级的优先级、逐帧参数与验收见 [v0.9 战斗演出实施方案](../specs/2026-12-12-v09-combat-presentation.md)，P0/P1 首版已接入，待盲评。开发预览用 `?mode=impact-lab&lang=zh`。回放跳转要用 `seekWithEffects` 静默预演，直接 seek 后 reset 会丢长硬直的受击档位。Babylon 动态网格首次缩短 indexCount 后若报 boundingSphere 未定义，需预先给子网格设置包围信息，在真实 WebGL 命中帧复测。2026-12-12 评审后的方向：压低全屏曝光、超杀压暗和白闪，靠接触造型、受击分档和镜头节奏区分各档；方案表中逐项列出现值，部分新值低于现值是有意的。震屏按屏幕宽度比例定，不用米，因为镜头距离在 5.5–11 m 之间变化，同样的米数在画面上大小不一。
+
 - 修改网页语言选择、界面翻译或新增可见文案时，查阅[竞技场网页中英双语](../specs/2026-12-07-arena-bilingual-ui.md)。
 - 设计或开发跨赛季天梯赛时，查阅[全赛季天梯赛系统设计](../specs/2026-12-11-all-season-ladder-design.md)。2026-12-11 用户确认 AI BO3 是一场三局两胜，最多三个引擎回合；指定挑战限定当前名次上方三名以内。新记录有 `bestOf: 3`，旧记录按原赛制回放，玩家爬塔沿用标准对局。[核心与 CLI](../../packages/eval/src/ladder-cli.ts)读取已准备的网页资源，`pnpm ladder init|sync|challenge|sweep|publish` 维护官方榜。锚点与基线用跨战役的稳定键。发布后要保留 `public/ladder/assets/` 中公共和定制角色的版本副本，历史回放会核对角色包、AI 和终局校验值。
 - 天梯初榜的前段交错排序只收 S2 及以后赛季。2026-12-11 用户确认 S1 属于早期测试阶段，不能凭 S1 战役名次拿前排种子位。S1 作品排在后续赛季作品之后，组内按战役名次排列，实战换位照常。[初榜规则](../specs/2026-12-11-all-season-ladder-design.md#32-初始排榜init)
@@ -11,7 +13,7 @@
 
 - 制作 AI 格斗系列短视频、调用 Google Flow（`Omni 1.2 Flash`）或用本机 Breeze TTS 2 统一配音时，查阅[视频制作与角色音色长期约定](local/video-production.md)与机读配置 [voice-profiles.json](../../videos/voice-profiles.json)。两者都是本机文件，不进仓库：`docs/project-memory/local/` 已加入 `.gitignore`，用来放含本机路径、硬件配置的记忆。
 
-- 新增战斗背景、替换擂台或设计场景题时，先跑 `pnpm --filter @arena/app check-stages`，环境粒子写入 `stages/<id>/ambient.json`。场景离线导出 GLB，由宿主统一控制相机与角色光照。[模块化战斗场景设计](../specs/2026-12-03-modular-stages.md)
+- 2026-12-12 起，对战、回放和 CrazyGames 自由对战默认使用[樱雪峰](../../stages/sakura-peak/preview.jpg)，以分层雪山和两侧樱枝保留中央战斗视野。显式选景和街机关卡指定场景照旧。新增战斗背景、替换擂台或设计场景题时，先跑 `pnpm --filter @arena/app check-stages`，环境粒子写入 `stages/<id>/ambient.json`。场景离线导出 GLB，由宿主统一控制相机与角色光照。[模块化战斗场景设计](../specs/2026-12-03-modular-stages.md)
 
 - 规划角色生成工具、动作预览或骨架扩展时，查阅[生成角色的战斗表现力评估](../eval/2026-12-03-fighter-expressiveness.md)，其中记录了现有限制和下一批对照试验建议。
 
