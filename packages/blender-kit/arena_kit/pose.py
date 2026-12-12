@@ -11,19 +11,39 @@ UP = Vector((0.0, 0.0, 1.0))
 POSE_KEYS = ('pitch', 'yaw', 'roll', 'loc')
 
 
-def _pitch_axis(bone):
-    """让"正 pitch = 末端向前摆"的转轴；水平骨骼退化时取 -Y（正值末端上抬）。"""
-    d = (bone.tail_local - bone.head_local).normalized()
+_A_CHAIN = re.compile(r'^(upperArm|foreArm|hand|weapon)_([LR])(_tip)?$')
+DOWN = Vector((0.0, 0.0, -1.0))
+
+
+def _pitch_axis(d):
+    """让"正 pitch = 末端向前摆"的转轴；水平骨骼退化时取 -Y（正值末端上抬）。d 是骨骼方向（单位向量）。"""
     axis = d.cross(FORWARD)
     return axis.normalized() if axis.length > 1e-6 else Vector((0.0, -1.0, 0.0))
 
 
+def _compensation(bone):
+    """A-Pose 骨架手臂链的补偿旋转 C：把同侧上臂的静止方向转回竖直向下。其他骨骼、垂手骨架返回 None。"""
+    if bone.id_data.get('arena_rest_pose') != 'a-pose':
+        return None
+    m = _A_CHAIN.match(bone.name)
+    if not m:
+        return None
+    upper = bone.id_data.bones['upperArm_' + m.group(2)]
+    return (upper.tail_local - upper.head_local).normalized().rotation_difference(DOWN)
+
+
 def local_rotation(bone, pitch=0.0, yaw=0.0, roll=0.0):
-    """把骨架轴向的语义角度换成 pose bone 的局部四元数（相对父骨骼）。"""
+    """把骨架轴向的语义角度换成 pose bone 的局部四元数（相对父骨骼）。
+    A-Pose 骨架的手臂链先乘补偿 C（上臂 r·C，其余 C⁻¹·r·C），角度语义与垂手骨架相同。"""
     d = (bone.tail_local - bone.head_local).normalized()
+    c = _compensation(bone)
+    if c is not None:
+        d = c @ d
     r = (Quaternion(UP, math.radians(yaw))
-         @ Quaternion(_pitch_axis(bone), math.radians(pitch))
+         @ Quaternion(_pitch_axis(d), math.radians(pitch))
          @ Quaternion(d, math.radians(roll)))
+    if c is not None:
+        r = r @ c if bone.name.startswith('upperArm_') else c.inverted() @ r @ c
     rest = bone.matrix_local.to_quaternion()
     return rest.inverted() @ r @ rest
 
@@ -163,7 +183,8 @@ def make_action(name, length, keys, active=None, spawn=None, lock=None):
         apply_pose(obj, pose)
         for pb in obj.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=frame, group=pb.name)
-            pb.keyframe_insert('location', frame=frame, group=pb.name)
+            if not pb.name.startswith('decor_'):
+                pb.keyframe_insert('location', frame=frame, group=pb.name)
     eases = {frame: ease for frame, _, ease in resolved if ease}
     if eases:
         for fc in _fcurves(act):
