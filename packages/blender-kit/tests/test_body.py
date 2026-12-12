@@ -20,7 +20,18 @@ class BodyTest(unittest.TestCase):
             cases = json.load(fh)['cases']
         self.assertEqual(len(cases), 5)
         for c in cases:
-            self.assertEqual(scale_skeleton(c['body'], c.get('restPose', 'arms-down')), c['bones'])
+            rest = c.get('restPose', 'arms-down')
+            self.assertEqual(scale_skeleton(c['body'], rest, 'v1'), c['bones'])
+            current = {b['name']: b for b in scale_skeleton(c['body'], rest, 'v2')}
+            self.assertEqual(len(current), len(c['bones']) + 4)
+            for old in c['bones']:
+                for key in ('head', 'tail'):
+                    self.assertEqual(current[old['name']][key], old[key])
+            for side in 'LR':
+                self.assertEqual(current['clavicle_' + side]['tail'], current['upperArm_' + side]['head'])
+                tip = current['foot_' + side + '_tip']
+                for key in ('head', 'tail'):
+                    self.assertEqual(current['toe_' + side][key], tip[key])
 
     def test_body_from_dir(self):
         with tempfile.TemporaryDirectory() as d:
@@ -44,7 +55,7 @@ class BodyTest(unittest.TestCase):
         kit.reset()
         obj = kit.new_fighter()
         self.assertNotIn('tail_1', obj.data.bones)
-        self.assertEqual(len(obj.data.bones), 26)
+        self.assertEqual(len(obj.data.bones), 30 if kit.SKELETON['id'] == 'arena-humanoid-2' else 26)
 
     def test_rig_from_dir(self):
         with tempfile.TemporaryDirectory() as d:

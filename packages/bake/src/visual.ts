@@ -4,7 +4,8 @@ import { Accessor, getBounds, type Node } from '@gltf-transform/core';
 import type { ValidationError } from '@arena/spec';
 import { COMMON_ACTIONS, type AnimMeta } from './anim';
 import { frameTime, sampleWorld, type Rig } from './gltf';
-import { SKELETON, toGltf } from './skeleton';
+import { qmul, qrot, type Q } from './math';
+import { SKELETON, SKELETON_V2, toGltf } from './skeleton';
 
 export const VISUAL_LIMITS = {
   maxTriangles: 20000,
@@ -29,7 +30,7 @@ export const DECOR_BONE = /^decor_[a-z0-9]+(?:_[a-z0-9]+)*_[1-9][0-9]*$/;
 const TORSO = new Set(['pelvis', 'spine', 'chest']);
 // 翅膀、尾巴两组骨骼：挂在上面的部件不进受击框，不量身体包围盒
 const APPENDAGE = new Set(SKELETON.bones.filter(x => x.group).map(x => x.name));
-const DEFORM = new Set(SKELETON.bones.filter(b => b.deform).map(b => b.name));
+const DEFORM = new Set(SKELETON_V2.bones.filter(b => b.deform).map(b => b.name));
 
 function triangles(n: Node): number {
   let t = 0;
@@ -114,6 +115,26 @@ function checkSkin(node: Node, standardJoints: ReadonlySet<Node>, decorJoints: R
   return { torso, appendage };
 }
 
+const extraJoints = SKELETON_V2.bones.filter(b => !SKELETON.bones.some(old => old.name === b.name));
+const inverse = ([x, y, z, w]: Q): Q => [-x, -y, -z, w];
+
+/** 去掉父骨运动和静止轴向，得到作者在骨架空间施加的旋转。glTF 中向上为 Y。 */
+function jointError(name: string, q: Q): string | undefined {
+  const x = qrot(q, [1, 0, 0]), y = qrot(q, [0, 1, 0]);
+  const deg = 180 / Math.PI;
+  if (!q.every(Number.isFinite) || Math.abs(Math.hypot(...q) - 1) > 0.001) return '旋转须为单位四元数';
+  if (name.startsWith('toe_')) {
+    const pitch = Math.atan2(x[1], x[0]) * deg;
+    if (Math.hypot(x[2], y[2]) > 0.0001 || pitch < -10.01 || pitch > 40.01 || y[1] < 0)
+      return '前脚掌只允许 pitch −10° 到 40°';
+  } else {
+    const yaw = Math.atan2(-x[2], x[0]) * deg;
+    const pitch = Math.atan2(-qrot(q, [0, 0, 1])[1], y[1]) * deg;
+    if (Math.abs(x[1]) > 0.0001 || Math.abs(yaw) > 15.01 || Math.abs(pitch) > 15.01)
+      return '锁骨 pitch/yaw 各限 ±15°，roll 必须为 0';
+  }
+}
+
 export function checkVisual(
   rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY, opts: { limits?: VisualLimits; restPose?: RestPose } = {},
 ): ValidationError[] {
@@ -124,8 +145,10 @@ export function checkVisual(
   // 1. 标准骨架：骨骼齐全；除武器末端外，静止位置不可改
   for (const name of rig.duplicates) add(`fighter.glb#nodes.${name}`, '重复', '节点名不能重复（不能用同名节点冒充标准骨骼）');
   const rest = sampleWorld(rig, null, 0);
-  const want = new Map(scaleSkeleton(body, opts.restPose).map(b => [b.name, b]));
-  for (const b of SKELETON.bones) {
+  const skeleton = extraJoints.some(b => rig.nodes.has(b.name)) ? SKELETON_V2 : SKELETON;
+  if (meta.skeleton !== skeleton.id) add('anim.json#skeleton', meta.skeleton, skeleton.id);
+  const want = new Map(scaleSkeleton(body, opts.restPose, skeleton).map(b => [b.name, b]));
+  for (const b of skeleton.bones) {
     const p = rest.pos.get(b.name);
     if (b.group && !want.has(b.name)) {
       if (p) add(`fighter.glb#nodes.${b.name}`, '存在', `manifest.json 的 body.${b.group} 为 false 时不能有这根骨骼`, `要用${b.group === 'wings' ? '翅膀' : '尾巴'}就在 manifest.json 的 body 里写 "${b.group}": true`);
@@ -225,16 +248,28 @@ export function checkVisual(
   const restX = rest.pos.get('pelvis')?.[0] ?? 0;
   for (const [name, anim] of rig.anims) {
     const frames = meta.actions[name] ? meta.actions[name]!.end - meta.actions[name]!.start + 1 : 1;
+    const pending = new Set(skeleton === SKELETON_V2 ? extraJoints : []);
     let worst = 0;
     for (let f = 1; f <= frames; f++) {
-      const x = sampleWorld(rig, anim, frameTime(f, meta.fps)).pos.get('pelvis')?.[0] ?? restX;
+      const pose = sampleWorld(rig, anim, frameTime(f, meta.fps));
+      const x = pose.pos.get('pelvis')?.[0] ?? restX;
+      for (const b of pending) {
+        if (!pose.rot.has(b.name) || !pose.rot.has(b.parent!)) continue;
+        const delta = (n: string) => qmul(pose.rot.get(n)!, inverse(rest.rot.get(n)!));
+        const q = qmul(inverse(delta(b.parent!)), delta(b.name));
+        const error = jointError(b.name, q);
+        if (error) {
+          add(`fighter.glb#animations.${name}.${b.name}[${f}]`, q, error);
+          pending.delete(b);
+        }
+      }
       worst = Math.max(worst, Math.abs(x - restX) * 1000);
     }
     if (worst > limits.maxRootOffset) add(`anim.json#actions.${name}`, Math.round(worst), `骨盆水平偏移 ≤ ${limits.maxRootOffset} u`, '位移请写在 moves.json 的积木参数里，动画要原地做');
   }
 
   // 6. 动画必须是 60 fps；除骨盆外不能有平移动画，任何骨骼都不能有缩放动画（骨长锁定）
-  const restT = new Map(SKELETON.bones.map(b => [b.name, rig.nodes.get(b.name)?.getTranslation()] as const));
+  const restT = new Map(skeleton.bones.map(b => [b.name, rig.nodes.get(b.name)?.getTranslation()] as const));
   for (const n of decorNodes) restT.set(n.getName(), n.getTranslation());
   for (const [name, anim] of rig.anims) {
     const act = meta.actions[name];
@@ -262,6 +297,9 @@ export function checkVisual(
     if (lockBad) add(`fighter.glb#animations.${name}`, lockBad, '骨长锁定：只有 pelvis 可以有平移动画（loc），任何骨骼都不能缩放');
   }
 
+  const landing = meta.actions.landing;
+  if (rig.anims.has('landing') !== !!landing || (landing && landing.end - landing.start !== 2))
+    add('anim.json#actions.landing', landing, '可选 landing 动作须与 GLB 一致，长度为 3 帧');
   // 7. 通用动作齐全
   for (const name of COMMON_ACTIONS) if (!rig.anims.has(name)) add(`anim.json#actions.${name}`, undefined, '缺少通用动作');
   return errors;

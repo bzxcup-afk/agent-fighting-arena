@@ -39,13 +39,26 @@ def local_rotation(bone, pitch=0.0, yaw=0.0, roll=0.0):
     c = _compensation(bone)
     if c is not None:
         d = c @ d
+    axis = _pitch_axis(d)
+    if bone.name.startswith('clavicle_'):
+        axis = FORWARD if bone.name.endswith('_L') else -FORWARD
+    _check_joint(bone.name, pitch, yaw, roll)
     r = (Quaternion(UP, math.radians(yaw))
-         @ Quaternion(_pitch_axis(d), math.radians(pitch))
+         @ Quaternion(axis, math.radians(pitch))
          @ Quaternion(d, math.radians(roll)))
     if c is not None:
         r = r @ c if bone.name.startswith('upperArm_') else c.inverted() @ r @ c
     rest = bone.matrix_local.to_quaternion()
     return rest.inverted() @ r @ rest
+
+
+def _check_joint(name, pitch, yaw, roll):
+    if name in ('clavicle_L', 'clavicle_R'):
+        if not (abs(pitch) <= 15 and abs(yaw) <= 15 and roll == 0):
+            raise ValueError('%s 要求 pitch/yaw 在 ±15° 内，roll 为 0' % name)
+    elif name in ('toe_L', 'toe_R'):
+        if not (-10 <= pitch <= 40 and yaw == roll == 0):
+            raise ValueError('%s 要求 pitch 在 -10..40° 内，yaw/roll 为 0' % name)
 
 
 def _bone_value(name, v):
@@ -65,7 +78,9 @@ def pose_from(base, **bones):
         if v is None:
             out.pop(name, None)
         else:
-            out.setdefault(name, {}).update(v)
+            spec = out.setdefault(name, {})
+            spec.update(v)
+            _check_joint(name, spec.get('pitch', 0), spec.get('yaw', 0), spec.get('roll', 0))
     return out
 
 
@@ -260,11 +275,11 @@ def _action_pose_samples(obj, action):
     return samples
 
 
-def inspect_action_motion(obj, action, support_spans=None, jump_degrees=120.0):
+def inspect_action_motion(obj, action, support_spans=None, jump_degrees=120.0, root_step=0.0):
     """离线检查动作的足底漂移、关节突变和首尾连续性。
 
     ``support_spans`` 是 ``{'L': (开始帧, 结束帧)}``，只在指定支撑脚区间
-    内报告脚踝水平位移。返回值适合写入检查日志，不会修改动作或场景状态。
+    内报告脚踝或 L_toe/R_toe 跖球漂移。root_step 是每帧有符号前进米数。返回值适合写入检查日志，不会修改动作或场景状态。
     """
     samples = _action_pose_samples(obj, action)
     frames = sorted(samples)
@@ -275,20 +290,28 @@ def inspect_action_motion(obj, action, support_spans=None, jump_degrees=120.0):
                          (first[name][1] - last[name][1]).length,
                          first[name][2].rotation_difference(last[name][2]).angle)
 
+    # 仅报告接缝前后的速度差（米/帧），刻意停顿不阻断构建。
+    seam = {}
+    if len(frames) >= 3:
+        for name in first:
+            before = last[name][0] - samples[frames[-2]][name][0]
+            after = samples[frames[1]][name][0] - first[name][0]
+            seam[name] = (after - before).length
     spans = support_spans or {}
     foot_drift = {}
     for side, span in spans.items():
-        _side(side)
+        leg = _side(side.removesuffix('_toe'))
+        bone = ('toe_' if side.endswith('_toe') else 'foot_') + leg
         f0, f1 = (int(span[0]), int(span[1]))
         if f0 not in samples or f1 not in samples or f0 > f1:
             foot_drift[side] = None
             continue
-        origin = samples[f0]['foot_' + side][0]
-        # 格斗台是 X–Z 侧视平面，Y 是角色厚度方向。锁地求解器也锁定
-        # 脚踝的 X/Z，故检查这两个轴，避免重心转移造成的深度变化被误报。
+        origin = samples[f0][bone][0]
+        # 原地踝锁只约束侧视平面。转髋时前掌需要同时检查深度。
         foot_drift[side] = max(
-            Vector(((samples[f]['foot_' + side][0].x - origin.x),
-                    (samples[f]['foot_' + side][0].z - origin.z))).length
+            Vector(((samples[f][bone][0].x - origin.x + (f - f0) * root_step),
+                    (samples[f][bone][0].y - origin.y) if side.endswith('_toe') else 0,
+                    (samples[f][bone][0].z - origin.z))).length
             for f in range(f0, f1 + 1))
 
     jumps = []
@@ -304,6 +327,7 @@ def inspect_action_motion(obj, action, support_spans=None, jump_degrees=120.0):
         'foot_drift': foot_drift,
         'joint_jumps': jumps,
         'first_last_error': first_last,
+        'seam_velocity_delta': seam,
     }
 
 
@@ -388,6 +412,34 @@ def _fcurves(act):
         return list(anim_utils.action_get_channelbag_for_slot(act, act.slots[0]).fcurves)
 
 
+def _sample_shoulders(obj, action, length):
+    """四元数分量插值会引入额外滚转。逐帧还原为绕 Z 前送、绕 X 抬肩。"""
+    bones = [obj.pose.bones.get('clavicle_' + side) for side in 'LR']
+    if not all(bones):
+        return
+    curves = {}
+    for fc in _fcurves(action):
+        if 'clavicle_' in fc.data_path:
+            curves.setdefault(fc.data_path, {})[fc.array_index] = fc
+    for pb in bones:
+        track = curves[pb.path_from_id('rotation_quaternion')]
+        if not any(abs(k.co.y) > 1e-6 for i in (1, 2, 3) for k in track[i].keyframe_points):
+            continue
+        rest = pb.bone.matrix_local.to_quaternion()
+        sign = 1 if pb.name.endswith('_L') else -1
+        values = []
+        for f in range(1, length + 1):
+            q = Quaternion(tuple(track[i].evaluate(f) for i in range(4))).normalized()
+            e = (rest @ q @ rest.inverted()).to_euler('XYZ')
+            pitch, yaw = sign * math.degrees(e.x), math.degrees(e.z)
+            if max(abs(pitch), abs(yaw)) > 15.01:
+                raise ValueError('%s %s 第 %d 帧锁骨插值超限' % (action.name, pb.name, f))
+            values.append(local_rotation(pb.bone, max(-15, min(15, pitch)), max(-15, min(15, yaw))))
+        for f, q in enumerate(values, 1):
+            pb.rotation_quaternion = q
+            pb.keyframe_insert('rotation_quaternion', frame=f, group=pb.name)
+
+
 def make_action(name, length, keys, active=None, spawn=None, lock=None):
     """创建动作：帧 1..length（60 fps）。keys 是 (帧, 姿势) 或 (帧, 姿势, 缓动)；姿势可用 kit.prev(...) 沿用上一键；缓动作用于本键到下一键：linear / constant / ease_in / ease_out / snap，不写 = Bezier。lock={'L': (开始, 结束)} 让这只脚在该帧段锁地（逐帧重解腿，脚掌放平）。"""
     if bpy.data.actions.get(name) is not None:
@@ -433,7 +485,10 @@ def make_action(name, length, keys, active=None, spawn=None, lock=None):
     obj.animation_data.use_nla = False
     obj.animation_data.action = act
     for frame, pose, _ in resolved:
-        apply_pose(obj, pose)
+        try:
+            apply_pose(obj, pose)
+        except ValueError as exc:
+            raise ValueError('%s 第 %d 帧：%s' % (name, frame, exc)) from exc
         for pb in obj.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=frame, group=pb.name)
             if not pb.name.startswith('decor_'):
@@ -447,6 +502,7 @@ def make_action(name, length, keys, active=None, spawn=None, lock=None):
                     kp.interpolation, easing = EASES[ease]
                     if easing:
                         kp.easing = easing
+    _sample_shoulders(obj, act, length)
     if lock:  # 缓动先设好：锁地要按最终的骨盆曲线逐帧解
         from .legs import lock_span
         for side in sorted(lock):

@@ -3,5 +3,5 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { "./skeleton.json": "./skeleton.json" }
+  "exports": { "./skeleton.json": "./skeleton.json", "./skeleton-v2.json": "./skeleton-v2.json" }
 }

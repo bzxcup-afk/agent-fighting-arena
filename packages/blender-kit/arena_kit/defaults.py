@@ -91,12 +91,19 @@ def _ratios():
     return {n: length(cur[n]) / length(std[n]) for n in std}
 
 
-def use_default_body():
+def use_default_body(split_shoes=False):
     """套上默认人偶（灰色几何体），并标记"未自制外形"。"""
     grey = material('default_body', color=(0.55, 0.56, 0.6), roughness=0.7)
     ratios = _ratios()
     h = (STATE['body'] or STANDARD)['height'] / 1000
     for bone, shape, size, offset in _BODY:
+        if split_shoes and bone.startswith('foot_'):
+            toe = 'toe_' + bone[-1]
+            if toe not in ratios:
+                raise ValueError('分段鞋需要 v2 骨架')
+            make_part(toe, 'box', (.04*h, .08*h, .04*h), offset=(.02*h, 0, 0),
+                      material=grey, name='default_' + toe)
+            size, offset = (.13, .08, .08), (.055, 0, -.06)
         k = ratios[bone]
         axis = 1 if shape in ('capsule', 'cylinder') else 2
         size = tuple(v * (k if i == axis else h) for i, v in enumerate(size))

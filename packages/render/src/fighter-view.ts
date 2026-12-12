@@ -63,7 +63,12 @@ export class FighterView {
     }
     this.spineRest = spine.rotationQuaternion.clone();
     const left = this.tryWorldPos('foot_L'), right = this.tryWorldPos('foot_R');
-    const foot = left && right ? (left.y < right.y ? 'foot_L' : 'foot_R') : 'pelvis';
+    let foot = left && right ? (left.y < right.y ? 'foot_L' : 'foot_R') : 'pelvis';
+    let low = Math.min(left?.y ?? Infinity, right?.y ?? Infinity);
+    for (const name of ['toe_L', 'toe_R']) {
+      const contact = this.tryWorldPos(name);
+      if (contact && contact.y < low) { foot = name; low = contact.y; }
+    }
     this.setPose({ ...p, dx: p.dx * .25, tilt: p.tilt * .22 }, foot);
     this.worldPos('spine');
     const axis = Vector3.TransformNormal(new Vector3(0, 0, this.root.rotation.y === 0 ? 1 : -1),

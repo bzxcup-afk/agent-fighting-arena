@@ -4,13 +4,13 @@ import json
 import os
 import re
 
-from .skeleton_data import SKELETON
+from .skeleton_data import get_skeleton
 
 STANDARD = {'height': 1000, 'arm': 1000, 'leg': 1000, 'wings': False, 'tail': False}
 ARM = re.compile(r'^(upperArm|foreArm|hand)_[LR](_tip)?$')
 WEAPON = re.compile(r'^weapon_[LR](_tip)?$')
 LEG = re.compile(r'^(thigh|shin)_[LR]$')
-FOOT = re.compile(r'^foot_[LR](_tip)?$')
+FOOT = re.compile(r'^(foot|toe)_[LR](_tip)?$')
 ANKLE = 100
 LEG_LEN = 850
 REST_POSES = ('arms-down', 'a-pose')
@@ -30,10 +30,16 @@ def _mm(v):
     return [int(round(x * 1000)) for x in v]
 
 
-def scale_skeleton(body, rest_pose='arms-down'):
+def scale_skeleton(body, rest_pose='arms-down', skeleton=None):
+    """按体型缩放骨架，默认使用当前环境选择的 v1 骨架。
+
+    ``skeleton`` 可传 ``'v1'``、``'v2'`` 或已加载的骨架字典。传入字典
+    用于离线黄金样本，且不会改变全局默认版本。
+    """
     if rest_pose not in REST_POSES:
         raise ValueError('restPose 只能是 %s，收到 %r' % ('、'.join(REST_POSES), rest_pose))
-    bones = [b for b in SKELETON['bones'] if not b.get('group') or body[b['group']]]
+    table = get_skeleton(skeleton) if not isinstance(skeleton, dict) else skeleton
+    bones = [b for b in table['bones'] if not b.get('group') or body[b['group']]]
     src = {b['name']: (_mm(b['head']), _mm(b['tail'])) for b in bones}
 
     def side(n):

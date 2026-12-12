@@ -1,3 +1,4 @@
+import { bodyStats, STANDARD_BODY } from '@arena/spec';
 import type { FramesFile, MovesFile, Slot } from '@arena/spec';
 import { moveAction, type AnimMeta } from './anim';
 import { frameTime, sampleWorld, type Rig } from './gltf';
@@ -21,20 +22,23 @@ export function qualityHints(rig: Rig, meta: AnimMeta, moves: MovesFile, frames:
   for (const [name, a] of Object.entries(meta.actions)) {
     const anim = rig.anims.get(name);
     if (!anim) continue;
-    for (const side of ['L', 'R'] as const) {
+    const stats = bodyStats(frames.body ?? STANDARD_BODY);
+    const step = name === 'walk_f' ? stats.walkF : name === 'walk_b' ? -stats.walkB : 0;
+    for (const side of ['L', 'R', 'L_toe', 'R_toe'] as const) {
       const s = a.markers[`lock_${side}_start`];
       const e = a.markers[`lock_${side}_end`];
       if (s === undefined || e === undefined || e <= s) continue;
-      const foot = `foot_${side}`;
+      const foot = side.endsWith('_toe') ? `toe_${side[0]}` : `foot_${side}`;
       const p0 = sampleWorld(rig, anim, frameTime(s, meta.fps)).pos.get(foot);
       if (!p0) continue;
       let worst = 0;
       for (let f = s + 1; f <= e; f++) {
         const p = sampleWorld(rig, anim, frameTime(f, meta.fps)).pos.get(foot)!;
-        worst = Math.max(worst, Math.hypot(p[0] - p0[0], p[2] - p0[2]));
+        worst = Math.max(worst, Math.hypot(p[0] - p0[0] + (f - s) * step / 1000,
+          p[1] - p0[1], side.endsWith('_toe') ? p[2] - p0[2] : 0));
       }
       const mm = Math.round(worst * 1000);
-      if (mm > SLIDE_MM) out.push(`脚滑：${name} ${side === 'L' ? '左' : '右'}脚锁地段（${s}–${e} 帧）滑了 ${mm} mm`);
+      if (mm > SLIDE_MM) out.push(`脚滑：${name} ${side[0] === 'L' ? '左' : '右'}脚${side.endsWith('_toe') ? '前掌' : ''}锁地段（${s}–${e} 帧）滑了 ${mm} mm`);
     }
   }
 

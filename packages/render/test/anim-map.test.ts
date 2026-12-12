@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createWorld, RULES, type Fighter, type Mode } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
-import { pickAnim, type ClipLengths } from '../src/anim-map';
+import { jumpFrame, pickAnim, type ClipLengths } from '../src/anim-map';
 
 const LENS: ClipLengths = {
   idle: 40, walk_f: 30, walk_b: 30, crouch: 6, jump: 50, dash_f: 12, dash_b: 12, block_stand: 4, block_crouch: 4,
@@ -33,9 +33,35 @@ describe('pickAnim', () => {
     expect(pick({ mode: 'crouch', t: 200 })).toEqual({ group: 'crouch', frame: 5 });
   });
   it('起跳和空中共用 jump，空中接着起跳的帧号往后走', () => {
+    expect(pick({ mode: 'prejump', t: 0 })).toEqual({ group: 'jump', frame: 0 });
     expect(pick({ mode: 'prejump', t: 2 })).toEqual({ group: 'jump', frame: 2 });
-    expect(pick({ mode: 'air', t: 0 })).toEqual({ group: 'jump', frame: RULES.prejump });
-    expect(pick({ mode: 'air', t: 10 })).toEqual({ group: 'jump', frame: RULES.prejump + 10 });
+    expect(pick({ mode: 'air', t: 0 }).frame).toBe(RULES.prejump);
+    expect(pick({ mode: 'air', t: 10 }).frame).toBe(RULES.prejump + 10);
+  });
+  it('jump 的最高点落在动作中点，且大小跳共用动作长度', () => {
+    const f = fighter({ mode: 'air', hop: false });
+    const n = LENS.jump!;
+    expect(jumpFrame(f, RULES.prejump + 19, n)).toBe(Math.floor(n / 2));
+    expect(jumpFrame(f, RULES.prejump + 39, n)).toBe(n - 1);
+    f.hop = true;
+    f.rules = 'rules-0.6';
+    expect(jumpFrame(f, RULES.prejump + 13, n)).toBe(Math.floor(n / 2));
+    expect(jumpFrame(f, RULES.prejump + 27, n)).toBe(n - 1);
+  });
+  it('rules-0.8 的小跳使用本赛季速度，空招和倒地不播放落地缓冲', () => {
+    const lens = { ...LENS, landing: 3, jump: 32 };
+    const air = { mode: 'air', rules: 'rules-0.8', hop: true } as const;
+    expect(pick({ ...air, t: 11 }, lens).frame).toBe(16);
+    expect(pick({ ...air, t: 23 }, lens).frame).toBe(31);
+    expect(pick({ ...air, hop: false, t: 16 }, lens).frame).toBe(16);
+    expect(pick({ ...air, hop: false, t: 33 }, lens).frame).toBe(31);
+    expect(pick({ mode: 'attack', move: 'j.H', mf: 5 }, lens)).toEqual({ group: 'move_j.H', frame: 4 });
+    expect(pick({ mode: 'knockdown', rules: 'rules-0.8', t: 0 }, lens).group).toBe('knockdown');
+  });
+  it('有 landing 时按落地硬直播放，旧动作缺失时回退 idle', () => {
+    expect(pick({ mode: 'landing', t: 0, dur: 3 }, { ...LENS, landing: 3 })).toEqual({ group: 'landing', frame: 0 });
+    expect(pick({ mode: 'landing', t: 2, dur: 3 }, { ...LENS, landing: 3 })).toEqual({ group: 'landing', frame: 2 });
+    expect(pick({ mode: 'landing', t: 2 })).toEqual({ group: 'idle', frame: 2 });
   });
   it('冲刺和受击硬直按持续时间缩放', () => {
     expect(pick({ mode: 'dash_f', t: 9, dur: 18 })).toEqual({ group: 'dash_f', frame: 6 });
