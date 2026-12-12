@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,6 +23,27 @@ describe.skipIf(!hasDockerImage())('BlenderSession（断网容器）', () => {
   let sess: BlenderSession | null = null;
   const ctx = () => ({ ws, session: () => (sess ??= new BlenderSession(() => containerSpawn(ws.root))), container: true });
   afterAll(() => sess?.close());
+
+  it('v2 会话启动即选定骨架，挂载目录和镜像都不含新增样板', async () => {
+    vi.stubEnv('ARENA_SKELETON', 'arena-humanoid-2');
+    const v2 = new BlenderSession(() => containerSpawn(ws.root));
+    try {
+      const r = await blenderExec({ ws, session: () => v2, container: true }, { code: `
+from pathlib import Path
+assert len(kit.armature().data.bones) == 30
+assert Path('/kit/examples/v09_actions.py').is_file()
+assert Path('/arena/packages/agent-kit/examples/ember-monk/build.py').is_file()
+for root in (Path('/kit'), Path('/arena/packages')):
+    for pattern in ('p1b_*', 'test/fixtures', 'custom'):
+        found = list(root.rglob(pattern))
+        assert not found, found
+` });
+      expect(r.ok, r.error ?? r.stdout).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      v2.close();
+    }
+  });
 
   it('骨骼数为 26，/ws 读写互通宿主工作区，看不到宿主仓库路径', async () => {
     const r1 = await blenderExec(ctx(), { code: 'print(len(kit.armature().data.bones))' });

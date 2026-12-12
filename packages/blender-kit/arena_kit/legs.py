@@ -31,8 +31,7 @@ def solve(side, hip_x, hip_z, ax, az, tilt=0.0):
 def _heel_value(heel, side):
     """读取一侧的前掌角度。
 
-    ``heel`` 可以是一个同时作用于两脚的数字，也可以是 ``{'L': 25,
-    'R': 20}``。这个小解析器放在腿部模块里，方便 pose/make_action 复用而不
+    ``heel`` 可以是一个同时作用于两脚的数字，也可以是按 L/R 分侧指定的字典。这个小解析器放在腿部模块里，方便 pose/make_action 复用而不
     需要理解姿势描述的其他部分。
     """
     if heel is None:
@@ -67,7 +66,8 @@ def legs(pose, r=None, l=None, heel=None):
 
     ``r`` / ``l`` 是右 / 左目标点的 ``(前后, 离地高)``，默认仍表示脚踝
     位置，保持 v1 行为。传入 ``heel`` 后，目标点改为前掌接触点，并用给定
-    的脚跟抬起角度反推脚踝位置。``heel`` 可为数字，或按侧指定的字典。
+    的脚跟抬起角度反推脚踝位置。``heel`` 可为数字，或按侧 L/R 指定的字典。单位为米和度。
+    heel 要求 v2，范围 −10..40°，超限或缺骨报 ValueError。接触点是 toe 骨头端。
     只给一条腿就只解那条。返回新姿势，``pose`` 不变。
     """
     pel = pose.get('pelvis') or {}

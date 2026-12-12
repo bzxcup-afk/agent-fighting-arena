@@ -7,7 +7,7 @@ import { BAL_3, ACTIVE_BALANCE, validateFighter, movesFileSchema, moveCost } fro
 import { readRig, frameTime, sampleWorld } from '../../src/gltf';
 import { checkVisual } from '../../src/visual';
 import { bakeFrames, bakeMove } from '../../src/moves';
-import { findBlender, runBlender, KIT_DIR } from '../../src/blender';
+import { findBlender, runBlender } from '../../src/blender';
 import { RUN_BUILD } from '../../src/build';
 import { animMetaSchema } from '../../src/anim';
 
@@ -49,7 +49,7 @@ it('六个标准角色在相同环境双构建，除 GLB 哈希外逐值相同',
 
 it('样板导出后仍满足肩部、跖球和前进锁定约束', async () => {
   const out = mkdtempSync(join(tmpdir(), 'arena-motion-'));
-  const run = runBlender(findBlender()!, ['--python', join(KIT_DIR, 'examples/p1b_motion.py'), '--', out]);
+  const run = runBlender(findBlender()!, ['--python', join(import.meta.dirname, '../fixtures/p1b/p1b_motion.py'), '--', out]);
   expect(run.status, run.stderr + run.stdout).toBe(0);
   const rig = await readRig(readFileSync(join(out, 'fighter.glb')));
   const meta = animMetaSchema.parse(json(out, 'anim.json'));
@@ -91,7 +91,7 @@ it('样板导出后仍满足肩部、跖球和前进锁定约束', async () => {
 
 it('第二批样板的支撑点、有效帧及三套站姿的移动和防御', async () => {
   const out = mkdtempSync(join(tmpdir(), 'arena-styles-'));
-  const run = runBlender(findBlender()!, ['--python', join(KIT_DIR, 'examples/p1b_styles.py'), '--', out]);
+  const run = runBlender(findBlender()!, ['--python', join(import.meta.dirname, '../fixtures/p1b/p1b_styles.py'), '--', out]);
   expect(run.status, run.stderr + run.stdout).toBe(0);
   const rig = await readRig(readFileSync(join(out, 'fighter.glb')));
   const meta = animMetaSchema.parse(json(out, 'anim.json'));

@@ -17,7 +17,12 @@ KICK_CHAIN_R, KICK_CHAIN_L = (_chain(s, _KICK) for s in 'RL')
 
 def power_chain(start, end, chain=PUNCH_CHAIN_R, arrive=12, lag=1, active=None,
                 reverse=False, lead_ease='ease_in', tail_ease='snap', start_frame=1):
-    """从 start_frame 的起势逐段到位。active 可传首个有效帧或完整区间。"""
+    """从 start 到 end 两个姿势字典生成 (帧, 姿势, 缓动) 列表。
+    chain 为非空、无重复的当前骨名序列。PUNCH_CHAIN_L/R 与 KICK_CHAIN_L/R
+    分别表示左右上肢链和下肢链，自动略过当前骨架没有的关节。
+    整数帧 1 ≤ start_frame < arrive，arrive 为链尾到达帧。相邻环节间隔 lag 为非负整数帧，时间不足会压缩并警告。
+    active 为首个有效帧或有效帧区间，默认不检查。到达晚于首个有效帧会报 ValueError。
+    reverse 为真时反转链序用于收招，不检查 active。lead_ease、tail_ease 分别为前段和末段缓动。"""
     chain = tuple(chain)
     if not chain or len(set(chain)) != len(chain) or set(chain) - set(BONE_NAMES):
         raise ValueError('发力链应由不重复的现有骨骼组成')

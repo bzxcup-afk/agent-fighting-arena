@@ -24,7 +24,7 @@ describe('v2 骨架', () => {
     })).toEqual([]);
   });
   it('拒绝声明冲突和残缺骨架', async () => {
-    expect(await check({}, 'arena-humanoid-1')).toContainEqual(expect.objectContaining({ path: 'anim.json#skeleton' }));
+    expect(await check({}, 'arena-humanoid-1')).toContainEqual(expect.objectContaining({ path: 'anim.json#skeleton', allowed: expect.stringMatching(/clavicle_L.*toe_R.*±15°.*40°/) }));
     const rig = await readRig(await makeRigGlb({ bones, skipBones: ['toe_R'] }));
     expect(checkVisual(rig, metaFor([], { skeleton: SKELETON_V2.id }))).toContainEqual(
       expect.objectContaining({ path: 'fighter.glb#nodes.toe_R' }));

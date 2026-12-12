@@ -5,6 +5,12 @@ import { join, resolve } from 'node:path';
 import type { BuildReport } from '@arena/bake';
 import type { Builder } from './build';
 
+import { skeletonEnv } from '@arena/bake/blender';
+
+export function skeletonArgs(): string[] {
+  return Object.entries(skeletonEnv()).flatMap(([key, value]) => ['-e', key + '=' + value]);
+}
+
 export const IMAGE = 'arena-build:4.5.10';
 
 export function parseDockerBin(spec = 'docker'): { cmd: string; prefix: string[] } {
@@ -42,7 +48,7 @@ export function dockerImageId(docker = 'docker', image = IMAGE): string | null {
 
 export function dockerRunArgs(o: { image: string; src: string; out: string; name: string }): string[] {
   return [
-    'run', '--rm', '--name', o.name, '--network', 'none', '--memory', '4g', '--cpus', '2',
+    'run', '--rm', '--name', o.name, '--network', 'none', '--memory', '4g', '--cpus', '2', ...skeletonArgs(),
     '-v', `${o.src}:/work/src:ro`, '-v', `${o.out}:/work/out`,
     o.image, 'node', '--import', 'tsx', 'packages/bake/src/cli.ts', 'build', '/work/src', '--out', '/work/out', '--json',
   ];

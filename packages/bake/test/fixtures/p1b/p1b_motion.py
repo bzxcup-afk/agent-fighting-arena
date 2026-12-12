@@ -5,7 +5,7 @@ from pathlib import Path
 
 if __name__ == '__main__':
     os.environ['ARENA_SKELETON'] = 'arena-humanoid-2'
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'blender-kit'))
 
 import arena_kit as kit
 
@@ -67,7 +67,7 @@ def build():
 
 
 if __name__ == '__main__':
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'blender-kit' / 'examples'))
     build()
     kit.export(sys.argv[sys.argv.index('--') + 1])
     print('P1B_OK')

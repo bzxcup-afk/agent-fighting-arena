@@ -1,0 +1,7 @@
+**/node_modules
+**/__pycache__
+**/out
+**/custom
+**/test/fixtures
+**/p1b_*
+.git

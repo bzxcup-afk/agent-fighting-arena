@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { VISUAL_LIMITS } from '@arena/bake/visual';
+import { skeletonEnv } from '@arena/bake/blender';
+import { SKELETON, SKELETON_V2, type SkeletonSpec } from '@arena/bake/skeleton';
+import { JOINT_LIMITS, VISUAL_LIMITS } from '@arena/bake/visual';
 import { ACTIVE_BALANCE } from '@arena/spec';
 import { blocksText } from './block-examples';
 import { KitError } from './errors';
@@ -19,7 +21,7 @@ const DEFS: { id: string; title: string; src: Source }[] = [
   { id: 'validator', title: '校验器的输出格式', src: { gen: repo => extract(spec(repo), '### 4.7') + '\n\n报告字段（arena_build 返回的 validation）：\n\n- ok：是否通过；errors：问题列表，每项含 path（字段路径）、actual（实际值）、allowed（允许范围）、hint（修改建议，可选）；\n- costs：逐招成本；total：总成本；budget：预算；\n- minFrames：各槽位按当前伤害和 L_eff 算出的最小前摇与后摇帧数；\n- projectileBase：各飞行道具的基准前摇、基准收招，以及本招低于基准、按每帧 4 点算出的买回点数（buy）；\n- balanceVersion：生效的平衡版本。' } },
   { id: 'balance', title: '平衡：最小帧数公式、预算、飞行道具与对空计价、当前生效的平衡版本', src: { gen: repo => extract(spec(repo), '## 5.') + '\n\n## 当前生效的平衡版本\n\n```json\n' + JSON.stringify({ version: ACTIVE_BALANCE.version, budget: ACTIVE_BALANCE.limits.budget, limits: ACTIVE_BALANCE.limits, cost: ACTIVE_BALANCE.cost }, null, 2) + '\n```' } },
   { id: 'ai', title: '战斗 AI（brain.js）：接口、观测、沙箱与预算、策略旋钮', src: { gen: ai } },
-  { id: 'skeleton', title: '标准骨架：26 根骨骼 + 8 根可选骨骼、父子关系、坐标约定', src: { gen: skeleton } },
+  { id: 'skeleton', title: skeletonTitle(SKELETON), src: { gen: skeleton } },
   { id: 'kit', title: 'arena_kit（build.py 里的 kit）的公开函数', src: { gen: kitApi } },
   { id: 'examples', title: '动作写法范例 ember-monk 的 build.py 与 fx.json（站姿函数 + 局部覆盖 + 缓动 + 锁脚；不含招式表）', src: { gen: examples } },
   { id: 'looks', title: '外形写法范例：布衣（蒙皮衣物积木）与硬壳（刚性部件）', src: { gen: looks } },
@@ -57,17 +59,37 @@ export function extract(md: string, heading: string): string {
   return lines.slice(start, end).join('\n').trim();
 }
 
+function skeletonTitle(spec: SkeletonSpec): string {
+  const optional = spec.bones.filter(b => b.group).length;
+  return `标准骨架：${spec.bones.length - optional} 根骨骼 + ${optional} 根可选骨骼、父子关系、坐标约定`;
+}
+
+function v2Enabled(): boolean {
+  return skeletonEnv().ARENA_SKELETON === SKELETON_V2.id;
+}
+
 function skeleton(repo: string): string {
   const s = JSON.parse(readFileSync(join(repo, 'packages/blender-kit/skeleton.json'), 'utf8')) as { id: string; units: string; up: string; forward: string; left: string; bones: { name: string; parent: string | null; head: number[]; tail: number[]; group?: string }[] };
   const rows = s.bones.map(b => `| ${b.name} | ${b.parent ?? '—'} | ${b.head.join(', ')} | ${b.tail.join(', ')} | ${b.group ? `可选（${b.group}）` : ''} |`);
-  return [`骨架 ${s.id}，单位 ${s.units}；上 ${s.up}，前 ${s.forward}，左 ${s.left}。骨架是锁定的：不能增删骨骼、不能直接改骨骼位置；体型只能通过 manifest.json 的 body 改（见 pack 节 4.8），下表是标准体型。标"可选"的骨骼只在 body.wings / body.tail 为 true 时出现，且必须整组出现。`, '', '| 骨骼 | 父骨骼 | 头部 | 尾部 | 可选 |', '|---|---|---|---|---|', ...rows].join('\n');
+  const legacy = [`骨架 ${s.id}，单位 ${s.units}；上 ${s.up}，前 ${s.forward}，左 ${s.left}。骨架是锁定的：不能增删骨骼、不能直接改骨骼位置；体型只能通过 manifest.json 的 body 改（见 pack 节 4.8），下表是标准体型。标"可选"的骨骼只在 body.wings / body.tail 为 true 时出现，且必须整组出现。`, '', '| 骨骼 | 父骨骼 | 头部 | 尾部 | 可选 |', '|---|---|---|---|---|', ...rows].join('\n');
+  if (!v2Enabled()) return legacy;
+  const v2: typeof s = JSON.parse(readFileSync(join(repo, 'packages/blender-kit/skeleton-v2.json'), 'utf8'));
+  const changed = v2.bones.filter(b => s.bones.find(old => old.name === b.name)?.parent !== b.parent);
+  return [
+    `当前启用 ${v2.id}。下表保留 v1 基准，v2 新增骨骼及改挂父骨见末表。旧脚本无需指定版本。`,
+    '', legacy, '', `## ${v2.id} 差异（${v2.units}，上 ${v2.up}，前 ${v2.forward}，左 ${v2.left}）`,
+    '角度相对父骨。锁骨 pitch 绕左 +X、右 −X，yaw 绕 +Z。前脚掌 pitch 绕 −Y，正值上抬。',
+    `${JOINT_LIMITS.clavicle}。${JOINT_LIMITS.toe}。越界或缺骨会导致构建失败。`,
+    '', '| 骨骼 | 父骨骼 | 头部 | 尾部 |', '|---|---|---|---|',
+    ...changed.map(b => `| ${b.name} | ${b.parent} | ${b.head.join(', ')} | ${b.tail.join(', ')} |`),
+  ].join('\n');
 }
 
 function kitApi(repo: string): string {
   const dir = join(repo, 'packages/blender-kit/arena_kit');
   const out: string[] = ['在 build.py 里直接用全局变量 `kit`（就是 arena_kit），不需要 import。', ''];
   const init = readFileSync(join(dir, '__init__.py'), 'utf8');
-  out.push('公开名字：', '```', ...init.split(/\r?\n/).filter(l => l.startsWith('from .')), '```', '');
+  out.push('公开名字：', '```', ...init.replace(/\(\s*([^()]+)\)/g, (_, names: string) => '(' + names.replace(/\s+/g, ' ') + ')').split(/\r?\n/).filter(l => l.startsWith('from .')), '```', '');
   for (const f of readdirSync(dir).filter(f => f.endsWith('.py') && f !== '__init__.py' && f !== 'state.py').sort()) {
     const src = readFileSync(join(dir, f), 'utf8');
     for (const m of src.matchAll(/^def ([a-z]\w*)\(([\s\S]*?)\):\s*\r?\n\s+"""([\s\S]*?)"""/gm)) {
@@ -162,9 +184,11 @@ function ai(repo: string): string {
 }
 
 export function getSpec(repoRoot: string, section?: string): { sections: { id: string; title: string }[] } | { id: string; title: string; text: string } {
-  if (section === undefined || section === '') return { sections: SPEC_SECTIONS };
+  const title = (d: { id: string; title: string }) => d.id === 'skeleton' && v2Enabled()
+    ? skeletonTitle(SKELETON_V2) + '（当前 ' + SKELETON_V2.id + '，含 v1 基准）' : d.title;
+  if (section === undefined || section === '') return { sections: SPEC_SECTIONS.map(d => ({ ...d, title: title(d) })) };
   const d = DEFS.find(x => x.id === section);
   if (!d) throw new KitError('not_found', `没有分节 ${section}；可选：${DEFS.map(x => x.id).join('、')}`);
   const text = 'headings' in d.src ? d.src.headings.map(h => extract(spec(repoRoot), h)).join('\n\n') : d.src.gen(repoRoot);
-  return { id: d.id, title: d.title, text };
+  return { id: d.id, title: title(d), text };
 }

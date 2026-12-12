@@ -1,6 +1,8 @@
 import { copyFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { skeletonEnv } from '@arena/bake/blender';
+
 export const DEFAULT_TASK = '造一位能诱使对手挥空、再贴身反击的格斗家。';
 const fwd = (p: string) => resolve(p).replaceAll('\\', '/');
 
@@ -15,6 +17,7 @@ export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DE
       ARENA_BUILD_MODE: 'container',
       ARENA_SUBMIT_MODE: 'container',
       ARENA_BLENDER_MODE: 'container',
+      ...skeletonEnv(),
       ...env,
     },
   } } };

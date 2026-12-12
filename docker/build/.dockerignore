@@ -7,3 +7,7 @@ fighters
 .superpowers
 .git
 docker/cache/*.sha256
+**/__pycache__
+**/custom
+**/test/fixtures
+**/p1b_*

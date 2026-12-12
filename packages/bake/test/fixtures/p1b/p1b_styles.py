@@ -5,7 +5,7 @@ from pathlib import Path
 
 if __name__ == '__main__':
     os.environ['ARENA_SKELETON'] = 'arena-humanoid-2'
-    sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
+    sys.path[:0] = [str(Path(__file__).resolve().parents[4] / 'blender-kit'), str(Path(__file__).resolve().parent)]
 
 import arena_kit as kit
 from p1b_motion import mannequin

@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { IMAGE, parseDockerBin } from './container';
 
 /** 构建镜像拷进去的仓库内容（与 docker/build/Dockerfile 的 COPY 一致） */
-export const IMAGE_INPUTS = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', 'packages'];
+export const IMAGE_INPUTS = ['.dockerignore', 'docker/build/Dockerfile.dockerignore', 'docker/build/Dockerfile', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', 'packages'];
 /** 镜像上记录指纹的标签名 */
 export const FINGERPRINT_LABEL = 'arena.packages';
 /** .dockerignore 排除、不进镜像的目录 */
-const SKIP_DIRS = new Set(['node_modules', 'out', '__pycache__']);
+const SKIP_DIRS = new Set(['node_modules', 'out', '__pycache__', 'custom']);
 
 /**
  * 镜像里那份代码的内容指纹：IMAGE_INPUTS 下所有已跟踪和未忽略的文件（路径 + 字节）的 sha256。
@@ -21,6 +21,7 @@ export function imageFingerprint(repo: string): string {
   });
   const files = [...new Set(out.split('\0').filter(Boolean))]
     .filter(f => !f.split('/').some(s => SKIP_DIRS.has(s)))
+    .filter(f => !f.includes('/test/fixtures/') && !/(^|\/)p1b_/.test(f))
     .filter(f => existsSync(join(repo, f)))
     .sort();
   const h = createHash('sha256');

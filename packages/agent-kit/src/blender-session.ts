@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 import { blenderEnv, findBlender, formatExit, KIT_DIR } from '@arena/bake/blender';
-import { ensureDockerImage, IMAGE, parseDockerBin } from './container';
+import { ensureDockerImage, IMAGE, parseDockerBin, skeletonArgs } from './container';
 
 export interface SpawnSpec { command: string; args: string[]; onClose?: () => void }
 export interface RpcResult { ok: boolean; stdout: string; error: string | null; data?: Record<string, unknown> }
@@ -26,7 +26,7 @@ export function containerSpawn(ws: string, o: { image?: string; docker?: string 
   return {
     command: cmd,
     args: [
-      ...prefix, 'run', '-i', '--rm', '--name', name, '--network', 'none', '--memory', '4g', '--cpus', '2',
+      ...prefix, 'run', '-i', '--rm', '--name', name, '--network', 'none', '--memory', '4g', '--cpus', '2', ...skeletonArgs(),
       '-v', `${resolve(ws)}:/ws`,
       '-v', `${resolve(KIT_DIR)}:/kit:ro`,
       '-v', `${serverDir}:/kit-server:ro`,

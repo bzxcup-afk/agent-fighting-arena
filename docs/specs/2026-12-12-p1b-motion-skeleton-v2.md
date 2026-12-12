@@ -16,7 +16,7 @@
 
 ## 2. 发布约束
 
-- **与 S6 一起冻结。** 提示词里的骨架一节由 `skeleton.json` 自动生成（[spec-sections.ts](../../packages/agent-kit/src/spec-sections.ts)），骨架一改，参赛模型看到的文字就变了。新辅助函数也要写进 `SKILL.md` 和动作指引。按项目约定提示词每赛季只改一次，本文的全部改动和 rules-0.9、bal-6 一起发布。
+- **与 S6 一起冻结。** 提示词里的骨架一节由 `skeleton.json` 自动生成（[spec-sections.ts](../../packages/agent-kit/src/spec-sections.ts)），骨架一改，参赛模型看到的文字就变了。新辅助函数只以接口说明（签名、参数含义、单位、限制、报错）进入模型材料，不附样板代码或成组参数，边界见[S6 生成边界](2026-12-12-s6-generation-boundary.md)。按项目约定提示词每赛季只改一次，本文的全部改动和 rules-0.9、bal-6 一起发布。
 - **历史资源不重建。** 已发布角色包、天梯 `public/ladder/assets/` 的版本副本和回放核对的哈希都保持原样。v2 只约束新构建。标准角色的产物沿用现有版本，不因升级骨架而重新导出（GLB 多出节点就会改变包哈希）。
 - **动作改动会改变判定。** 攻击圆由动作烘焙，`lEff` 按烘焙出的攻击圆计价（[moves.ts](../../packages/bake/src/moves.ts)），所以新骨骼带来的额外距离会自动计入预算。示范动作只做在测试角色上，不改正式参赛角色和陪练。
 
@@ -67,7 +67,7 @@ kit.block_keys(style, crouch=False)
 - 参数覆盖站距、重心高低、前倾、护手高度（高 / 中 / 低）、前手是哪只、待机起伏幅度和节奏。
 - 派生的 `idle`、`walk_f`、`walk_b`、`block_stand`、`block_crouch` 共用同一套重心和护手，避免待机和走路像两个不同的角色。
 - 保留作者基础姿势。走路按方向和速度反向补偿支撑脚，连续两周期按世界位移检查。先测无阻挡直行，暂不处理墙边动态 IK。
-- 示例里给三套风格反差较大的预设（低重心拳手、高架腿踢技、松弛摇摆），并注明只是示例，鼓励作者自己定参数。
+- 三套风格反差较大的样板（低重心拳手、高架腿踢技、松弛摇摆）只用于内部回归和观感对照，不作为预设或示例提供给参赛模型（[S6 生成边界](2026-12-12-s6-generation-boundary.md)）。样板文件移入测试夹具目录，不留在挂载给 Blender 会话的 `blender-kit/` 下。
 
 ## 4. v2 骨架
 
@@ -126,8 +126,8 @@ kit.block_keys(style, crouch=False)
 | 3 | 锁骨：活动上限、两端校验 | 0.5 |
 | 4 | §3.1 发力链时序 | 1 |
 | 5 | §3.2 跳跃与落地（含可选播放映射） | 1.5 |
-| 6 | §3.3 专属基础姿态与三套预设 | 1.5 |
-| 7 | 示范动作重做、文档、`SKILL.md` 与动作指引 | 1 |
+| 6 | §3.3 专属基础姿态与三套内部样板 | 1.5 |
+| 7 | 示范动作重做（内部）、新接口说明 | 1 |
 
 8+1 人日仅为初估，首批后重估。先导出 v09 三招及默认 jump、walk_f 基线。
 
@@ -140,11 +140,11 @@ kit.block_keys(style, crouch=False)
 - **限制**：锁骨、前脚掌超出上限的动作被拒收，报错带动作名、骨骼和帧号。用送肩直拳测出的 `lEff` 增量计入预算。
 - **示范动作**：在测试角色上用新工具重做直拳（送肩加发力链）、回旋踢（支撑脚前脚掌转身）、突进重击（前脚掌蹬地）、`jump`（下蹲 → 蹬地 → 滞空 → 落地缓冲）、三套站姿的 `idle` / `walk_f` / `block_stand`。足底检查无误报，锁地段漂移 ≤ 0.02 m。
 - **观感**：用比赛镜头、原速、固定对手，和基线左右随机做 A/B，至少 5 人观看。各项中至少多数人偏好新版；只看剪影时，三套站姿两两能被区分。
-- **AI 可用性**：在 S6 合并试验前，找 1–2 个模型按新版 `SKILL.md` 做一个角色，确认会调用发力链、跳跃和站姿辅助函数，且新骨骼不导致构建失败。结果记入 S6 试验报告。
+- **AI 可用性**：在 S6 合并试验前，找 1–2 个模型只凭接口说明做一个角色，观察能否正确调用发力链、跳跃和站姿辅助函数，且新骨骼不导致构建失败。不强制调用，不按调用次数评分。结果记入 S6 试验报告。
 
 ## 7. 首批样板验证记录
 
-2026-12-12，Windows、Blender 4.5.10。默认构建仍为 v1。[示例](../../packages/blender-kit/examples/p1b_motion.py)在独立 Blender 进程中显式选择 v2。测试角色使用分段鞋和关节球。未改赛季规则、提示词或历史角色产物。
+2026-12-12，Windows、Blender 4.5.10。默认构建仍为 v1。[示例](../../packages/bake/test/fixtures/p1b/p1b_motion.py)在独立 Blender 进程中显式选择 v2。测试角色使用分段鞋和关节球。未改赛季规则、提示词或历史角色产物。
 
 - [双构建与样板集成测试](../../packages/bake/test/integration/motion-v2.test.ts)覆盖 6 个标准角色。纸鹤与 spar-zoner 使用 bal-3，其余使用 bal-5。两个版本分别校验，比较时用同一个占位哈希排除 GLB 字节变化，整份模拟帧数据相同。体型测试覆盖 5 组黄金样本，含 2 组 A-Pose。
 - 直拳对照动作名为 demo_straight_punch、demo_chain、demo_shoulder。后两者均在第 10 帧到位，第 12 帧仍保持。样板拳端沿前向分别约 753 和 786 mm。两者套用同一 5L 定义，送肩版的有效距离与计价均增加。新版还调整了蓄力时长和手臂方向，原版到新版的差异不能全部归因于发力链。
@@ -155,12 +155,12 @@ kit.block_keys(style, crouch=False)
 
 ```powershell
 pnpm exec vitest run -c vitest.blender.config.ts packages/bake/test/integration/motion-v2.test.ts
-& $env:ARENA_BLENDER -b --factory-startup --python-exit-code 1 --python packages/blender-kit/examples/p1b_motion.py -- "$env:TEMP/p1b-demo"
+& $env:ARENA_BLENDER -b --factory-startup --python-exit-code 1 --python packages/bake/test/fixtures/p1b/p1b_motion.py -- "$env:TEMP/p1b-demo"
 ```
 
 ## 8. 第二批样板验证记录
 
-[第二批示例](../../packages/blender-kit/examples/p1b_styles.py)提供 2 个招式和 15 个基础动作，采用与首批相同的测试人偶。以下是可调整参数的示例，作者可以给 stance_profile 传入自定义 base 来保留上身造型。
+[第二批示例](../../packages/bake/test/fixtures/p1b/p1b_styles.py)提供 2 个招式和 15 个基础动作，采用与首批相同的测试人偶。以下是可调整参数的示例，作者可以给 stance_profile 传入自定义 base 来保留上身造型。
 
 | 风格 | 站距 | 重心下沉 | 前倾 | 护手 / 前侧 | 节奏倍率 | 动作名前缀 |
 |---|---:|---:|---:|---|---:|---|
@@ -177,5 +177,5 @@ pnpm exec vitest run -c vitest.blender.config.ts packages/bake/test/integration/
 复用 §7 的集成测试命令，导出第二批使用以下命令。
 
 ```powershell
-& $env:ARENA_BLENDER -b --factory-startup --python-exit-code 1 --python packages/blender-kit/examples/p1b_styles.py -- "$env:TEMP/p1b-styles"
+& $env:ARENA_BLENDER -b --factory-startup --python-exit-code 1 --python packages/bake/test/fixtures/p1b/p1b_styles.py -- "$env:TEMP/p1b-styles"
 ```

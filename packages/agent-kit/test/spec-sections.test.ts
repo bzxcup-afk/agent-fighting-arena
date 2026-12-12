@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { VISUAL_LIMITS } from '@arena/bake/visual';
@@ -8,6 +8,26 @@ const REPO = resolve(import.meta.dirname, '../../..');
 const text = (id: string) => (getSpec(REPO, id) as { text: string }).text;
 
 describe('arena_get_spec 分节', () => {
+  it('v2 在原分节追加差异，旧参考和工具目录保持可用', () => {
+    try {
+      vi.stubEnv('ARENA_SKELETON', undefined);
+      const old = new Map(SPEC_SECTIONS.map(({ id }) => [id, text(id)]));
+      vi.stubEnv('ARENA_SKELETON', 'arena-humanoid-2');
+      const current = getSpec(REPO, 'skeleton');
+      expect(current).toMatchObject({ title: expect.stringContaining('30 根骨骼 + 8 根可选骨骼') });
+      const skeleton = text('skeleton');
+      expect(skeleton).toContain(old.get('skeleton'));
+      for (const part of ['upperArm_R | clavicle_R', 'foot_L_tip | toe_L', '±15°', '−10° 到 40°']) expect(skeleton).toContain(part);
+      for (const [id, original] of old) {
+        if (id !== 'skeleton') expect(text(id)).toBe(original);
+        expect(text(id)).not.toMatch(/p1b_(motion|styles)|绯狐/);
+      }
+      for (const fn of ['power_chain', 'legs', 'stance_profile', 'jump_keys', 'landing_keys', 'idle_keys', 'walk_keys', 'block_keys']) {
+        expect(text('kit').split('### kit.' + fn + '(')).toHaveLength(2);
+      }
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it('不给分节时返回目录', () => {
     const r = getSpec(REPO) as { sections: { id: string }[] };
     expect(r.sections.map(s => s.id)).toEqual(SPEC_SECTIONS.map(s => s.id));

@@ -279,7 +279,8 @@ def inspect_action_motion(obj, action, support_spans=None, jump_degrees=120.0, r
     """离线检查动作的足底漂移、关节突变和首尾连续性。
 
     ``support_spans`` 是 ``{'L': (开始帧, 结束帧)}``，只在指定支撑脚区间
-    内报告脚踝或 L_toe/R_toe 跖球漂移。root_step 是每帧有符号前进米数。返回值适合写入检查日志，不会修改动作或场景状态。
+    内报告脚踝或 L_toe/R_toe 跖球漂移。root_step 是每帧有符号前进米数。
+    漂移是补偿根位移后相对区间首帧的最大距离（米），脚踝测 XZ，前掌测 XYZ。返回值适合写入检查日志，不会修改动作或场景状态。
     """
     samples = _action_pose_samples(obj, action)
     frames = sorted(samples)
@@ -441,7 +442,8 @@ def _sample_shoulders(obj, action, length):
 
 
 def make_action(name, length, keys, active=None, spawn=None, lock=None):
-    """创建动作：帧 1..length（60 fps）。keys 是 (帧, 姿势) 或 (帧, 姿势, 缓动)；姿势可用 kit.prev(...) 沿用上一键；缓动作用于本键到下一键：linear / constant / ease_in / ease_out / snap，不写 = Bezier。lock={'L': (开始, 结束)} 让这只脚在该帧段锁地（逐帧重解腿，脚掌放平）。"""
+    """创建动作：帧 1..length（60 fps）。keys 是 (帧, 姿势) 或 (帧, 姿势, 缓动)；姿势可用 kit.prev(...) 沿用上一键；缓动作用于本键到下一键：linear / constant / ease_in / ease_out / snap，不写 = Bezier。lock={'L': (开始, 结束)} 让这只脚在该帧段锁地（逐帧重解腿，脚掌放平）。
+    v2 支持 L_toe/R_toe，锁定 toe 骨头端的三维位置。区间含两端，同侧不得同时锁脚踝和前掌，否则报 ValueError。"""
     if bpy.data.actions.get(name) is not None:
         raise ValueError('动作 %s 已存在' % name)
     if length < 2:

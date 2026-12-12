@@ -26,7 +26,8 @@ def stance_profile(width=0.32, crouch=0.05, lean=6, guard='high', lead='L',
     """创建可派生待机、走路和防御的站姿描述。
 
     ``width``、``crouch``、``bounce`` 是米，``lean`` 是角度，``tempo`` 是
-    相对于 60 帧待机 / 30 帧走路的倍率。描述是普通字典，方便写入角色
+    正的速度倍率。width 为站距 0.05..0.8，crouch 为下沉 0..0.5，bounce 为起伏 0..0.15。
+    lean 为前倾 −45..45°，guard 为 high/medium/low，lead 为 L/R，base 为可选基础姿势。越界报 ValueError。描述是普通字典，方便写入角色
     的构建脚本或直接传给下面的辅助函数。
     """
     if not isinstance(width, (int, float)) or not 0.05 <= width <= 0.8:
@@ -83,7 +84,7 @@ def _plant(style, pose):
 
 
 def takeoff_crouch(base, depth=0.08):
-    """起跳前下沉骨盆并把膝盖推向前方，双脚保持可锁地姿势。"""
+    """从 base 姿势返回新姿势，depth 为下沉米数 0..0.5。起跳前下沉骨盆并把膝盖推向前方，双脚保持可锁地姿势。"""
     if not isinstance(depth, (int, float)) or not 0.0 <= depth <= 0.5:
         raise ValueError('takeoff_crouch 的 depth 必须在 0..0.5 m 之间')
     x, y, z = _pelvis_loc(base)
@@ -100,7 +101,7 @@ def takeoff_crouch(base, depth=0.08):
 
 
 def toe_push(base, side, heel=25):
-    """生成一侧脚跟抬起、前掌压地的蹬地姿势。
+    """输入 base 姿势、side（L/R）和 heel（−10..40°），返回新姿势。生成一侧脚跟抬起、前掌压地的蹬地姿势。
 
     ``heel`` 从 foot 骨的 pitch 中扣除，toe 局部骨向上折回以抵消脚掌下压。v1 原样返回。
     """
@@ -123,7 +124,7 @@ def toe_push(base, side, heel=25):
 
 
 def air_tuck(base, amount=0.6):
-    """按比例把两腿从当前伸展姿势收向抱膝姿势。"""
+    """从 base 姿势返回新姿势，amount 为 0..1。按比例把两腿从当前伸展姿势收向抱膝姿势。"""
     if not isinstance(amount, (int, float)) or isinstance(amount, bool) or not 0.0 <= amount <= 1.0:
         raise ValueError('air_tuck 的 amount 必须在 0..1 之间')
     t = float(amount)
@@ -139,7 +140,7 @@ def air_tuck(base, amount=0.6):
 
 
 def landing_absorb(base, depth=0.06):
-    """生成落地缓冲姿势，骨盆下沉并让前掌先承受冲击。"""
+    """从 base 姿势返回新姿势，depth 为下沉米数 0..0.4。生成落地缓冲姿势，骨盆下沉并让前掌先承受冲击。"""
     if not isinstance(depth, (int, float)) or not 0.0 <= depth <= 0.4:
         raise ValueError('landing_absorb 的 depth 必须在 0..0.4 m 之间')
     x, y, z = _pelvis_loc(base)
@@ -154,7 +155,7 @@ def landing_absorb(base, depth=0.06):
 
 
 def jump_keys(stance, length, apex=None):
-    """前 4 帧预跳，顶点为零基帧。最后一帧只准备接地。"""
+    """输入站姿字典，返回 make_action 关键帧。length 为整数帧，至少 9。前 4 帧预跳，顶点 apex 从 0 计，默认 length // 2，须满足 4 ≤ apex < length − 1。末帧准备接地。"""
     if type(length) is not int or length < 9:
         raise ValueError('jump 至少 9 帧')
     apex = length // 2 if apex is None else apex
@@ -168,13 +169,13 @@ def jump_keys(stance, length, apex=None):
 
 
 def landing_keys(stance):
-    """第 1 帧前掌触地，第 2 帧屈膝，第 3 帧回弹。"""
+    """从站姿字典返回独立的 3 帧落地关键帧。第 1 帧前掌触地，第 2 帧屈膝，第 3 帧回弹。"""
     first = toe_push(toe_push(stance, 'L', 12), 'R', 12)
     return [(1, first, 'linear'), (2, landing_absorb(stance), 'linear'), (3, pose_from(stance), 'linear')]
 
 
 def idle_keys(style, length=None):
-    """从站姿描述派生待机动作关键帧。"""
+    """输入 stance_profile 字典，返回待机关键帧。整数 length ≥ 3，默认 max(12, round(60 / tempo))。"""
     style = dict(style or stance_profile())
     if length is None:
         length = max(12, round(60.0 / style.get('tempo', 1.0)))
@@ -199,7 +200,7 @@ def idle_keys(style, length=None):
 
 
 def walk_keys(style, forward=True, length=None):
-    """按 bodyStats 的整数速度反向补偿。摆动相三次插值，跨周期不重复首帧。"""
+    """输入 stance_profile 字典，返回行走关键帧。forward 为假时后退。整数 length ≥ 4，默认 max(8, round(30 / tempo))。步幅超过腿长报 ValueError。按 bodyStats 的整数速度反向补偿。摆动相三次插值，跨周期不重复首帧。"""
     style = dict(style or stance_profile())
     if length is None:
         length = max(8, round(30 / style['tempo']))
@@ -256,7 +257,7 @@ def walk_root_delta(frames, speed=0.04, forward=True):
 
 
 def block_keys(style, crouch=False, length=None):
-    """从站姿描述派生站防或蹲防动作。"""
+    """输入 stance_profile 字典，返回防御关键帧。crouch 为真时蹲防。整数 length ≥ 2，默认 max(4, round(10 / tempo))。"""
     style = dict(style or stance_profile())
     if length is None:
         length = max(4, round(10.0 / style.get('tempo', 1.0)))

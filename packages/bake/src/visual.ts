@@ -115,6 +115,11 @@ function checkSkin(node: Node, standardJoints: ReadonlySet<Node>, decorJoints: R
   return { torso, appendage };
 }
 
+const clavicleMax = 15, toeMin = -10, toeMax = 40;
+export const JOINT_LIMITS = {
+  clavicle: `锁骨 pitch/yaw 各限 ±${clavicleMax}°，roll 必须为 0`,
+  toe: `前脚掌只允许 pitch −${-toeMin}° 到 ${toeMax}°`,
+};
 const extraJoints = SKELETON_V2.bones.filter(b => !SKELETON.bones.some(old => old.name === b.name));
 const inverse = ([x, y, z, w]: Q): Q => [-x, -y, -z, w];
 
@@ -125,13 +130,13 @@ function jointError(name: string, q: Q): string | undefined {
   if (!q.every(Number.isFinite) || Math.abs(Math.hypot(...q) - 1) > 0.001) return '旋转须为单位四元数';
   if (name.startsWith('toe_')) {
     const pitch = Math.atan2(x[1], x[0]) * deg;
-    if (Math.hypot(x[2], y[2]) > 0.0001 || pitch < -10.01 || pitch > 40.01 || y[1] < 0)
-      return '前脚掌只允许 pitch −10° 到 40°';
+    if (Math.hypot(x[2], y[2]) > 0.0001 || pitch < toeMin - 0.01 || pitch > toeMax + 0.01 || y[1] < 0)
+      return JOINT_LIMITS.toe;
   } else {
     const yaw = Math.atan2(-x[2], x[0]) * deg;
     const pitch = Math.atan2(-qrot(q, [0, 0, 1])[1], y[1]) * deg;
-    if (Math.abs(x[1]) > 0.0001 || Math.abs(yaw) > 15.01 || Math.abs(pitch) > 15.01)
-      return '锁骨 pitch/yaw 各限 ±15°，roll 必须为 0';
+    if (Math.abs(x[1]) > 0.0001 || Math.abs(yaw) > clavicleMax + 0.01 || Math.abs(pitch) > clavicleMax + 0.01)
+      return JOINT_LIMITS.clavicle;
   }
 }
 
@@ -146,7 +151,8 @@ export function checkVisual(
   for (const name of rig.duplicates) add(`fighter.glb#nodes.${name}`, '重复', '节点名不能重复（不能用同名节点冒充标准骨骼）');
   const rest = sampleWorld(rig, null, 0);
   const skeleton = extraJoints.some(b => rig.nodes.has(b.name)) ? SKELETON_V2 : SKELETON;
-  if (meta.skeleton !== skeleton.id) add('anim.json#skeleton', meta.skeleton, skeleton.id);
+  if (meta.skeleton !== skeleton.id) add('anim.json#skeleton', meta.skeleton,
+    `${skeleton.id}（按 GLB 节点识别，v2 必须完整包含 ${extraJoints.map(b => b.name).join(', ')}，v1 不含这些节点。${JOINT_LIMITS.clavicle}，${JOINT_LIMITS.toe}）`);
   const want = new Map(scaleSkeleton(body, opts.restPose, skeleton).map(b => [b.name, b]));
   for (const b of skeleton.bones) {
     const p = rest.pos.get(b.name);

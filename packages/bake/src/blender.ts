@@ -32,7 +32,16 @@ export interface BlenderRun { status: number; stdout: string; stderr: string; er
  * Blender 子进程的环境：固定 Python 的字符串哈希种子。
  * 不固定时每次启动的 set / dict 遍历顺序不同，部件网格的三角形索引顺序跟着变，fighter.glb 就不是逐字节确定的。
  */
-export const blenderEnv = (): NodeJS.ProcessEnv => ({ ...process.env, PYTHONHASHSEED: '0' });
+export function skeletonEnv(): Record<string, string> {
+  const id = process.env.ARENA_SKELETON;
+  if (id === undefined) return {};
+  if (id !== 'arena-humanoid-1' && id !== 'arena-humanoid-2') {
+    throw new Error('ARENA_SKELETON 只支持 arena-humanoid-1 或 arena-humanoid-2');
+  }
+  return { ARENA_SKELETON: id };
+}
+
+export const blenderEnv = (): NodeJS.ProcessEnv => ({ ...process.env, ...skeletonEnv(), PYTHONHASHSEED: '0' });
 
 export function runBlender(bin: string, args: string[], timeoutMs = 600_000): BlenderRun {
   const r = spawnSync(bin, ['-b', '--factory-startup', '--python-exit-code', '1', ...args], {
