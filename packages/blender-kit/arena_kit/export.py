@@ -178,6 +178,8 @@ def export(out_dir):
     obj = armature()
     _check_skins()
     _check_before_export()
+    from .decor_physics import bake_decor_physics
+    bake_decor_physics()
     canonicalize_meshes()
     obj.animation_data.use_nla = True
     bpy.ops.export_scene.gltf(
