@@ -3,8 +3,9 @@ import { moveOf, NEUTRAL_MODES, setMode, startMove } from './fighter';
 import { push } from './combat';
 import { available, consume } from './input';
 import { RULES } from './rules';
-import { isV6, R06 } from './rules06';
+import { isV6 } from './rules06';
 import { startThrow } from './throw';
+import { tuningOf } from './tuning';
 import type { Fighter, Mode, Side, World } from './types';
 
 /**
@@ -18,15 +19,16 @@ export function pushblockPressed(f: Fighter, af: number): boolean {
 /** 花能量推开进攻方，墙边的剩余距离反向推给防守方。 */
 export function tryPushblock(w: World, i: Side): boolean {
   const f = w.fighters[i];
+  const pb = tuningOf(w.rules, w.exp).pushblock;
   if (!isV6(f) || f.mode !== 'blockstun' || f.pbUsed || !f.pbMelee
-    || f.meter < R06.pushblock.cost || !pushblockPressed(f, w.af)) return false;
+    || f.meter < pb.cost || !pushblockPressed(f, w.af)) return false;
   const attacker = w.fighters[1 - i]!;
   const dir = attacker.x !== f.x ? Math.sign(attacker.x - f.x) : f.facing; // 重合时推向自己面对的一侧，不把对手推到身后
   consume(f.inp, 'L');
   consume(f.inp, 'H');
-  f.meter -= R06.pushblock.cost;
+  f.meter -= pb.cost;
   f.pbUsed = true;
-  push(f, attacker, dir * R06.pushblock.distance, true);
+  push(f, attacker, dir * pb.distance, true);
   w.events.push({ type: 'pushblock', side: i });
   return true;
 }

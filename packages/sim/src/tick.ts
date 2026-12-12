@@ -3,6 +3,7 @@ import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
 import { available, consume, relDir } from './input';
 import { RULES } from './rules';
 import { isV6, physicsOf, R06 } from './rules06';
+import { tuningOf } from './tuning';
 import type { Fighter, Side, World } from './types';
 
 /**
@@ -50,10 +51,11 @@ export function tickFighter(w: World, i: Side): void {
     case 'hitstun': case 'blockstun':
       if (f.t >= f.dur) {
         const stunned = f.mode === 'hitstun' || f.mode === 'blockstun';
+        const blocked = f.mode === 'blockstun';
         // 一帧硬直会在 act 前结束，让停顿期间同时按下的 L+H 先有机会推防。
         if (f.mode === 'blockstun') tryPushblock(w, i);
         toNeutral(f);
-        if (stunned && isV6(f)) f.throwProt = R06.throwProt.stun;
+        if (stunned && isV6(f)) f.throwProt = blocked ? tuningOf(w.rules, w.exp).blockThrowProt : R06.throwProt.stun;
       }
       break;
     case 'knockdown':

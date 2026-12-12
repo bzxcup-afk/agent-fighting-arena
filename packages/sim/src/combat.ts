@@ -172,7 +172,10 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
 
   if (guardAllows(m.guard, sd.stance)) {
     markContact(A, p);
-    const chip = isNormal(h.slot) ? 0 : buffed(idiv(m.damage * RULES.chipPct, 100), A, D);
+    const T = tuningOf(w.rules, w.exp);
+    const pct = isNormal(h.slot) ? T.chip.normalPct : T.chip.specialPct;
+    let chip = pct ? buffed(idiv(m.damage * pct, 100), A, D) : 0;
+    if (T.chip.noKill) chip = Math.max(0, Math.min(chip, D.hp - 1));
     D.hp -= chip;
     const again = D.mode === 'blockstun';
     const chain = isV6(D) ? (again ? D.blockChain + 1 : 1) : 0;

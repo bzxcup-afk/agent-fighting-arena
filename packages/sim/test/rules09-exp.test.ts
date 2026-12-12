@@ -135,3 +135,46 @@ describe('C2 同招推距', () => {
     expect(w.fighters[1].comboHits).toEqual([]);
   });
 });
+
+/** P2 立防，P1 用 slot 打它，返回磨血和 P2 剩余血量 */
+function blockOnce(slot: Slot, exp?: SimExperiment, hp?: number) {
+  const w = createWorld(makeTestFighter('p1'), makeTestFighter('p2'), { startX: 400, rules: 'rules-0.8', ...(exp ? { exp } : {}) });
+  const [p1, p2] = w.fighters;
+  if (hp !== undefined) p2.hp = hp;
+  p2.inp.dir = 4; // 直接调 resolveHits 绕过了 relDir 转换，inp.dir 已是相对方向：4 = 后 = 立防
+  p1.mode = 'attack'; p1.move = slot; p1.mf = p1.def.moves[slot]!.startup + 1;
+  resolveHits(w, [{ kind: 'strike', attacker: 0, slot, circle: 0, via: 'box' }]);
+  const e = w.events.find(ev => ev.type === 'block');
+  return { chip: e?.type === 'block' ? e.chip : -1, hp: p2.hp, w };
+}
+
+describe('F1 磨血', () => {
+  const F1 = { chip: { specialPct: 20, normalPct: 5, noKill: true } };
+  it('普通技也磨血，必杀磨血翻倍', () => {
+    expect(blockOnce('5H').chip).toBe(0);
+    const d = makeTestFighter('x').moves['5H']!.damage;
+    expect(blockOnce('5H', F1).chip).toBe(Math.floor(d * 5 / 100));
+    const ds = makeTestFighter('x').moves['6SP']!.damage;
+    expect(blockOnce('6SP', F1).chip).toBe(Math.floor(ds * 20 / 100));
+  });
+  it('noKill：1 点血防住不会被打死', () => {
+    expect(blockOnce('6SP', F1, 1).hp).toBe(1);
+    expect(blockOnce('6SP', undefined, 1).hp).toBeLessThanOrEqual(0); // 现行规则磨血可以致死
+  });
+});
+
+describe('F3 防投保护', () => {
+  it('防御硬直结束后保护帧取 blockThrowProt，受击硬直后仍是 6', () => {
+    const { w } = blockOnce('5L', { blockThrowProt: 3 });
+    const p2 = w.fighters[1];
+    until(w, ww => ww.fighters[1].mode !== 'blockstun'); // 打击停顿期间计时冻结，不能按 dur 直接跑
+    expect(p2.throwProt).toBeLessThanOrEqual(3);
+    expect(p2.throwProt).toBeGreaterThan(0);
+  });
+});
+
+describe('F2 推防', () => {
+  it('推防消耗与距离取开关值', () => {
+    expect(tuningOf('rules-0.8', { pushblock: { cost: 400, distance: 1000 } }).pushblock.cost).toBe(400);
+  });
+});

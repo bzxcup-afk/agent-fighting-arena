@@ -1,5 +1,5 @@
 import { STANDARD_BODY } from '@arena/spec';
-import { isV6, moveOf, R06, RULES, statsOf, type Fighter, type Side, type World } from '@arena/sim';
+import { isV6, moveOf, R06, RULES, statsOf, tuningOf, type Fighter, type Side, type World } from '@arena/sim';
 import type { FighterObs, ObsEvent, Observation, Phase, ProjectileObs } from './types';
 
 /** 反应延迟 D：P1d 的研究没能区分 8/10/12（差异在抽样误差内），保持 spec 初值 10 */
@@ -15,7 +15,7 @@ function phaseOf(f: Fighter): { phase: Phase | null; phaseFrame: number } {
   return { phase: null, phaseFrame: f.t };
 }
 
-export function fighterObs(f: Fighter): FighterObs {
+export function fighterObs(f: Fighter, pbCost: number = R06.pushblock.cost): FighterObs {
   const s = statsOf(f);
   return {
     x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, hp: f.hp, meter: f.meter, mode: f.mode,
@@ -30,7 +30,7 @@ export function fighterObs(f: Fighter): FighterObs {
     knockdown: f.mode === 'knockdown' ? f.kd : null,
     rollDir: f.rollDir,
     blockChain: f.blockChain,
-    pushblock: isV6(f) && f.mode === 'blockstun' && !f.pbUsed && f.pbMelee && f.meter >= R06.pushblock.cost,
+    pushblock: isV6(f) && f.mode === 'blockstun' && !f.pbUsed && f.pbMelee && f.meter >= pbCost,
   };
 }
 
@@ -49,8 +49,9 @@ export class ObsHistory {
       this.hist.length = 0;
       this.lastRound = w.round;
     }
+    const pbCost = tuningOf(w.rules, w.exp).pushblock.cost;
     this.hist.push({
-      f: [fighterObs(w.fighters[0]), fighterObs(w.fighters[1])],
+      f: [fighterObs(w.fighters[0], pbCost), fighterObs(w.fighters[1], pbCost)],
       proj: w.projectiles.map(p => ({ owner: p.owner, x: p.x, y: p.y, vx: p.vx, r: p.r })),
       pushblocks: pushblocksOf(w),
     });
@@ -58,8 +59,9 @@ export class ObsHistory {
   }
 
   observe(w: World, side: Side): Observation {
-    let me = fighterObs(w.fighters[side]);
-    const old: Snap = this.hist[0] ?? { f: [fighterObs(w.fighters[0]), fighterObs(w.fighters[1])], proj: [], pushblocks: [] };
+    const pbCost = tuningOf(w.rules, w.exp).pushblock.cost;
+    let me = fighterObs(w.fighters[side], pbCost);
+    const old: Snap = this.hist[0] ?? { f: [fighterObs(w.fighters[0], pbCost), fighterObs(w.fighters[1], pbCost)], proj: [], pushblocks: [] };
     // 读招拆投：被抓（thrown）的前 delay 帧里自己看不到自己被抓，状态相关的字段取 delay 帧之前的快照。
     // 拆投窗口只有 7 帧 < delay，所以不能"看到才拆"，只能预判对手要投、提前按 G。
     if (me.mode === 'thrown') {
