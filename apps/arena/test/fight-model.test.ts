@@ -3,7 +3,7 @@ import { LATEST_RULES } from '@arena/sim';
 import { CTL_LABEL, CTLS, FIGHT_RULES, fightUrl, humanSides, isLive, legacyHuman, parseFight, pickKey, type FightState } from '../src/fight-model';
 
 const q = (s: string) => new URLSearchParams(s);
-const base: FightState = { p1: 's1-champion:deepseek-a1', p2: 'iron-tide', p1ctl: 'human', p2ctl: 'self', seed: '', stage: 'meridian-court', rules: LATEST_RULES };
+const base: FightState = { p1: 's1-champion:deepseek-a1', p2: 'iron-tide', p1ctl: 'human', p2ctl: 'self', seed: '', stage: 'sakura-peak', rules: LATEST_RULES };
 
 describe('fight-model', () => {
   it('每种控制方式都有中文名', () => {
@@ -11,7 +11,7 @@ describe('fight-model', () => {
   });
 
   it('缺省：P1 玩家、P2 自带 AI、种子空', () => {
-    expect(parseFight(q('mode=fight'))).toEqual({ p1: '', p2: '', p1ctl: 'human', p2ctl: 'self', seed: '', stage: 'meridian-court', rules: LATEST_RULES });
+    expect(parseFight(q('mode=fight'))).toEqual({ p1: '', p2: '', p1ctl: 'human', p2ctl: 'self', seed: '', stage: 'sakura-peak', rules: LATEST_RULES });
   });
 
   it('网址往返：带冒号的角色键原样回来', () => {
@@ -48,7 +48,7 @@ describe('fight-model', () => {
   });
 
   it('旧对战台网址：mode=duel 两边默认自带 AI，p1brain/p2brain 映射成控制方式', () => {
-    expect(parseFight(q('mode=duel&p1=a&p2=b&p1brain=generic:zoner'))).toEqual({ p1: 'a', p2: 'b', p1ctl: 'generic:zoner', p2ctl: 'self', seed: '', stage: 'meridian-court', rules: LATEST_RULES });
+    expect(parseFight(q('mode=duel&p1=a&p2=b&p1brain=generic:zoner'))).toEqual({ p1: 'a', p2: 'b', p1ctl: 'generic:zoner', p2ctl: 'self', seed: '', stage: 'sakura-peak', rules: LATEST_RULES });
   });
 
   it('只有 P2 是玩家时只有 P2 走键盘', () => {

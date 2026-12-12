@@ -1,8 +1,8 @@
 import { parseAmbient, type AmbientConfig } from '@arena/render';
 import { t } from './i18n';
-export const DEFAULT_STAGE = 'meridian-court';
+export const DEFAULT_STAGE = 'sakura-peak';
 const labels: Record<string, string> = {
-  'meridian-court': t("子午台"), 'lantern-quay': t("照水灯市"), practice: t("练习台"),
+  'sakura-peak': t("樱雪峰"), 'meridian-court': t("子午台"), 'lantern-quay': t("照水灯市"), practice: t("练习台"),
 };
 
 const assets = import.meta.glob<string>('../../../stages/*/stage.glb', {

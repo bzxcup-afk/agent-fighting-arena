@@ -11,7 +11,7 @@ describe('fxQuality', () => {
 });
 
 describe('stageAmbient', () => {
-  it('两座默认场景都有粒子配置', () => {
+  it('旧场景保留粒子配置', () => {
     expect(stageAmbient('meridian-court')?.kind).toBeTruthy();
     expect(stageAmbient('lantern-quay')?.kind).toBeTruthy();
   });
@@ -21,6 +21,6 @@ describe('stageAmbient', () => {
     expect(stageAmbient('lantern-quay', { reducedMotion: true })).toBeNull();
   });
   it('无参数时跟随默认场景', () => {
-    expect(stageAmbient(null)).toEqual(stageAmbient('meridian-court'));
+    expect(stageAmbient(null)).toEqual({ kind: 'petals', count: 64 });
   });
 });

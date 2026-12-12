@@ -98,7 +98,7 @@ let mode: CgMode = 'arcade';
 let p1Id = '';
 let p2Id = '';
 let vsDifficulty: 'easy' | 'normal' | 'model' = 'normal';
-let vsStage: 'meridian-court' | 'lantern-quay' = 'meridian-court';
+let vsStage: 'sakura-peak' | 'meridian-court' | 'lantern-quay' = 'sakura-peak';
 let pickSlot: 1 | 2 = 1;
 
 let activeLadder: ArcadeStageSpec[] = [];
@@ -187,7 +187,7 @@ function clearActiveScene(): void {
 
 /** 大厅 3D 展示台：实时 PBR 展示当前选中的角色与舞台 */
 let previewToken = 0;
-async function showLobbyPreview(card: CgFighterCard, stageId: 'meridian-court' | 'lantern-quay'): Promise<void> {
+async function showLobbyPreview(card: CgFighterCard, stageId: 'sakura-peak' | 'meridian-court' | 'lantern-quay'): Promise<void> {
   const token = ++previewToken;
   clearActiveScene();
   const scene = new Scene(engine);
@@ -305,6 +305,7 @@ function renderLobby(): void {
           </label>` : ''}
           <label>${tr('Stage:', '舞台:')}
             <select id="cg-stage">
+              <option value="sakura-peak" ${vsStage === 'sakura-peak' ? 'selected' : ''}>${tr('Sakura Peak', '樱雪峰')}</option>
               <option value="meridian-court" ${vsStage === 'meridian-court' ? 'selected' : ''}>${tr('Meridian Court', '子午台')}</option>
               <option value="lantern-quay" ${vsStage === 'lantern-quay' ? 'selected' : ''}>${tr('Lantern Quay', '照水灯市')}</option>
             </select>
@@ -445,7 +446,7 @@ interface BattleParams {
   human: [boolean, boolean];
   p2Brain: string | undefined;
   delay: number;
-  stageId: 'meridian-court' | 'lantern-quay';
+  stageId: 'sakura-peak' | 'meridian-court' | 'lantern-quay';
   tag: string;
   bgmIdx: number;
   arcadeStep?: ArcadeStageSpec;

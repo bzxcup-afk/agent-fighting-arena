@@ -389,6 +389,7 @@ export const english: Readonly<Record<string, string>> = {
   "场景 {0} 的 ambient.json 无效：{1}": "Stage {0} has an invalid ambient.json: {1}",
   "未知场景 {0}，使用练习台": "Unknown stage {0}. Using the practice stage.",
   "场景 {0} 加载失败，使用练习台": "Could not load stage {0}. Using the practice stage.",
+  "樱雪峰": "Sakura Peak",
   "子午台": "Meridian Court",
   "照水灯市": "Lantern Quay",
   "练习台": "Practice Stage",
