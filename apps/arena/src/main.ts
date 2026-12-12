@@ -4,7 +4,8 @@ import { startBlind } from './blind-ui';
 import { startCharacter } from './character-ui';
 import { helpHtml } from './controls';
 import { startFight } from './fight-ui';
-import { blindIndex, campaignIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
+import { customItems } from './duel-roster';
+import { blindIndex, campaignIndex, customIndex, fighterIndex, loadBoard, resolveCampaign } from './load';
 import { mountMenu } from './menu';
 import { mountNav } from './nav';
 import { startLegacyPlay } from './play';
@@ -46,7 +47,8 @@ async function main(): Promise<void> {
   const campaign = q.get('campaign');
   const ref = campaign ? await resolveCampaign(campaign, q.get('v')) : null;
   const index = ref ? await campaignIndex(ref) : await fighterIndex();
-  if (route === 'preview') return startPreview(q, index);
+  // 定制角色用 p1=custom:<id> 预览
+  if (route === 'preview') return startPreview(q, [...index, ...customItems(await customIndex()).map(c => c.entry)]);
   if (route === 'replay') { await startReplay(q, index, ref ? { ref, board: await loadBoard(ref) } : null); return; }
   mountMenu(index, q); // Esc 设置菜单只在旧 local / cpu / watch 网址下保留
   document.body.dataset.mode = route;
