@@ -92,6 +92,7 @@ export interface World {
   af: number;
   hitstop: number;
   startX: number;
+  bestOf?: 3;
   fighters: [Fighter, Fighter];
   projectiles: Projectile[];
   round: number;

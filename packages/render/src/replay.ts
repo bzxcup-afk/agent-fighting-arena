@@ -20,7 +20,7 @@ export class ReplayPlayer {
 
   constructor(private readonly p1: CompiledFighter, private readonly p2: CompiledFighter, private readonly r: Replay, readonly snapshotEvery = 300) {
     this.length = r.inputs.length;
-    const w = createWorld(p1, p2, { startX: r.startX, rules: rulesOf(r.rules) });
+    const w = createWorld(p1, p2, { startX: r.startX, rules: rulesOf(r.rules), bestOf: r.bestOf });
     const hud = new HudTracker();
     const cps: string[] = [];
     this.snaps.push({ at: 0, w: cloneWorld(w), hud: hud.clone() });

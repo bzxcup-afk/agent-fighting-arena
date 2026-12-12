@@ -19,6 +19,7 @@
     "docker:image": "tsx scripts/docker-image.mjs",
     "showcase:build": "tsx scripts/showcase-build.ts",
     "eval": "tsx packages/eval/src/cli.ts",
+    "ladder": "tsx packages/eval/src/ladder-cli.ts",
     "custom": "tsx packages/eval/src/custom/cli.ts"
   },
   "devDependencies": {

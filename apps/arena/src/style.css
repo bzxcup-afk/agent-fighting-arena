@@ -268,7 +268,7 @@ body[data-nav="collapsed"] #nav .nav-toggle { display: block; background: var(--
 /* ============================================================
    内容页：角色首页、角色页、赛事、作品页 共用
    ============================================================ */
-body:is([data-mode="roster"], [data-mode="character"], [data-mode="board"], [data-mode="work"]) {
+body:is([data-mode="roster"], [data-mode="character"], [data-mode="board"], [data-mode="work"], [data-mode="ladder"]) {
   overflow: auto;
   background:
     radial-gradient(900px 500px at 8% -8%, rgba(255, 75, 62, .14), transparent 60%),
@@ -277,41 +277,41 @@ body:is([data-mode="roster"], [data-mode="character"], [data-mode="board"], [dat
     var(--bg);
   background-attachment: fixed;
 }
-body:is([data-mode="roster"], [data-mode="character"], [data-mode="board"], [data-mode="work"]) :is(#view, #hud, #help, #seed) { display: none; }
+body:is([data-mode="roster"], [data-mode="character"], [data-mode="board"], [data-mode="work"], [data-mode="ladder"]) :is(#view, #hud, #help, #seed, #banner, #debug, #flash) { display: none; }
 
-:is(#roster, #character, #board) { max-width: 1240px; margin: 0 auto; padding: 24px 28px 64px; color: var(--text); font: 14px/1.6 var(--font-body); box-sizing: border-box; }
-body[data-nav="open"] :is(#board, #roster, #character) { padding-top: 76px; }
+:is(#roster, #character, #board, #ladder) { max-width: 1240px; margin: 0 auto; padding: 24px 28px 64px; color: var(--text); font: 14px/1.6 var(--font-body); box-sizing: border-box; }
+body[data-nav="open"] :is(#board, #roster, #character, #ladder) { padding-top: 76px; }
 
-:is(#roster, #character, #board) h1 {
+:is(#roster, #character, #board, #ladder) h1 {
   position: relative; margin: 0 0 10px; padding-left: 18px; font: 800 34px/1.15 var(--font-display); letter-spacing: .04em; color: #fff;
 }
-:is(#roster, #character, #board) h1::before {
+:is(#roster, #character, #board, #ladder) h1::before {
   content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 7px; background: linear-gradient(var(--p1), var(--gold)); transform: skewX(-14deg);
 }
-:is(#roster, #character, #board) h2 {
+:is(#roster, #character, #board, #ladder) h2 {
   display: flex; align-items: center; gap: 10px; margin: 36px 0 12px; font: 700 19px/1.2 var(--font-display); letter-spacing: .05em; color: #fff;
 }
-:is(#roster, #character, #board) h2::before { content: ""; width: 4px; height: 16px; background: var(--p1); transform: skewX(-18deg); flex: none; }
-:is(#roster, #character, #board) h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-2), transparent); }
-:is(#roster, #character, #board) h3 { margin: 18px 0 8px; font: 600 15px/1.3 var(--font-display); color: var(--text-2); letter-spacing: .04em; }
-:is(#roster, #character, #board) .note { color: var(--text-3); font-size: 12.5px; }
-:is(#roster, #character, #board) p { color: var(--text-2); }
-:is(#roster, #character, #board) b { color: #fff; }
+:is(#roster, #character, #board, #ladder) h2::before { content: ""; width: 4px; height: 16px; background: var(--p1); transform: skewX(-18deg); flex: none; }
+:is(#roster, #character, #board, #ladder) h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-2), transparent); }
+:is(#roster, #character, #board, #ladder) h3 { margin: 18px 0 8px; font: 600 15px/1.3 var(--font-display); color: var(--text-2); letter-spacing: .04em; }
+:is(#roster, #character, #board, #ladder) .note { color: var(--text-3); font-size: 12.5px; }
+:is(#roster, #character, #board, #ladder) p { color: var(--text-2); }
+:is(#roster, #character, #board, #ladder) b { color: #fff; }
 
 /* 表格 */
-:is(#roster, #character, #board) table {
+:is(#roster, #character, #board, #ladder) table {
   border-collapse: separate; border-spacing: 0; width: 100%; background: rgba(17, 24, 39, .55); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
-:is(#roster, #character, #board) th, :is(#roster, #character, #board) td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; }
-:is(#roster, #character, #board) tr:last-child > :is(td, th) { border-bottom: none; }
-:is(#roster, #character, #board) th { font-weight: 600; font-size: 12px; color: var(--text-2); background: rgba(255, 255, 255, .03); letter-spacing: .03em; white-space: nowrap; }
-:is(#roster, #character, #board) tr:hover > td { background: rgba(47, 198, 255, .05); }
-:is(#roster, #character, #board) pre { white-space: pre-wrap; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12.5px; }
-:is(#roster, #character, #board) code { font: 12px/1.4 var(--font-mono); color: #c3cde0; background: rgba(255, 255, 255, .05); padding: 1px 5px; border-radius: 4px; }
-:is(#roster, #character, #board) pre code { background: none; padding: 0; }
-:is(#roster, #character, #board) ul { padding-left: 20px; }
-:is(#roster, #character, #board) blockquote { margin: 10px 0; padding: 6px 14px; border-left: 3px solid var(--gold); background: rgba(255, 197, 61, .05); color: var(--text-2); }
+:is(#roster, #character, #board, #ladder) th, :is(#roster, #character, #board, #ladder) td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+:is(#roster, #character, #board, #ladder) tr:last-child > :is(td, th) { border-bottom: none; }
+:is(#roster, #character, #board, #ladder) th { font-weight: 600; font-size: 12px; color: var(--text-2); background: rgba(255, 255, 255, .03); letter-spacing: .03em; white-space: nowrap; }
+:is(#roster, #character, #board, #ladder) tr:hover > td { background: rgba(47, 198, 255, .05); }
+:is(#roster, #character, #board, #ladder) pre { white-space: pre-wrap; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12.5px; }
+:is(#roster, #character, #board, #ladder) code { font: 12px/1.4 var(--font-mono); color: #c3cde0; background: rgba(255, 255, 255, .05); padding: 1px 5px; border-radius: 4px; }
+:is(#roster, #character, #board, #ladder) pre code { background: none; padding: 0; }
+:is(#roster, #character, #board, #ladder) ul { padding-left: 20px; }
+:is(#roster, #character, #board, #ladder) blockquote { margin: 10px 0; padding: 6px 14px; border-left: 3px solid var(--gold); background: rgba(255, 197, 61, .05); color: var(--text-2); }
 
 /* 元信息条：一排小标签 */
 :is(#character, #board) .work-meta, #board .ver { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text-2); margin: 0 0 14px; }
@@ -358,6 +358,81 @@ body[data-nav="open"] :is(#board, #roster, #character) { padding-top: 76px; }
 #board .old a { color: #ffe9a8; }
 #board .work-cols { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 24px; align-items: start; }
 #board .design { background: rgba(17, 24, 39, .55); border: 1px solid var(--line); padding: 4px 18px 14px; border-radius: var(--radius); overflow-wrap: anywhere; }
+
+/* 天梯 */
+.ladder-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ladder-head .note { margin: 6px 0 0; }
+.ladder-actions, .ladder-tabs, .ladder-filters, .ladder-board-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.ladder-tabs { margin: 20px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line-2); }
+.ladder-tabs [aria-pressed="true"] { color: var(--text); border-color: var(--p1); background: color-mix(in srgb, var(--panel-solid), var(--p1) 20%); }
+.ladder-board-switch [aria-pressed="true"] { border-color: var(--p2); background: color-mix(in srgb, var(--panel-solid), var(--p2) 18%); }
+.ladder-state { border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 2px 8px; color: var(--gold); white-space: nowrap; }
+.ladder-state.local { color: var(--p2); }
+.ladder-filters { margin-bottom: 12px; }
+.ladder-filters select { max-width: min(240px, 58vw); }
+.ladder-table-wrap { overflow-x: auto; }
+.ladder-table { min-width: 800px; }
+.ladder-table tr.highlight td { background: color-mix(in srgb, var(--panel-solid), var(--p2) 11%); }
+.ladder-table tr.unmatched .ladder-mark { color: var(--text-2); }
+.ladder-rank { color: var(--gold); font: 700 17px var(--font-mono); white-space: nowrap; }
+.ladder-delta { font-size: 11px; }
+.ladder-delta.up { color: var(--p2); }
+.ladder-delta.down { color: var(--bad); }
+.ladder-fighter { display: flex; align-items: center; gap: 9px; }
+.ladder-mark { display: grid; flex: 0 0 34px; height: 34px; place-items: center; background: var(--panel-3); border-radius: var(--radius-sm); color: var(--p2); font-weight: 700; }
+.ladder-fighter a { color: var(--text); font-weight: 650; }
+.ladder-fighter a:hover { color: var(--p2); }
+.ladder-pick { white-space: nowrap; }
+.ladder-pick button { font-size: 12px; min-height: 28px; }
+.ladder-table meter { width: 62px; height: 6px; display: block; accent-color: var(--gold); }
+.ladder-table meter::-webkit-meter-optimum-value { background: var(--gold); }
+.ladder-challenge { background: var(--panel); border: 1px solid var(--line-2); padding: 20px; border-radius: var(--radius); }
+#ladder .ladder-challenge h2 { margin-top: 0; }
+.ladder-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(110px, .5fr); gap: 12px; margin: 18px 0; }
+.ladder-setup label { display: grid; gap: 6px; min-width: 0; }
+.ladder-setup :is(select, input) { width: 100%; }
+#ladder .primary { border-color: var(--p1); background: color-mix(in srgb, var(--panel-solid), var(--p1) 32%); font-weight: 700; }
+.ladder-history details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 7px; }
+.ladder-history summary { cursor: pointer; padding: 9px 12px; }
+.ladder-history summary > * { margin-right: 10px; }
+.ladder-history small, .ladder-versus { color: var(--text-2); }
+.ladder-history ul { list-style: none; margin: 0; padding: 0 12px 9px; }
+.ladder-history li { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 16px; border-top: 1px solid var(--line); padding: 7px 4px; }
+.ladder-history li a { margin-inline-start: auto; }
+#ladder-status { border-inline-start: 3px solid var(--p2); background: var(--panel); padding: 8px 12px; }
+#ladder-status.bad { color: var(--bad); border-color: var(--bad); }
+#ladder-live-status { position: fixed; z-index: 8; bottom: 52px; left: 50%; transform: translateX(-50%); padding: 6px 12px; background: var(--panel); backdrop-filter: var(--glass); border: 1px solid var(--line-2); border-radius: var(--radius); }
+body[data-mode="ladder-live"] #help { display: none; }
+.climb-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+#ladder .climb-heading h2 { margin: 0; flex: 1; white-space: nowrap; }
+.climb-heading .ladder-state { white-space: normal; }
+.climb-select .ladder-setup { grid-template-columns: minmax(0, 360px); }
+.climb-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 14px; }
+.climb-locked { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-top: 0; }
+.climb-locked strong { color: var(--p2); }
+#ladder .climb-overview h3 { color: var(--text); font-size: 22px; margin-top: 10px; }
+.climb-progress { display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.climb-progress progress { width: 100%; height: 10px; accent-color: var(--gold); }
+.climb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 14px 0; }
+.climb-stats > div { padding: 8px 9px; background: var(--panel-2); border-radius: var(--radius-sm); }
+.climb-stats dt { color: var(--text-2); font-size: 12px; }
+.climb-stats dd { margin: 3px 0 0; color: var(--gold); font: 600 16px var(--font-mono); }
+.climb-confirm { border-top: 1px solid var(--line-2); margin-top: 16px; }
+.climb-floors { padding: 12px 14px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); }
+#ladder .climb-floors h3 { margin: 0 0 10px; }
+#ladder .climb-floors ol { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.climb-floors li { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-left: 2px solid var(--line-2); }
+.climb-floors li strong { color: var(--gold); min-width: 3.3em; font-family: var(--font-mono); }
+.climb-floors li small { color: var(--text-2); margin-inline-start: auto; white-space: nowrap; }
+.climb-floors [aria-current="step"] { border-color: var(--p1); background: color-mix(in srgb, var(--panel-solid), var(--p1) 15%); }
+.climb-records { margin-top: 14px; padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.climb-records summary { cursor: pointer; }
+@media (max-width: 620px) {
+  #ladder { padding-inline: 14px; }
+  .ladder-setup { grid-template-columns: 1fr; }
+  .ladder-history summary > span:nth-child(2) { display: inline-block; }
+  .climb-layout { grid-template-columns: 1fr; }
+}
 #board .design table { display: block; overflow-x: auto; } /* 设计说明里的表格太宽时横向滚动，不把文字列挤成一字一行 */
 #board .design table td, #board .design table th { font-size: 13px; white-space: normal; min-width: 3em; vertical-align: top; }
 #board .design table td:last-child { min-width: 14em; }

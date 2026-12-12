@@ -7,7 +7,7 @@ import type { Fighter, World } from './types';
 import { DEFAULT_RULES, type RulesId } from './rules06';
 import { fighterForRules } from './pad-rules';
 
-export interface WorldOptions { startX?: number; rules?: RulesId }
+export interface WorldOptions { startX?: number; rules?: RulesId; bestOf?: 3 }
 
 export const newFighter = (def: CompiledFighter, rules: RulesId = DEFAULT_RULES): Fighter => ({
   def: fighterForRules(def, rules), x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
@@ -42,6 +42,7 @@ export function createWorld(p1: CompiledFighter, p2: CompiledFighter, opts: Worl
   const rules = opts.rules ?? DEFAULT_RULES;
   const w: World = {
     rules, frame: 0, af: 0, hitstop: 0, startX: opts.startX ?? RULES.startX,
+    ...(opts.bestOf === 3 ? { bestOf: 3 as const } : {}),
     fighters: [newFighter(p1, rules), newFighter(p2, rules)], projectiles: [],
     round: 0, timer: 0, wins: [0, 0], draws: 0, phase: 'fight', pauseLeft: 0, result: null, events: [],
   };

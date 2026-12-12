@@ -8,6 +8,7 @@ const BUTTON_ORDER: readonly Button[] = ['L', 'H', 'SP', 'G'];
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */
 export function hashWorld(w: World): string {
   const ints: number[] = [w.frame, w.af, w.hitstop, w.round, w.timer, w.wins[0], w.wins[1], w.draws, PHASES.indexOf(w.phase), w.pauseLeft];
+  if (w.bestOf === 3) ints.push(w.bestOf);
   if (isV6(w)) ints.push(7100);
   if (isV7(w)) ints.push(7110);
   if (w.rules === 'rules-0.8') ints.push(8100);

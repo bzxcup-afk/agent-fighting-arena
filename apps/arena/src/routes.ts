@@ -1,6 +1,6 @@
 import { list, t, withLanguage } from './i18n';
-export type Route = 'roster' | 'character' | 'fight' | 'board' | 'work' | 'blind' | 'replay' | 'preview' | 'local' | 'cpu' | 'watch';
-const ROUTES: Route[] = ['roster', 'character', 'fight', 'board', 'work', 'blind', 'replay', 'preview', 'local', 'cpu', 'watch'];
+export type Route = 'roster' | 'character' | 'fight' | 'board' | 'work' | 'blind' | 'ladder' | 'replay' | 'preview' | 'local' | 'cpu' | 'watch';
+const ROUTES: Route[] = ['roster', 'character', 'fight', 'board', 'work', 'blind', 'ladder', 'replay', 'preview', 'local', 'cpu', 'watch'];
 
 /** 不带 mode 是角色首页；旧的 duel 网址进对战页；其余旧 mode 原样保留 */
 export function routeOf(q: URLSearchParams): Route {
@@ -15,6 +15,7 @@ export const NAV: { route: Route; label: string; href: string }[] = [
   { route: 'roster', label: t("角色"), href: '?mode=roster' },
   { route: 'fight', label: t("对战"), href: '?mode=fight' },
   { route: 'board', label: t("赛事"), href: '?mode=board' },
+  { route: 'ladder', label: t("天梯"), href: '?mode=ladder' },
   { route: 'replay', label: t("回放"), href: '?mode=replay' },
 ];
 

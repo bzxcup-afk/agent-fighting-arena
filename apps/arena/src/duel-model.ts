@@ -16,6 +16,8 @@ export interface DuelOpts {
   /** 通用 AI 源码（浏览器里来自 ?raw 导入，node 里来自 readGenericBrain） */
   generic: string;
   delay?: number;
+  startX?: number;
+  bestOf?: 3;
   /** 帧数上限，与 runMatch 一致 */
   maxFrames?: number;
   /** 每隔这么多帧让出一次事件循环并回调进度 */
@@ -53,7 +55,7 @@ export async function runDuel(o: DuelOpts): Promise<MatchRecord> {
       ctrls.push({ kind: 'brain', player });
       metas.push({ id: s.id, packHash: s.packHash, brain: c.name, brainHash: await sha256Hex(c.source), strategy: c.strategy, balance: s.def.balance ?? null });
     }
-    const match = new LocalMatch(o.sides[0].def, o.sides[1].def, undefined, rules);
+    const match = new LocalMatch(o.sides[0].def, o.sides[1].def, o.startX, rules, o.bestOf);
     const driver = new MatchDriver(match, ctrls as [Controller, Controller], delay);
     const none = new Set<string>();
     while (!match.over && match.inputs.length < max) {

@@ -38,6 +38,8 @@ async function main(): Promise<void> {
   if (route === 'board') return startBoard(q);
   if (route === 'work') return startWork(q);
   if (route === 'blind') return startBlind(q);
+  if (route === 'ladder') return (await import('./ladder-ui')).startLadder(q);
+  if (route === 'replay' && q.has('ladderMatch')) return (await import('./ladder-replay')).startLadderReplay(q);
   const blindCamp = q.get('blind');
   if (route === 'preview' && blindCamp) return startPreview(q, await blindIndex(blindCamp));
   const campaign = q.get('campaign');

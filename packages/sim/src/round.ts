@@ -17,8 +17,10 @@ function endRound(w: World, winner: Side | null, reason: 'ko' | 'time'): void {
   else w.wins[winner]++;
   w.events.push({ type: 'round_end', winner, reason });
   w.fighters.forEach((f, i) => setMode(f, winner === i ? 'win' : 'ko'));
-  if (w.wins[0] >= RULES.winsNeeded || w.wins[1] >= RULES.winsNeeded || w.round >= RULES.maxRounds) {
-    const mw: Side | null = w.wins[0] === w.wins[1] ? null : w.wins[0] > w.wins[1] ? 0 : 1;
+  const winsNeeded = w.wins[0] >= RULES.winsNeeded || w.wins[1] >= RULES.winsNeeded;
+  if (winsNeeded || w.round >= (w.bestOf ?? RULES.maxRounds)) {
+    const tied = w.wins[0] === w.wins[1] || (w.bestOf === 3 && !winsNeeded);
+    const mw: Side | null = tied ? null : w.wins[0] > w.wins[1] ? 0 : 1;
     w.phase = 'matchEnd';
     w.result = { winner: mw };
     w.events.push({ type: 'match_end', winner: mw });

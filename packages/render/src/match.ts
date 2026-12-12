@@ -18,8 +18,9 @@ export class LocalMatch {
   constructor(
     readonly p1: CompiledFighter, readonly p2: CompiledFighter,
     readonly startX: number = RULES.startX, readonly rules: RulesId = LATEST_RULES,
+    readonly bestOf?: 3,
   ) {
-    this.w = createWorld(p1, p2, { startX, rules });
+    this.w = createWorld(p1, p2, { startX, rules, bestOf });
   }
 
   tick(inputs: readonly [FrameInput, FrameInput]): void {
@@ -34,13 +35,14 @@ export class LocalMatch {
   replay(): Replay {
     return {
       version: 1, rules: this.rules, p1: this.p1.id, p2: this.p2.id, startX: this.w.startX,
+      ...(this.w.bestOf === 3 ? { bestOf: this.w.bestOf } : {}),
       inputs: this.inputs.map(([a, b]) => [a, b]),
       checkpoints: [...this.checkpoints, hashWorld(this.w)],
     };
   }
 
   restart(): void {
-    this.w = createWorld(this.p1, this.p2, { startX: this.startX, rules: this.rules });
+    this.w = createWorld(this.p1, this.p2, { startX: this.startX, rules: this.rules, bestOf: this.bestOf });
     this.hud = new HudTracker();
     this.inputs = [];
     this.checkpoints = [];

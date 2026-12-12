@@ -13,6 +13,8 @@
 
 ## 布局注意
 
+天梯实时观战或爬塔在同一页返回内容区。若终局「获胜」横幅仍盖在按钮上，检查 [`startPlay` 的释放流程](../../apps/arena/src/play.ts)是否清空横幅及其他对局浮层。内容页也通过 `data-mode` 隐藏这些层。验收时打完一场 BO3，确认结果仍在天梯面板内，横幅为空且下一场按钮可用。
+
 回放页底部从上到下依次是 `#frame-panel`、`#hp-curve`、`#replay-bar`、`#help`，都是 fixed 定位。改其中一个的高度或内边距，要同步调整其余几个的 `bottom`。展开分析面板时，`#duel-bar` 移到左上，给底部腾出位置。
 
 音乐控制条 `#bgm-ctl` 由 [bgm-ui.ts](../../apps/arena/src/bgm-ui.ts) 在第一次放音乐时挂上。如果当时回放条可见，就放进回放条、排在「分析」前面；否则加 `floating` 类，浮在右下角、`#help` 上方。选中的战斗曲序号记在 localStorage 的 `arena.bgm.battle`，曲目表在 [bgm-model.ts](../../apps/arena/src/bgm-model.ts)，加歌只改这个文件。

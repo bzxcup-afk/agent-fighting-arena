@@ -34,6 +34,16 @@ describe('runDuel（网页里无界面跑完一整场）', () => {
     expect(resolveBrain(gen, 'generic:pressure').hash).toBe(r.p1.brainHash);
   }, 60_000);
 
+  it('天梯 BO3 在一场对局内最多打三个回合，平局不会追加回合，记录可回放', async () => {
+    const r = await runDuel({ sides: [side(passive), side(passive)], brains: ['self', 'self'], seed: 1, generic, bestOf: 3 });
+    expect(r.result).toMatchObject({ reason: 'match', winner: null, wins: [0, 0], draws: 3 });
+    expect(r.replay?.bestOf).toBe(3);
+    const theirs = await runBrainMatch({ p1: { pack: passive }, p2: { pack: passive }, seed: 1, rules: LATEST_RULES, bestOf: 3 });
+    expect(theirs.result).toEqual(r.result);
+    expect(theirs.replay).toEqual(r.replay);
+    expect(playReplay(passive.fighter, passive.fighter, r.replay!).checkpoints).toEqual(r.replay!.checkpoints);
+  }, 60_000);
+
   it('进度回调给出帧数，且中途让出事件循环（页面不卡死）', async () => {
     const frames: number[] = [];
     let yields = 0;

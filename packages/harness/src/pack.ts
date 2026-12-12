@@ -21,10 +21,10 @@ export function packHashOf(dirIn: string): string {
   return sha(readFileSync(join(dir, 'moves.json'), 'utf8') + '\n' + readFileSync(join(dir, 'out', 'frames.json'), 'utf8'));
 }
 
-export function loadPack(dirIn: string, opts: { balance?: string; legacy?: boolean } = {}): FighterPack {
+export function loadPack(dirIn: string, opts: { balance?: string; legacy?: boolean; published?: boolean } = {}): FighterPack {
   const dir = resolve(dirIn);
   const id = basename(dir);
-  const framesPath = join(dir, 'out', 'frames.json');
+  const framesPath = join(opts.published ? dir : join(dir, 'out'), 'frames.json');
   if (!existsSync(framesPath)) throw new Error(`角色 ${id} 没有构建产物：先运行 pnpm fg build ${dirIn}`);
   const movesText = readFileSync(join(dir, 'moves.json'), 'utf8');
   const framesText = readFileSync(framesPath, 'utf8');
