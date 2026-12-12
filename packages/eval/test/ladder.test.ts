@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { challengeLadder, initLadder, sweepLadder, syncLadder, type ChallengeOptions, type LadderFighter } from '../src/ladder';
+import { challengeLadder, debutLadder, initLadder, isFloorFighter, sweepLadder, syncLadder, type ChallengeOptions, type LadderFighter } from '../src/ladder';
 
 const at = '2026-12-11T00:00:00.000Z';
 const fighter = (key: string): LadderFighter => ({
@@ -105,5 +105,80 @@ describe('天梯', () => {
     await expect(challengeLadder(state, 'a', 'c', { ...settings, run })).rejects.toThrow('挑战者名次必须低于守擂者');
     await expect(challengeLadder(state, 'c', 'a', { ...settings, run })).rejects.toThrow('AI 初始化失败');
     expect(state).toEqual(before);
+  });
+
+  it('新角色同步插在底部通用/练习/锚点区前边，基准角色仍排榜尾', () => {
+    const mk = (key: string, model: string | null = 'gpt-6.3-astra', season: number | null = 5): LadderFighter => ({
+      ...fighter(key), model, season,
+    });
+    const initial = [
+      mk('anchor:strong', 'Grok 4.6', null),
+      mk('s5-trial:champ', 'gpt-6.2-sol', 5),
+      mk('custom:thunder', 'glm-5.4', null),
+      mk('anchor:lure-hook', 'Grok 4.6', null),
+      mk('baseline:balanced', null, null),
+      mk('spar-zoner', null, null),
+    ];
+    const state = initLadder(initial, 'rules-0.8', at);
+    expect(isFloorFighter(initial[0]!)).toBe(true);
+    expect(isFloorFighter(initial[2]!)).toBe(false);
+    expect(isFloorFighter(initial[5]!)).toBe(true);
+
+    const added = syncLadder(state, [
+      ...initial,
+      mk('s5-trial:gpt-6.3-astra', 'gpt-6.3-astra', 5),
+      mk('spar-new', null, null),
+    ], at);
+    expect(added).toBe(2);
+    expect(state.entries.map(e => [e.rank, e.key])).toEqual([
+      [1, 'anchor:strong'],
+      [2, 's5-trial:champ'],
+      [3, 'custom:thunder'],
+      [4, 's5-trial:gpt-6.3-astra'],
+      [5, 'anchor:lure-hook'],
+      [6, 'baseline:balanced'],
+      [7, 'spar-zoner'],
+      [8, 'spar-new'],
+    ]);
+    expect(state.entries[3]).toMatchObject({ initialRank: 4, peakRank: 4 });
+    expect(state.entries[4]).toMatchObject({ rank: 5, initialRank: 4, peakRank: 4 });
+  });
+
+  it('新秀定位使用二分爬升与插入顺延，计入正式战绩并保护考官名次', async () => {
+    const roster = Array.from({ length: 16 }, (_, i) => ({
+      ...fighter(`s5:f${i + 1}`), model: 'm', season: 5,
+    }));
+    const state = initLadder(roster, 'rules-0.8', at);
+
+    // 真实实力在第 6 名（能打赢 rank >= 6，打不过 rank <= 5）
+    const result = await debutLadder(state, 's5:f16', 10, (challenger, defender) =>
+      challengeLadder(state, challenger, defender, {
+        ...settings, source: 'debut', placement: 'insert', ignoreRange: true,
+        run: async p1 => {
+          const defNum = Number(defender.slice(4));
+          const challengerWon = defNum >= 6;
+          const p1IsChallenger = p1.key === challenger;
+          const winner = challengerWon === p1IsChallenger ? 0 : 1;
+          return { winner, wins: winner === 0 ? [2, 0] : [0, 2], checkpoint: 'ok' };
+        },
+      }));
+
+    expect(result.startRank).toBe(16);
+    expect(result.endRank).toBe(6);
+    expect(result.played).toBeLessThanOrEqual(10);
+    // 原 f6..f15 应依次顺延为 #7..#16，没有考官被踹到底部
+    expect(state.entries.map(e => e.key)).toEqual([
+      's5:f1', 's5:f2', 's5:f3', 's5:f4', 's5:f5',
+      's5:f16',
+      's5:f6', 's5:f7', 's5:f8', 's5:f9', 's5:f10', 's5:f11', 's5:f12', 's5:f13', 's5:f14', 's5:f15',
+    ]);
+    const rookie = state.entries[5]!;
+    expect(rookie).toMatchObject({
+      key: 's5:f16', rank: 6, peakRank: 6, wins: result.wins,
+      losses: result.played - result.wins, challengeTotal: result.played,
+    });
+    expect(state.matches.every(m => m.source === 'debut' && m.placement === 'insert')).toBe(true);
+    // 考官不重复
+    expect(new Set(state.matches.map(m => m.defenderKey)).size).toBe(state.matches.length);
   });
 });

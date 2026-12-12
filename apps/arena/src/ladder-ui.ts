@@ -183,6 +183,7 @@ export async function startLadder(q: URLSearchParams): Promise<void> {
       const filters: [string, string][] = [
         ['all', t("全部战绩")],
         ...rounds.map<[string, string]>(round => [String(round), t("官方第 {0} 轮", round)]),
+        ...(official.state.matches.some(match => match.source === 'debut') ? [['debut', t("官方新秀定位")] as [string, string]] : []),
         ['manual', t("官方手动挑战")],
       ];
       if (board === 'local') filters.push(['local', t("本地挑战")]);
@@ -193,7 +194,8 @@ export async function startLadder(q: URLSearchParams): Promise<void> {
       const shown = historyRecords.filter(({ match, local }) => {
         if (matchFilter === 'all') return true;
         if (matchFilter === 'local') return local;
-        return !local && (matchFilter === 'manual' ? match.source === 'manual' : String(match.roundId) === matchFilter);
+        if (matchFilter === 'manual' || matchFilter === 'debut') return !local && match.source === matchFilter;
+        return !local && String(match.roundId) === matchFilter;
       });
       const officialNames = new Map(official.state.entries.map(entry => [entry.key, entry.name]));
       const localNames = new Map(localState().entries.map(entry => [entry.key, entry.name]));
@@ -204,7 +206,12 @@ export async function startLadder(q: URLSearchParams): Promise<void> {
           const names = local ? localNames : officialNames;
           const a = names.get(match.challengerKey) ?? match.challengerKey;
           const b = names.get(match.defenderKey) ?? match.defenderKey;
-          return `<details><summary><span class="ladder-state">${local ? t("本地挑战") : match.roundId === null ? t("官方手动挑战") : t("官方第 {0} 轮", match.roundId)}</span>
+          const badge = local
+            ? t("本地挑战")
+            : match.source === 'debut'
+              ? t("官方新秀定位")
+              : match.roundId === null ? t("官方手动挑战") : t("官方第 {0} 轮", match.roundId);
+          return `<details><summary><span class="ladder-state">${badge}</span>
             <span>${esc(a)} <span class="ladder-versus">vs</span> ${esc(b)}</span><b>${match.score.join(' : ')}</b><small>${resultLabel(match)}</small></summary>
             <ul>${match.games.map((game, index) => `<li>
               <span>${esc(match.bestOf === 3 ? t("一场三局两胜") : t("第 {0} 局 · 第 {1} 次", game.game, game.attempt))}</span>
@@ -225,7 +232,8 @@ export async function startLadder(q: URLSearchParams): Promise<void> {
 
   function resultLabel(match: LadderMatch): string {
     if (match.winner === 'draw') return t("平局");
-    return match.swapped ? t("挑战成功 · 换位") : t("守擂成功");
+    if (!match.swapped) return t("守擂成功");
+    return match.placement === 'insert' ? t("定位晋级 · 插入") : t("挑战成功 · 换位");
   }
 
   async function start(kind: 'quick' | 'watch' | 'trial'): Promise<void> {

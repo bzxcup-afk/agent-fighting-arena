@@ -3,7 +3,7 @@
   "rules": "rules-0.8",
   "defaultFormat": "bo3",
   "roundCount": 4,
-  "updatedAt": "2026-12-11T14:13:30.605Z",
+  "updatedAt": "2026-12-12T01:54:01.951Z",
   "entries": [
     {
       "key": "s5-trial:gpt-6.2-sol-xhigh-codex-champion-a1",
@@ -11,7 +11,7 @@
       "model": "gpt-6.2-sol",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/gpt-6.2-sol-xhigh-codex-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.2-sol-xhigh-codex-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -27,19 +27,55 @@
       "rank": 1,
       "initialRank": 1,
       "available": true,
-      "wins": 5,
+      "wins": 6,
       "losses": 0,
       "draws": 0,
-      "gameWins": 10,
-      "gameLosses": 0,
+      "gameWins": 12,
+      "gameLosses": 1,
       "challengeWins": 0,
       "challengeTotal": 0,
-      "defenseWins": 5,
-      "defenseTotal": 5,
-      "streak": 5,
+      "defenseWins": 6,
+      "defenseTotal": 6,
+      "streak": 6,
       "peakRank": 1,
       "lastDelta": 0,
-      "lastMatchAt": "2026-12-11T14:13:30.307Z"
+      "lastMatchAt": "2026-12-12T01:54:01.951Z"
+    },
+    {
+      "key": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "name": "丹翎 · 逐日隼",
+      "model": "gpt-6.3-astra",
+      "season": 5,
+      "resource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "rank": 2,
+      "initialRank": 102,
+      "available": true,
+      "wins": 6,
+      "losses": 1,
+      "draws": 0,
+      "gameWins": 13,
+      "gameLosses": 2,
+      "challengeWins": 6,
+      "challengeTotal": 7,
+      "defenseWins": 0,
+      "defenseTotal": 0,
+      "streak": -1,
+      "peakRank": 2,
+      "lastDelta": 0,
+      "lastMatchAt": "2026-12-12T01:54:01.951Z"
     },
     {
       "key": "s4-trial:gpt-6.1-terra-xhigh-codex-champion-a1",
@@ -60,22 +96,22 @@
         "brainHash": "3cce505a46ca5b9e2c9c973cac53482789f70413be1a4a7a8d1a992cb97786e1",
         "strategy": {}
       },
-      "rank": 2,
+      "rank": 3,
       "initialRank": 2,
       "available": true,
       "wins": 4,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
       "gameWins": 8,
-      "gameLosses": 10,
+      "gameLosses": 12,
       "challengeWins": 0,
       "challengeTotal": 5,
       "defenseWins": 4,
-      "defenseTotal": 4,
-      "streak": -1,
+      "defenseTotal": 5,
+      "streak": -2,
       "peakRank": 2,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-11T14:13:30.307Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-12T01:54:01.718Z"
     },
     {
       "key": "s4-trial:gpt-6.2-sol-xhigh-codex-champion-a1",
@@ -96,7 +132,7 @@
         "brainHash": "f96d3cb07d4c63a46ba73565b90e509e572d027721f8b34cc878e852238db1db",
         "strategy": {}
       },
-      "rank": 3,
+      "rank": 4,
       "initialRank": 8,
       "available": true,
       "wins": 9,
@@ -119,7 +155,7 @@
       "model": "gpt-6.2-astra",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/gpt-6.2-astra-xhigh-codex-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.2-astra-xhigh-codex-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -132,22 +168,22 @@
         "brainHash": "8fe5c8cf9b0a1df48017031c243ec0b98817f305bf0a1e42564ee71fc2fac8b1",
         "strategy": {}
       },
-      "rank": 4,
+      "rank": 5,
       "initialRank": 7,
       "available": true,
       "wins": 7,
-      "losses": 4,
+      "losses": 5,
       "draws": 0,
       "gameWins": 14,
-      "gameLosses": 9,
+      "gameLosses": 11,
       "challengeWins": 4,
       "challengeTotal": 7,
       "defenseWins": 3,
-      "defenseTotal": 4,
-      "streak": -1,
+      "defenseTotal": 5,
+      "streak": -2,
       "peakRank": 4,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-11T14:13:28.964Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-12T01:54:01.406Z"
     },
     {
       "key": "s2-champion:minimax-m4-max-opencode-champion-a1",
@@ -172,7 +208,7 @@
           "antiAir": 0.75
         }
       },
-      "rank": 5,
+      "rank": 6,
       "initialRank": 5,
       "available": true,
       "wins": 4,
@@ -208,7 +244,7 @@
         "brainHash": "34be56965a8317a97304b93a3c3ed320caf785cab32343d652b07bc89440da3d",
         "strategy": {}
       },
-      "rank": 6,
+      "rank": 7,
       "initialRank": 4,
       "available": true,
       "wins": 2,
@@ -247,22 +283,22 @@
           "zoning": 0.6
         }
       },
-      "rank": 7,
+      "rank": 8,
       "initialRank": 3,
       "available": true,
       "wins": 0,
-      "losses": 4,
+      "losses": 5,
       "draws": 0,
       "gameWins": 0,
-      "gameLosses": 8,
+      "gameLosses": 10,
       "challengeWins": 0,
       "challengeTotal": 0,
       "defenseWins": 0,
-      "defenseTotal": 4,
-      "streak": -4,
+      "defenseTotal": 5,
+      "streak": -5,
       "peakRank": 3,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-11T14:13:27.699Z"
+      "lastMatchAt": "2026-12-12T01:54:01.232Z"
     },
     {
       "key": "s3-champion-pool3:claude-sonnet-5-5-xhigh-claude-champion-a1",
@@ -283,7 +319,7 @@
         "brainHash": "f5e6aea9ee530f6cc52ca19768241f15fe7383dc490b87a20eac988a1ba33f2b",
         "strategy": {}
       },
-      "rank": 8,
+      "rank": 9,
       "initialRank": 10,
       "available": true,
       "wins": 6,
@@ -319,7 +355,7 @@
         "brainHash": "d0dfc88a6c61beab8a890ca120d4e6ef56707e76d90f91936ec954f5b6718964",
         "strategy": {}
       },
-      "rank": 9,
+      "rank": 10,
       "initialRank": 11,
       "available": true,
       "wins": 6,
@@ -360,7 +396,7 @@
           "respect": 72
         }
       },
-      "rank": 10,
+      "rank": 11,
       "initialRank": 6,
       "available": true,
       "wins": 0,
@@ -396,7 +432,7 @@
         "brainHash": "8c48e3d3ea56685ca30685343bf799dc98743646b83bd50c1c9e180b6e4f4ee6",
         "strategy": {}
       },
-      "rank": 11,
+      "rank": 12,
       "initialRank": 22,
       "available": true,
       "wins": 15,
@@ -436,7 +472,7 @@
           "mixup": 0.6
         }
       },
-      "rank": 12,
+      "rank": 13,
       "initialRank": 17,
       "available": true,
       "wins": 9,
@@ -472,22 +508,22 @@
         "brainHash": "25b7343211a66a9535487e0d82d6dc845f603466966c9c082081d1fc1626b95e",
         "strategy": {}
       },
-      "rank": 13,
+      "rank": 14,
       "initialRank": 9,
       "available": true,
       "wins": 0,
-      "losses": 4,
+      "losses": 5,
       "draws": 0,
       "gameWins": 0,
-      "gameLosses": 8,
+      "gameLosses": 10,
       "challengeWins": 0,
       "challengeTotal": 0,
       "defenseWins": 0,
-      "defenseTotal": 4,
-      "streak": -4,
+      "defenseTotal": 5,
+      "streak": -5,
       "peakRank": 9,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-11T14:13:23.750Z"
+      "lastMatchAt": "2026-12-12T01:54:01.045Z"
     },
     {
       "key": "s3-champion-pool3:deepseek-v4.1-flash-max-opencode-champion-a1",
@@ -508,7 +544,7 @@
         "brainHash": "b1fd9a5dd370df7bbb1e86028d33e8e76c57df024b0614030fef8b0c4ea22045",
         "strategy": {}
       },
-      "rank": 14,
+      "rank": 15,
       "initialRank": 21,
       "available": true,
       "wins": 11,
@@ -531,7 +567,7 @@
       "model": "Gemini 4 Hydrogen",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/gemini-4-hydrogen-antigravity-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/gemini-4-hydrogen-antigravity-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -544,7 +580,7 @@
         "brainHash": "b0c29ba4c7fdce77bb7e1541d3e516ea10dc3a12aa214fb7362008d2dd40d028",
         "strategy": {}
       },
-      "rank": 15,
+      "rank": 16,
       "initialRank": 13,
       "available": true,
       "wins": 2,
@@ -580,7 +616,7 @@
         "brainHash": "482bc2a8735acda82e19ab0c4c935a367dd15886853b0ffa79326e3237d6ed72",
         "strategy": {}
       },
-      "rank": 16,
+      "rank": 17,
       "initialRank": 12,
       "available": true,
       "wins": 0,
@@ -603,7 +639,7 @@
       "model": "claude-sonnet-5-5",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/claude-sonnet-5-5-xhigh-claude-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/claude-sonnet-5-5-xhigh-claude-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -616,7 +652,7 @@
         "brainHash": "3043c2855fb12b0efec1a92b8ac7ccd44c0ed7115a553073f527533ab8e7ea21",
         "strategy": {}
       },
-      "rank": 17,
+      "rank": 18,
       "initialRank": 18,
       "available": true,
       "wins": 5,
@@ -652,7 +688,7 @@
         "brainHash": "c7b0221bffb1fe1dbac86bdb5d1ae722566b045d21cca067d0f87ed3cc62f0fe",
         "strategy": {}
       },
-      "rank": 18,
+      "rank": 19,
       "initialRank": 14,
       "available": true,
       "wins": 0,
@@ -688,7 +724,7 @@
         "brainHash": "37a4d0c8fda95700b04d3a14bbe5727b0794011ac8482ea399b32ae510b0b72d",
         "strategy": {}
       },
-      "rank": 19,
+      "rank": 20,
       "initialRank": 15,
       "available": true,
       "wins": 0,
@@ -724,7 +760,7 @@
         "brainHash": "e532ec1a6c6b112fdf2d2fefa93d687a40415140aea28f5cc16b363b60b43964",
         "strategy": {}
       },
-      "rank": 20,
+      "rank": 21,
       "initialRank": 16,
       "available": true,
       "wins": 0,
@@ -764,7 +800,7 @@
           "pushblock": 0.55
         }
       },
-      "rank": 21,
+      "rank": 22,
       "initialRank": 24,
       "available": true,
       "wins": 7,
@@ -800,7 +836,7 @@
         "brainHash": "f82c221342f1cb85b7ff97db0189ed138ab6a3e24046ef9543426827c0101ff8",
         "strategy": {}
       },
-      "rank": 22,
+      "rank": 23,
       "initialRank": 19,
       "available": true,
       "wins": 1,
@@ -823,7 +859,7 @@
       "model": "kimi-k3.1-pro",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/kimi-k3.1-pro-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/kimi-k3.1-pro-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -836,7 +872,7 @@
         "brainHash": "1851e7988bceab7b13f0cf91f96ea0e8d3acc0d1e52317a2637e58aa92158095",
         "strategy": {}
       },
-      "rank": 23,
+      "rank": 24,
       "initialRank": 23,
       "available": true,
       "wins": 4,
@@ -872,7 +908,7 @@
         "brainHash": "6c433734267f3c0e9295c5dd52bf38edc733b845bd6e17e90c0d11f9691cbdb3",
         "strategy": {}
       },
-      "rank": 24,
+      "rank": 25,
       "initialRank": 20,
       "available": true,
       "wins": 0,
@@ -908,7 +944,7 @@
         "brainHash": "73a747cea5d48ea8d6e50614503166418035042455aee1df5247bd596c6fbf34",
         "strategy": {}
       },
-      "rank": 25,
+      "rank": 26,
       "initialRank": 32,
       "available": true,
       "wins": 11,
@@ -944,22 +980,22 @@
         "brainHash": "2831333ca1d5bbc8577053bfc350f2bf5dd1ff1c5ecc71c55fe52b9204a6a60a",
         "strategy": {}
       },
-      "rank": 26,
+      "rank": 27,
       "initialRank": 26,
       "available": true,
       "wins": 4,
-      "losses": 4,
+      "losses": 5,
       "draws": 0,
       "gameWins": 9,
-      "gameLosses": 9,
+      "gameLosses": 11,
       "challengeWins": 1,
       "challengeTotal": 4,
       "defenseWins": 3,
-      "defenseTotal": 4,
-      "streak": -1,
+      "defenseTotal": 5,
+      "streak": -2,
       "peakRank": 25,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-11T14:13:13.869Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-12T01:54:00.832Z"
     },
     {
       "key": "s2-champion:gpt-6.2-astra-xhigh-codex-champion-a1",
@@ -980,7 +1016,7 @@
         "brainHash": "7d4f3866e79dfe8dbb711caae5292bee1a4c9fabaf3df0fc3159f91339644779",
         "strategy": {}
       },
-      "rank": 27,
+      "rank": 28,
       "initialRank": 27,
       "available": true,
       "wins": 4,
@@ -1016,7 +1052,7 @@
         "brainHash": "4229fbe8fd38fbcc93eeb7d53829210789a70ffa5dad57b3c3e21e30cf552dfc",
         "strategy": {}
       },
-      "rank": 28,
+      "rank": 29,
       "initialRank": 37,
       "available": true,
       "wins": 13,
@@ -1056,7 +1092,7 @@
           "antiAir": 88
         }
       },
-      "rank": 29,
+      "rank": 30,
       "initialRank": 25,
       "available": true,
       "wins": 0,
@@ -1079,7 +1115,7 @@
       "model": "step-5",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/step-5-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/step-5-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1096,7 +1132,7 @@
           "guard": 0.72
         }
       },
-      "rank": 30,
+      "rank": 31,
       "initialRank": 28,
       "available": true,
       "wins": 2,
@@ -1119,7 +1155,7 @@
       "model": "deepseek-v4.1-flash",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/deepseek-v4.1-flash-max-opencode-champion-a3/",
+        "base": "/campaigns/s5-trial/v13/fighters/deepseek-v4.1-flash-max-opencode-champion-a3/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1132,7 +1168,7 @@
         "brainHash": "8cc7a75c2d52722b1ab56a62f98a9ce1338a646d59412d0e4634481796bf745e",
         "strategy": {}
       },
-      "rank": 31,
+      "rank": 32,
       "initialRank": 33,
       "available": true,
       "wins": 6,
@@ -1171,7 +1207,7 @@
           "zoning": 0.55
         }
       },
-      "rank": 32,
+      "rank": 33,
       "initialRank": 31,
       "available": true,
       "wins": 3,
@@ -1207,7 +1243,7 @@
         "brainHash": "85407db663725003c5e2fc9b78bc8b8561285f1a70fa3e326c13967dcc7234c3",
         "strategy": {}
       },
-      "rank": 33,
+      "rank": 34,
       "initialRank": 29,
       "available": true,
       "wins": 0,
@@ -1243,7 +1279,7 @@
         "brainHash": "618abf3a8c5ccdb369a0f08bb7f72570bf42507476e049caee10b9aadc295299",
         "strategy": {}
       },
-      "rank": 34,
+      "rank": 35,
       "initialRank": 30,
       "available": true,
       "wins": 0,
@@ -1279,7 +1315,7 @@
         "brainHash": "739afbf200d8b0b3e689882192991109fec30da786c01dbfac65deb3caf1a054",
         "strategy": {}
       },
-      "rank": 35,
+      "rank": 36,
       "initialRank": 44,
       "available": true,
       "wins": 13,
@@ -1315,7 +1351,7 @@
         "brainHash": "c7d2bd073df25085f75ea3e4bc5f060cbad532dddab24038fd8c27d638bb9be7",
         "strategy": {}
       },
-      "rank": 36,
+      "rank": 37,
       "initialRank": 41,
       "available": true,
       "wins": 9,
@@ -1351,7 +1387,7 @@
         "brainHash": "397bc8d20649ab9db3db68d8fb653166d28cdffd9410a44d3cf363904b255251",
         "strategy": {}
       },
-      "rank": 37,
+      "rank": 38,
       "initialRank": 34,
       "available": true,
       "wins": 1,
@@ -1388,7 +1424,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 38,
+      "rank": 39,
       "initialRank": 40,
       "available": true,
       "wins": 6,
@@ -1428,7 +1464,7 @@
           "throw": 0.2
         }
       },
-      "rank": 39,
+      "rank": 40,
       "initialRank": 35,
       "available": true,
       "wins": 0,
@@ -1468,7 +1504,7 @@
           "techThrow": 0.3
         }
       },
-      "rank": 40,
+      "rank": 41,
       "initialRank": 36,
       "available": true,
       "wins": 0,
@@ -1491,7 +1527,7 @@
       "model": "muse-ember-1.1-free",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/muse-ember-1.1-max-opencode-champion-a2/",
+        "base": "/campaigns/s5-trial/v13/fighters/muse-ember-1.1-max-opencode-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1507,7 +1543,7 @@
           "patience": 55
         }
       },
-      "rank": 41,
+      "rank": 42,
       "initialRank": 38,
       "available": true,
       "wins": 1,
@@ -1530,7 +1566,7 @@
       "model": "gpt-6.1-terra",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1543,7 +1579,7 @@
         "brainHash": "b7ba1068a27d02785102a063f84146c0b853f3d36a0c240b3bfb05032ffd4bc2",
         "strategy": {}
       },
-      "rank": 42,
+      "rank": 43,
       "initialRank": 45,
       "available": true,
       "wins": 7,
@@ -1579,7 +1615,7 @@
         "brainHash": "aa81390d612e81e940d13676d10377770b5244841cc07db06cf46094e32cf06d",
         "strategy": {}
       },
-      "rank": 43,
+      "rank": 44,
       "initialRank": 39,
       "available": true,
       "wins": 0,
@@ -1602,7 +1638,7 @@
       "model": "deepseek-v4.1-flash",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/deepseek-v4.1-flash-max-opencode-champion-a2/",
+        "base": "/campaigns/s5-trial/v13/fighters/deepseek-v4.1-flash-max-opencode-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1615,7 +1651,7 @@
         "brainHash": "bfe1a32d3aba32d05805aeabab2a9f37dbfcca88a42a36cbee18a9047390f65b",
         "strategy": {}
       },
-      "rank": 44,
+      "rank": 45,
       "initialRank": 42,
       "available": true,
       "wins": 2,
@@ -1651,7 +1687,7 @@
         "brainHash": "3e73aba46d6148030492f0fdb36f7c12f0c788b6fd37d2eef7b80a92c34f31b0",
         "strategy": {}
       },
-      "rank": 45,
+      "rank": 46,
       "initialRank": 46,
       "available": true,
       "wins": 5,
@@ -1674,7 +1710,7 @@
       "model": "glm-5.3-flash",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/glm-5.3-flash-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/glm-5.3-flash-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1690,7 +1726,7 @@
           "spacing": 5
         }
       },
-      "rank": 46,
+      "rank": 47,
       "initialRank": 47,
       "available": true,
       "wins": 5,
@@ -1728,7 +1764,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 47,
+      "rank": 48,
       "initialRank": 43,
       "available": true,
       "wins": 0,
@@ -1751,7 +1787,7 @@
       "model": "subq-savant-1.4-free",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/subq-savant-1.4-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/subq-savant-1.4-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1764,7 +1800,7 @@
         "brainHash": "8b05f482a68163cd442b6ad2a772f898e004e45d8871c19b0ef701aec953bd00",
         "strategy": {}
       },
-      "rank": 48,
+      "rank": 49,
       "initialRank": 51,
       "available": true,
       "wins": 7,
@@ -1787,7 +1823,7 @@
       "model": "mimo-v2.6-pro",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/mimo-v2.6-pro-high-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/mimo-v2.6-pro-high-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1800,7 +1836,7 @@
         "brainHash": "49144d2b4521bda79506b02af433eeab765380461413180fb248c598a6f7eaee",
         "strategy": {}
       },
-      "rank": 49,
+      "rank": 50,
       "initialRank": 49,
       "available": true,
       "wins": 4,
@@ -1836,7 +1872,7 @@
         "brainHash": "e7088192060e6223b67383d20d9adb9bf651ea2811e0f9a347d94861f63f03a0",
         "strategy": {}
       },
-      "rank": 50,
+      "rank": 51,
       "initialRank": 48,
       "available": true,
       "wins": 2,
@@ -1875,22 +1911,22 @@
           "grabMix": 38
         }
       },
-      "rank": 51,
+      "rank": 52,
       "initialRank": 50,
       "available": true,
       "wins": 3,
-      "losses": 4,
+      "losses": 5,
       "draws": 0,
       "gameWins": 8,
-      "gameLosses": 10,
+      "gameLosses": 12,
       "challengeWins": 0,
       "challengeTotal": 3,
       "defenseWins": 3,
-      "defenseTotal": 4,
-      "streak": -1,
+      "defenseTotal": 5,
+      "streak": -2,
       "peakRank": 50,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-11T14:12:59.925Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-12T01:54:00.485Z"
     },
     {
       "key": "s2-champion:deepseek-v4.1-flash-max-opencode-champion-a1",
@@ -1911,7 +1947,7 @@
         "brainHash": "68359e83a4e53697a89e46a8ee3415571dbe70640e3168fb33027d4e7ff41757",
         "strategy": {}
       },
-      "rank": 52,
+      "rank": 53,
       "initialRank": 52,
       "available": true,
       "wins": 4,
@@ -1934,7 +1970,7 @@
       "model": "hy4",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/hy4-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/hy4-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1947,7 +1983,7 @@
         "brainHash": "074148a9c09f2bcae4b9a6f9a45386e2aadff5e35d60a1f35795c359918dce46",
         "strategy": {}
       },
-      "rank": 53,
+      "rank": 54,
       "initialRank": 53,
       "available": true,
       "wins": 4,
@@ -1983,7 +2019,7 @@
         "brainHash": "4c1339731988e7fed2c97d636b6888fc514c7ec558757d04983b23bae60d739d",
         "strategy": {}
       },
-      "rank": 54,
+      "rank": 55,
       "initialRank": 54,
       "available": true,
       "wins": 4,
@@ -2006,7 +2042,7 @@
       "model": "deepseek-v4.1-flash",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/deepseek-v4.1-flash-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/deepseek-v4.1-flash-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -2019,7 +2055,7 @@
         "brainHash": "7db8b3e754ffad06bb69902c2134ccb18c34d9ddb828804525cdaad4ea0d83f4",
         "strategy": {}
       },
-      "rank": 55,
+      "rank": 56,
       "initialRank": 55,
       "available": true,
       "wins": 4,
@@ -2055,7 +2091,7 @@
         "brainHash": "a518988ae0d0d4eddcb6a5fae6ed94f93e5210aeb533ceb1cbdb57c85b644d2f",
         "strategy": {}
       },
-      "rank": 56,
+      "rank": 57,
       "initialRank": 56,
       "available": true,
       "wins": 3,
@@ -2091,7 +2127,7 @@
         "brainHash": "c8688edf013edf312197896e553240d50edf000a43bf843d866fbd7ee901e970",
         "strategy": {}
       },
-      "rank": 57,
+      "rank": 58,
       "initialRank": 58,
       "available": true,
       "wins": 5,
@@ -2114,7 +2150,7 @@
       "model": "muse-ember-1.1-free",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/muse-ember-1.1-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/muse-ember-1.1-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -2127,7 +2163,7 @@
         "brainHash": "afff5597abeb63c941af4181e4500347ed8fa09664eb47f182ec62973cbf9af6",
         "strategy": {}
       },
-      "rank": 58,
+      "rank": 59,
       "initialRank": 61,
       "available": true,
       "wins": 7,
@@ -2163,7 +2199,7 @@
         "brainHash": "b7063322899be0e993c667aa2e6799d5e2fbebc731c633c3bb46543dd68f3a57",
         "strategy": {}
       },
-      "rank": 59,
+      "rank": 60,
       "initialRank": 78,
       "available": true,
       "wins": 23,
@@ -2186,7 +2222,7 @@
       "model": "grok-4.7",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/grok-4.7-xhigh-grok-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/grok-4.7-xhigh-grok-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -2199,7 +2235,7 @@
         "brainHash": "0dd84d32c6312d4f27d0d650e3e583eae3679048de210ba54650d8312a85eb75",
         "strategy": {}
       },
-      "rank": 60,
+      "rank": 61,
       "initialRank": 57,
       "available": true,
       "wins": 1,
@@ -2235,7 +2271,7 @@
         "brainHash": "2735c18ae695bb91a83bd8eaa81b438612efd645c41bd7404bda873a00b16b44",
         "strategy": {}
       },
-      "rank": 61,
+      "rank": 62,
       "initialRank": 60,
       "available": true,
       "wins": 3,
@@ -2258,7 +2294,7 @@
       "model": "glm-5.3",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/glm-5.3-max-opencode-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/glm-5.3-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -2271,7 +2307,7 @@
         "brainHash": "39fad4690d122e669d7614163a28a324e01c271dc9aa3d1d977136468aaa137e",
         "strategy": {}
       },
-      "rank": 62,
+      "rank": 63,
       "initialRank": 59,
       "available": true,
       "wins": 1,
@@ -2307,7 +2343,7 @@
         "brainHash": "c064671c74dbd65900423a1efe7c73220717b6ea8e6d588123a2049534eb0930",
         "strategy": {}
       },
-      "rank": 63,
+      "rank": 64,
       "initialRank": 63,
       "available": true,
       "wins": 4,
@@ -2346,7 +2382,7 @@
           "counterHunger": 62
         }
       },
-      "rank": 64,
+      "rank": 65,
       "initialRank": 68,
       "available": true,
       "wins": 8,
@@ -2382,7 +2418,7 @@
         "brainHash": "09c0eb65278629fad4e91260812fedec0c38c01b543855f955f384f8babeedbf",
         "strategy": {}
       },
-      "rank": 65,
+      "rank": 66,
       "initialRank": 64,
       "available": true,
       "wins": 3,
@@ -2405,7 +2441,7 @@
       "model": "grok-4.6",
       "season": 5,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/grok-4.6-xhigh-grok-champion-a1/",
+        "base": "/campaigns/s5-trial/v13/fighters/grok-4.6-xhigh-grok-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -2422,7 +2458,7 @@
           "keepout": 64
         }
       },
-      "rank": 66,
+      "rank": 67,
       "initialRank": 62,
       "available": true,
       "wins": 0,
@@ -2461,7 +2497,7 @@
           "counterRate": 62
         }
       },
-      "rank": 67,
+      "rank": 68,
       "initialRank": 67,
       "available": true,
       "wins": 4,
@@ -2497,7 +2533,7 @@
         "brainHash": "eba7bc32800384a32dcf5155e22778e601a1d945ae701cd3e0440d67e76c0e82",
         "strategy": {}
       },
-      "rank": 68,
+      "rank": 69,
       "initialRank": 87,
       "available": true,
       "wins": 23,
@@ -2532,7 +2568,7 @@
         "brainHash": "3b4025162b9497909881d98014150bb7aac8f67c9a1dfbbafd00ae75b9661dd9",
         "strategy": {}
       },
-      "rank": 69,
+      "rank": 70,
       "initialRank": 65,
       "available": true,
       "wins": 0,
@@ -2571,7 +2607,7 @@
           "counterRate": 72
         }
       },
-      "rank": 70,
+      "rank": 71,
       "initialRank": 66,
       "available": true,
       "wins": 0,
@@ -2609,7 +2645,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 71,
+      "rank": 72,
       "initialRank": 69,
       "available": true,
       "wins": 2,
@@ -2648,7 +2684,7 @@
           "projectileRate": 0.5
         }
       },
-      "rank": 72,
+      "rank": 73,
       "initialRank": 70,
       "available": true,
       "wins": 2,
@@ -2684,7 +2720,7 @@
         "brainHash": "6d201c8bfdac87a51a6f5f9d65fdad3f71993e92571461ed3bf4d904541405fa",
         "strategy": {}
       },
-      "rank": 73,
+      "rank": 74,
       "initialRank": 71,
       "available": true,
       "wins": 2,
@@ -2722,7 +2758,7 @@
           "aggression": 60
         }
       },
-      "rank": 74,
+      "rank": 75,
       "initialRank": 75,
       "available": true,
       "wins": 5,
@@ -2763,7 +2799,7 @@
           "reversal": 62
         }
       },
-      "rank": 75,
+      "rank": 76,
       "initialRank": 73,
       "available": true,
       "wins": 2,
@@ -2805,7 +2841,7 @@
           "antiAirDist": 1050
         }
       },
-      "rank": 76,
+      "rank": 77,
       "initialRank": 72,
       "available": true,
       "wins": 0,
@@ -2845,7 +2881,7 @@
           "jump": 20
         }
       },
-      "rank": 77,
+      "rank": 78,
       "initialRank": 74,
       "available": true,
       "wins": 1,
@@ -2881,7 +2917,7 @@
         "brainHash": "7e4732fb055438e0fde92f3d68d08220d84c1628064fb7e48ae1193181d471ab",
         "strategy": {}
       },
-      "rank": 78,
+      "rank": 79,
       "initialRank": 77,
       "available": true,
       "wins": 3,
@@ -2920,7 +2956,7 @@
           "zoning": 0.7
         }
       },
-      "rank": 79,
+      "rank": 80,
       "initialRank": 81,
       "available": true,
       "wins": 3,
@@ -2956,7 +2992,7 @@
         "brainHash": "e5d6e60bfa174f9e1e580025e5f0d1853c3261274c8b1bdf959adcbdb08f2529",
         "strategy": {}
       },
-      "rank": 80,
+      "rank": 81,
       "initialRank": 76,
       "available": true,
       "wins": 0,
@@ -2995,7 +3031,7 @@
           "patience": 45
         }
       },
-      "rank": 81,
+      "rank": 82,
       "initialRank": 80,
       "available": true,
       "wins": 3,
@@ -3031,7 +3067,7 @@
         "brainHash": "ff5a1099851245203ac25ec76bac2e049455716ce9779e30b678814ead44dbef",
         "strategy": {}
       },
-      "rank": 82,
+      "rank": 83,
       "initialRank": 79,
       "available": true,
       "wins": 1,
@@ -3069,7 +3105,7 @@
           "aggression": 50
         }
       },
-      "rank": 83,
+      "rank": 84,
       "initialRank": 82,
       "available": true,
       "wins": 0,
@@ -3107,7 +3143,7 @@
           "aggression": 0.6
         }
       },
-      "rank": 84,
+      "rank": 85,
       "initialRank": 83,
       "available": true,
       "wins": 3,
@@ -3144,7 +3180,7 @@
         "brainHash": "797fdbd3dcc1be1d386ffa7115172e73d191c93188ff65356a2d7b1fbe0f2584",
         "strategy": {}
       },
-      "rank": 85,
+      "rank": 86,
       "initialRank": 99,
       "available": true,
       "wins": 18,
@@ -3185,7 +3221,7 @@
           "jump": 22
         }
       },
-      "rank": 86,
+      "rank": 87,
       "initialRank": 86,
       "available": true,
       "wins": 4,
@@ -3226,7 +3262,7 @@
           "fireballBias": 74
         }
       },
-      "rank": 87,
+      "rank": 88,
       "initialRank": 84,
       "available": true,
       "wins": 1,
@@ -3262,7 +3298,7 @@
         "brainHash": "ae0682b9ba10c85caf7160bf310ce47007acdeeea7ad8ecb61869f983efc09fd",
         "strategy": {}
       },
-      "rank": 88,
+      "rank": 89,
       "initialRank": 88,
       "available": true,
       "wins": 4,
@@ -3304,7 +3340,7 @@
           "sweepRate": 18
         }
       },
-      "rank": 89,
+      "rank": 90,
       "initialRank": 85,
       "available": true,
       "wins": 0,
@@ -3339,7 +3375,7 @@
         "brainHash": "4e8d3110c3fd1f3dfa913a1601c22f67175ef8a4d97b57608247069cf5663741",
         "strategy": {}
       },
-      "rank": 90,
+      "rank": 91,
       "initialRank": 89,
       "available": true,
       "wins": 3,
@@ -3375,7 +3411,7 @@
         "brainHash": "7e4732fb055438e0fde92f3d68d08220d84c1628064fb7e48ae1193181d471ab",
         "strategy": {}
       },
-      "rank": 91,
+      "rank": 92,
       "initialRank": 92,
       "available": true,
       "wins": 5,
@@ -3411,7 +3447,7 @@
         "brainHash": "e5d6e60bfa174f9e1e580025e5f0d1853c3261274c8b1bdf959adcbdb08f2529",
         "strategy": {}
       },
-      "rank": 92,
+      "rank": 93,
       "initialRank": 91,
       "available": true,
       "wins": 3,
@@ -3449,7 +3485,7 @@
           "aggression": 60
         }
       },
-      "rank": 93,
+      "rank": 94,
       "initialRank": 90,
       "available": true,
       "wins": 1,
@@ -3488,7 +3524,7 @@
           "grabMix": 42
         }
       },
-      "rank": 94,
+      "rank": 95,
       "initialRank": 95,
       "available": true,
       "wins": 5,
@@ -3527,7 +3563,7 @@
           "venom": 48
         }
       },
-      "rank": 95,
+      "rank": 96,
       "initialRank": 93,
       "available": true,
       "wins": 2,
@@ -3563,7 +3599,7 @@
         "brainHash": "b7063322899be0e993c667aa2e6799d5e2fbebc731c633c3bb46543dd68f3a57",
         "strategy": {}
       },
-      "rank": 96,
+      "rank": 97,
       "initialRank": 96,
       "available": true,
       "wins": 4,
@@ -3602,7 +3638,7 @@
           "respect": 64
         }
       },
-      "rank": 97,
+      "rank": 98,
       "initialRank": 94,
       "available": true,
       "wins": 1,
@@ -3637,7 +3673,7 @@
         "brainHash": "e3b58db94e0942fbcf9150ef227b9246be6bd924c51d324ed5331a442d4c362a",
         "strategy": {}
       },
-      "rank": 98,
+      "rank": 99,
       "initialRank": 111,
       "available": true,
       "wins": 17,
@@ -3676,7 +3712,7 @@
           "patience": 45
         }
       },
-      "rank": 99,
+      "rank": 100,
       "initialRank": 98,
       "available": true,
       "wins": 3,
@@ -3712,7 +3748,7 @@
         "brainHash": "ff5a1099851245203ac25ec76bac2e049455716ce9779e30b678814ead44dbef",
         "strategy": {}
       },
-      "rank": 100,
+      "rank": 101,
       "initialRank": 97,
       "available": true,
       "wins": 1,
@@ -3749,7 +3785,7 @@
         "brainHash": "695e2f71e18c1af3f725e7eb2ca881d471bc947548b4e609451d8d2a4e216d99",
         "strategy": {}
       },
-      "rank": 101,
+      "rank": 102,
       "initialRank": 100,
       "available": true,
       "wins": 3,
@@ -3767,12 +3803,47 @@
       "lastMatchAt": "2026-12-11T14:12:22.016Z"
     },
     {
+      "key": "custom:claude-showcase",
+      "name": "Claude",
+      "model": "manual",
+      "season": null,
+      "resource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "4c1a19d9574c6e456f30f82df8cd7461d7362c8866028984c6afc642dde55291",
+        "brainHash": "695e2f71e18c1af3f725e7eb2ca881d471bc947548b4e609451d8d2a4e216d99",
+        "strategy": {}
+      },
+      "rank": 103,
+      "initialRank": 103,
+      "available": true,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0,
+      "gameWins": 0,
+      "gameLosses": 0,
+      "challengeWins": 0,
+      "challengeTotal": 0,
+      "defenseWins": 0,
+      "defenseTotal": 0,
+      "streak": 0,
+      "peakRank": 103,
+      "lastDelta": 0,
+      "lastMatchAt": null
+    },
+    {
       "key": "anchor:lure-hook",
       "name": "空钩",
       "model": "Grok 4.6",
       "season": null,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/anchor-lure-hook/",
+        "base": "/campaigns/s5-trial/v13/fighters/anchor-lure-hook/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -3785,7 +3856,7 @@
         "brainHash": "70d2c81c00ca594f7881684dda2f093a56f3fa87c799654ef47231cc151212a3",
         "strategy": {}
       },
-      "rank": 102,
+      "rank": 104,
       "initialRank": 101,
       "available": true,
       "wins": 3,
@@ -3808,7 +3879,7 @@
       "model": "Grok 4.6",
       "season": null,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/anchor-lure-moth/",
+        "base": "/campaigns/s5-trial/v13/fighters/anchor-lure-moth/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -3825,7 +3896,7 @@
           "counterRate": 0.72
         }
       },
-      "rank": 103,
+      "rank": 105,
       "initialRank": 102,
       "available": true,
       "wins": 3,
@@ -3848,7 +3919,7 @@
       "model": null,
       "season": null,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/anchor-utsusemi/",
+        "base": "/campaigns/s5-trial/v13/fighters/anchor-utsusemi/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -3861,7 +3932,7 @@
         "brainHash": "8258e7c05789174dcac679df957eb495f24fc159221e23e0a833189f344ed74f",
         "strategy": {}
       },
-      "rank": 104,
+      "rank": 106,
       "initialRank": 104,
       "available": true,
       "wins": 4,
@@ -3884,7 +3955,7 @@
       "model": "Grok 4.6",
       "season": null,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/anchor-silk-fox/",
+        "base": "/campaigns/s5-trial/v13/fighters/anchor-silk-fox/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -3900,7 +3971,7 @@
           "bait": 72
         }
       },
-      "rank": 105,
+      "rank": 107,
       "initialRank": 103,
       "available": true,
       "wins": 2,
@@ -3923,7 +3994,7 @@
       "model": "deepseek-v4.1-flash",
       "season": null,
       "resource": {
-        "base": "/campaigns/s5-trial/v12/fighters/anchor-white-fox/",
+        "base": "/campaigns/s5-trial/v13/fighters/anchor-white-fox/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -3936,7 +4007,7 @@
         "brainHash": "fd4980b5249f8562100e4e80beec2dac8f94bd8078427bb550069e8fb577f81e",
         "strategy": {}
       },
-      "rank": 106,
+      "rank": 108,
       "initialRank": 105,
       "available": true,
       "wins": 3,
@@ -3978,7 +4049,7 @@
           "jump": 0.05
         }
       },
-      "rank": 107,
+      "rank": 109,
       "initialRank": 108,
       "available": true,
       "wins": 5,
@@ -4020,7 +4091,7 @@
           "jump": 0.01
         }
       },
-      "rank": 108,
+      "rank": 110,
       "initialRank": 107,
       "available": true,
       "wins": 1,
@@ -4062,7 +4133,7 @@
           "jump": 0.03
         }
       },
-      "rank": 109,
+      "rank": 111,
       "initialRank": 106,
       "available": true,
       "wins": 1,
@@ -4104,7 +4175,7 @@
           "jump": 0.01
         }
       },
-      "rank": 110,
+      "rank": 112,
       "initialRank": 113,
       "available": true,
       "wins": 5,
@@ -4145,7 +4216,7 @@
           "jump": 0.03
         }
       },
-      "rank": 111,
+      "rank": 113,
       "initialRank": 110,
       "available": true,
       "wins": 2,
@@ -4174,7 +4245,7 @@
         ],
         "balance": "bal-3",
         "brain": "self",
-        "packHash": "64dd66434b8d4df2b89c43a9e4eedc35ad0db5ffa202b24a54c83ae5381f14e3",
+        "packHash": "b2aca96cbe061cab5fe2072ad1a6802f35b21611c727791e9fbe16980fbe0906",
         "brainHash": "3c6e3d3b479c391374b1f1f1db3595626f733149ba5743c4e2705befced87948",
         "strategy": {
           "aggression": 0.5,
@@ -4186,7 +4257,7 @@
           "jump": 0.03
         }
       },
-      "rank": 112,
+      "rank": 114,
       "initialRank": 112,
       "available": true,
       "wins": 4,
@@ -4228,7 +4299,7 @@
           "jump": 0.01
         }
       },
-      "rank": 113,
+      "rank": 115,
       "initialRank": 109,
       "available": true,
       "wins": 0,
@@ -4270,7 +4341,7 @@
           "jump": 0.05
         }
       },
-      "rank": 114,
+      "rank": 116,
       "initialRank": 114,
       "available": true,
       "wins": 4,
@@ -4300,7 +4371,7 @@
         ],
         "balance": "bal-3",
         "brain": "self",
-        "packHash": "30391ee5d8c98736a1fb7ed221c9d2c3c4b3e9c0286aa1e13df1faa1d4e94e4d",
+        "packHash": "255f8ebaa1ea6943eff6a3b1c8290cd1ed79473a69d5de8c805443952f7661e6",
         "brainHash": "3c6e3d3b479c391374b1f1f1db3595626f733149ba5743c4e2705befced87948",
         "strategy": {
           "aggression": 0.35,
@@ -4312,7 +4383,7 @@
           "jump": 0.01
         }
       },
-      "rank": 115,
+      "rank": 117,
       "initialRank": 115,
       "available": true,
       "wins": 0,
@@ -36223,6 +36294,474 @@
           "p1": "defender",
           "winner": 0,
           "checkpoint": "a37bfb29"
+        }
+      ]
+    },
+    {
+      "id": "458",
+      "seq": 458,
+      "at": "2026-12-12T01:54:00.485Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s2-champion:grok-4.6-xhigh-grok-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s2-champion/v15/fighters/grok-4.6-xhigh-grok-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-2",
+        "brain": "self",
+        "packHash": "a4c2c670d478aa4968b9eab3f10add0bb76ba1f8d18cc08fe3280f14c84c9098",
+        "brainHash": "d5ee1f80b3326a5fcbc155b4dc555d90aabb28779c4afafeeb0c912dffc84ebc",
+        "strategy": {
+          "aggression": 62,
+          "grabMix": 38
+        }
+      },
+      "challengerRankBefore": 102,
+      "defenderRankBefore": 51,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 2928815660,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "2821c84f"
+        }
+      ]
+    },
+    {
+      "id": "459",
+      "seq": 459,
+      "at": "2026-12-12T01:54:00.832Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s3-champion-pool3:gpt-6.1-terra-xhigh-codex-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s3-champion-pool3/v7/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-3",
+        "brain": "self",
+        "packHash": "2295f68c2da15c5fe0b4d694b536b1d24408500b203bb558bcd01fc309c3756a",
+        "brainHash": "2831333ca1d5bbc8577053bfc350f2bf5dd1ff1c5ecc71c55fe52b9204a6a60a",
+        "strategy": {}
+      },
+      "challengerRankBefore": 51,
+      "defenderRankBefore": 26,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 880670871,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "b31d0ceb"
+        }
+      ]
+    },
+    {
+      "id": "460",
+      "seq": 460,
+      "at": "2026-12-12T01:54:01.045Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s3-champion:kimi-k3.1-pro-max-opencode-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s3-champion/v8/fighters/kimi-k3.1-pro-max-opencode-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-3",
+        "brain": "self",
+        "packHash": "106f1f4174e7df81de03fe6ef2d2e487a135919713e2d58da8d9de08f7a2da09",
+        "brainHash": "25b7343211a66a9535487e0d82d6dc845f603466966c9c082081d1fc1626b95e",
+        "strategy": {}
+      },
+      "challengerRankBefore": 26,
+      "defenderRankBefore": 13,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 3127493378,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "90d5743b"
+        }
+      ]
+    },
+    {
+      "id": "461",
+      "seq": 461,
+      "at": "2026-12-12T01:54:01.232Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s3-champion:hy4-max-opencode-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s3-champion/v8/fighters/hy4-max-opencode-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-3",
+        "brain": "self",
+        "packHash": "7cd38b82675cd6cd82b623367e4dbcfe0fc94c3f714f6180401bcd3141799f7f",
+        "brainHash": "7ad0bf1b29c73d44040f08fb54961e035f0332273cd7c797cda40d120a34760d",
+        "strategy": {
+          "aggression": 0.62,
+          "zoning": 0.6
+        }
+      },
+      "challengerRankBefore": 13,
+      "defenderRankBefore": 7,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 1079348589,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "091ca2e4"
+        }
+      ]
+    },
+    {
+      "id": "462",
+      "seq": 462,
+      "at": "2026-12-12T01:54:01.406Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s5-trial:gpt-6.2-astra-xhigh-codex-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.2-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "257670fcea39a5ff2d1eff9c1840705a2cd2c0af79d4d27371ca9e3cea43a0ec",
+        "brainHash": "8fe5c8cf9b0a1df48017031c243ec0b98817f305bf0a1e42564ee71fc2fac8b1",
+        "strategy": {}
+      },
+      "challengerRankBefore": 7,
+      "defenderRankBefore": 4,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 3326171096,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "a0bf1dc5"
+        }
+      ]
+    },
+    {
+      "id": "463",
+      "seq": 463,
+      "at": "2026-12-12T01:54:01.718Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s4-trial:gpt-6.1-terra-xhigh-codex-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s4-trial/v1/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-4",
+        "brain": "self",
+        "packHash": "713d38d17559ac1854f5c4e98b75bfd6230018bb1434d45f10d758c2169c24bc",
+        "brainHash": "3cce505a46ca5b9e2c9c973cac53482789f70413be1a4a7a8d1a992cb97786e1",
+        "strategy": {}
+      },
+      "challengerRankBefore": 4,
+      "defenderRankBefore": 2,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 1278026307,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "abf2b4fc"
+        }
+      ]
+    },
+    {
+      "id": "464",
+      "seq": 464,
+      "at": "2026-12-12T01:54:01.951Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s5-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
+      "defenderKey": "s5-trial:gpt-6.2-sol-xhigh-codex-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "744fd80f83698c6d35b560c819a2c3f211fadb8b63207c71f16f463a5c014802",
+        "brainHash": "6aaecc91c7c2753b96409dd9dd6d63413b49e73f462895245cceb3079ab479e2",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s5-trial/v13/fighters/gpt-6.2-sol-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-5",
+        "brain": "self",
+        "packHash": "dcc4ded57bdbfc2c4ce2bd323a519656adb747e98dd58ee629ed65b2dc30c652",
+        "brainHash": "30e4a37a17409498dd2baa928fa901c5dd6a8731cb45333a128df46f17a1d15a",
+        "strategy": {}
+      },
+      "challengerRankBefore": 2,
+      "defenderRankBefore": 1,
+      "swapped": false,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        1,
+        2
+      ],
+      "winner": "defender",
+      "rules": "rules-0.8",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "2801c74c4c29463983cb45ede82aa38d8e9e8855",
+        "dirty": true
+      },
+      "games": [
+        {
+          "seed": 3524848814,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 1,
+          "checkpoint": "51fe46ff"
         }
       ]
     }

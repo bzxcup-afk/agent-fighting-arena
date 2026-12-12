@@ -3,6 +3,7 @@ import type { RulesId } from '@arena/sim';
 export const LADDER_MATCH_PARAMS = { delay: 10, startX: 1500, maxFrames: 25000 };
 export const LADDER_BEST_OF = 3;
 export const LADDER_CHALLENGE_RANGE = 3;
+export const LADDER_DEBUT_ATTEMPTS = 10;
 
 export interface LadderResource {
   base: string;
@@ -65,7 +66,7 @@ export interface LadderMatch {
   id: string;
   seq: number;
   at: string;
-  source: 'sweep' | 'manual';
+  source: 'sweep' | 'manual' | 'debut';
   roundId: number | null;
   challengerKey: string;
   defenderKey: string;
@@ -74,6 +75,7 @@ export interface LadderMatch {
   challengerRankBefore: number;
   defenderRankBefore: number;
   swapped: boolean;
+  placement?: 'swap' | 'insert';
   format: 'bo3';
   /** Absent in older series that played several complete matches. */
   bestOf?: 3;
@@ -112,6 +114,11 @@ export function initLadder(fighters: LadderFighter[], rules: RulesId, at: string
   };
 }
 
+export function isFloorFighter(fighter: Pick<LadderFighter, 'key' | 'model' | 'season'>): boolean {
+  if (fighter.key.startsWith('anchor:') || fighter.key.startsWith('baseline:')) return true;
+  return !fighter.key.includes(':') && fighter.season === null && fighter.model === null;
+}
+
 export function syncLadder(state: LadderState, fighters: LadderFighter[], at: string): number {
   const current = new Map(fighters.map(fighter => [fighter.key, fighter]));
   const existing = new Set(state.entries.map(entry => entry.key));
@@ -121,7 +128,20 @@ export function syncLadder(state: LadderState, fighters: LadderFighter[], at: st
     entry.available = fighter !== undefined;
   }
   const added = fighters.filter(fighter => !existing.has(fighter.key));
-  for (const fighter of added) state.entries.push(newEntry(fighter, state.entries.length + 1));
+  if (added.length) {
+    const regular = added.filter(fighter => !isFloorFighter(fighter));
+    const floor = added.filter(fighter => isFloorFighter(fighter));
+    if (regular.length) {
+      let insertAt = state.entries.length;
+      while (insertAt > 0 && isFloorFighter(state.entries[insertAt - 1]!)) insertAt--;
+      const inserted = regular.map((fighter, offset) => newEntry(fighter, insertAt + offset + 1));
+      state.entries.splice(insertAt, 0, ...inserted);
+      for (let index = insertAt; index < state.entries.length; index++) {
+        state.entries[index]!.rank = index + 1;
+      }
+    }
+    for (const fighter of floor) state.entries.push(newEntry(fighter, state.entries.length + 1));
+  }
   state.updatedAt = at;
   return added.length;
 }
@@ -133,6 +153,9 @@ export interface ChallengeOptions extends Pick<LadderMatch, 'delay' | 'startX' |
   seed: number;
   at: string;
   roundId?: number;
+  source?: LadderMatch['source'];
+  placement?: 'swap' | 'insert';
+  ignoreRange?: boolean;
   run: RunLadderGame;
 }
 
@@ -161,7 +184,9 @@ export async function challengeLadder(state: LadderState, challengerKey: string,
   const defender = state.entries.find(entry => entry.key === defenderKey);
   if (!challenger?.available || !defender?.available) throw new Error('挑战双方都必须是可用的天梯角色');
   if (challenger.rank <= defender.rank) throw new Error('挑战者名次必须低于守擂者');
-  if (!canLadderChallenge(challenger, defender)) {
+  const source: LadderMatch['source'] = options.source ?? (options.roundId === undefined ? 'manual' : 'sweep');
+  const placement = options.placement ?? (source === 'debut' ? 'insert' : 'swap');
+  if (!options.ignoreRange && source !== 'debut' && !canLadderChallenge(challenger, defender)) {
     throw new Error(`天梯挑战只能选择当前名次上方 ${LADDER_CHALLENGE_RANGE} 名以内的角色`);
   }
 
@@ -195,21 +220,32 @@ export async function challengeLadder(state: LadderState, challengerKey: string,
 
   if (winner === 'challenger') {
     challenger.challengeWins++;
-    challenger.rank = defenderRankBefore;
-    defender.rank = challengerRankBefore;
-    challenger.lastDelta = challengerRankBefore - defenderRankBefore;
-    defender.lastDelta = -challenger.lastDelta;
+    if (placement === 'insert') {
+      state.entries.splice(challengerRankBefore - 1, 1);
+      state.entries.splice(defenderRankBefore - 1, 0, challenger);
+      for (let index = defenderRankBefore - 1; index < challengerRankBefore; index++) {
+        state.entries[index]!.rank = index + 1;
+      }
+      challenger.lastDelta = challengerRankBefore - defenderRankBefore;
+      defender.lastDelta = -1;
+    } else {
+      challenger.rank = defenderRankBefore;
+      defender.rank = challengerRankBefore;
+      challenger.lastDelta = challengerRankBefore - defenderRankBefore;
+      defender.lastDelta = -challenger.lastDelta;
+      state.entries[defenderRankBefore - 1] = challenger;
+      state.entries[challengerRankBefore - 1] = defender;
+    }
     challenger.peakRank = Math.min(challenger.peakRank, challenger.rank);
-    state.entries[defenderRankBefore - 1] = challenger;
-    state.entries[challengerRankBefore - 1] = defender;
   }
   if (winner === 'defender') defender.defenseWins++;
 
   const roundId = options.roundId ?? null;
   const match: LadderMatch = {
-    id: String(seq), seq, at, source: roundId === null ? 'manual' : 'sweep', roundId,
+    id: String(seq), seq, at, source, roundId,
     challengerKey, defenderKey, challengerResource, defenderResource,
     challengerRankBefore, defenderRankBefore, swapped: winner === 'challenger',
+    ...(placement === 'insert' ? { placement } : {}),
     format: 'bo3', bestOf: LADDER_BEST_OF, score, winner, rules: state.rules, delay, startX, maxFrames, engine, games,
   };
   state.matches.push(match);
@@ -238,4 +274,54 @@ export async function sweepLadder(
     if (result.swapped) swaps++;
   }
   return { swaps, played };
+}
+
+export interface DebutResult {
+  startRank: number;
+  endRank: number;
+  played: number;
+  wins: number;
+}
+
+export async function debutLadder(
+  state: LadderState,
+  challengerKey: string,
+  maxAttempts: number,
+  challenge: (challenger: string, defender: string) => Promise<LadderMatch>,
+): Promise<DebutResult> {
+  const challenger = state.entries.find(entry => entry.key === challengerKey);
+  if (!challenger?.available) throw new Error(`找不到可用的天梯角色：${challengerKey}`);
+  const startRank = challenger.rank;
+  let low = 1;
+  let played = 0;
+  let wins = 0;
+  const tested = new Set<string>();
+
+  while (played < maxAttempts && challenger.rank > 1 && low < challenger.rank) {
+    const candidates = state.entries.filter(
+      entry => entry.available && entry.rank >= low && entry.rank < challenger.rank && !tested.has(entry.key),
+    );
+    if (!candidates.length) break;
+    const mid = Math.floor((low + challenger.rank) / 2);
+    let defender = candidates[0]!;
+    let bestDist = Math.abs(defender.rank - mid);
+    for (let index = 1; index < candidates.length; index++) {
+      const candidate = candidates[index]!;
+      const dist = Math.abs(candidate.rank - mid);
+      if (dist < bestDist || (dist === bestDist && candidate.rank < defender.rank)) {
+        defender = candidate;
+        bestDist = dist;
+      }
+    }
+    tested.add(defender.key);
+    const result = await challenge(challenger.key, defender.key);
+    played++;
+    if (result.winner === 'challenger') {
+      wins++;
+    } else {
+      low = Math.max(low, result.defenderRankBefore + 1);
+    }
+  }
+
+  return { startRank, endRank: challenger.rank, played, wins };
 }

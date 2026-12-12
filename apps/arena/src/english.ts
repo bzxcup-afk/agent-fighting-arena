@@ -55,6 +55,8 @@ export const english: Readonly<Record<string, string>> = {
   "读取天梯…": "Loading ladder…",
   "手动挑战": "Manual challenge",
   "自动重排": "Auto-sweep",
+  "官方新秀定位": "Official debut placement",
+  "定位晋级 · 插入": "Placement win · Inserted",
   "{0} 名角色 · {1} 场挑战 · {2}": "{0} fighters · {1} challenges · {2}",
   "切换天梯榜单": "Switch ladder boards",
   "官方天梯": "Official ladder",

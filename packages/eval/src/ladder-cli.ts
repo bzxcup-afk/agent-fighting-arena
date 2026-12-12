@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { loadPack, resolveBrain, runBrainMatch, type Entrant } from '@arena/harness';
 import { LATEST_RULES } from '@arena/sim';
 import { REPO_ROOT } from './anchors';
-import { challengeLadder, initLadder, ladderArchiveKey, LADDER_BEST_OF, LADDER_MATCH_PARAMS, sweepLadder, syncLadder, type LadderGameSide, type LadderState } from './ladder';
+import { challengeLadder, debutLadder, initLadder, ladderArchiveKey, LADDER_BEST_OF, LADDER_DEBUT_ATTEMPTS, LADDER_MATCH_PARAMS, sweepLadder, syncLadder, type LadderGameSide, type LadderMatch, type LadderState } from './ladder';
 import { ladderAssetDir, loadLadderRoster } from './ladder-roster';
 import { parseLadderState, writeLadderSnapshot } from './ladder-storage';
 import { engineState } from './provenance';
@@ -15,6 +15,7 @@ const STATE = join(REPO_ROOT, 'eval', 'ladder', 'state.json');
 const USAGE = [
   'pnpm ladder init',
   'pnpm ladder sync',
+  'pnpm ladder debut <角色键> [--attempts 10] [--seed <n>]',
   'pnpm ladder challenge <挑战者键> <守擂者键> [--seed <n>]',
   'pnpm ladder sweep [--rounds 1] [--dir up|down|alternate] [--seed <n>]',
   'pnpm ladder publish',
@@ -99,21 +100,25 @@ async function main(args: string[]): Promise<void> {
     console.log(USAGE);
     return;
   }
-  if (!['init', 'sync', 'publish', 'challenge', 'sweep'].includes(command)) throw new Error(USAGE);
+  if (!['init', 'sync', 'publish', 'challenge', 'sweep', 'debut'].includes(command)) throw new Error(USAGE);
   const { values, positionals } = parseArgs({
     args: rest, allowPositionals: true,
-    options: { seed: { type: 'string' }, rounds: { type: 'string' }, dir: { type: 'string' } },
+    options: { seed: { type: 'string' }, rounds: { type: 'string' }, dir: { type: 'string' }, attempts: { type: 'string' } },
   });
-  if (positionals.length !== (command === 'challenge' ? 2 : 0)
+  const expectedArgs = command === 'challenge' ? 2 : command === 'debut' ? 1 : 0;
+  if (positionals.length !== expectedArgs
     || (command !== 'sweep' && (values.rounds !== undefined || values.dir !== undefined))
-    || (command !== 'sweep' && command !== 'challenge' && values.seed !== undefined)) throw new Error(USAGE);
+    || (command !== 'debut' && values.attempts !== undefined)
+    || (!['sweep', 'challenge', 'debut'].includes(command) && values.seed !== undefined)) throw new Error(USAGE);
   const seed = values.seed === undefined ? randomInt(2 ** 32) : Number(values.seed);
   const rounds = Number(values.rounds ?? '1');
+  const attempts = Number(values.attempts ?? String(LADDER_DEBUT_ATTEMPTS));
   const dir = values.dir ?? 'up';
   if (values.seed !== undefined && (!/^\d+$/.test(values.seed) || !Number.isInteger(seed) || seed >= 2 ** 32)) {
     throw new Error('--seed 必须是 0 到 4294967295 的整数');
   }
   if (!Number.isSafeInteger(rounds) || rounds < 1) throw new Error('--rounds 必须是正整数');
+  if (!Number.isSafeInteger(attempts) || attempts < 1) throw new Error('--attempts 必须是正整数');
   if (dir !== 'up' && dir !== 'down' && dir !== 'alternate') throw new Error('--dir 必须是 up、down 或 alternate');
 
   await withStateLock(async () => {
@@ -134,9 +139,15 @@ async function main(args: string[]): Promise<void> {
       return;
     }
     if (command === 'sync') {
+      const existing = new Set(state.entries.map(entry => entry.key));
       const added = syncLadder(state, loadLadderRoster(PUBLIC), now());
       await saveState(state);
       console.log(`已同步，新增 ${added} 名角色，${state.entries.filter(entry => !entry.available).length} 名暂不可用`);
+      for (const entry of state.entries) {
+        if (!existing.has(entry.key)) {
+          console.log(`  +#${entry.rank} ${entry.key} (${entry.name})  -> 可运行 pnpm ladder debut ${entry.key}`);
+        }
+      }
       return;
     }
 
@@ -151,9 +162,12 @@ async function main(args: string[]): Promise<void> {
       return loaded;
     };
     let nextSeed = seed;
-    const challenge = async (challenger: string, defender: string, roundId?: number) => {
+    const challenge = async (
+      challenger: string, defender: string,
+      opts: { roundId?: number; source?: LadderMatch['source']; placement?: 'swap' | 'insert'; ignoreRange?: boolean } = {},
+    ) => {
       const result = await challengeLadder(state, challenger, defender, {
-        ...params, engine, seed: nextSeed, roundId, at: now(),
+        ...params, engine, seed: nextSeed, ...opts, at: now(),
         run: async (p1, p2, gameSeed) => {
           const record = await runBrainMatch({ ...params, bestOf: LADDER_BEST_OF, p1: entrant(p1), p2: entrant(p2), seed: gameSeed, rules: state.rules });
           if (record.result.reason !== 'match' || !record.replay) {
@@ -165,7 +179,8 @@ async function main(args: string[]): Promise<void> {
       });
       nextSeed = (nextSeed + 0x85ebca6b) >>> 0;
       await saveState(state);
-      console.log(`#${result.seq} ${challenger} vs ${defender} ${result.score.join(':')}${result.swapped ? ' 换位' : ''}${result.winner === 'draw' ? ' 平局' : ''}`);
+      const moveLabel = result.swapped ? (result.placement === 'insert' ? ` 插入 #${result.defenderRankBefore}` : ' 换位') : '';
+      console.log(`#${result.seq} ${challenger} (#${result.challengerRankBefore}) vs ${defender} (#${result.defenderRankBefore}) ${result.score.join(':')}${moveLabel}${result.winner === 'draw' ? ' 平局' : ''}`);
       return result;
     };
 
@@ -173,9 +188,16 @@ async function main(args: string[]): Promise<void> {
       await challenge(positionals[0]!, positionals[1]!);
       return;
     }
+    if (command === 'debut') {
+      const key = positionals[0]!;
+      const result = await debutLadder(state, key, attempts, (challenger, defender) =>
+        challenge(challenger, defender, { source: 'debut', placement: 'insert', ignoreRange: true }));
+      console.log(`新秀定位完成：${key} #${result.startRank} -> #${result.endRank}（${result.played} 场，${result.wins} 胜）`);
+      return;
+    }
     for (let round = 0; round < rounds; round++) {
       const direction = dir === 'alternate' ? (state.roundCount % 2 === 0 ? 'up' : 'down') : dir;
-      const { played, swaps } = await sweepLadder(state, direction, challenge);
+      const { played, swaps } = await sweepLadder(state, direction, (c, d, roundId) => challenge(c, d, { roundId }));
       state.updatedAt = now();
       await saveState(state);
       console.log(`第 ${state.roundCount} 轮完成，${played} 场，${swaps ? `${swaps} 次换位` : '本轮无换位'}`);
