@@ -18,6 +18,7 @@ apps/arena/public/custom/
 apps/arena/.cg-public/
 apps/arena/dist-crazygames/
 apps/arena/dist-crazygames.zip
+/res/
 apps/arena/crazygames-assets/
 docs/project-memory/local/
 .wrangler/

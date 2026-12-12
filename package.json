@@ -17,6 +17,7 @@
     "fight": "tsx packages/harness/src/cli.ts",
     "balance": "tsx packages/balance/src/cli.ts",
     "docker:image": "tsx scripts/docker-image.mjs",
+    "showcase:build": "tsx scripts/showcase-build.ts",
     "eval": "tsx packages/eval/src/cli.ts",
     "custom": "tsx packages/eval/src/custom/cli.ts"
   },
