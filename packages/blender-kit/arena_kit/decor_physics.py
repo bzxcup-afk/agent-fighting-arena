@@ -1,7 +1,7 @@
 from math import isfinite
 
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 from .decor import DECOR_PREFIX, LOOPING
 from .skeleton import armature
@@ -84,7 +84,7 @@ def _remove_decor_curves(act):
 
 
 def bake_decor_physics(dt=1.0 / 60.0):
-    """把每条装饰链的弹簧摆动烘焙进每个动作的关键帧（覆盖装饰骨原有曲线）。循环动作跑两遍取第二遍。返回烘焙的动作数。"""
+    """逐帧烘焙装饰骨摆动。循环动作先预热，再平滑闭合首尾。返回烘焙的动作数。"""
     if not isfinite(dt) or dt <= 0:
         raise ValueError('装饰骨烘焙步长必须为有限正数')
     obj = armature()
@@ -118,17 +118,21 @@ def _bake_action(obj, act, chains, dt):
         scene.frame_set(frame)
         anchors[frame] = {name: obj.pose.bones[name].matrix @ inverse for name, inverse in anchors_by_name.items()}
     result = {frame: {} for frame in frames}
+    looping = act.name in LOOPING and len(frames) > 1
     for chain in chains:
         anchor = chain[0].parent.name
         spring = _Spring(obj, chain)
         spring.reset(anchors[frames[0]][anchor])
-        if act.name in LOOPING:
-            for frame in frames:
-                spring.step(anchors[frame][anchor], dt)
+        if looping:
+            for _ in range(4):
+                for frame in frames[:-1]:
+                    spring.step(anchors[frame][anchor], dt)
         for frame in frames:
             matrix = anchors[frame][anchor]
             spring.step(matrix, dt)
             result[frame].update(spring.local_rotations(matrix))
+    if looping:
+        _close_loop(frames, result)
 
     _remove_decor_curves(act)
     last = {}
@@ -140,3 +144,18 @@ def _bake_action(obj, act, chains, dt):
             bone = obj.pose.bones[name]
             bone.rotation_quaternion = rotation
             bone.keyframe_insert('rotation_quaternion', frame=frame, group=name)
+
+
+def _close_loop(frames, rotations):
+    """将预热后残留的角差分摊到收尾，避免最后一帧接第一帧时突然跳动。"""
+    last = frames[-1]
+    span = max(1, len(frames) // 4)
+    identity = Quaternion()
+    for name, first in rotations[frames[0]].items():
+        end = rotations[last][name]
+        correction = end.inverted() @ (first if end.dot(first) >= 0 else -first)
+        for k in range(1, span):
+            frame = last - span + k
+            t = k / span
+            rotations[frame][name] @= identity.slerp(correction, t * t * (3 - 2 * t))
+        rotations[last][name] = first.copy()

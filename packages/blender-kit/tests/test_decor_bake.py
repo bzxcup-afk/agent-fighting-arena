@@ -60,7 +60,7 @@ class DecorBakeTest(unittest.TestCase):
         kit.bake_decor_physics()
         q1, _ = sample(obj, 'idle', 1)
         q2, _ = sample(obj, 'idle', 31)
-        self.assertLess(q1.rotation_difference(q2).angle, 0.05)  # 循环动作首尾接得上（约 3°）
+        self.assertGreater(abs(q1.dot(q2)), 0.999999)  # 首尾姿势一致，允许四元数符号相反
 
     def test_export_bakes_automatically(self):
         setup([('move', 40, MOVE)])
