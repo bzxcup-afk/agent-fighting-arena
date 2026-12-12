@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, posix, resolve, sep } from 'node:path';
+import type { FxFile } from '@arena/spec';
 
 export const DIST_DIR = resolve(import.meta.dirname, '../../../apps/arena/dist');
 
@@ -16,7 +17,7 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
 };
 
-export function stageFighter(fighterDir: string, id: string): string {
+export function stageFighter(fighterDir: string, id: string, fxOverride?: FxFile): string {
   const stage = mkdtempSync(join(tmpdir(), 'arena-preview-'));
   const dst = join(stage, 'fighters', id);
   mkdirSync(dst, { recursive: true });
@@ -24,8 +25,11 @@ export function stageFighter(fighterDir: string, id: string): string {
     copyFileSync(join(fighterDir, 'out', f), join(dst, f));
   }
   copyFileSync(join(fighterDir, 'moves.json'), join(dst, 'moves.json'));
-  const files = ['brain.js', 'manifest.json', 'fx.json'].filter(f => existsSync(join(fighterDir, f)));
-  for (const f of files) copyFileSync(join(fighterDir, f), join(dst, f));
+  const files = ['brain.js', 'manifest.json', 'fx.json'].filter(f => existsSync(join(fighterDir, f)) || (f === 'fx.json' && fxOverride));
+  for (const f of files) {
+    if (f === 'fx.json' && fxOverride) writeFileSync(join(dst, f), JSON.stringify(fxOverride));
+    else copyFileSync(join(fighterDir, f), join(dst, f));
+  }
   writeFileSync(join(stage, 'fighters', 'index.json'), JSON.stringify([{ id, files }]));
   return stage;
 }

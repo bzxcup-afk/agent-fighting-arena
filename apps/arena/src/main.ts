@@ -28,6 +28,7 @@ async function main(): Promise<void> {
   }
   const q = new URLSearchParams(location.search);
   setLook(parseLook(q.get('look')));
+  if (import.meta.env.DEV && q.get('mode') === 'impact-lab') return (await import('./impact-lab')).startImpactLab(q);
   const route = routeOf(q);
   document.title = pageTitle(route);
   document.getElementById('help')!.innerHTML = helpHtml(P1_KEYS, P2_KEYS);

@@ -1,0 +1,334 @@
+{
+  "specVersion": "0.3",
+  "materials": {
+    "core_energy": {
+      "glow": 0.65,
+      "idle": "breathe"
+    },
+    "trim_gold": {
+      "glow": 0
+    },
+    "eye": {
+      "glow": 0.35,
+      "idle": "steady"
+    }
+  },
+  "moves": {
+    "5L": {
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 20,
+          "lifetime": 10,
+          "speed": 850,
+          "size": 48,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#f5e8c8",
+        "width": 72,
+        "length": 8
+      }
+    },
+    "5H": {
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 20,
+          "lifetime": 10,
+          "speed": 850,
+          "size": 48,
+          "shape": "point"
+        },
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "hit"
+          ],
+          "colors": [
+            "#ffffff",
+            "#dce9e3"
+          ],
+          "count": 30,
+          "lifetime": 12,
+          "speed": 1700,
+          "size": 48,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#f5e8c8",
+        "width": 72,
+        "length": 8
+      }
+    },
+    "2L": {
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 20,
+          "lifetime": 10,
+          "speed": 850,
+          "size": 48,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#f5e8c8",
+        "width": 72,
+        "length": 8
+      }
+    },
+    "j.H": {
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 20,
+          "lifetime": 10,
+          "speed": 850,
+          "size": 48,
+          "shape": "point"
+        },
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "hit"
+          ],
+          "colors": [
+            "#ffffff",
+            "#dce9e3"
+          ],
+          "count": 30,
+          "lifetime": 12,
+          "speed": 1700,
+          "size": 48,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#f5e8c8",
+        "width": 72,
+        "length": 8
+      }
+    },
+    "5SP": {
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 35,
+          "lifetime": 10,
+          "speed": 1100,
+          "size": 62,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#f5e8c8",
+        "width": 105,
+        "length": 12
+      },
+      "projectile": {
+        "emitter": {
+          "style": "spark",
+          "colors": [
+            "#ffffff",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 30,
+          "lifetime": 12,
+          "speed": 800,
+          "size": 70,
+          "shape": "cone"
+        }
+      }
+    },
+    "6SP": {
+      "emitters": [
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 35,
+          "lifetime": 10,
+          "speed": 1100,
+          "size": 62,
+          "shape": "point"
+        },
+        {
+          "bone": "foot_R_tip",
+          "style": "spark",
+          "on": [
+            "hit"
+          ],
+          "colors": [
+            "#ffffff",
+            "#dce9e3"
+          ],
+          "count": 30,
+          "lifetime": 12,
+          "speed": 1700,
+          "size": 48,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "foot_R_tip",
+        "color": "#f5e8c8",
+        "width": 105,
+        "length": 12
+      }
+    },
+    "2SP": {
+      "emitters": [
+        {
+          "bone": "hand_R_tip",
+          "style": "spark",
+          "on": [
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 35,
+          "lifetime": 10,
+          "speed": 1100,
+          "size": 62,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#f5e8c8",
+        "width": 105,
+        "length": 12
+      }
+    },
+    "super": {
+      "emitters": [
+        {
+          "bone": "chest",
+          "style": "spark",
+          "on": [
+            "startup",
+            "active"
+          ],
+          "colors": [
+            "#fffaf0",
+            "#f5e8c8",
+            "#9eb8c7"
+          ],
+          "count": 75,
+          "lifetime": 13,
+          "speed": 1450,
+          "size": 100,
+          "shape": "sphere"
+        },
+        {
+          "bone": "hand_R_tip",
+          "style": "spark",
+          "on": [
+            "hit"
+          ],
+          "colors": [
+            "#ffffff",
+            "#c8e4e8"
+          ],
+          "count": 48,
+          "lifetime": 15,
+          "speed": 1900,
+          "size": 58,
+          "shape": "point"
+        }
+      ],
+      "trail": {
+        "bone": "hand_R_tip",
+        "color": "#f5e8c8",
+        "width": 135,
+        "length": 15
+      },
+      "arc": {
+        "from": "hand_R_tip",
+        "to": "hand_L_tip",
+        "on": [
+          "active"
+        ],
+        "color": "#dce9e3",
+        "width": 32,
+        "jitter": 0.18,
+        "branches": 0
+      },
+      "emissive": {
+        "material": "core_energy",
+        "curve": "ramp",
+        "peak": 2.4,
+        "on": [
+          "startup",
+          "active"
+        ]
+      }
+    }
+  }
+}

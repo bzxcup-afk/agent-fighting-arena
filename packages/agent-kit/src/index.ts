@@ -14,6 +14,7 @@ export * from './block-examples';
 export * from './acceptance';
 export * from './preview-server';
 export * from './preview';
+export * from './fx-templates';
 export * from './blender-session';
 export * from './blender-tools';
 export * from './files';

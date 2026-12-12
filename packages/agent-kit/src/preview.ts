@@ -116,7 +116,7 @@ export function planShots(id: string, frames: FramesFile, move?: string, fx?: Fx
 export async function renderPreview(
   ws: Workspace,
   id: string,
-  o: { move?: string; dist?: string; shooter?: Shooter; sheet?: SheetMaker } = {},
+  o: { move?: string; dist?: string; shooter?: Shooter; sheet?: SheetMaker; fx?: FxFile } = {},
 ): Promise<{ images: string[]; remainingPreviews: number }> {
   const dir = ws.fighterDir(id, { mustExist: true });
   if (o.move !== undefined) {
@@ -134,9 +134,9 @@ export async function renderPreview(
   }
 
   const frames = JSON.parse(readFileSync(join(dir, 'out', 'frames.json'), 'utf8')) as FramesFile;
-  let fx: FxFile | null = null;
+  let fx: FxFile | null = o.fx ?? null;
   const fxPath = join(dir, 'fx.json');
-  if (existsSync(fxPath)) {
+  if (!o.fx && existsSync(fxPath)) {
     try {
       const parsedFx = fxFileSchema.safeParse(JSON.parse(readFileSync(fxPath, 'utf8')));
       if (parsedFx.success) fx = parsedFx.data;
@@ -149,7 +149,7 @@ export async function renderPreview(
   let stage: string | null = null;
   let srv: { url: string; close(): Promise<void> } | null = null;
   try {
-    stage = stageFighter(dir, id);
+    stage = stageFighter(dir, id, o.fx);
     srv = await startPreviewServer({ dist, stage });
     const previewsDir = join(ws.root, 'previews');
     mkdirSync(previewsDir, { recursive: true });

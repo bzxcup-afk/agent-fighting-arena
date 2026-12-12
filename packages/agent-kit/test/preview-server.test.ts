@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stageFighter, startPreviewServer } from '../src/preview-server';
+import type { FxFile } from '@arena/spec';
 import { tmpWs, writeBuilt } from './fixtures';
 
 /** dist 放在一个父目录里，父目录下另有 secret.txt：穿越成功就能读到它 */
@@ -34,6 +35,19 @@ describe('预览静态服务器', () => {
     const st = stageFighter(built(ws, { brain: 'export function decide(){return{dir:5}}' }), 'aa');
     expect(JSON.parse(readFileSync(join(st, 'fighters', 'index.json'), 'utf8'))).toEqual([{ id: 'aa', files: ['brain.js'] }]);
     for (const f of ['fighter.glb', 'frames.json', 'anim.json', 'moves.json', 'brain.js']) expect(readFileSync(join(st, 'fighters', 'aa', f)).length).toBeGreaterThan(0);
+  });
+  it('临时 fx 覆盖实际写入 staged 角色，源目录不变', async () => {
+    const { ws } = tmpWs();
+    const dir = built(ws);
+    const original = JSON.stringify({ specVersion: '0.3', moves: {} });
+    writeFileSync(join(dir, 'fx.json'), original);
+    const override: FxFile = { specVersion: '0.3', moves: { '5L': { trail: { bone: 'hand_R_tip', color: '#ff00aa', width: 80, length: 6 } } } };
+    const st = stageFighter(dir, 'aa', override);
+    expect(readFileSync(join(dir, 'fx.json'), 'utf8')).toBe(original);
+    expect(JSON.parse(readFileSync(join(st, 'fighters', 'aa', 'fx.json'), 'utf8'))).toEqual(override);
+    const srv = await startPreviewServer({ dist: fakeDist(), stage: st });
+    try { expect(await (await fetch(`${srv.url}/fighters/aa/fx.json`)).json()).toEqual(override); }
+    finally { await srv.close(); }
   });
   it('提供 dist 与 fighters，类型正确；未知文件 404', async () => {
     const { ws } = tmpWs();

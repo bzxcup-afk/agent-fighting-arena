@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { writeAcceptanceFiles } from './acceptance';
+import { FX_TEMPLATE_STYLES, renderFxTemplatePreview, writeFxTemplateFromMoves, writeFxTemplate } from './fx-templates';
 import { KitError } from './errors';
 import { serveStdio } from './mcp';
 import { runAttempt } from './runner';
@@ -17,13 +18,16 @@ const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, 
   reset: { type: 'boolean' }, load: { type: 'string' },
   view: { type: 'string' }, action: { type: 'string' }, frame: { type: 'string' },
   move: { type: 'string' },
+  style: { type: 'string' },
+  moves: { type: 'string' },
+  materials: { type: 'string' },
   out: { type: 'string' }, attempt: { type: 'string' }, 'max-turns': { type: 'string' }, effort: { type: 'string' },
 } });
 
 const USAGE = `用法:
   pnpm agent init <目录> [--spar N] [--build N] [--hours H] [--practice <池目录>] [--acceptance [--task "题目"]]
   pnpm agent run --host claude|grok --task <文本或@文件> --out <目录> [--attempt N] [--model M] [--effort E] [--max-turns N] [--hours H]
-  pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | exec <代码> [--reset] [--load id] | view [--view V] [--action A] [--frame N] | preview <id> [--move M] | status | mcp> [--workspace 目录]
+  pnpm agent <spec [分节] | roster | scaffold <id> <名字> | validate <id> | build <id> | spar <id> <对手> [--n N] | submit <id> [--model M --host H] | exec <代码> [--reset] [--load id] | view [--view V] [--action A] [--frame N] | preview <id> [--move M] [--style <thunder|flame|machine|wind>] | fx-template <thunder|flame|machine|wind> --out 文件 [--moves moves.json] | status | mcp> [--workspace 目录]
   （不给 --workspace 时读环境变量 ARENA_WORKSPACE）`;
 
 const MAP: Record<string, (p: string[]) => [string, Record<string, unknown>]> = {
@@ -41,6 +45,17 @@ const MAP: Record<string, (p: string[]) => [string, Record<string, unknown>]> = 
 };
 
 async function main(): Promise<number> {
+  if (cmd === 'fx-template') {
+    const style = positionals[0];
+    const out = values.out;
+    if (!style || !FX_TEMPLATE_STYLES.includes(style as (typeof FX_TEMPLATE_STYLES)[number]) || typeof out !== 'string') { console.error(USAGE); return 2; }
+    const templateOptions = typeof values.materials === 'string' ? { materialNames: values.materials.split(',').map(x => x.trim()).filter(Boolean) } : undefined;
+    const result = typeof values.moves === 'string'
+      ? writeFxTemplateFromMoves(style as (typeof FX_TEMPLATE_STYLES)[number], values.moves, out, templateOptions)
+      : writeFxTemplate(style as (typeof FX_TEMPLATE_STYLES)[number], out, undefined, templateOptions);
+    console.log(JSON.stringify({ style, path: result.path, bytes: result.bytes, moves: Object.keys(result.fx.moves) }, null, 2));
+    return 0;
+  }
   if (cmd === 'init') {
     if (!positionals[0]) { console.error(USAGE); return 2; }
     const num = (v: string | undefined) => (v === undefined ? undefined : Number(v));
@@ -71,6 +86,17 @@ async function main(): Promise<number> {
   if (!cmd || (cmd !== 'mcp' && !MAP[cmd]) || !wsDir) { console.error(USAGE); return 2; }
   const ctx: Ctx = { ws: Workspace.open(wsDir), repoRoot: REPO, fightersRoot: process.env.ARENA_FIGHTERS_ROOT ?? resolve(REPO, 'fighters') };
   if (cmd === 'mcp') { await serveStdio(ctx); return -1; }
+  if (cmd === 'preview' && values.style !== undefined) {
+    const style = values.style;
+    if (!FX_TEMPLATE_STYLES.includes(style as (typeof FX_TEMPLATE_STYLES)[number]) || !positionals[0]) { console.error(USAGE); return 2; }
+    try {
+      const r = await renderFxTemplatePreview(ctx.ws, positionals[0], style as (typeof FX_TEMPLATE_STYLES)[number], { move: values.move });
+      console.log(JSON.stringify(r, null, 2));
+    } finally {
+      closeDefaultSession();
+    }
+    return 0;
+  }
   const [tool, args] = MAP[cmd]!(positionals);
   if (cmd === 'submit' && (values.model || values.host)) args.author = { model: values.model ?? '', host: values.host ?? '' };
   try {
