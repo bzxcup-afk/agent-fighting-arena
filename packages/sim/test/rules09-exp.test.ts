@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DUMMY_MOVES, makeTestFighter } from '@arena/spec/testing';
-import type { CompiledFighter } from '@arena/spec';
+import type { CompiledFighter, Slot } from '@arena/spec';
 import { createWorld } from '../src/world';
 import { hashWorld } from '../src/hash';
+import { resolveHits } from '../src/combat';
+import { RULES } from '../src/rules';
+import { R06 } from '../src/rules06';
+import { tuningOf } from '../src/tuning';
 import type { SimExperiment } from '../src/types';
-import { IN, N, run } from './helpers';
+import { IN, N, run, until } from './helpers';
 
 const L5 = DUMMY_MOVES['5L'];
 const longPoke = (): CompiledFighter => makeTestFighter('p1', { '5L': { def: L5.def, geo: { ...L5.geo, reach: 1450 } } });
@@ -54,5 +58,80 @@ describe('rules-0.9 候选对照开关', () => {
     const a = whiffPunish().w;
     const b = whiffPunish({ counterPct: 120 }).w;
     expect(hashWorld(a)).not.toBe(hashWorld(b));
+  });
+});
+
+describe('tuningOf', () => {
+  it('不传开关时取原规则数值', () => {
+    expect(tuningOf('rules-0.8')).toEqual({
+      counterPct: RULES.counter.damagePct, superCounterPct: RULES.counter.damagePct, invulnNoCounter: false,
+      comboStun: null, sameMovePush: null,
+      chip: { specialPct: RULES.chipPct, normalPct: 0, noKill: false },
+      pushblock: { cost: R06.pushblock.cost, distance: R06.pushblock.distance },
+      blockThrowProt: R06.throwProt.stun,
+    });
+  });
+  it('开关覆盖对应字段，超杀打康缺省跟随 counterPct', () => {
+    const t = tuningOf('rules-0.8', { counterPct: 110, comboStun: { from: 4, per: 4, floor: 1 } });
+    expect(t.counterPct).toBe(110);
+    expect(t.superCounterPct).toBe(110);
+    expect(t.comboStun).toEqual({ from: 4, per: 4, floor: 1 });
+  });
+});
+
+/** 直接构造 n 次命中（P2 始终处于受击硬直，连段计数递增） */
+function directHits(slots: Slot[], exp?: SimExperiment) {
+  const w = createWorld(makeTestFighter('p1'), makeTestFighter('p2'), { startX: 400, rules: 'rules-0.8', ...(exp ? { exp } : {}) });
+  const [p1, p2] = w.fighters;
+  const out: { stun: number; dx: number }[] = [];
+  for (const slot of slots) {
+    p1.mode = 'attack'; p1.move = slot; p1.mf = p1.def.moves[slot]!.startup + 1; p1.contact = false;
+    const x0 = p2.x;
+    resolveHits(w, [{ kind: 'strike', attacker: 0, slot, circle: 0, via: 'box' }]);
+    out.push({ stun: p2.dur, dx: Math.abs(p2.x - x0) });
+    p2.x = 400; // 复位，避免碰墙
+  }
+  return { out, w };
+}
+
+describe('C1 连段硬直递减', () => {
+  it('第 4 段起每段再减 per 帧，最低 floor', () => {
+    const base = directHits(['5L', '5L', '5L', '5L', '5L']).out.map(o => o.stun);
+    const c = directHits(['5L', '5L', '5L', '5L', '5L'], { comboStun: { from: 4, per: 4, floor: 1 } }).out.map(o => o.stun);
+    expect(c.slice(0, 3)).toEqual(base.slice(0, 3));
+    expect(c[3]).toBe(Math.max(1, base[3]! - 4));
+    expect(c[4]).toBe(Math.max(1, base[4]! - 8));
+  });
+});
+
+describe('C2 同招推距', () => {
+  it('同一招第 3 次命中起加推距，换招不计', () => {
+    const base = directHits(['5L', '5L', '5L']).out;
+    const c = directHits(['5L', '5L', '5L'], { sameMovePush: { from: 3, extra: 150 } }).out;
+    expect(c[0]!.dx).toBe(base[0]!.dx);
+    expect(c[1]!.dx).toBe(base[1]!.dx);
+    expect(c[2]!.dx).toBe(base[2]!.dx + 150);
+    const mixed = directHits(['5L', '2L', '5L'], { sameMovePush: { from: 3, extra: 150 } }).out;
+    expect(mixed[2]!.dx).toBe(directHits(['5L', '2L', '5L']).out[2]!.dx);
+  });
+  it('飞行道具一发多段只按第一段计数', () => {
+    const sp5 = DUMMY_MOVES['5SP'];
+    const p1Def = makeTestFighter('p1', {
+      '5SP': { def: { ...sp5.def, projectile: { ...(sp5.def as Extract<typeof sp5.def, { block: 'projectile' }>).projectile, hits: 3 } }, geo: sp5.geo },
+    });
+    const w = createWorld(p1Def, makeTestFighter('p2'), { startX: 400, rules: 'rules-0.8', exp: { sameMovePush: { from: 2, extra: 150 } } });
+    const [p1, p2] = w.fighters;
+    const m = p1.def.moves['5SP']!;
+    const p = { owner: 0 as const, slot: '5SP' as const, x: p2.x, y: 1000, vx: 30, r: 100, life: 60, hits: m.block === 'projectile' ? m.projectile.hits : 3, cooldown: 0 };
+    w.projectiles.push(p);
+    resolveHits(w, [{ kind: 'strike', attacker: 0, slot: '5SP', projectile: p, circle: -1, via: 'box' }]);
+    p.cooldown = 0;
+    resolveHits(w, [{ kind: 'strike', attacker: 0, slot: '5SP', projectile: p, circle: -1, via: 'box' }]);
+    expect(p2.comboHits).toEqual(['5SP']);
+    expect(m.block).toBe('projectile');
+  });
+  it('不开 C2 时 comboHits 保持空，哈希不变', () => {
+    const { w } = directHits(['5L', '5L', '5L']);
+    expect(w.fighters[1].comboHits).toEqual([]);
   });
 });

@@ -1,9 +1,18 @@
 import { ALL_SLOTS } from '@arena/spec';
 import type { Button } from './input';
 import { isV6, isV7 } from './rules06';
-import { MODES, PHASES, type World } from './types';
+import { MODES, PHASES, type SimExperiment, type World } from './types';
 
 const BUTTON_ORDER: readonly Button[] = ['L', 'H', 'SP', 'G'];
+
+function expInts(e: SimExperiment): number[] {
+  return [9900, e.counterPct ?? -1, e.superCounterPct ?? -1, e.invulnNoCounter ? 1 : 0,
+    ...(e.comboStun ? [9901, e.comboStun.from, e.comboStun.per, e.comboStun.floor] : []),
+    ...(e.sameMovePush ? [9902, e.sameMovePush.from, e.sameMovePush.extra] : []),
+    ...(e.chip ? [9903, e.chip.specialPct, e.chip.normalPct, e.chip.noKill ? 1 : 0] : []),
+    ...(e.pushblock ? [9904, e.pushblock.cost, e.pushblock.distance] : []),
+    ...(e.blockThrowProt !== undefined ? [9905, e.blockThrowProt] : [])];
+}
 
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */
 export function hashWorld(w: World): string {
@@ -13,7 +22,7 @@ export function hashWorld(w: World): string {
   if (isV7(w)) ints.push(7110);
   if (w.rules === 'rules-0.8') ints.push(8100);
   // 对照开关只在试验对局里出现，正式对局不进哈希
-  if (w.exp) ints.push(9900, w.exp.counterPct ?? -1, w.exp.superCounterPct ?? -1, w.exp.invulnNoCounter ? 1 : 0);
+  if (w.exp) ints.push(...expInts(w.exp));
   for (const f of w.fighters) {
     ints.push(
       f.x, f.y, f.vx, f.vy, f.facing, f.air ? 1 : 0, f.airAtk ? 1 : 0, f.hp, f.meter, MODES.indexOf(f.mode), f.t, f.dur,
@@ -35,6 +44,7 @@ export function hashWorld(w: World): string {
     if (f.rollDir) ints.push(7105, f.rollDir);
     if (f.hop) ints.push(7106);
     if (f.slideDir) ints.push(7108, f.slideDir);
+    if (f.comboHits.length) ints.push(7109, ...f.comboHits.map(s => ALL_SLOTS.indexOf(s)));
     // upL 只影响 rules-0.6 的中跳；rules-0.5 不计入，旧回放哈希不变
     if (isV6(w) && s.upL) ints.push(7107);
   }

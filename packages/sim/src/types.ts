@@ -61,6 +61,8 @@ export interface Fighter {
   hop: boolean;
   /** rules-0.6：被投后倒地滑出的屏幕方向（+1 向右，-1 向左，0 不滑） */
   slideDir: -1 | 0 | 1;
+  /** 作为防守方时本次连段已命中的招式（按顺序）；只在开启同招推距时写入 */
+  comboHits: Slot[];
   inp: InputState;
 }
 
@@ -95,6 +97,16 @@ export interface SimExperiment {
   superCounterPct?: number;
   /** E1：带无敌的招式命中不算打康 */
   invulnNoCounter?: boolean;
+  /** C1：同一连段第 from 次命中起，每多一段硬直再减 per 帧，最低 floor 帧 */
+  comboStun?: { from: number; per: number; floor: number };
+  /** C2：同一连段里同一招第 from 次命中起，推距加 extra u（飞行道具一发多段只按第一段计数） */
+  sameMovePush?: { from: number; extra: number };
+  /** F1：磨血百分比；noKill = 磨血最多打到 1 点血 */
+  chip?: { specialPct: number; normalPct: number; noKill: boolean };
+  /** F2：推防消耗与推开距离 */
+  pushblock?: { cost: number; distance: number };
+  /** F3：防御硬直结束后的防投保护帧数（受击硬直后不变） */
+  blockThrowProt?: number;
 }
 
 export interface World {

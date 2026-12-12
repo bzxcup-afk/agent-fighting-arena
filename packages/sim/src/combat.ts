@@ -5,6 +5,7 @@ import { clamp, idiv } from './math';
 import { RULES } from './rules';
 import { isV6, knockdownFrames, physicsOf, R06, rollInvuln } from './rules06';
 import { canBeThrown, commandGrab, grab, techThrow } from './throw';
+import { tuningOf } from './tuning';
 import type { Fighter, Mode, Projectile, Side, World } from './types';
 
 export type HitCheck =
@@ -187,20 +188,23 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   }
 
   if (sd.mode === 'launched' && D.juggle + m.juggle > RULES.juggleMax) return 0;
+  // 飞行道具的后续段不算“又一次出招”，C2 只按第一段计数（必须在 markContact 扣段数之前判断）
+  const fresh = !p || (m.block === 'projectile' && p.hits === m.projectile.hits);
   markContact(A, p);
+  const T = tuningOf(w.rules, w.exp);
   const n = sd.mode === 'hitstun' || sd.mode === 'launched' ? D.combo + 1 : 1;
-  if (n === 1) D.comboStart = w.af;
+  if (n === 1) { D.comboStart = w.af; if (D.comboHits.length) D.comboHits = []; }
   D.combo = n;
-  const exp = w.exp;
-  const counter = (sd.inStartup || (isV6(D) && sd.whiffRecovery)) && !(exp?.invulnNoCounter && m.invuln);
+  if (T.sameMovePush && fresh) D.comboHits = [...D.comboHits, h.slot];
+  const counter = (sd.inStartup || (isV6(D) && sd.whiffRecovery)) && !(T.invulnNoCounter && m.invuln);
   let dmg = idiv(m.damage * Math.max(RULES.scaling.minPct, 100 - RULES.scaling.stepPct * (n - 1)), 100);
-  if (counter) {
-    const pct = (h.slot === 'super' ? exp?.superCounterPct : undefined) ?? exp?.counterPct ?? RULES.counter.damagePct;
-    dmg = idiv(dmg * pct, 100);
-  }
+  if (counter) dmg = idiv(dmg * (h.slot === 'super' ? T.superCounterPct : T.counterPct), 100);
   dmg = buffed(dmg, A, D);
   D.hp -= dmg;
-  const stun = decayedHitstun(m.hitstun + (counter ? RULES.counter.hitstun : 0), n, w.af - D.comboStart);
+  let stun = decayedHitstun(m.hitstun + (counter ? RULES.counter.hitstun : 0), n, w.af - D.comboStart);
+  if (T.comboStun && n >= T.comboStun.from) stun = Math.max(T.comboStun.floor, stun - T.comboStun.per * (n - T.comboStun.from + 1));
+  const same = T.sameMovePush ? D.comboHits.filter(s => s === h.slot).length : 0;
+  const extra = T.sameMovePush && same >= T.sameMovePush.from ? T.sameMovePush.extra : 0;
 
   if (sd.y > 0 || sd.air || sd.mode === 'launched' || m.knockdown === 'launch') {
     D.juggle += m.juggle;
@@ -211,7 +215,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   } else {
     setMode(D, 'hitstun', stun);
     D.crouching = sd.crouch;
-    push(A, D, dirX * m.pushback, !p);
+    push(A, D, dirX * (m.pushback + extra), !p);
   }
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
