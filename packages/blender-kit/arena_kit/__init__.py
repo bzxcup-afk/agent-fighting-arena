@@ -11,3 +11,4 @@ from .defaults import COMMON, DEFAULT_ACTIONS, STANCE, CROUCH, pose_with, use_de
 from .export import finalize, export
 from .body import body_from_dir, rig_from_dir, scale_skeleton
 from .decor import add_decor_chain, decor_bones
+from .pmx_import import import_pmx
