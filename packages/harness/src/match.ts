@@ -1,11 +1,11 @@
 import { BrainPlayer, brainInputs, REACTION_DELAY, type BrainStats, type Budget } from '@arena/ai-runtime';
-import { DEFAULT_RULES, RULES, runMatch, type Replay, type RulesId, type Side } from '@arena/sim';
+import { DEFAULT_RULES, RULES, runMatch, type Replay, type RulesId, type Side, type SimExperiment } from '@arena/sim';
 import { BALANCE_VERSION } from '@arena/spec';
 import type { BrainRef, FighterPack } from './pack';
 import { TelemetryTracker, type RoundTelemetry } from './telemetry';
 
 export interface Entrant { pack: FighterPack; brain?: BrainRef }
-export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number; rules?: RulesId; bestOf?: 3; /** 记进对局记录的平衡版本（缺省为当前生效版本） */ balance?: string }
+export interface MatchSpec { p1: Entrant; p2: Entrant; seed: number; startX?: number; delay?: number; budget?: Partial<Budget>; maxFrames?: number; rules?: RulesId; bestOf?: 3; /** 记进对局记录的平衡版本（缺省为当前生效版本） */ balance?: string; /** 规则候选的对照开关，只给隔离试验用 */ exp?: SimExperiment }
 /** balance：这一方的角色是按哪个平衡版本做的（rules-0.7 下决定是否补飞行道具帧）；null = 来源不明，按 bal-4 之前的角色处理。旧记录没有这一项 */
 export interface SideMeta { id: string; packHash: string; brain: string; brainHash: string; strategy: Record<string, number>; balance?: string | null }
 
@@ -67,7 +67,7 @@ export async function runBrainMatch(spec: MatchSpec): Promise<MatchRecord> {
     const { source } = brainInputs([players[0]!, players[1]!], delay);
     const tracker = new TelemetryTracker();
     // 输入源在每次 step 之前调用，此时 w.events 是上一次 step 的事件
-    const { world, replay } = runMatch(spec.p1.pack.fighter, spec.p2.pack.fighter, w => { tracker.observe(w); return source(w); }, { startX, maxFrames: spec.maxFrames, rules, bestOf: spec.bestOf });
+    const { world, replay } = runMatch(spec.p1.pack.fighter, spec.p2.pack.fighter, w => { tracker.observe(w); return source(w); }, { startX, maxFrames: spec.maxFrames, rules, bestOf: spec.bestOf, exp: spec.exp });
     tracker.observe(world); // 最后一次 step 的事件
     const done = world.phase === 'matchEnd';
     const winner: Side | null = done

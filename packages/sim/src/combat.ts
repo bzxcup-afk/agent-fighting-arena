@@ -191,9 +191,13 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   const n = sd.mode === 'hitstun' || sd.mode === 'launched' ? D.combo + 1 : 1;
   if (n === 1) D.comboStart = w.af;
   D.combo = n;
-  const counter = sd.inStartup || (isV6(D) && sd.whiffRecovery);
+  const exp = w.exp;
+  const counter = (sd.inStartup || (isV6(D) && sd.whiffRecovery)) && !(exp?.invulnNoCounter && m.invuln);
   let dmg = idiv(m.damage * Math.max(RULES.scaling.minPct, 100 - RULES.scaling.stepPct * (n - 1)), 100);
-  if (counter) dmg = idiv(dmg * RULES.counter.damagePct, 100);
+  if (counter) {
+    const pct = (h.slot === 'super' ? exp?.superCounterPct : undefined) ?? exp?.counterPct ?? RULES.counter.damagePct;
+    dmg = idiv(dmg * pct, 100);
+  }
   dmg = buffed(dmg, A, D);
   D.hp -= dmg;
   const stun = decayedHitstun(m.hitstun + (counter ? RULES.counter.hitstun : 0), n, w.af - D.comboStart);
@@ -211,7 +215,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   }
   gain(A, dmg);
   gain(D, idiv(dmg, 2));
-  const whiff = !sd.inStartup && isV6(D) && sd.whiffRecovery;
+  const whiff = counter && !sd.inStartup && isV6(D) && sd.whiffRecovery;
   w.events.push({ type: 'hit', attacker: h.attacker, slot: h.slot, damage: dmg, counter, combo: n, detail, ...(whiff ? { whiff: true as const } : {}) });
   return RULES.hitstop.hit;
 }

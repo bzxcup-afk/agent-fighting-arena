@@ -84,8 +84,23 @@ export type SimEvent =
   | { type: 'counter_catch'; side: Side; slot: Slot }
   | { type: 'danger'; side: Side; slot: Slot };
 
+/**
+ * 规则候选的对照开关（rules-0.9 定稿前的隔离试验用，见 docs/specs/2026-12-12-s6-rules09-bal6-design.md §2.1）。
+ * 只在显式传入时生效；缺省时逐帧与原规则相同。定稿后会并入正式规则版本，这里的开关随之移除。
+ */
+export interface SimExperiment {
+  /** 打康伤害倍率（%），缺省为 RULES.counter.damagePct（120） */
+  counterPct?: number;
+  /** 超杀打康伤害倍率（%），缺省同 counterPct */
+  superCounterPct?: number;
+  /** E1：带无敌的招式命中不算打康 */
+  invulnNoCounter?: boolean;
+}
+
 export interface World {
   rules: RulesId;
+  /** 对照试验开关；正式对局没有这一项 */
+  exp?: SimExperiment;
   /** 真实帧计数（含打击停顿） */
   frame: number;
   /** 有效帧计数（不含打击停顿） */

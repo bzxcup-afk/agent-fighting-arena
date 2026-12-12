@@ -23,3 +23,7 @@ apps/arena/dist-crazygames.zip
 apps/arena/crazygames-assets/
 docs/project-memory/local/
 .wrangler/
+
+# 天梯回放统计缓存（docs/balance/ladder-move-stats.ts 生成）
+eval/ladder/.stats-cache.json
+eval/ladder/.trial-cache-*.json

@@ -2,12 +2,13 @@ import type { CompiledFighter } from '@arena/spec';
 import { setMode } from './fighter';
 import { newInputState } from './input';
 import { RULES } from './rules';
-import type { Fighter, World } from './types';
+import type { Fighter, SimExperiment, World } from './types';
 
 import { DEFAULT_RULES, type RulesId } from './rules06';
 import { fighterForRules } from './pad-rules';
 
-export interface WorldOptions { startX?: number; rules?: RulesId; bestOf?: 3 }
+/** exp：规则候选的对照开关，只给隔离试验用（见 SimExperiment） */
+export interface WorldOptions { startX?: number; rules?: RulesId; bestOf?: 3; exp?: SimExperiment }
 
 export const newFighter = (def: CompiledFighter, rules: RulesId = DEFAULT_RULES): Fighter => ({
   def: fighterForRules(def, rules), x: 0, y: 0, vx: 0, vy: 0, facing: 1, air: false, airAtk: false, hp: RULES.hp, meter: 0,
@@ -43,6 +44,7 @@ export function createWorld(p1: CompiledFighter, p2: CompiledFighter, opts: Worl
   const w: World = {
     rules, frame: 0, af: 0, hitstop: 0, startX: opts.startX ?? RULES.startX,
     ...(opts.bestOf === 3 ? { bestOf: 3 as const } : {}),
+    ...(opts.exp ? { exp: { ...opts.exp } } : {}),
     fighters: [newFighter(p1, rules), newFighter(p2, rules)], projectiles: [],
     round: 0, timer: 0, wins: [0, 0], draws: 0, phase: 'fight', pauseLeft: 0, result: null, events: [],
   };
