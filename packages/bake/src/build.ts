@@ -1,4 +1,4 @@
-import { isStandardBody, STANDARD_BODY, toBody, validateManifest } from '@arena/spec';
+import { isStandardBody, rigOf, STANDARD_BODY, toBody, validateManifest } from '@arena/spec';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -10,7 +10,7 @@ import { glbMaterialNames, readRig } from './gltf';
 import { bakeFrames } from './moves';
 import { safeQualityHints } from './quality';
 import { SKELETON } from './skeleton';
-import { checkVisual } from './visual';
+import { checkVisual, limitsFor } from './visual';
 
 export const RUN_BUILD = join(KIT_DIR, 'run_build.py');
 /** 每次构建前只清理这些产物，输出目录里的其他文件不动 */
@@ -60,8 +60,9 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
     return fail(errs.length ? errs : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]);
   }
 
-  // manifest.json 的体型：先校验，坏了不必启动 Blender
+  // 先校验 manifest.json 的体型及骨架设置，再启动 Blender。
   let body = STANDARD_BODY;
+  let rigOptions = rigOf(null);
   const manPath = join(fighterDir, 'manifest.json');
   if (existsSync(manPath)) {
     let manRaw: unknown;
@@ -69,6 +70,7 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
     const mr = validateManifest(manRaw);
     if (!mr.ok) return fail(mr.errors);
     body = toBody(mr.manifest!.body);
+    rigOptions = rigOf(mr.manifest);
   }
 
   // fx.json 只影响画面，但写错了同样不能上场；在启动 Blender 之前先校验
@@ -108,7 +110,7 @@ ${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常�
     const meta = metaParsed.data;
     const rig = await readRig(new Uint8Array(glb));
     const glbHash = createHash('sha256').update(glb).digest('hex');
-    const visual = checkVisual(rig, meta, body);
+    const visual = checkVisual(rig, meta, body, { limits: limitsFor(rigOptions.visualProfile), restPose: rigOptions.restPose });
     const fxMatErrors = parsedFx ? validateFxMaterials(parsedFx, glbMaterialNames(rig)) : [];
     const { frames, errors: bakeErrors } = bakeFrames(parsed.data as MovesFile, rig, meta, glbHash);
     if (!isStandardBody(body)) frames.body = body;

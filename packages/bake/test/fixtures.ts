@@ -86,6 +86,7 @@ export async function makeRigGlb(o: SynthOpts = {}): Promise<Uint8Array> {
     const n = doc.createNode(e.name).setTranslation(e.at ?? [0, 0, 0]);
     if (e.parent === 'Armature') root.addChild(n);
     else if (e.parent) nodes.get(e.parent)!.addChild(n);
+    if (!nodes.has(e.name)) nodes.set(e.name, n);
   }
   for (const [k, m] of (o.meshes ?? []).entries()) {
     const [sx, sy, sz] = m.size;

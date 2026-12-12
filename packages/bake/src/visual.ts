@@ -1,4 +1,4 @@
-import { bodyStats, STANDARD_BODY, type Body } from '@arena/spec';
+import { bodyStats, STANDARD_BODY, type Body, type RestPose, type VisualProfile } from '@arena/spec';
 import { scaleSkeleton } from './body-skeleton';
 import { Accessor, getBounds, type Node } from '@gltf-transform/core';
 import type { ValidationError } from '@arena/spec';
@@ -10,6 +10,7 @@ export const VISUAL_LIMITS = {
   maxTriangles: 20000,
   maxTextures: 4,
   maxTextureSize: 2048,
+  maxDecorBones: 0,
   /** 包围盒高度 / 站立受击区高度 1700 */
   heightRatio: [0.8, 1.4] as const,
   /** 包围盒宽度（X）/ 受击区宽度 600，只限上限 */
@@ -18,9 +19,17 @@ export const VISUAL_LIMITS = {
   maxRootOffset: 300,
   restTolerance: 0.002,
 };
+export type VisualLimits = typeof VISUAL_LIMITS;
+/** 高精定制角色的上限，与 arena_kit/export.py、decor.py 同步。 */
+export const SHOWCASE_LIMITS: VisualLimits = {
+  ...VISUAL_LIMITS, maxTriangles: 120000, maxTextures: 24, maxTextureSize: 4096, maxDecorBones: 96,
+};
+export const limitsFor = (profile: VisualProfile): VisualLimits => profile === 'showcase' ? SHOWCASE_LIMITS : VISUAL_LIMITS;
+export const DECOR_BONE = /^decor_[a-z0-9]+(?:_[a-z0-9]+)*_[1-9][0-9]*$/;
 const TORSO = new Set(['pelvis', 'spine', 'chest']);
 // 翅膀、尾巴两组骨骼：挂在上面的部件不进受击框，不量身体包围盒
 const APPENDAGE = new Set(SKELETON.bones.filter(x => x.group).map(x => x.name));
+const DEFORM = new Set(SKELETON.bones.filter(b => b.deform).map(b => b.name));
 
 function triangles(n: Node): number {
   let t = 0;
@@ -44,7 +53,7 @@ function volume(n: Node): number {
   return v;
 }
 
-/** torso：有顶点实际加权到躯干骨；appendage：所有实际加权的骨骼都在翅膀、尾巴上 */
+/** torso：有顶点实际加权到躯干骨；appendage：实际加权的骨骼都在翅膀、尾巴或装饰链上 */
 type SkinCheck = { torso: boolean; appendage: boolean } | { actual: unknown; allowed: string };
 
 const unsignedSkinComponent = (accessor: Accessor): boolean => {
@@ -52,13 +61,13 @@ const unsignedSkinComponent = (accessor: Accessor): boolean => {
   return type === Accessor.ComponentType.UNSIGNED_BYTE || type === Accessor.ComponentType.UNSIGNED_SHORT;
 };
 
-function checkSkin(node: Node, standardJoints: ReadonlySet<Node>): SkinCheck {
+function checkSkin(node: Node, standardJoints: ReadonlySet<Node>, decorJoints: ReadonlySet<Node>): SkinCheck {
   const joints = node.getSkin()!.listJoints();
-  const bad = joints.filter(joint => !standardJoints.has(joint));
+  const bad = joints.filter(joint => !standardJoints.has(joint) && !decorJoints.has(joint));
   if (bad.length) {
     return {
       actual: bad.map(joint => joint.getName()),
-      allowed: '蒙皮只能绑本角色场景里的标准骨骼（翅膀、尾巴要在 manifest.json 的 body 里启用）',
+      allowed: '蒙皮只能绑本角色场景里的标准骨骼（翅膀、尾巴要在 manifest.json 的 body 里启用；decor_* 装饰骨只在 visualProfile 为 showcase 时可用）',
     };
   }
 
@@ -95,23 +104,27 @@ function checkSkin(node: Node, standardJoints: ReadonlySet<Node>): SkinCheck {
       // Blender 可以把整套骨架列为关节，只有实际参与变形的躯干骨才算。
       for (const [i, weight] of weights.entries()) {
         if (weight <= 0) continue;
-        const name = joints[indices[i]!]!.getName();
+        const joint = joints[indices[i]!]!;
+        const name = joint.getName();
         torso ||= TORSO.has(name);
-        appendage &&= APPENDAGE.has(name);
+        appendage &&= APPENDAGE.has(name) || decorJoints.has(joint);
       }
     }
   }
   return { torso, appendage };
 }
 
-export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY, limits = VISUAL_LIMITS): ValidationError[] {
+export function checkVisual(
+  rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY, opts: { limits?: VisualLimits; restPose?: RestPose } = {},
+): ValidationError[] {
+  const limits = opts.limits ?? VISUAL_LIMITS;
   const errors: ValidationError[] = [];
   const add = (path: string, actual: unknown, allowed: string, hint?: string) => errors.push(hint ? { path, actual, allowed, hint } : { path, actual, allowed });
 
   // 1. 标准骨架：骨骼齐全；除武器末端外，静止位置不可改
   for (const name of rig.duplicates) add(`fighter.glb#nodes.${name}`, '重复', '节点名不能重复（不能用同名节点冒充标准骨骼）');
   const rest = sampleWorld(rig, null, 0);
-  const want = new Map(scaleSkeleton(body).map(b => [b.name, b]));
+  const want = new Map(scaleSkeleton(body, opts.restPose).map(b => [b.name, b]));
   for (const b of SKELETON.bones) {
     const p = rest.pos.get(b.name);
     if (b.group && !want.has(b.name)) {
@@ -124,7 +137,7 @@ export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY
     if (b.movable) continue;
     const head = toGltf(want.get(b.name)!.head.map(v => v / 1000));
     const d = Math.hypot(p[0] - head[0], p[1] - head[1], p[2] - head[2]);
-    if (d > limits.restTolerance) add(`fighter.glb#nodes.${b.name}`, `偏离 ${(d * 1000).toFixed(1)} mm`, '骨架静止姿态必须等于按 manifest.json 的 body 缩放后的骨架（武器末端除外）', '体型只能通过 manifest.json 的 body 改，不要直接改骨骼');
+    if (d > limits.restTolerance) add(`fighter.glb#nodes.${b.name}`, `偏离 ${(d * 1000).toFixed(1)} mm`, '骨位必须与 manifest.json 的 body 和 restPose 对应（武器末端除外）', '通过 manifest.json 的 body 和 restPose 设置骨架');
   }
 
   // 2. 三角面与贴图
@@ -139,12 +152,35 @@ export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY
     if (size && Math.max(size[0], size[1]) > limits.maxTextureSize) add(`fighter.glb#textures.${t.getName()}`, size, `每张 ≤ ${limits.maxTextureSize}²`);
   }
 
-  // 2b. 蒙皮权重及实际参与变形的躯干骨
   const standardJoints = new Set([...want.keys()].map(name => rig.nodes.get(name)).filter((n): n is Node => n !== undefined));
+  // 2a. 装饰骨链须挂在场景中的标准变形骨下。
+  const decorNodes = [...rig.nodes.values()].filter(n => n.getName().startsWith('decor_'));
+  if (decorNodes.length > limits.maxDecorBones) {
+    add('fighter.glb#nodes.decor_*', decorNodes.length, limits.maxDecorBones
+      ? `装饰骨 ≤ ${limits.maxDecorBones} 根`
+      : '装饰骨只在 manifest.json 的 visualProfile 为 showcase 时可用');
+  }
+  const decorJoints = new Set<Node>();
+  for (const n of decorNodes) {
+    const name = n.getName();
+    if (!DECOR_BONE.test(name)) {
+      add(`fighter.glb#nodes.${name}`, name, '装饰骨须按 decor_<链名>_<序号> 命名');
+      continue;
+    }
+    let parent = n.getParentNode();
+    while (parent && DECOR_BONE.test(parent.getName())) parent = parent.getParentNode();
+    if (!parent || !standardJoints.has(parent) || !DEFORM.has(parent.getName())) {
+      add(`fighter.glb#nodes.${name}`, parent?.getName() ?? null, '装饰骨链的第一节要挂在标准变形骨下');
+    } else if (limits.maxDecorBones > 0) {
+      decorJoints.add(n);
+    }
+  }
+
+  // 2b. 蒙皮权重及实际参与变形的躯干骨
   const skinTorso = new Set<Node>(), skinAppendage = new Set<Node>();
   for (const n of meshNodes) {
     if (!n.getSkin()) continue;
-    const check = checkSkin(n, standardJoints);
+    const check = checkSkin(n, standardJoints, decorJoints);
     if ('actual' in check) add('fighter.glb#skins.' + n.getName(), check.actual, check.allowed);
     else {
       if (check.torso) skinTorso.add(n);
@@ -199,6 +235,7 @@ export function checkVisual(rig: Rig, meta: AnimMeta, body: Body = STANDARD_BODY
 
   // 6. 动画必须是 60 fps；除骨盆外不能有平移动画，任何骨骼都不能有缩放动画（骨长锁定）
   const restT = new Map(SKELETON.bones.map(b => [b.name, rig.nodes.get(b.name)?.getTranslation()] as const));
+  for (const n of decorNodes) restT.set(n.getName(), n.getTranslation());
   for (const [name, anim] of rig.anims) {
     const act = meta.actions[name];
     let fpsBad = false;
