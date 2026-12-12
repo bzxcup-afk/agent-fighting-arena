@@ -9,4 +9,4 @@ from .pose import local_rotation, apply_pose, make_action, pose_from, prev, mirr
 from .legs import legs
 from .defaults import COMMON, DEFAULT_ACTIONS, STANCE, CROUCH, pose_with, use_default_body
 from .export import finalize, export
-from .body import body_from_dir, scale_skeleton
+from .body import body_from_dir, rig_from_dir, scale_skeleton

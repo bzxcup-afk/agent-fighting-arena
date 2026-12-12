@@ -13,6 +13,11 @@ LEG = re.compile(r'^(thigh|shin)_[LR]$')
 FOOT = re.compile(r'^foot_[LR](_tip)?$')
 ANKLE = 100
 LEG_LEN = 850
+REST_POSES = ('arms-down', 'a-pose')
+PROFILES = ('standard', 'showcase')
+# A-Pose：手臂链绕同侧肩点在 Y-Z 平面外展 40°。必须与 packages/bake/src/body-skeleton.ts 的 A_POSE 一致
+A_POSE_SIN, A_POSE_COS = 643, 766
+A_CHAIN = re.compile(r'^(upperArm|foreArm|hand|weapon)_[LR](_tip)?$')
 
 
 def tdiv(a, b):
@@ -25,12 +30,25 @@ def _mm(v):
     return [int(round(x * 1000)) for x in v]
 
 
-def scale_skeleton(body):
+def scale_skeleton(body, rest_pose='arms-down'):
+    if rest_pose not in REST_POSES:
+        raise ValueError('restPose 只能是 %s，收到 %r' % ('、'.join(REST_POSES), rest_pose))
     bones = [b for b in SKELETON['bones'] if not b.get('group') or body[b['group']]]
     src = {b['name']: (_mm(b['head']), _mm(b['tail'])) for b in bones}
 
     def side(n):
         return 'L' if '_L' in n else 'R'
+
+    if rest_pose == 'a-pose':
+        def abduct(n, p):
+            s = src['upperArm_' + side(n)][0]
+            g = 1 if side(n) == 'L' else -1
+            dy, dz = p[1] - s[1], p[2] - s[2]
+            return [p[0], s[1] + tdiv(dy * A_POSE_COS - g * dz * A_POSE_SIN, 1000), s[2] + tdiv(g * dy * A_POSE_SIN + dz * A_POSE_COS, 1000)]
+        for n in list(src):
+            if A_CHAIN.match(n):
+                h, t = src[n]
+                src[n] = (abduct(n, h), abduct(n, t))
 
     def arm_pt(n, p):
         s = src['upperArm_' + side(n)][0]
@@ -67,3 +85,13 @@ def body_from_dir(fighter_dir):
         raw = (json.load(fh) or {}).get('body') or {}
     k = lambda key: int(round(raw[key] * 1000)) if key in raw else 1000
     return {'height': k('height'), 'arm': k('arm'), 'leg': k('leg'), 'wings': bool(raw.get('wings', False)), 'tail': bool(raw.get('tail', False))}
+
+
+def rig_from_dir(fighter_dir):
+    """manifest.json 的视觉档位与静止姿态（缺省 standard / arms-down），返回 new_fighter 的关键字参数。"""
+    path = os.path.join(fighter_dir, 'manifest.json')
+    raw = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as fh:
+            raw = json.load(fh) or {}
+    return {'rest_pose': raw.get('restPose', 'arms-down'), 'profile': raw.get('visualProfile', 'standard')}

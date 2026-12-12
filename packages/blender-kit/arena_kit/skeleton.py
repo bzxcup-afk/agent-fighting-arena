@@ -18,19 +18,27 @@ def reset():
     reset_state()
 
 
-def new_fighter(body=None):
-    """按体型（千分整数，None = 标准）创建锁定的骨架，返回骨架物体。"""
-    from .body import STANDARD, scale_skeleton
+def new_fighter(body=None, rest_pose='arms-down', profile='standard'):
+    """按体型（千分整数，None = 标准）、静止姿态和视觉档位创建锁定的骨架，返回骨架物体。"""
+    from .body import PROFILES, STANDARD, scale_skeleton
+    if profile not in PROFILES:
+        raise ValueError('visualProfile 只能是 %s，收到 %r' % ('、'.join(PROFILES), profile))
+    if rest_pose == 'a-pose' and profile != 'showcase':
+        raise ValueError('restPose 为 a-pose 时 visualProfile 必须是 showcase')
     body = dict(body or STANDARD)
+    bones = scale_skeleton(body, rest_pose)
     STATE['body'] = body
+    STATE['rest_pose'] = rest_pose
+    STATE['profile'] = profile
     arm = bpy.data.armatures.new(ARMATURE)
+    arm['arena_rest_pose'] = rest_pose
     obj = bpy.data.objects.new(ARMATURE, arm)
     bpy.context.scene.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
     deform = {b['name']: b['deform'] for b in SKELETON['bones']}
-    for b in scale_skeleton(body):
+    for b in bones:
         eb = arm.edit_bones.new(b['name'])
         eb.head = Vector([v / 1000.0 for v in b['head']])
         eb.tail = Vector([v / 1000.0 for v in b['tail']])

@@ -1292,6 +1292,870 @@
      ]
     }
    ]
+  },
+  {
+   "body": {
+    "height": 1000,
+    "arm": 1000,
+    "leg": 1000,
+    "wings": false,
+    "tail": false
+   },
+   "restPose": "a-pose",
+   "bones": [
+    {
+     "name": "pelvis",
+     "parent": null,
+     "head": [
+      0,
+      0,
+      950
+     ],
+     "tail": [
+      0,
+      0,
+      1050
+     ]
+    },
+    {
+     "name": "spine",
+     "parent": "pelvis",
+     "head": [
+      0,
+      0,
+      1050
+     ],
+     "tail": [
+      0,
+      0,
+      1250
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "spine",
+     "head": [
+      0,
+      0,
+      1250
+     ],
+     "tail": [
+      0,
+      0,
+      1450
+     ]
+    },
+    {
+     "name": "neck",
+     "parent": "chest",
+     "head": [
+      0,
+      0,
+      1450
+     ],
+     "tail": [
+      0,
+      0,
+      1550
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck",
+     "head": [
+      0,
+      0,
+      1550
+     ],
+     "tail": [
+      0,
+      0,
+      1750
+     ]
+    },
+    {
+     "name": "head_tip",
+     "parent": "head",
+     "head": [
+      0,
+      0,
+      1750
+     ],
+     "tail": [
+      0,
+      0,
+      1800
+     ]
+    },
+    {
+     "name": "upperArm_L",
+     "parent": "chest",
+     "head": [
+      0,
+      180,
+      1420
+     ],
+     "tail": [
+      0,
+      372,
+      1191
+     ]
+    },
+    {
+     "name": "foreArm_L",
+     "parent": "upperArm_L",
+     "head": [
+      0,
+      372,
+      1191
+     ],
+     "tail": [
+      0,
+      540,
+      992
+     ]
+    },
+    {
+     "name": "hand_L",
+     "parent": "foreArm_L",
+     "head": [
+      0,
+      540,
+      992
+     ],
+     "tail": [
+      0,
+      591,
+      930
+     ]
+    },
+    {
+     "name": "hand_L_tip",
+     "parent": "hand_L",
+     "head": [
+      0,
+      617,
+      900
+     ],
+     "tail": [
+      0,
+      642,
+      869
+     ]
+    },
+    {
+     "name": "weapon_L",
+     "parent": "hand_L",
+     "head": [
+      0,
+      578,
+      946
+     ],
+     "tail": [
+      150,
+      578,
+      946
+     ]
+    },
+    {
+     "name": "weapon_L_tip",
+     "parent": "weapon_L",
+     "head": [
+      150,
+      578,
+      946
+     ],
+     "tail": [
+      190,
+      578,
+      946
+     ]
+    },
+    {
+     "name": "upperArm_R",
+     "parent": "chest",
+     "head": [
+      0,
+      -180,
+      1420
+     ],
+     "tail": [
+      0,
+      -372,
+      1191
+     ]
+    },
+    {
+     "name": "foreArm_R",
+     "parent": "upperArm_R",
+     "head": [
+      0,
+      -372,
+      1191
+     ],
+     "tail": [
+      0,
+      -540,
+      992
+     ]
+    },
+    {
+     "name": "hand_R",
+     "parent": "foreArm_R",
+     "head": [
+      0,
+      -540,
+      992
+     ],
+     "tail": [
+      0,
+      -591,
+      930
+     ]
+    },
+    {
+     "name": "hand_R_tip",
+     "parent": "hand_R",
+     "head": [
+      0,
+      -617,
+      900
+     ],
+     "tail": [
+      0,
+      -642,
+      869
+     ]
+    },
+    {
+     "name": "weapon_R",
+     "parent": "hand_R",
+     "head": [
+      0,
+      -578,
+      946
+     ],
+     "tail": [
+      150,
+      -578,
+      946
+     ]
+    },
+    {
+     "name": "weapon_R_tip",
+     "parent": "weapon_R",
+     "head": [
+      150,
+      -578,
+      946
+     ],
+     "tail": [
+      190,
+      -578,
+      946
+     ]
+    },
+    {
+     "name": "thigh_L",
+     "parent": "pelvis",
+     "head": [
+      0,
+      100,
+      950
+     ],
+     "tail": [
+      0,
+      100,
+      520
+     ]
+    },
+    {
+     "name": "shin_L",
+     "parent": "thigh_L",
+     "head": [
+      0,
+      100,
+      520
+     ],
+     "tail": [
+      0,
+      100,
+      100
+     ]
+    },
+    {
+     "name": "foot_L",
+     "parent": "shin_L",
+     "head": [
+      0,
+      100,
+      100
+     ],
+     "tail": [
+      120,
+      100,
+      20
+     ]
+    },
+    {
+     "name": "foot_L_tip",
+     "parent": "foot_L",
+     "head": [
+      120,
+      100,
+      20
+     ],
+     "tail": [
+      160,
+      100,
+      20
+     ]
+    },
+    {
+     "name": "thigh_R",
+     "parent": "pelvis",
+     "head": [
+      0,
+      -100,
+      950
+     ],
+     "tail": [
+      0,
+      -100,
+      520
+     ]
+    },
+    {
+     "name": "shin_R",
+     "parent": "thigh_R",
+     "head": [
+      0,
+      -100,
+      520
+     ],
+     "tail": [
+      0,
+      -100,
+      100
+     ]
+    },
+    {
+     "name": "foot_R",
+     "parent": "shin_R",
+     "head": [
+      0,
+      -100,
+      100
+     ],
+     "tail": [
+      120,
+      -100,
+      20
+     ]
+    },
+    {
+     "name": "foot_R_tip",
+     "parent": "foot_R",
+     "head": [
+      120,
+      -100,
+      20
+     ],
+     "tail": [
+      160,
+      -100,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "body": {
+    "height": 1200,
+    "arm": 1150,
+    "leg": 850,
+    "wings": true,
+    "tail": true
+   },
+   "restPose": "a-pose",
+   "bones": [
+    {
+     "name": "pelvis",
+     "parent": null,
+     "head": [
+      0,
+      0,
+      987
+     ],
+     "tail": [
+      0,
+      0,
+      1107
+     ]
+    },
+    {
+     "name": "spine",
+     "parent": "pelvis",
+     "head": [
+      0,
+      0,
+      1107
+     ],
+     "tail": [
+      0,
+      0,
+      1347
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "spine",
+     "head": [
+      0,
+      0,
+      1347
+     ],
+     "tail": [
+      0,
+      0,
+      1587
+     ]
+    },
+    {
+     "name": "neck",
+     "parent": "chest",
+     "head": [
+      0,
+      0,
+      1587
+     ],
+     "tail": [
+      0,
+      0,
+      1707
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck",
+     "head": [
+      0,
+      0,
+      1707
+     ],
+     "tail": [
+      0,
+      0,
+      1947
+     ]
+    },
+    {
+     "name": "head_tip",
+     "parent": "head",
+     "head": [
+      0,
+      0,
+      1947
+     ],
+     "tail": [
+      0,
+      0,
+      2007
+     ]
+    },
+    {
+     "name": "upperArm_L",
+     "parent": "chest",
+     "head": [
+      0,
+      216,
+      1551
+     ],
+     "tail": [
+      0,
+      480,
+      1236
+     ]
+    },
+    {
+     "name": "foreArm_L",
+     "parent": "upperArm_L",
+     "head": [
+      0,
+      480,
+      1236
+     ],
+     "tail": [
+      0,
+      712,
+      961
+     ]
+    },
+    {
+     "name": "hand_L",
+     "parent": "foreArm_L",
+     "head": [
+      0,
+      712,
+      961
+     ],
+     "tail": [
+      0,
+      782,
+      876
+     ]
+    },
+    {
+     "name": "hand_L_tip",
+     "parent": "hand_L",
+     "head": [
+      0,
+      818,
+      834
+     ],
+     "tail": [
+      0,
+      853,
+      792
+     ]
+    },
+    {
+     "name": "weapon_L",
+     "parent": "hand_L",
+     "head": [
+      0,
+      758,
+      906
+     ],
+     "tail": [
+      180,
+      758,
+      906
+     ]
+    },
+    {
+     "name": "weapon_L_tip",
+     "parent": "weapon_L",
+     "head": [
+      180,
+      758,
+      906
+     ],
+     "tail": [
+      228,
+      758,
+      906
+     ]
+    },
+    {
+     "name": "upperArm_R",
+     "parent": "chest",
+     "head": [
+      0,
+      -216,
+      1551
+     ],
+     "tail": [
+      0,
+      -480,
+      1236
+     ]
+    },
+    {
+     "name": "foreArm_R",
+     "parent": "upperArm_R",
+     "head": [
+      0,
+      -480,
+      1236
+     ],
+     "tail": [
+      0,
+      -712,
+      961
+     ]
+    },
+    {
+     "name": "hand_R",
+     "parent": "foreArm_R",
+     "head": [
+      0,
+      -712,
+      961
+     ],
+     "tail": [
+      0,
+      -782,
+      876
+     ]
+    },
+    {
+     "name": "hand_R_tip",
+     "parent": "hand_R",
+     "head": [
+      0,
+      -818,
+      834
+     ],
+     "tail": [
+      0,
+      -853,
+      792
+     ]
+    },
+    {
+     "name": "weapon_R",
+     "parent": "hand_R",
+     "head": [
+      0,
+      -758,
+      906
+     ],
+     "tail": [
+      180,
+      -758,
+      906
+     ]
+    },
+    {
+     "name": "weapon_R_tip",
+     "parent": "weapon_R",
+     "head": [
+      180,
+      -758,
+      906
+     ],
+     "tail": [
+      228,
+      -758,
+      906
+     ]
+    },
+    {
+     "name": "thigh_L",
+     "parent": "pelvis",
+     "head": [
+      0,
+      120,
+      986
+     ],
+     "tail": [
+      0,
+      120,
+      548
+     ]
+    },
+    {
+     "name": "shin_L",
+     "parent": "thigh_L",
+     "head": [
+      0,
+      120,
+      548
+     ],
+     "tail": [
+      0,
+      120,
+      120
+     ]
+    },
+    {
+     "name": "foot_L",
+     "parent": "shin_L",
+     "head": [
+      0,
+      120,
+      120
+     ],
+     "tail": [
+      144,
+      120,
+      24
+     ]
+    },
+    {
+     "name": "foot_L_tip",
+     "parent": "foot_L",
+     "head": [
+      144,
+      120,
+      24
+     ],
+     "tail": [
+      192,
+      120,
+      24
+     ]
+    },
+    {
+     "name": "thigh_R",
+     "parent": "pelvis",
+     "head": [
+      0,
+      -120,
+      986
+     ],
+     "tail": [
+      0,
+      -120,
+      548
+     ]
+    },
+    {
+     "name": "shin_R",
+     "parent": "thigh_R",
+     "head": [
+      0,
+      -120,
+      548
+     ],
+     "tail": [
+      0,
+      -120,
+      120
+     ]
+    },
+    {
+     "name": "foot_R",
+     "parent": "shin_R",
+     "head": [
+      0,
+      -120,
+      120
+     ],
+     "tail": [
+      144,
+      -120,
+      24
+     ]
+    },
+    {
+     "name": "foot_R_tip",
+     "parent": "foot_R",
+     "head": [
+      144,
+      -120,
+      24
+     ],
+     "tail": [
+      192,
+      -120,
+      24
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "head": [
+      -96,
+      120,
+      1527
+     ],
+     "tail": [
+      -240,
+      600,
+      1767
+     ]
+    },
+    {
+     "name": "wing_L_tip",
+     "parent": "wing_L",
+     "head": [
+      -240,
+      600,
+      1767
+     ],
+     "tail": [
+      -264,
+      648,
+      1791
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "head": [
+      -96,
+      -120,
+      1527
+     ],
+     "tail": [
+      -240,
+      -600,
+      1767
+     ]
+    },
+    {
+     "name": "wing_R_tip",
+     "parent": "wing_R",
+     "head": [
+      -240,
+      -600,
+      1767
+     ],
+     "tail": [
+      -264,
+      -648,
+      1791
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "head": [
+      -120,
+      0,
+      1023
+     ],
+     "tail": [
+      -336,
+      0,
+      927
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "head": [
+      -336,
+      0,
+      927
+     ],
+     "tail": [
+      -552,
+      0,
+      807
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "head": [
+      -552,
+      0,
+      807
+     ],
+     "tail": [
+      -744,
+      0,
+      711
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_3",
+     "head": [
+      -744,
+      0,
+      711
+     ],
+     "tail": [
+      -792,
+      0,
+      699
+     ]
+    }
+   ]
   }
  ]
 }

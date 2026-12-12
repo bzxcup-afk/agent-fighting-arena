@@ -38,9 +38,17 @@ describe('骨架缩放（毫米整数）', () => {
     const bs = scaleSkeleton(toBody({ height: 1.2, leg: 0.85 }));
     expect(bone(bs, 'head_tip').tail[2]).toBe(Math.trunc((1800 - 127) * 1200 / 1000));
   });
-  it('与 Python 共用的黄金样本一致', () => {
-    const fx = JSON.parse(readFileSync(FIXTURE, 'utf8')) as { cases: { body: Parameters<typeof scaleSkeleton>[0]; bones: unknown }[] };
-    expect(fx.cases).toHaveLength(3);
-    for (const c of fx.cases) expect(scaleSkeleton(c.body)).toEqual(c.bones);
+  it('A-Pose：手臂绕肩外展 40°（千分整数、逐分量截断），肩与腿不动', () => {
+    const bs = scaleSkeleton(STANDARD_BODY, 'a-pose');
+    expect(bone(bs, 'upperArm_L').head).toEqual([0, 180, 1420]);
+    expect(bone(bs, 'hand_L').head).toEqual([0, 540, 992]);
+    expect(bone(bs, 'hand_R').head).toEqual([0, -540, 992]);
+    expect(bone(bs, 'weapon_L_tip').head).toEqual([150, 578, 946]);
+    expect(bone(bs, 'thigh_L')).toEqual(bone(scaleSkeleton(STANDARD_BODY), 'thigh_L'));
+  });
+  it('黄金样本：TS 输出与 body-fixture.json 一致（含 A-Pose 用例）', () => {
+    const cases = JSON.parse(readFileSync(FIXTURE, 'utf8')).cases as { body: Parameters<typeof scaleSkeleton>[0]; restPose?: 'arms-down' | 'a-pose'; bones: unknown }[];
+    expect(cases.filter(c => c.restPose === 'a-pose')).toHaveLength(2);
+    for (const c of cases) expect(scaleSkeleton(c.body, c.restPose ?? 'arms-down')).toEqual(c.bones);
   });
 });
