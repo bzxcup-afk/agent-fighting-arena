@@ -185,9 +185,10 @@ describe('impactTier', () => {
     expect(impactTier(hit({ damage: 80 }))).toBe('heavy');
     expect(impactTier(hit({ damage: 79 }))).toBe('light');
   });
-  it('档位越高闪得越久', () => {
+  it('重击和打康同为三帧，打康使用更强的曝光', () => {
     expect(IMPACT.light.flash).toBeLessThan(IMPACT.heavy.flash);
-    expect(IMPACT.heavy.flash).toBeLessThan(IMPACT.counter.flash);
+    expect(IMPACT.heavy.flash).toBe(IMPACT.counter.flash);
+    expect(IMPACT.heavy.screen).toBeLessThan(IMPACT.counter.screen);
     expect(IMPACT.light.screen).toBe(0);
   });
 });
@@ -198,7 +199,7 @@ describe('superStartOf', () => {
     const a = w.fighters[0];
     a.mode = 'attack'; a.move = 'super'; a.mf = 1;
     const startup = moveOf(a)!.startup;
-    expect(superStartOf(w, 0)).toBe(Math.min(startup, 30));
+    expect(superStartOf(w, 0)).toBe(Math.min(startup, 18));
     expect(superStartOf(w, 1)).toBeNull();
     a.mf = 2; expect(superStartOf(w, 0)).toBeNull();
     a.mf = 1; w.hitstop = 3; expect(superStartOf(w, 0)).toBeNull();

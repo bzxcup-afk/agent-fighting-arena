@@ -3,12 +3,13 @@ import { mountBgmControl } from './bgm-ui';
 import { BATTLE_TRACKS, LOBBY_TRACK, parseTrackIndex, wrapIndex } from './bgm-model';
 
 const MUTE_KEY = 'arena.muted';
+const SFX_VOLUME_KEY = 'arena.sfx.volume';
 /** 上次选的战斗曲序号：F8 或点"下一首"时记下，下次打开页面从这首开始 */
 const BATTLE_KEY = 'arena.bgm.battle';
 const BGM_VOLUME = 0.32;
 
 export type BgmKind = 'lobby' | 'battle';
-export interface BgmState { kind: BgmKind | null; title: string; muted: boolean }
+export interface BgmState { kind: BgmKind | null; title: string; muted: boolean; soundVolume: number }
 
 let shared: SoundFx | null = null;
 let bgmAudio: HTMLAudioElement | null = null;
@@ -30,6 +31,13 @@ function save(key: string, v: string): void {
 
 function isMuted(): boolean { return load(MUTE_KEY) === '1'; }
 
+function parseVolume(value: string | null): number {
+  const n = value === null ? NaN : Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.8;
+}
+
+function currentSoundVolume(): number { return parseVolume(load(SFX_VOLUME_KEY)); }
+
 function currentBattle(): number {
   if (battleIndex === null) battleIndex = parseTrackIndex(load(BATTLE_KEY));
   return battleIndex;
@@ -46,6 +54,14 @@ function setMuted(muted: boolean): void {
 }
 
 export function toggleMute(): void { setMuted(!(shared?.muted ?? isMuted())); }
+
+/** 设置音效总线音量，和 BGM 音量、静音状态独立保存。 */
+export function setSoundVolume(value: number): void {
+  const volume = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0.8));
+  if (shared) shared.volume = volume;
+  save(SFX_VOLUME_KEY, String(volume));
+  notify();
+}
 
 function tryPlay(el: HTMLAudioElement): void {
   if (isMuted()) return;
@@ -80,6 +96,7 @@ export function sharedSound(): SoundFx {
   if (shared) return shared;
   const s = new SoundFx(webAudioPlayer());
   s.muted = isMuted();
+  s.volume = currentSoundVolume();
   attachGlobalKeys();
   shared = s;
   return s;
@@ -87,7 +104,7 @@ export function sharedSound(): SoundFx {
 
 export function bgmState(): BgmState {
   const title = bgmKind === 'lobby' ? LOBBY_TRACK.title : BATTLE_TRACKS[currentBattle()]!.title;
-  return { kind: bgmKind, title, muted: shared?.muted ?? isMuted() };
+  return { kind: bgmKind, title, muted: shared?.muted ?? isMuted(), soundVolume: shared?.volume ?? currentSoundVolume() };
 }
 
 /** 背景音乐或静音状态变化时回调（页面上的音乐控制条用）；返回取消订阅的函数 */
@@ -116,7 +133,7 @@ export function playBgm(kind: BgmKind, trackIndex?: number): void {
     bgmAudio.src = url;
   }
   tryPlay(bgmAudio);
-  mountBgmControl({ state: bgmState, next: nextBgm, toggleMute, subscribe: onBgmChange });
+  mountBgmControl({ state: bgmState, next: nextBgm, toggleMute, setSoundVolume, subscribe: onBgmChange });
   notify();
 }
 

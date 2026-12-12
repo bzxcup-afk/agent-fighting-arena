@@ -186,10 +186,11 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     let last = performance.now();
     viewEngine.runRenderLoop(() => {
       const now = performance.now();
-      const { steps, alpha } = clock.advance(paused ? 0 : now - last);
+      const elapsed = paused ? 0 : now - last;
+      const { steps, alpha } = clock.advance(elapsed);
       last = now;
       for (let i = 0; i < steps; i++) stepOnce();
-      renderer.render(match.w, prev, paused ? 1 : alpha);
+      renderer.render(match.w, prev, paused ? 1 : alpha, elapsed / 1000);
       hud.update(match.hud.model(match.w, names, t), labels);
       if (renderer.debug) debugBox.textContent = debugRows(match.w, t).join('\n');
       scene.render();

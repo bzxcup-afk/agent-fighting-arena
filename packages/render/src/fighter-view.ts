@@ -47,6 +47,29 @@ export class FighterView {
   private readonly pose: TransformNode;
   private readonly base = new Vector3();
   private flashLeft = 0;
+  private spineRest: Quaternion | null = null;
+  private restoreSpine(): void {
+    if (!this.spineRest) return;
+    this.nodes.get('spine')!.rotationQuaternion!.copyFrom(this.spineRest);
+    this.spineRest = null;
+  }
+
+  /** 在动画采样后施加肩胸后仰，下一次采样前还原，避免混合和暂停重复叠加。 */
+  setReaction(p: Pose): void {
+    const spine = this.nodes.get('spine');
+    if (!spine?.rotationQuaternion || !this.nodes.has('chest') || !p.tilt) {
+      this.setPose(p);
+      return;
+    }
+    this.spineRest = spine.rotationQuaternion.clone();
+    const left = this.tryWorldPos('foot_L'), right = this.tryWorldPos('foot_R');
+    const foot = left && right ? (left.y < right.y ? 'foot_L' : 'foot_R') : 'pelvis';
+    this.setPose({ ...p, dx: p.dx * .25, tilt: p.tilt * .22 }, foot);
+    this.worldPos('spine');
+    const axis = Vector3.TransformNormal(new Vector3(0, 0, this.root.rotation.y === 0 ? 1 : -1),
+      spine.getWorldMatrix().clone().invert()).normalize();
+    spine.rotationQuaternion.multiplyInPlace(Quaternion.RotationAxis(axis, p.tilt * .78));
+  }
   private glowLeft = 0;
   readonly lengths: Record<string, number> = {};
   private readonly groups = new Map<string, AnimationGroup>();
@@ -118,6 +141,7 @@ export class FighterView {
   get blending(): boolean { return this.blend !== null; }
   /** 取消混合并让所有骨骼回到静止姿态；下一次 show 会重新摆上当前帧 */
   cancelBlend(): void {
+    this.restoreSpine();
     if (!this.blend) return;
     this.blend = null;
     this.resetRest();
@@ -131,6 +155,7 @@ export class FighterView {
   }
 
   show(pick: AnimPick): void {
+    this.restoreSpine();
     const g = this.groups.get(pick.group);
     if (!g) return;
     const key = `${pick.group}:${pick.frame}`;
@@ -200,7 +225,7 @@ export class FighterView {
   }
 
   get isGlowing(): boolean { return this.glowLeft > 0; }
-  /** 受击闪白：全部网格打上白色覆盖层，frames 个渲染帧后消失 */
+  /** 受击闪白：全部网格打上白色覆盖层，frames 个模拟步后消失 */
   flash(frames: number): void { this.flashLeft = Math.max(this.flashLeft, frames); this.applyFlash(); }
   /** 大招高亮：暖色覆盖层，frames 个模拟帧后消失（受击闪白优先） */
   highlight(frames: number): void { this.glowLeft = Math.max(this.glowLeft, frames); this.applyFlash(); }

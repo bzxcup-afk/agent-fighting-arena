@@ -68,7 +68,7 @@ label { color: var(--text-2); }
 }
 
 /* ---------- 浮层面板（毛玻璃） ---------- */
-#menu, #duel, #blind-panel, #replay-drop, #explain, #timeline, #frame-panel, #duel-bar, #replay-bar, .char-ctl {
+#impact-lab, #menu, #duel, #blind-panel, #replay-drop, #explain, #timeline, #frame-panel, #duel-bar, #replay-bar, .char-ctl {
   background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius);
   backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); box-shadow: var(--shadow);
 }
@@ -157,6 +157,8 @@ body[data-nav="collapsed"] #hud { left: 64px; right: 64px; }
 #bgm-ctl button.off { color: var(--text-3); }
 #bgm-ctl .bgm-title { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-2); padding: 0 4px; }
 #bgm-ctl .bgm-title::before { content: "♪ "; color: var(--gold); }
+#bgm-ctl .sfx-volume { display: flex; align-items: center; gap: 4px; color: var(--text-3); font: 10px var(--font-mono); }
+#bgm-ctl .sfx-volume input { width: 74px; accent-color: var(--gold); }
 #bgm-ctl.muted .bgm-title { color: var(--text-3); text-decoration: line-through; }
 body[data-analysis] #analysis-toggle { background: var(--gold); border-color: var(--gold); color: #1a1205; font-weight: 700; }
 #explain { position: fixed; right: 12px; top: 90px; width: 320px; padding: 12px; font-size: 13px; white-space: pre-line; }
@@ -532,3 +534,8 @@ body[data-mode="ladder-live"] #help { display: none; }
 #board .wtotal b { font-size: 1.4em; color: var(--gold); margin-left: 6px; }
 #board .wtotal small { display: block; font-family: var(--font-body); color: var(--text-3); }
 @media (max-width: 760px) { #board .orow { grid-template-columns: 2.5em 1fr 3.5em; } #board .orow .track { grid-column: 1 / -1; grid-row: 2; } #board .orow .oci { display: none; } }
+
+#impact-lab { position: fixed; z-index: 10; bottom: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 95vw; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; padding: 10px; }
+#impact-lab output { font: 13px var(--font-mono); color: var(--gold); min-width: 175px; }
+#impact-lab :is(button, select) { padding: 6px; border-radius: var(--radius-sm); background: var(--panel); color: var(--text); border: 1px solid var(--line); cursor: pointer; }
+#impact-lab :is(button, select):hover { border-color: var(--p2); }

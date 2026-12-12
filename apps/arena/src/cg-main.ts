@@ -662,6 +662,7 @@ async function startBattle(bp: BattleParams): Promise<void> {
     let last = performance.now();
     engine.runRenderLoop(() => {
       const now = performance.now();
+      const dt = (now - last) / 1000;
       const { steps, alpha } = clock.advance(paused || finished ? 0 : now - last);
       last = now;
       for (let i = 0; i < steps; i++) {
@@ -670,7 +671,7 @@ async function startBattle(bp: BattleParams): Promise<void> {
         renderer.onStep(match.w);
         if (match.over) break;
       }
-      renderer.render(match.w, prev, paused || finished ? 1 : alpha);
+      renderer.render(match.w, prev, paused || finished ? 1 : alpha, paused || finished ? 0 : dt);
       hud.update(match.hud.model(match.w, names, hudT), labels);
       scene.render();
       if (match.over && !finished) {

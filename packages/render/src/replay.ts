@@ -63,6 +63,29 @@ export class ReplayPlayer {
     }
   }
 
+  /** 事件索引保留硬直起点，避免 hitstop 期间 f.t 不增长导致预演窗口过短。 */
+  seekWithEffects(n: number, renderer: Pick<import('./arena-renderer').ArenaRenderer, 'reset' | 'onStep'>): void {
+    this.seek(n);
+    const target = this.pos;
+    let from = target - 48;
+    for (const side of [0, 1] as const) {
+      const f = this.w.fighters[side];
+      if (['hitstun', 'blockstun', 'launched', 'knockdown', 'ko'].includes(f.mode)) {
+        for (let i = this.timeline.length - 1; i >= 0; i--) {
+          const { frame, event } = this.timeline[i]!;
+          if (frame <= target && (event.type === 'hit' || event.type === 'block') && event.attacker !== side) {
+            from = Math.min(from, frame - 13);
+            break;
+          }
+        }
+      }
+      if (f.mode === 'attack' && f.move === 'super') from = Math.min(from, target - f.mf - 12);
+    }
+    this.seek(from);
+    renderer.reset(this.w);
+    while (this.pos < target && this.stepForward()) renderer.onStep(this.w, true);
+  }
+
   stepForward(): boolean {
     if (this.pos >= this.length) return false;
     this.apply(this.w, this.pos);

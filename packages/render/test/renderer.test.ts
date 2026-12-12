@@ -3,7 +3,7 @@ import { Matrix, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '
 import { createWorld, hurtBox, moveOf, startMove, toWorld } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
-import { IMPACT, superStartOf } from '../src/presentation';
+import { IMPACT } from '../src/presentation';
 import type { FxFile } from '@arena/spec';
 import { ArenaRenderer, contactPoint, sparkAt } from '../src/arena-renderer';
 import { ProjectileView } from '../src/effects';
@@ -106,6 +106,8 @@ describe('ArenaRenderer', () => {
     const still = r.camera.position.x;
     w.hitstop = 8;
     w.frame = 1;
+    w.events = [{ type: 'hit', attacker: 0, slot: '5H', damage: 120, counter: false, combo: 1 }];
+    r.onStep(w);
     r.render(w, null, 0);
     expect(r.camera.position.x).not.toBeCloseTo(still, 4);
   });
@@ -239,15 +241,17 @@ describe('sparkAt', () => {
     r.render(w, null, 0);
     expect(r.lastSparks[0]).toMatchObject({ kind: 'hit', power: 2 });
     expect(r.views[1].root.getChildMeshes().some(m => m.renderOverlay)).toBe(true);
-    for (let i = 0; i < 4; i++) r.render(w, null, 0);
+    w.events = [];
+    for (let i = 0; i < 4; i++) { w.frame++; r.onStep(w); r.render(w, null, 0); }
     expect(r.views[1].root.getChildMeshes().every(m => !m.renderOverlay)).toBe(true);
     // 投技：先渲染飞行阶段，再渲染飞行结束的那一帧
     w.events = [];
     const [a, b] = w.fighters;
     a.mode = 'recover'; a.t = 17; a.dur = 20; b.mode = 'knockdown'; b.kd = 'hard'; b.t = 17; b.dur = 40;
-    r.render(w, null, 0);
+    w.frame++; r.onStep(w); r.render(w, null, 0);
     expect(r.lastSparks.some(s => s.kind === 'slam')).toBe(false);
     a.t = 18; b.t = 18;
+    w.frame++; r.onStep(w);
     r.render(w, null, 0);
     expect(r.lastSparks.filter(s => s.kind === 'slam')).toHaveLength(1);
     r.render(w, null, 0);
@@ -419,7 +423,12 @@ describe('分档打击反馈', () => {
     r.onStep(w); r.render(w, null, 0);
     expect(overlayOn(r, 1)).toBe(true);
     expect(r.tone.exposure).toBe(BASE_EXPOSURE);
-    r.render(w, null, 0);
+    w.events = [];
+    for (let i = 0; i < 120; ++i) { r.onStep(w); r.render(w, null, 0, 0); }
+    expect(overlayOn(r, 1)).toBe(true);
+    w.frame++; r.onStep(w);
+    expect(overlayOn(r, 1)).toBe(true);
+    w.frame++; r.onStep(w);
     expect(overlayOn(r, 1)).toBe(false);
   });
   it('触发后第一次 render 看到的是满幅（峰值不被同一帧吃掉）', async () => {
@@ -467,16 +476,15 @@ describe('大招演出', () => {
     expect(r.views[0].isGlowing).toBe(true);
     expect(r.camera.position.z).toBeLessThan(dist0);
   });
-  it('大招演出持续 sf 个模拟帧后结束', async () => {
+  it('大招按动作帧推进，停顿不吃蓄势，释放后四步解除压暗', async () => {
     const { r, w } = await setup();
     r.reset(w);
     startSuper(w);
-    const sf = superStartOf(w, 0)!;
+    const sf = moveOf(w.fighters[0])!.startup;
     r.onStep(w);
-    w.fighters[0].mf = 2; // 之后都是没有新事件、不在第 1 帧的静默步
-    for (let i = 0; i < sf - 1; i++) { r.onStep(w); r.render(w, null, 0); }
+    for (let i = 0; i < sf; i++) { w.frame++; r.onStep(w); r.render(w, null, 0); }
     expect(r.tone.exposure).toBeLessThan(BASE_EXPOSURE);
-    r.onStep(w); r.render(w, null, 0);
+    for (let i = 1; i <= 4; i++) { w.fighters[0].mf = sf + i; w.frame++; r.onStep(w); }
     expect(r.tone.exposure).toBe(BASE_EXPOSURE);
     expect(r.views[0].isGlowing).toBe(false);
   });
@@ -505,7 +513,7 @@ describe('大招演出', () => {
     r.reset(w);
     expect(r.tone.exposure).toBe(BASE_EXPOSURE);
     expect(r.views[0].root.getChildMeshes().some(m => m.renderOverlay)).toBe(false);
-    w.fighters[0].mf = 2;
+    w.fighters[0].mode = 'stand';
     r.onStep(w);
     for (let i = 0; i < 40; i++) r.render(w, null, 0);
     expect(r.tone.exposure).toBe(BASE_EXPOSURE);
@@ -550,7 +558,7 @@ describe('音效', () => {
     const r = new ArenaRenderer(scene, [asset, asset], { effects: false, sound: new SoundFx(c => heard.push(c)), onDanger: s => danger.push(s) });
     r.reset(w);
     w.frame = 500;
-    w.events = [{ type: 'round_end', reason: 'ko' } as never, { type: 'danger', side: 1 } as never];
+    w.events = [{ type: 'round_end', reason: 'ko', winner: 0 }, { type: 'danger', side: 1 } as never];
     for (let i = 0; i < 60; i++) r.onStep(w); // 人机对局：KO 之后主循环仍每步调用 onStep，World 停在最后一帧
     expect(heard).toEqual(['ko']);
     expect(danger).toEqual([1]);
@@ -561,5 +569,61 @@ describe('音效', () => {
     r.reset(w); // 拖动 / 重开之后同一帧号也要能重新处理
     r.onStep(w);
     expect(heard).toEqual(['ko', 'block', 'block']);
+  });
+});
+
+describe('v0.9 模拟步与显示帧', () => {
+  it('30/60/120Hz 同一时刻镜头位置相同，暂停不继续收束', async () => {
+    const { r, w } = await setup();
+    const distances = [];
+    for (const hz of [30, 60, 120]) {
+      r.reset(w);
+      startMove(w.fighters[0], 'super');
+      r.onStep(w);
+      for (let i = 0; i < hz / 10; i++) r.render(w, null, 1, 1/hz);
+      distances.push(r.camera.position.z);
+      for (let i = 0; i < 10; i++) r.render(w, null, 1, 0);
+      expect(r.camera.position.z).toBe(distances.at(-1));
+    }
+    expect(distances[0]).toBeCloseTo(distances[1]!, 6);
+    expect(distances[1]).toBeCloseTo(distances[2]!, 6);
+  });
+
+  it('受击缓存随新命中替换、离开硬直或重开清空，12 步内不重复曝光', async () => {
+    const {r,w} = await setup();
+    const f = w.fighters[1];
+    f.mode = 'hitstun'; f.dur = 60;
+    w.events = [{type:'hit',attacker:0,slot:'5H',counter:false,damage:90,combo:1}];
+    r.onStep(w);
+    expect(r.reactions[1]?.tier).toBe('heavy');
+    w.events = [];
+    for (let i=0;i<8;i++) { w.frame++; r.onStep(w); }
+    w.frame++;
+    w.events = [{type:'hit',attacker:0,slot:'5H',counter:true,damage:95,combo:2}];
+    r.onStep(w);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
+    expect(r.reactions[1]?.tier).toBe('counter');
+    w.events = []; f.mode = 'stand'; w.frame++; r.onStep(w);
+    expect(r.reactions[1]).toBeUndefined();
+    r.reset(w);
+    expect(r.reactions).toHaveLength(0);
+  });
+
+  it('减少动态时无强闪、震动、推近，静默预演不回调', async () => {
+    const {scene,w} = await setup();
+    const asset = await loadFighterAsset(scene, await makeRigGlb({actions:commonActions(4)}));
+    const heard: SoundCue[] = [];
+    const r = new ArenaRenderer(scene,[asset,asset],{effects:false,reducedMotion:true,
+      sound:new SoundFx(c=>heard.push(c)),onDanger:()=>{throw Error('silent');}});
+    r.reset(w);
+    const base = r.camera.position.clone();
+    startMove(w.fighters[0],'super');
+    w.events = [{type:'danger',side:0,slot:'super'},{type:'hit',attacker:0,slot:'super',counter:true,combo:1,damage:220}];
+    r.onStep(w,true);
+    r.render(w,null,1);
+    expect(heard).toEqual([]);
+    expect(r.camera.position.equals(base)).toBe(true);
+    expect(r.tone.exposure).toBe(BASE_EXPOSURE);
+    expect(r.views[1].root.getChildMeshes().every(m=>!m.renderOverlay)).toBe(true);
   });
 });

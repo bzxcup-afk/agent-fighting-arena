@@ -2,19 +2,21 @@ import { GlowLayer, Vector3, type AssetContainer, type FreeCamera, type Scene } 
 import { moveOf, type Side, type SimEvent, type World } from '@arena/sim';
 import type { FxFile } from '@arena/spec';
 import type { AmbientConfig } from './ambient';
-import { CAMERA, frameCamera, koFrame, shakeOffset } from './camera';
+import { CAMERA, frameCamera, koFrame } from './camera';
 import type { ShapeOffsets } from './debug';
 import { DebugView } from './debug-view';
-import { ProjectileView, SideMarkers, Sparks, type SparkKind } from './effects';
+import { ProjectileView, SideMarkers, type SparkKind } from './effects';
 import { FighterView } from './fighter-view';
 import { contactPoint, hitTargetPoint } from './fx';
 import { FxView, StatusFx } from './fx-view';
 import { interpPos, type PosSnap } from './loop';
 import { fxMaterialNames, MaterialFx } from './material-fx';
-import type { SoundFx } from './sound';
+import { impactOf, impactShake, snapshot, superCamera, SuperCue, type Reaction, type Impact } from './impact';
+import { ImpactView } from './impact-view';
+import type { SoundCue, SoundFx } from './sound';
 import { ScreenTone } from './screen-tone';
 import { createStage } from './stage';
-import { FLIGHT_HOLD, hitPower, IMPACT, impactTier, koFocus, reactionPose, SUPER_DIM, SUPER_ZOOM, superStartOf, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
+import { FLIGHT_HOLD, IMPACT, koFocus, reactionPose, SWEEP_HOLD, sweepStageOf, throwPose, throwStageOf, type Pose } from './presentation';
 
 const SPARK_Y = 1100;
 
@@ -24,7 +26,7 @@ const holdPoint = (thrower: FighterView, facing: 1 | -1): { x: number; y: number
   const top = thrower.tryWorldPos('head_tip');
   return chest && top ? { x: chest.x + facing * 0.3, y: top.y + 0.15 } : null; // 少骨骼的角色：不做举起，保持原样
 };
-const CAM_FOLLOW = 0.15;
+const FOLLOW_TAU = -1 / (60 * Math.log(.85));
 
 export { contactPoint };
 
@@ -45,19 +47,24 @@ export class ArenaRenderer {
   debug = false;
   /** 最近一次 render 放出的火花（显示坐标，u），测试和调试用 */
   lastSparks: { kind: SparkKind; x: number; y: number; power: number }[] = [];
-  private pending: { kind: SparkKind; x: number; y: number; owner: Side; power: number }[] = [];
-  /** 瞬时记录（丢了无害）：本次命中停顿的震屏强度；上一次渲染时谁在被摔 */
-  private shakePower = 1;
-  private flying: [boolean, boolean] = [false, false];
-  private readonly sparks: Sparks | null;
+  private events: Impact[] = [];
+  private lastDraw = -1;
+  private particleSteps = 0;
+  private previous?: ReturnType<typeof snapshot>;
+  private round = -1;
+  private readonly ink: ImpactView | null;
+  private readonly reduced: boolean;
+  private supers = [new SuperCue(), new SuperCue()] as const;
+  readonly reactions: [Reaction?, Reaction?] = [];
+  private lastHit = [-Infinity, -Infinity];
   private readonly onDanger?: (side: Side) => void;
+  private readonly fx: readonly [FxFile | null, FxFile | null];
   private readonly fxView: FxView | null;
   private readonly materialFx: MaterialFx | null;
   private readonly sound: SoundFx | null;
   private readonly status: StatusFx | null;
   /** 全屏闪白 / 暗屏（曝光）；reset 时归零 */
   readonly tone: ScreenTone;
-  private superCam: { side: Side; left: number } | null = null;
   /** 上次处理过事件的帧号：模拟没前进（比赛结束后主循环照常调用 onStep）时不重复出火花、声音 */
   private lastFrame = -1;
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
@@ -77,6 +84,17 @@ export class ArenaRenderer {
     } = {},
   ) {
     const effects = opts.effects ?? true;
+    // Babylon 默认按显示时间积分。抵消引擎的 animationRatio 后按实际模拟步积分。
+    const speeds = new WeakMap<Scene['particleSystems'][number], number>();
+    scene.onBeforeParticlesRenderingObservable.add(() => {
+      const ratio = scene.getAnimationRatio() || 1;
+      for (const ps of scene.particleSystems) {
+        if (ps.name === 'ambient') continue;
+        if (!speeds.has(ps)) speeds.set(ps, ps.updateSpeed);
+        ps.updateSpeed = speeds.get(ps)! * this.particleSteps / ratio;
+      }
+      this.particleSteps = 0;
+    });
     const { camera, shadow, grounds } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
     this.camera = camera;
     this.views = [
@@ -87,11 +105,13 @@ export class ArenaRenderer {
     this.projectiles = new ProjectileView(scene);
     this.debugView = new DebugView(scene);
     this.markers = new SideMarkers(scene);
-    this.sparks = effects ? new Sparks(scene) : null;
+    this.reduced = !!opts.reducedMotion;
+    this.ink = effects ? new ImpactView(scene, !!opts.fxLow || this.reduced) : null;
     const glowLayer = effects ? new GlowLayer('glow', scene) : null;
     if (glowLayer) glowLayer.intensity = 0.8;
     this.tone = new ScreenTone(scene.imageProcessingConfiguration, scene.imageProcessingConfiguration.exposure);
     this.onDanger = opts.onDanger;
+    this.fx = opts.fx ?? [null, null];
     this.sound = opts.sound ?? null;
     this.materialFx = opts.fx ? new MaterialFx(this.views, opts.fx, glowLayer, { reducedMotion: opts.reducedMotion, projectiles: this.projectiles }) : null;
     this.fxView = opts.fx
@@ -105,44 +125,80 @@ export class ArenaRenderer {
     this.status = effects ? new StatusFx(scene, this.views) : null;
   }
 
-  /** 每次 step 后调用：记下本帧的火花，等 render 知道显示位置后再放 */
-  onStep(w: World): void {
-    // 已有的演出先推进一步，再处理本步的新事件：新触发的效果在下一次 render 时是满幅；暂停（不 step）时保持
-    this.tone.tick();
-    this.views.forEach(v => v.tickGlow());
-    if (this.superCam) { this.superCam.left--; if (this.superCam.left <= 0) this.superCam = null; }
-    // w.events 是“最后一步”的事件：帧号没变说明没有新的一步，再处理就会每秒重放几十次（KO 声一直响）
+  /** 跳转时重建演出状态，但不出声、不触发外部回调。 */
+  onStep(w: World, silent = false): void {
     if (w.frame === this.lastFrame) return;
+    if (this.round !== -1 && this.round !== w.round) this.reset(w);
+    this.round = w.round;
     this.lastFrame = w.frame;
-    for (const e of w.events) {
-      const s = sparkAt(w, e);
-      const power = e.type === 'hit' ? hitPower(e) : 1;
-      if (s) this.pending.push({ ...s, power, owner: e.type === 'counter_catch' ? e.side : (1 - (e as { attacker: Side }).attacker) as Side });
-      if (e.type === 'hit') {
-        const t = IMPACT[impactTier(e)];
-        this.shakePower = Math.max(this.shakePower, power);
-        this.views[1 - e.attacker]!.flash(t.flash);
-        if (t.screen > 0) this.tone.flash(t.screenFrames, t.screen);
-      }
-      if (e.type === 'danger') this.onDanger?.(e.side);
-    }
-    // 瞬移：第一个生效帧在新位置放残影
+    if (!silent) this.particleSteps++;
+    this.events = this.events.filter(e => w.frame - e.frame < 13);
+    this.tone.tick();
+    const extra: SoundCue[] = [];
+    const now = snapshot(w);
     for (const side of [0, 1] as const) {
-      const f = w.fighters[side];
-      const m = f.mode === 'attack' ? moveOf(f) : null;
-      if (m?.block === 'teleport' && f.mf === m.startup + 1 && w.hitstop === 0) this.pending.push({ kind: 'teleport', x: f.x, y: f.y + SPARK_Y, owner: side, power: 1 });
-      const sf = superStartOf(w, side);
-      if (sf) {
-        this.tone.dim(sf, SUPER_DIM);
-        this.views[side]!.highlight(sf);
-        this.superCam = { side, left: sf };
+      const v = this.views[side], f = w.fighters[side], cue = this.supers[side];
+      v.tickGlow();
+      v.tickFlash();
+      if (this.reactions[side]?.mode !== f.mode) delete this.reactions[side];
+      const release = cue.step(w, side);
+      if (cue.charging) v.highlight(1);
+      const previous = this.previous?.fighters[side];
+      const landed = f.mode === 'knockdown' && f.y === 0 &&
+        ((previous?.flying && !now.fighters[side]!.flying) || (previous?.mode === 'launched' && previous.y > 0));
+      const teleport = f.mode === 'attack' && moveOf(f)?.block === 'teleport' && f.mf === moveOf(f)!.startup + 1 && !w.hitstop;
+      if (release || landed || teleport) {
+        const kind = release ? 'release' : landed ? 'slam' : 'teleport';
+        this.events.push({ frame: w.frame, index: -1-side, owner: side, kind, x: f.x, y: landed ? 0 : f.y + SPARK_Y,
+          dir: f.facing, power: 1, source: landed ? 'ground' : 'body' });
+        if (release || landed) extra.push(release ? 'super_release' : 'slam');
       }
     }
-    this.fxView?.onStep(w);
-    this.sound?.onStep(w);
+    const dim = Math.max(...this.supers.map(c => c.dim));
+    if (dim && !this.reduced) this.tone.dim(1, dim);
+    let flash = 0, duration = 0;
+    for (const [index, e] of w.events.entries()) {
+      if (e.type === 'danger' && !silent) this.onDanger?.(e.side);
+      if (e.type === 'round_end' && e.reason === 'ko' && e.winner !== null) {
+        const owner = (1-e.winner) as Side, f = w.fighters[owner];
+        this.events.push({ frame: w.frame, index, kind: 'ko', owner, x: f.x, y: f.y+950, dir: 1, power: 1, source: 'body' });
+      }
+      const hit = impactOf(w, e, index, this.previous);
+      if (!hit) continue;
+      this.events.push(hit);
+      const side = hit.owner, mode = w.fighters[side].mode, tier = hit.kind;
+      if (tier === 'block' || tier === 'light' || tier === 'heavy' || tier === 'counter' || tier === 'super') {
+        if (mode === 'hitstun' || mode === 'blockstun' || mode === 'launched') {
+          this.reactions[side] = { tier, frame: w.frame, mode };
+        }
+        if (tier === 'block') continue;
+        const decisive = mode === 'ko' || mode === 'knockdown';
+        hit.muted = !decisive && w.frame - this.lastHit[side]! < 12;
+        this.lastHit[side] = w.frame;
+        if (tier === 'super') {
+          const cue = this.supers[1-side]!;
+          hit.coreOnly = cue.connected && !decisive;
+          cue.connected = true;
+        }
+        if (!this.reduced && !hit.coreOnly) {
+          const t = IMPACT[tier];
+          this.views[side].flash(t.flash);
+          if (!hit.muted && t.screen > flash) { flash = t.screen; duration = t.screenFrames; }
+        }
+      }
+    }
+    if (flash) this.tone.flash(duration, flash);
+    this.previous = now;
+    if (silent) {
+      this.fxView?.timeline.step(w, this.fx);
+      this.follow(w, w.fighters.map(f => f.x), 1/60);
+    } else {
+      this.fxView?.onStep(w);
+      this.sound?.onStep(w, extra);
+    }
   }
 
-  render(w: World, prev: PosSnap | null, alpha: number): void {
+  render(w: World, prev: PosSnap | null, alpha: number, dt = 1/60): void {
     const pos = [interpPos(prev, w, 0, alpha), interpPos(prev, w, 1, alpha)] as const;
     this.views.forEach((v, i) => {
       const holdFirst = throwStageOf(w, i as Side) ? FLIGHT_HOLD : sweepStageOf(w, i as Side) ? SWEEP_HOLD : 0;
@@ -162,37 +218,26 @@ export class ArenaRenderer {
         const c = chestNow;
         const rp = v.root.getAbsolutePosition();
         pose = throwPose(stage, { x: hold.x - (c.x - rp.x), y: hold.y - (c.y - rp.y) }, { x: pos[side]![0] / 1000, y: pos[side]![1] / 1000 });
-      } else if (!stage) pose = reactionPose(w, side);
-      this.views[side]!.setPose(pose);
-      // 摔落结束的那一帧，落点放一次尘土
-      const flying = !!stage && stage.stage === 'flight';
-      if (this.flying[side] && !flying && w.fighters[side].mode === 'knockdown') this.pending.push({ kind: 'slam', x: w.fighters[side].x, y: 0, owner: side, power: 1 });
-      this.flying[side] = flying;
+      } else if (!stage) pose = reactionPose(w, side, this.reactions[side]);
+      const mode = w.fighters[side].mode;
+      if (mode === 'hitstun' || mode === 'blockstun') this.views[side].setReaction(pose);
+      else this.views[side].setPose(pose);
     }
-    this.views.forEach(v => v.tickFlash());
     // 网格画在插值后的位置；判定框和火花用同样的偏移，保证和网格对齐
     const off: ShapeOffsets = [
       [pos[0][0] - w.fighters[0].x, pos[0][1] - w.fighters[0].y],
       [pos[1][0] - w.fighters[1].x, pos[1][1] - w.fighters[1].y],
     ];
-    this.lastSparks = this.pending.map(p => ({ kind: p.kind, x: p.x + off[p.owner][0], y: p.y + off[p.owner][1], power: p.power }));
-    this.pending = [];
-    for (const s of this.lastSparks) this.sparks?.burst(s.kind, s.x, s.y, s.power);
+    this.lastSparks = this.events.filter(e => e.frame > this.lastDraw).map(e => ({
+      kind: e.kind === 'counter' || e.kind === 'slam' || e.kind === 'block' || e.kind === 'catch' || e.kind === 'teleport' ? e.kind : 'hit',
+      x: e.x + off[e.owner][0], y: e.y + off[e.owner][1], power: e.power,
+    }));
+    this.lastDraw = w.frame;
     this.projectiles.update(w, [s => this.views[0].projectileProto(s), s => this.views[1].projectileProto(s)]);
     this.markers.update([pos[0][0], pos[1][0]]);
 
-    const base = frameCamera(pos[0][0], pos[1][0], this.aspect());
-    const ko = koFocus(w);
-    const want = ko ? koFrame(base, pos[ko.loser]![0] / 1000, ko.k) : base;
-    let goal = want;
-    if (this.superCam) {
-      const sx = pos[this.superCam.side]![0] / 1000;
-      goal = { x: want.x + (sx - want.x) * 0.35, dist: want.dist * SUPER_ZOOM };
-    }
-    this.cam.x += (goal.x - this.cam.x) * CAM_FOLLOW;
-    this.cam.dist += (goal.dist - this.cam.dist) * CAM_FOLLOW;
-    if (w.hitstop === 0) this.shakePower = 1;
-    this.applyCamera(shakeOffset(w.hitstop, w.frame, this.shakePower));
+    this.follow(w, [pos[0][0], pos[1][0]], dt);
+    this.ink?.update(this.events, w.frame, off, this.debug);
 
     this.fxView?.update(w);
     if (this.fxView) this.materialFx?.update(w.frame, this.fxView.timeline, w);
@@ -203,18 +248,34 @@ export class ArenaRenderer {
   /** 重开或首次渲染时，镜头直接跳到取景位置 */
   reset(w?: World): void {
     // 拖动 / 重开：清掉上一段的瞬时状态，免得在无关帧放尘土、闪白
-    this.flying = [false, false];
-    this.pending = [];
-    this.lastFrame = -1;
-    this.shakePower = 1;
+    this.events = [];
+    this.particleSteps = 0;
+    this.ink?.clear();
+    this.lastFrame = this.lastDraw = this.round = -1;
+    this.lastSparks = [];
+    this.previous = w ? snapshot(w) : undefined;
+    this.lastHit = [-Infinity, -Infinity];
+    this.reactions.length = 0;
+    this.sound?.reset();
+    this.supers = [new SuperCue(), new SuperCue()];
     this.views.forEach(v => { v.clearFlash(); v.cancelBlend(); });
     this.tone.reset();
     this.fxView?.clearTrails();
     this.materialFx?.reset();
-    this.superCam = null;
     if (w) this.cam = frameCamera(w.fighters[0].x, w.fighters[1].x, this.aspect());
     else this.cam = { x: 0, dist: frameCamera(-1500, 1500, this.aspect()).dist };
     this.applyCamera(0);
+  }
+
+  private follow(w: World, xs: number[], dt: number): void {
+    const base = frameCamera(xs[0]!, xs[1]!, this.aspect());
+    const ko = this.reduced ? null : koFocus(w);
+    const goal = ko ? koFrame(base, xs[ko.loser]! / 1000, ko.k) :
+      this.reduced ? base : superCamera(base, this.supers, xs.map(x => x/1000), this.aspect());
+    const follow = 1 - Math.exp(-Math.max(0, dt) / FOLLOW_TAU);
+    this.cam.x += (goal.x - this.cam.x) * follow;
+    this.cam.dist += (goal.dist - this.cam.dist) * follow;
+    this.applyCamera(this.reduced ? 0 : impactShake(this.events, w.frame, this.cam.dist, this.aspect()));
   }
 
   private aspect(): number {

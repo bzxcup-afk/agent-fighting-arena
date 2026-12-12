@@ -19,6 +19,27 @@ function hashAt(n: number): string {
 }
 
 describe('ReplayPlayer', () => {
+  it('跳转到长硬直的第 55 步仍能静默找回受击事件和终局哈希', () => {
+    const a = makeTestFighter('a'), b = makeTestFighter('b');
+    a.moves['5L']!.hitstun = 60;
+    const { replay: long } = runMatch(a,b,i => [
+      {dir:5,buttons:i.frame === 0 ? 1 : 0},{dir:5,buttons:0},
+    ],{startX:350,maxFrames:120});
+    const player = new ReplayPlayer(a,b,long,10);
+    const first = player.timeline.find(e => e.event.type === 'hit')!;
+    const target = first.frame + 55;
+    player.seek(target);
+    expect(player.w.fighters[1].mode).toBe('hitstun');
+    const expected = hashWorld(player.w);
+    const seen: number[] = [];
+    player.seekWithEffects(target, { reset() {}, onStep: (w,silent) => {
+      expect(silent).toBe(true);
+      if (w.events.some(e => e.type === 'hit')) seen.push(w.frame);
+    } });
+    expect(seen).toEqual([first.frame]);
+    expect(hashWorld(player.w)).toBe(expected);
+    expect(player.mismatch).toBeNull();
+  });
   it('按记录的 rules-0.6 重放，拖动后保留规则版本', () => {
     const { replay: replay6, world } = runMatch(A, B, randomSource(9), { maxFrames: 400, rules: 'rules-0.6' });
     const player = new ReplayPlayer(A, B, replay6);

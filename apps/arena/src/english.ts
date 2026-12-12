@@ -119,6 +119,7 @@ export const english: Readonly<Record<string, string>> = {
   "下一首战斗曲（F8），会记住选择": "Next battle track (F8). Your selection is saved.",
   "取消静音（F7）": "Unmute (F7)",
   "静音（F7，音效和音乐一起）": "Mute music and sound effects (F7)",
+  "音效音量": "Sound effects volume",
   "大厅曲": "Lobby track",
   "战斗曲": "Battle track",
   "外形更好看？": "Which looks better?",

@@ -34,14 +34,14 @@ export function throwStageOf(w: World, victim: Side): ThrowStage | null {
   return null;
 }
 
-export const SUPER_DIM = 0.45;
-export const SUPER_ZOOM = 0.82;
+export const SUPER_DIM = 0.22;
+export const SUPER_ZOOM = 0.92;
 
 /** 大招起手（第 1 帧、非顿帧）返回演出帧数，否则 null */
 export function superStartOf(w: World, side: Side): number | null {
   const f = w.fighters[side]!;
   if (w.hitstop !== 0 || f.mode !== 'attack' || f.move !== 'super' || f.mf !== 1) return null;
-  return Math.min(moveOf(f)!.startup, 30);
+  return Math.min(moveOf(f)!.startup, 18);
 }
 
 /** 被扫腿（对手的下段倒地招）放倒后的头 SWEEP_FRAMES 帧 */
@@ -58,13 +58,19 @@ export function sweepStageOf(w: World, victim: Side): { p: number } | null {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** 受击、防御、被打飞、被扫腿的姿态（不含投技，投技的位置依赖骨骼，由渲染器算） */
-export function reactionPose(w: World, side: Side): Pose {
+export function reactionPose(w: World, side: Side, reaction?: import("./impact").Reaction): Pose {
   const f = w.fighters[side];
   const back = -f.facing; // 世界坐标里"向后"的方向
   const left = f.dur > 0 ? clamp((f.dur - f.t) / f.dur, 0, 1) : 0;
   switch (f.mode) {
-    case 'hitstun': return { dx: back * 0.07 * left, dy: 0, tilt: 0.22 * left };
-    case 'blockstun': return { dx: back * 0.035 * left, dy: 0, tilt: 0.06 * left };
+    case 'hitstun': {
+      const tier = reaction?.tier ?? 'heavy';
+      const light = tier === 'light', heavy = tier === 'heavy';
+      const scale = light ? left * left : left;
+      return { dx: back * (light ? .03 : heavy ? .065 : .085) * scale, dy: 0,
+        tilt: (light ? 5 : heavy ? 11 : 15) * Math.PI / 180 * scale };
+    }
+    case 'blockstun': return { dx: back * .025 * left, dy: 0, tilt: Math.PI / 60 * left };
     case 'launched': return { dx: 0, dy: 0, tilt: 0.5 * clamp(1 - f.vy / RULES.launchVy, 0, 2) };
     case 'knockdown': {
       const s = sweepStageOf(w, side);
@@ -119,7 +125,7 @@ export function impactTier(e: Extract<SimEvent, { type: 'hit' }>): ImpactTier {
 /** flash：受击方闪白帧数；screen / screenFrames：全屏闪白的曝光增量和帧数 */
 export const IMPACT: Record<ImpactTier, { flash: number; screen: number; screenFrames: number }> = {
   light: { flash: 2, screen: 0, screenFrames: 0 },
-  heavy: { flash: 3, screen: 0.2, screenFrames: 4 },
-  counter: { flash: 4, screen: 0.35, screenFrames: 5 },
-  super: { flash: 5, screen: 0.6, screenFrames: 8 },
+  heavy: { flash: 3, screen: 0.08, screenFrames: 3 },
+  counter: { flash: 3, screen: 0.12, screenFrames: 4 },
+  super: { flash: 4, screen: 0.18, screenFrames: 5 },
 };

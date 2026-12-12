@@ -57,7 +57,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     const cur = document.getElementById('hp-cur');
     if (cur) { const x = (600 * player.pos) / Math.max(1, player.length); cur.setAttribute('x1', String(x)); cur.setAttribute('x2', String(x)); }
   };
-  const seek = (n: number) => { if (!player) return; player.seek(n); renderer!.reset(player.w); refreshPanel(); };
+  const seek = (n: number) => { if (!player) return; player.seekWithEffects(n, renderer!); refreshPanel(); };
 
   async function load(raw: unknown, stage = q.get('stage')): Promise<void> {
     const rec = asRecord(raw);
@@ -163,7 +163,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
       if (steps) refreshPanel();
     } else clock.advance(0);
     (document.querySelector('[data-act="play"]') as HTMLButtonElement).textContent = playing ? '⏸' : '▶';
-    renderer.render(player.w, null, 1);
+    renderer.render(player.w, null, 1, playing ? dt * speed / 1000 : 0);
     hud.update(player.hud.model(player.w, names, t));
     scene.render();
   });
