@@ -100,6 +100,259 @@ def mirror_pose(p):
     return out
 
 
+def _number(base, bone, key, default=0.0):
+    """读出姿势里的一个角度，缺省骨骼按静止姿态处理。"""
+    value = base.get(bone, {}).get(key, default)
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise ValueError('骨骼 %s 的 %s 必须是数字，收到 %r' % (bone, key, value))
+    return float(value)
+
+
+def _pelvis_loc(base):
+    value = base.get('pelvis', {}).get('loc', (0.0, 0.0, 0.0))
+    if not isinstance(value, (tuple, list)) or len(value) != 3:
+        raise ValueError('骨骼 pelvis 的 loc 必须是三个数字，收到 %r' % (value,))
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value):
+        raise ValueError('骨骼 pelvis 的 loc 必须是三个数字，收到 %r' % (value,))
+    return tuple(float(v) for v in value)
+
+
+def _side(side):
+    if side not in ('L', 'R'):
+        raise ValueError("side 必须是 'L' 或 'R'")
+    return side
+
+
+def anticipation(base, distance=0.05, crouch=0.03, twist=-12.0, lean=-4.0):
+    """生成攻击蓄势姿势：骨盆后撤、下沉，躯干反拧并给头颈补偿。
+
+    ``distance`` 和 ``crouch`` 是米，``twist``、``lean`` 是角度。函数只在
+    ``base`` 上叠加变化，适合直接作为 make_action 的前摇关键帧。
+    """
+    if distance < 0 or crouch < 0:
+        raise ValueError('distance 和 crouch 不能为负数')
+    x, y, z = _pelvis_loc(base)
+    p = pose_from(base, pelvis={'loc': (x - float(distance), y, z - float(crouch))})
+    return torso_twist(p, twist, lean=lean)
+
+
+def weight_shift(base, side='R', amount=0.04, lift=0.0):
+    """把骨盆重心移向 ``side``，可同时轻微抬高或下沉骨盆。"""
+    _side(side)
+    if amount < 0:
+        raise ValueError('amount 不能为负数')
+    x, y, z = _pelvis_loc(base)
+    y += (-1.0 if side == 'R' else 1.0) * float(amount)
+    return pose_from(base, pelvis={'loc': (x, y, z + float(lift))})
+
+
+def torso_twist(base, degrees, lean=0.0):
+    """让躯干转向攻击方向，并用颈部和头部抵消部分转动。
+
+    正值表示右肩向前，与角色制作示例中的 ``twist`` 语义一致。
+    """
+    d = float(degrees)
+    l = float(lean)
+    p = pose_from(
+        base,
+        spine={'pitch': _number(base, 'spine', 'pitch') + l,
+               'yaw': _number(base, 'spine', 'yaw') + d * 0.4},
+        chest={'pitch': _number(base, 'chest', 'pitch') + l * 0.5,
+               'yaw': _number(base, 'chest', 'yaw') + d * 0.6},
+        neck={'yaw': _number(base, 'neck', 'yaw') - d * 0.4},
+        head={'yaw': _number(base, 'head', 'yaw') - d * 0.6},
+    )
+    return p
+
+
+def foot_pivot(base, side='R', degrees=20.0):
+    """旋转支撑脚，保持脚踝动作与身体重心解耦。"""
+    side = _side(side)
+    bone = 'foot_' + side
+    return pose_from(base, **{bone: {'yaw': _number(base, bone, 'yaw') + float(degrees)}})
+
+
+def follow_through(base, side='R', degrees=8.0, lean=0.0):
+    """生成命中后的惯性姿势：躯干继续沿攻击侧转动少量角度。"""
+    side = _side(side)
+    return torso_twist(base, float(degrees) if side == 'R' else -float(degrees), lean=lean)
+
+
+def recover_pose(start, target, progress=1.0):
+    """在 ``start`` 和 ``target`` 两套姿势之间插值，供收招关键帧使用。"""
+    t = float(progress)
+    if not 0.0 <= t <= 1.0:
+        raise ValueError('progress 必须在 0..1 之间')
+    out = {}
+    for bone in sorted(set(start) | set(target)):
+        keys = set(start.get(bone, {})) | set(target.get(bone, {}))
+        spec = {}
+        for key in keys:
+            a = start.get(bone, {}).get(key, (0.0, 0.0, 0.0) if key == 'loc' else 0.0)
+            b = target.get(bone, {}).get(key, (0.0, 0.0, 0.0) if key == 'loc' else 0.0)
+            if key == 'loc':
+                if not (isinstance(a, (tuple, list)) and isinstance(b, (tuple, list)) and len(a) == 3 and len(b) == 3):
+                    raise ValueError('骨骼 %s 的 loc 必须都是三个数字' % bone)
+                spec[key] = tuple(float(x) + (float(y) - float(x)) * t for x, y in zip(a, b))
+            else:
+                if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (a, b)):
+                    raise ValueError('骨骼 %s 的 %s 必须都是数字' % (bone, key))
+                spec[key] = float(a) + (float(b) - float(a)) * t
+        if spec:
+            out[bone] = spec
+    return out
+
+
+def check_action(action, active=None, spawn=None):
+    """检查动作导出所需的帧范围和标记，返回错误字符串列表。"""
+    errors = []
+    start, end = action.frame_range
+    if abs(start - 1.0) > 1e-6:
+        errors.append('动作 %s 的起始帧必须是 1' % action.name)
+    if end < start + 1:
+        errors.append('动作 %s 至少需要 2 帧' % action.name)
+    markers = {m.name: float(m.frame) for m in action.pose_markers}
+    for name, frame in markers.items():
+        if frame < start or frame > end:
+            errors.append('动作 %s 的标记 %s 超出帧范围' % (action.name, name))
+    if active is not None:
+        want = {'active_start': float(active[0]), 'active_end': float(active[1])}
+        for name, frame in want.items():
+            if markers.get(name) != frame:
+                errors.append('动作 %s 缺少正确的 %s 标记' % (action.name, name))
+    if spawn is not None and markers.get('spawn') != float(spawn):
+        errors.append('动作 %s 缺少正确的 spawn 标记' % action.name)
+    return errors
+
+
+def assert_action(action, active=None, spawn=None):
+    """动作检查失败时抛出适合构建日志阅读的异常。"""
+    errors = check_action(action, active=active, spawn=spawn)
+    if errors:
+        raise ValueError('；'.join(errors))
+    return action
+
+
+def _action_pose_samples(obj, action):
+    """在不改变调用者动作状态的前提下，按整帧采样动作骨骼。"""
+    if obj.animation_data is None:
+        obj.animation_data_create()
+    ad = obj.animation_data
+    old_action, old_nla = ad.action, ad.use_nla
+    old_frame = bpy.context.scene.frame_current
+    ad.use_nla = False
+    ad.action = action
+    start, end = int(round(action.frame_range[0])), int(round(action.frame_range[1]))
+    samples = {}
+    try:
+        for frame in range(start, end + 1):
+            bpy.context.scene.frame_set(frame)
+            bpy.context.view_layer.update()
+            samples[frame] = {
+                name: (obj.matrix_world @ pb.head.copy(), obj.matrix_world @ pb.tail.copy(),
+                       pb.rotation_quaternion.copy())
+                for name, pb in obj.pose.bones.items()
+            }
+    finally:
+        ad.action = old_action
+        ad.use_nla = old_nla
+        bpy.context.scene.frame_set(old_frame)
+    return samples
+
+
+def inspect_action_motion(obj, action, support_spans=None, jump_degrees=120.0):
+    """离线检查动作的足底漂移、关节突变和首尾连续性。
+
+    ``support_spans`` 是 ``{'L': (开始帧, 结束帧)}``，只在指定支撑脚区间
+    内报告脚踝水平位移。返回值适合写入检查日志，不会修改动作或场景状态。
+    """
+    samples = _action_pose_samples(obj, action)
+    frames = sorted(samples)
+    first, last = samples[frames[0]], samples[frames[-1]]
+    first_last = 0.0
+    for name in first:
+        first_last = max(first_last, (first[name][0] - last[name][0]).length,
+                         (first[name][1] - last[name][1]).length,
+                         first[name][2].rotation_difference(last[name][2]).angle)
+
+    spans = support_spans or {}
+    foot_drift = {}
+    for side, span in spans.items():
+        _side(side)
+        f0, f1 = (int(span[0]), int(span[1]))
+        if f0 not in samples or f1 not in samples or f0 > f1:
+            foot_drift[side] = None
+            continue
+        origin = samples[f0]['foot_' + side][0]
+        # 格斗台是 X–Z 侧视平面，Y 是角色厚度方向。锁地求解器也锁定
+        # 脚踝的 X/Z，故检查这两个轴，避免重心转移造成的深度变化被误报。
+        foot_drift[side] = max(
+            Vector(((samples[f]['foot_' + side][0].x - origin.x),
+                    (samples[f]['foot_' + side][0].z - origin.z))).length
+            for f in range(f0, f1 + 1))
+
+    jumps = []
+    limit = math.radians(float(jump_degrees))
+    for a, b in zip(frames, frames[1:]):
+        for name in samples[a]:
+            angle = samples[a][name][2].rotation_difference(samples[b][name][2]).angle
+            if angle > limit:
+                jumps.append({'bone': name, 'from': a, 'to': b, 'degrees': math.degrees(angle)})
+    return {
+        'action': action.name,
+        'frames': (frames[0], frames[-1]),
+        'foot_drift': foot_drift,
+        'joint_jumps': jumps,
+        'first_last_error': first_last,
+    }
+
+
+def assert_action_motion(obj, action, support_spans=None, foot_tolerance=0.02,
+                         jump_degrees=120.0, loop=False):
+    """对离线动作检查设门槛，失败时抛出包含骨骼和帧号的异常。"""
+    report = inspect_action_motion(obj, action, support_spans=support_spans,
+                                   jump_degrees=jump_degrees)
+    errors = []
+    for side, drift in report['foot_drift'].items():
+        if drift is None:
+            errors.append('%s 支撑脚区间超出动作范围' % side)
+        elif drift > foot_tolerance:
+            errors.append('%s 支撑脚漂移 %.4fm，超过 %.4fm' % (side, drift, foot_tolerance))
+    if report['joint_jumps']:
+        j = report['joint_jumps'][0]
+        errors.append('%s 在 %d→%d 帧突变 %.1f°' % (j['bone'], j['from'], j['to'], j['degrees']))
+    if loop and report['first_last_error'] > foot_tolerance:
+        errors.append('首尾姿态差 %.4f，超过 %.4f' % (report['first_last_error'], foot_tolerance))
+    if errors:
+        raise ValueError('；'.join(errors))
+    return report
+
+
+def check_mirror_pose(obj, pose, tolerance=1e-4):
+    """应用姿势及其镜像，检查骨骼世界坐标是否关于 XZ 平面对称。"""
+    apply_pose(obj, pose)
+    bpy.context.view_layer.update()
+    names = set(obj.pose.bones.keys())
+    before = {name: (obj.matrix_world @ pb.head.copy(), obj.matrix_world @ pb.tail.copy())
+              for name, pb in obj.pose.bones.items()}
+    mirrored = mirror_pose(pose)
+    apply_pose(obj, mirrored)
+    bpy.context.view_layer.update()
+    after = {name: (obj.matrix_world @ pb.head.copy(), obj.matrix_world @ pb.tail.copy())
+             for name, pb in obj.pose.bones.items()}
+    max_error = 0.0
+    for name in names:
+        other = _SIDE.sub(lambda g: '_' + ('R' if g.group(1) == 'L' else 'L'), name)
+        if other not in before:
+            continue
+        for i in (0, 1):
+            expected = before[other][i].copy()
+            expected.y = -expected.y
+            max_error = max(max_error, (after[name][i] - expected).length)
+    apply_pose(obj, {})
+    return {'ok': max_error <= tolerance, 'max_error': max_error}
+
+
 def apply_pose(obj, pose):
     """设置整套姿势；pose 里没提到的骨骼回到静止姿态。"""
     for name, spec in pose.items():

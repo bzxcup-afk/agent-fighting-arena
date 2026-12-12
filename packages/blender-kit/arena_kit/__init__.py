@@ -5,7 +5,10 @@ from .parts import SHAPES, material, add_part, make_part
 from .cloth import add_sleeve, add_skirt
 from .modifiers import MODIFIER_TYPES, apply_modifiers
 from .texture import TEXTURE_SIZES, TEXTURE_LAYERS, texture, normal_texture
-from .pose import local_rotation, apply_pose, make_action, pose_from, prev, mirror_pose
+from .pose import (local_rotation, apply_pose, make_action, pose_from, prev, mirror_pose,
+                   anticipation, weight_shift, torso_twist, foot_pivot, follow_through,
+                   recover_pose, check_action, assert_action, inspect_action_motion,
+                   assert_action_motion, check_mirror_pose)
 from .legs import legs
 from .defaults import COMMON, DEFAULT_ACTIONS, STANCE, CROUCH, pose_with, use_default_body
 from .export import finalize, export
