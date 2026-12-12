@@ -27,7 +27,43 @@ def sample(obj, act, frame, bone='decor_hair_3'):
     return q, tail
 
 
+SKIRT = [(0.12, 0.10, 1.08), (0.17, 0.10, 0.74), (0.20, 0.10, 0.40), (0.22, 0.10, 0.04)]  # 根在腰上，垂到地面
+
+
+def skirt_setup(keys, length=30):
+    kit.reset()
+    obj = kit.new_fighter(None, rest_pose='a-pose', profile='showcase')
+    kit.add_decor_chain('skirt', 'pelvis', SKIRT, stiffness=60.0, damping=10.0)
+    kit.make_action('move', length, keys)
+    kit.bake_decor_physics()
+    obj.animation_data.action = bpy.data.actions['move']
+    return obj
+
+
+def skirt_points(obj, frame):
+    bpy.context.scene.frame_set(frame)
+    pbs = [obj.pose.bones['decor_skirt_%d' % k] for k in (1, 2, 3)]
+    return [pbs[0].head.copy()] + [pb.tail.copy() for pb in pbs]
+
+
 class DecorBakeTest(unittest.TestCase):
+    def test_skirt_is_pushed_off_raised_thigh(self):
+        from arena_kit.decor_physics import _seg_dist
+        lift = {'thigh_L': {'pitch': 70}, 'shin_L': {'pitch': -60}}
+        obj = skirt_setup([(1, {}), (8, lift, 'linear'), (30, lift)])
+        thigh = obj.pose.bones['thigh_L']
+        for frame in (8, 15, 30):
+            pts = skirt_points(obj, frame)
+            gap = min(_seg_dist(a, b, thigh.head, thigh.tail) for a, b in zip(pts, pts[1:]))
+            self.assertGreater(gap, 0.085 - 0.004, frame)
+
+    def test_skirt_stays_above_floor(self):
+        squat = {'pelvis': {'loc': (0.0, 0.0, -0.30)}}
+        obj = skirt_setup([(1, {}), (6, squat, 'linear'), (30, squat)])
+        for frame in (6, 12, 30):
+            self.assertGreaterEqual(min(p.z for p in skirt_points(obj, frame)), 0.01 - 1e-4, frame)
+
+
     def test_still_action_stays_at_rest(self):
         obj = setup([('still', 40, STILL)])
         self.assertEqual(kit.bake_decor_physics(), 1)

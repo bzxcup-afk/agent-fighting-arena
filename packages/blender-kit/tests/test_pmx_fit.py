@@ -28,11 +28,27 @@ class FitTest(unittest.TestCase):
         m, t = humanoid_model(), target()
         r = fit(m, t)
         for src, dst in (('左腕', 'upperArm_L'), ('左ひじ', 'foreArm_L'), ('左手首', 'hand_L'), ('右手首', 'hand_R'),
-                         ('首', 'neck'), ('頭', 'head'), ('左足', 'thigh_L'), ('右ひざ', 'shin_R'), ('左足首', 'foot_L')):
+                         ('首', 'neck'), ('左足', 'thigh_L'), ('右ひざ', 'shin_R'), ('左足首', 'foot_L')):
             self.assertNear(r.positions[vidx(m, src)], t[dst][0])
         self.assertEqual(r.weights[vidx(m, '左手首')], [('hand_L', 1.0)])
         self.assertEqual(r.weights[vidx(m, '左腕捩')], [('upperArm_L', 1.0)])
         self.assertEqual(r.weights[vidx(m, '左肩')], [('chest', 1.0)])
+
+    def test_torso_keeps_source_proportions(self):
+        m, t = humanoid_model(), target()
+        for i, b in enumerate(m.bones):  # 头放低、腰抬高：脖子和躯干与标准骨架不同长
+            dy = -1.0 if b.name == '頭' else 1.5 if b.name in ('上半身', '下半身') else 0.0
+            if dy:
+                b.pos = (b.pos[0], b.pos[1] + dy, b.pos[2])
+                v = m.vertices[i]
+                m.vertices[i] = PmxVertex((v.pos[0], v.pos[1] + dy, v.pos[2]), v.normal, v.uv, v.bones, v.weights, v.kind)
+        r = fit(m, t)
+        scale = r.report['scale']
+        pos = {n: r.positions[vidx(m, n)] for n in ('首', '頭', '上半身', '上半身2')}
+        self.assertNear(pos['首'], t['neck'][0])
+        for a, b in (('首', '頭'), ('上半身', '首'), ('上半身2', '首')):  # 躯干和头整体平移，相对位置只随统一缩放变
+            src = math.dist(to_blender(m.bones[vidx(m, a)].pos), to_blender(m.bones[vidx(m, b)].pos)) * scale
+            self.assertAlmostEqual(math.dist(pos[a], pos[b]), src, places=6)
 
     def test_weights_merge_and_normalize(self):
         m = humanoid_model()
@@ -60,6 +76,19 @@ class FitTest(unittest.TestCase):
         r = fit(m, target(), max_decor=0)
         self.assertEqual(r.decor, [])
         self.assertEqual(r.weights[vidx(m, 'kami3')], [('head', 1.0)])
+        self.assertEqual(r.report['rigid'], ['kami1'])
+
+    def test_lower_body_chains_take_budget_first(self):
+        m = humanoid_model(hair=4)
+        bones = m.bones
+        names = [b.name for b in bones]
+        lower = names.index('下半身')
+        for k in range(3):  # 骨盆下一条 3 节裙摆链，每节只有 1 个顶点（比 4 节头发轻）
+            parent = lower if k == 0 else len(bones) - 1
+            bones.append(type(bones[0])('qun%d' % (k + 1), parent, (0.0, 11.0 - 3.0 * k, -1.5), -1, (0.0, -1.0, 0.0)))
+            m.vertices.append(PmxVertex(bones[-1].pos, (0.0, 0.0, -1.0), (0.25, 0.75), (len(bones) - 1,), (1.0,), 0))
+        r = fit(m, target(), segments=3, max_decor=3)
+        self.assertEqual([c.parent for c in r.decor], ['pelvis'])
         self.assertEqual(r.report['rigid'], ['kami1'])
 
     def test_coincident_chain_joints_merge(self):

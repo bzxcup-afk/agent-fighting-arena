@@ -5,7 +5,7 @@ import os
 import bpy
 import numpy as np
 
-from .decor import add_decor_chain
+from .decor import MAX_DECOR_BONES, add_decor_chain
 from .pmx import read_pmx
 from .pmx_fit import fit
 from .skeleton import armature
@@ -95,7 +95,7 @@ def _material(index, pm, base_path, pbr_paths, max_size, cache):
     return mat
 
 
-def import_pmx(path, max_texture=2048, pbr=PBR_MAPS, segments=3, max_decor=64, stiffness=120.0, damping=12.0):
+def import_pmx(path, max_texture=2048, pbr=PBR_MAPS, segments=3, max_decor=MAX_DECOR_BONES, stiffness=120.0, damping=12.0):
     """导入 PMX：重绑定到当前骨架、生成装饰骨链、建材质（底色 + 可选 PBR），返回拟合报告。
     只能在 manifest.json 的 visualProfile 为 showcase 的角色里用。"""
     if STATE.get('profile') != 'showcase':

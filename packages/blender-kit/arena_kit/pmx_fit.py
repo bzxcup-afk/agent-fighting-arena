@@ -2,7 +2,8 @@
 
 1. 映射：MMD 标准人形骨 → arena 标准骨（PRIMARY），捩骨、手指、肩、IK 等辅助骨折叠到对应标准骨（FOLD）。
 2. 缩放：按「首」的高度与目标 neck 对齐，统一缩放。
-3. 变换：四肢骨按方向参照骨把源骨段转到目标骨段（旋转 + 沿骨轴伸缩，伸缩比夹在 length_clamp 内）；躯干和头只平移。
+3. 变换：四肢骨按方向参照骨把源骨段转到目标骨段（旋转 + 沿骨轴伸缩，伸缩比夹在 length_clamp 内）；
+   躯干、脖子和头整体刚性平移（都用「首」到 neck 的平移），保持模型自身的躯干和脖子比例。
    每个顶点按原权重混合各骨的变换（线性混合蒙皮，从源静止姿态到目标静止姿态）。
 4. 装饰链：没映射、带权重的骨链按权重排序，每条抽成 ≤ segments 节，总数 ≤ max_decor；超预算的链刚性跟随锚点骨。
 """
@@ -43,6 +44,7 @@ FOLD = (
     (re.compile(r'^(両目|[左右]目|舌\d*|歯.*)$'), 'head'),
 )
 _SIDE_OF = dict(_SIDES)
+LOWER_ANCHORS = frozenset(('pelvis',) + tuple(b + s for b in ('thigh_', 'shin_', 'foot_') for _, s in _SIDES))
 
 
 def to_blender(p):
@@ -154,6 +156,9 @@ def fit(model, target, segments=3, max_decor=64, length_clamp=(0.75, 1.35)):
         return _mul(to_blender(p), scale)
 
     # 1. 映射与每根标准骨的变换
+    # 躯干、脖子和头共用「首」的平移，网格保持原有比例。动漫模型躯干短、腿长，
+    # 若各骨各自平移到标准位置，头会被抬高、腰被压低，脖子和腰身随之拉长（Claude 样本脖子拉长约一倍）。
+    neck_shift = _sub(target['neck'][0], point(bones[index['首']].pos)) if 'neck' in target else (0.0, 0.0, 0.0)
     owner = [None] * len(bones)
     xf, clamped = {}, []
     for std, src, aim in PRIMARY:
@@ -163,7 +168,7 @@ def fit(model, target, segments=3, max_decor=64, length_clamp=(0.75, 1.35)):
         owner[i] = std
         hs, (ht, tt) = point(bones[i].pos), target[std]
         if aim is None:
-            xf[std] = _Xf(hs, ht)
+            xf[std] = _Xf(hs, _add(hs, neck_shift))
             continue
         a = point(bones[index[aim]].pos) if aim in index else point(bone_tail(model, i))
         ds, dt = _sub(a, hs), _sub(tt, ht)
@@ -248,7 +253,9 @@ def fit(model, target, segments=3, max_decor=64, length_clamp=(0.75, 1.35)):
         weighted = [b for b in path if wsum[b] > 0]
         if weighted:
             chains.append({'root': root, 'path': path, 'weighted': weighted, 'weight': sum(wsum[b] for b in path), 'anchor': anchor(root)})
-    chains.sort(key=lambda c: (-c['weight'], c['root']))
+    # 挂在骨盆、腿上的链（裙摆、腰饰）先分配装饰骨：它们刚性跟随骨盆时，腿一动就会穿出裙子；
+    # 头发刚性跟随头部只是少了摆动，不会穿模。同组内按权重排序。
+    chains.sort(key=lambda c: (c['anchor'] not in LOWER_ANCHORS, -c['weight'], c['root']))
 
     target_of = [owner[i] for i in range(len(bones))]
     xf_for_name = {}
