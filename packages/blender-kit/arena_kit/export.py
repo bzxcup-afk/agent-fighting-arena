@@ -4,16 +4,27 @@ import os
 import bmesh
 import bpy
 
+from .decor import decor_bones
 from .defaults import COMMON, DEFAULT_ACTIONS, use_default_body
 from .modifiers import _triangle_count
 from .pose import make_action
 from .skeleton import SKELETON, armature
 from .state import STATE
 
-# 与 packages/bake/src/visual.ts 的 VISUAL_LIMITS 保持一致（packages/bake/test/visual-limits-sync.test.ts 校验）
+# 与 packages/bake/src/visual.ts 的 VISUAL_LIMITS / SHOWCASE_LIMITS 保持一致。
 MAX_TEXTURES = 4
 MAX_TEXTURE_SIZE = 2048
 MAX_TRIANGLES = 20000
+SHOWCASE_MAX_TEXTURES = 24
+SHOWCASE_MAX_TEXTURE_SIZE = 4096
+SHOWCASE_MAX_TRIANGLES = 120000
+
+
+def _limits():
+    """按视觉档位返回贴图张数、单张边长和三角面上限。"""
+    if STATE.get('profile') == 'showcase':
+        return SHOWCASE_MAX_TEXTURES, SHOWCASE_MAX_TEXTURE_SIZE, SHOWCASE_MAX_TRIANGLES
+    return MAX_TEXTURES, MAX_TEXTURE_SIZE, MAX_TRIANGLES
 
 
 def author_meshes():
@@ -26,6 +37,9 @@ def author_meshes():
 def _check_skins():
     """作者蒙皮网格（带 Armature 修改器）的顶点组必须都是骨架里的骨骼、每个顶点都要有权重，否则导出的模型会有顶点飞到原点。"""
     bones = set(armature().data.bones.keys())
+    decor = decor_bones()
+    if decor and STATE.get('profile') != 'showcase':
+        raise ValueError('骨架里有装饰骨 %s：decor_* 只在 manifest.json 的 visualProfile 为 showcase 时可用' % ', '.join(decor))
     for obj in author_meshes():
         if not any(m.type == 'ARMATURE' for m in obj.modifiers):
             continue
@@ -70,6 +84,7 @@ def _material_images(tree):
 
 
 def _check_before_export():
+    max_textures, max_size, max_tris = _limits()
     meshes = _exported_meshes()
     for obj in meshes:
         left = [m.name for m in obj.modifiers if m.type != 'ARMATURE']
@@ -82,22 +97,22 @@ def _check_before_export():
         for slot in obj.material_slots:
             if slot.material and slot.material.use_nodes and slot.material.node_tree:
                 textures |= _material_images(slot.material.node_tree)
-    if len(textures) > MAX_TEXTURES:
+    if len(textures) > max_textures:
         names = sorted('%s（%s）' % (name, '粗糙度/金属度' if packed else '原图') for name, packed in textures)
         raise ValueError('导出后会有 %d 张贴图（%s），上限 %d 张。把几种图案合并成同一张图集；'
                          '同一张图既当底色又当粗糙度会导出成两张'
-                         % (len(textures), ', '.join(names), MAX_TEXTURES))
+                         % (len(textures), ', '.join(names), max_textures))
     for name in sorted({name for name, _ in textures}):
         image = bpy.data.images[name]
-        if max(image.size) > MAX_TEXTURE_SIZE:
+        if max(image.size) > max_size:
             raise ValueError('贴图 %s 的尺寸是 %d×%d，每边上限 %d 像素'
-                             % (image.name, image.size[0], image.size[1], MAX_TEXTURE_SIZE))
+                             % (image.name, image.size[0], image.size[1], max_size))
 
     counts = [(_triangle_count(obj), obj.name) for obj in meshes]
     total = sum(count for count, _ in counts)
-    if total > MAX_TRIANGLES:
+    if total > max_tris:
         top = '、'.join('%s %d' % (name, count) for count, name in sorted(counts, reverse=True)[:3])
-        raise ValueError('三角面合计 %d，上限 %d。最贵的部件：%s' % (total, MAX_TRIANGLES, top))
+        raise ValueError('三角面合计 %d，上限 %d。最贵的部件：%s' % (total, max_tris, top))
 
 
 def _face_key(face):
