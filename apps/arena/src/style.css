@@ -114,6 +114,12 @@ body[data-nav="collapsed"] #hud { left: 64px; right: 64px; }
   font: italic 900 64px/1.1 var(--font-display); letter-spacing: .06em; color: #fff;
   text-shadow: 0 0 24px rgba(255, 120, 50, .75), 3px 3px 0 var(--p1), -3px -3px 0 rgba(47, 198, 255, .7);
 }
+#banner.result {
+  inset: 18% 0 auto;
+  font-size: clamp(18px, 3.2vw, 44px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 #flash { position: fixed; inset: 0; pointer-events: none; background: rgba(255, 40, 40, 0); }
 #flash.on { animation: danger .35s ease-out; }
 @keyframes danger { 0% { background: rgba(255, 40, 40, .45); } 100% { background: rgba(255, 40, 40, 0); } }

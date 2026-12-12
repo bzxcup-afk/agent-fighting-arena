@@ -1,5 +1,5 @@
 import { GlowLayer, Vector3, type AssetContainer, type FreeCamera, type Scene } from '@babylonjs/core';
-import { moveOf, type Side, type SimEvent, type World } from '@arena/sim';
+import { RULES, moveOf, type Side, type SimEvent, type World } from '@arena/sim';
 import type { FxFile } from '@arena/spec';
 import type { AmbientConfig } from './ambient';
 import { CAMERA, frameCamera, koFrame } from './camera';
@@ -67,6 +67,42 @@ export class ArenaRenderer {
   readonly tone: ScreenTone;
   /** 上次处理过事件的帧号：模拟没前进（比赛结束后主循环照常调用 onStep）时不重复出火花、声音 */
   private lastFrame = -1;
+  private outro = 0;
+  get outroDone(): boolean { return this.outro >= 120; }
+  get announcingKO(): boolean { return this.outro < 54; }
+
+  /** Only the presentation clock runs after the last recorded input. */
+  advanceOutro(w: World): void {
+    if (w.phase !== 'matchEnd' || this.outroDone) return;
+    this.outro++;
+    this.particleSteps++;
+    this.tone.tick();
+    for (const v of this.views) { v.tickFlash(); v.tickGlow(); }
+    const visual = this.endPose(w);
+    this.events = this.events.filter(e => visual.frame - e.frame < 13);
+    this.fxView?.timeline.step(visual, this.fx);
+    this.follow(visual, visual.fighters.map(f => f.x), 1/60);
+  }
+
+  private endAge(w: World): number {
+    return w.phase === 'roundEnd' ? RULES.roundEndPause - w.pauseLeft : this.outro;
+  }
+
+  private endPose(w: World): World {
+    const final = w.phase === 'matchEnd';
+    const age = this.endAge(w);
+    const pose = (side: Side) => {
+      const f = w.fighters[side];
+      const win = f.mode === 'win';
+      const last = (this.views[side].lengths[win ? 'win' : 'knockdown'] ?? 1) - 1;
+      const duration = final ? (win ? 106 : 76) : RULES.roundEndPause - 6;
+      const progress = Math.min(1, Math.max(0, age - 4) / duration);
+      const fall = Math.min(1, progress * 2.5);
+      return { ...f, t: Math.round(last * progress), y: f.y * (1 - fall * fall) };
+    };
+    return { ...w, fighters: [pose(0), pose(1)], frame: w.frame + this.outro,
+      events: [], hitstop: 0, projectiles: [] };
+  }
   private cam: { x: number; dist: number } = { x: 0, dist: CAMERA.minDist };
 
   constructor(
@@ -199,6 +235,11 @@ export class ArenaRenderer {
   }
 
   render(w: World, prev: PosSnap | null, alpha: number, dt = 1/60): void {
+    if (w.phase === 'matchEnd' || w.phase === 'roundEnd') {
+      if (w.phase === 'matchEnd') dt = 0; // Camera advances with the outro, including single-step.
+      w = this.endPose(w);
+      prev = null;
+    }
     const pos = [interpPos(prev, w, 0, alpha), interpPos(prev, w, 1, alpha)] as const;
     this.views.forEach((v, i) => {
       const holdFirst = throwStageOf(w, i as Side) ? FLIGHT_HOLD : sweepStageOf(w, i as Side) ? SWEEP_HOLD : 0;
@@ -248,6 +289,7 @@ export class ArenaRenderer {
   /** 重开或首次渲染时，镜头直接跳到取景位置 */
   reset(w?: World): void {
     // 拖动 / 重开：清掉上一段的瞬时状态，免得在无关帧放尘土、闪白
+    this.outro = 0;
     this.events = [];
     this.particleSteps = 0;
     this.ink?.clear();
@@ -269,7 +311,14 @@ export class ArenaRenderer {
 
   private follow(w: World, xs: number[], dt: number): void {
     const base = frameCamera(xs[0]!, xs[1]!, this.aspect());
-    const ko = this.reduced ? null : koFocus(w);
+    const ending = w.phase === 'matchEnd' || w.phase === 'roundEnd';
+    const singleKO = (w.fighters[0].hp <= 0) !== (w.fighters[1].hp <= 0);
+    const ko = this.reduced || (ending && !singleKO) ? null : koFocus(w);
+    if (ko && ending) {
+      const age = this.endAge(w);
+      const end = w.phase === 'matchEnd' ? 90 : RULES.roundEndPause - 6;
+      ko.k = Math.max(0, Math.min(1, age / 20, (end - age) / (end / 2)));
+    }
     const goal = ko ? koFrame(base, xs[ko.loser]! / 1000, ko.k) :
       this.reduced ? base : superCamera(base, this.supers, xs.map(x => x/1000), this.aspect());
     const follow = 1 - Math.exp(-Math.max(0, dt) / FOLLOW_TAU);

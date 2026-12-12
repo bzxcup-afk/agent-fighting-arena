@@ -155,6 +155,7 @@ export async function startPlay(o: PlayOpts): Promise<void> {
     const ended = () => match.over || (o.maxFrames !== undefined && match.inputs.length >= o.maxFrames);
 
     const stepOnce = () => {
+      if (match.over) return renderer.advanceOutro(match.w);
       if (o.onFinish && ended()) return;
       prev = snapPositions(match.w);
       driver.step(keys.sample());
@@ -191,10 +192,10 @@ export async function startPlay(o: PlayOpts): Promise<void> {
       last = now;
       for (let i = 0; i < steps; i++) stepOnce();
       renderer.render(match.w, prev, paused ? 1 : alpha, elapsed / 1000);
-      hud.update(match.hud.model(match.w, names, t), labels);
+      hud.update(match.hud.model(match.w, names, t, renderer.announcingKO, !o.onFinish), labels);
       if (renderer.debug) debugBox.textContent = debugRows(match.w, t).join('\n');
       scene.render();
-      if (o.onFinish && !finished && ended()) {
+      if (o.onFinish && !finished && ended() && (!match.over || renderer.outroDone)) {
         finished = true;
         o.onFinish(record());
       }

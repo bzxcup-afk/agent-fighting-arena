@@ -666,15 +666,15 @@ async function startBattle(bp: BattleParams): Promise<void> {
       const { steps, alpha } = clock.advance(paused || finished ? 0 : now - last);
       last = now;
       for (let i = 0; i < steps; i++) {
+        if (match.over) { renderer.advanceOutro(match.w); continue; }
         prev = snapPositions(match.w);
         driver.step(keys.sample());
         renderer.onStep(match.w);
-        if (match.over) break;
       }
       renderer.render(match.w, prev, paused || finished ? 1 : alpha, paused || finished ? 0 : dt);
-      hud.update(match.hud.model(match.w, names, hudT), labels);
+      hud.update(match.hud.model(match.w, names, hudT, renderer.announcingKO, false), labels);
       scene.render();
-      if (match.over && !finished) {
+      if (match.over && renderer.outroDone && !finished) {
         showResultModal(match.w.result?.winner ?? null);
       }
     });

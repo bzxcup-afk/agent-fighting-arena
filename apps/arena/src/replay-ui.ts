@@ -125,7 +125,12 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     const f = dir > 0 ? player.nextEventFrame(player.pos, ['hit', 'block', 'counter_catch']) : player.prevEventFrame(player.pos, ['hit', 'block', 'counter_catch']);
     if (f !== null) seek(f);
   };
-  document.querySelector('[data-act="play"]')!.addEventListener('click', () => { playing = !playing; });
+  const togglePlay = () => {
+    if (!player || !renderer) return;
+    if (!playing && player.pos === player.length && (player.w.phase !== 'matchEnd' || renderer.outroDone)) seek(0);
+    playing = !playing;
+  };
+  document.querySelector('[data-act="play"]')!.addEventListener('click', togglePlay);
   document.querySelector('[data-act="prev"]')!.addEventListener('click', () => jump(-1));
   document.querySelector('[data-act="next"]')!.addEventListener('click', () => jump(1));
   (document.querySelector('[data-act="speed"]') as HTMLSelectElement).addEventListener('change', e => { speed = Number((e.target as HTMLSelectElement).value); });
@@ -133,7 +138,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
   addEventListener('keydown', e => {
     if (!player) return;
     const n = e.shiftKey ? 10 : 1;
-    if (e.code === 'Space') { e.preventDefault(); playing = !playing; }
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.code === 'ArrowRight') { e.preventDefault(); playing = false; seek(player.pos + n); }
     else if (e.code === 'ArrowLeft') { e.preventDefault(); playing = false; seek(player.pos - n); }
     else if (e.code === 'BracketRight') jump(1);
@@ -157,6 +162,11 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     if (playing) {
       const { steps } = clock.advance(dt * speed);
       for (let i = 0; i < steps; i++) {
+        if (player.pos === player.length && player.w.phase === 'matchEnd') {
+          renderer.advanceOutro(player.w);
+          if (renderer.outroDone) { playing = false; break; }
+          continue;
+        }
         if (!player.stepForward()) { playing = false; break; }
         renderer.onStep(player.w);
       }
@@ -164,7 +174,7 @@ export async function startReplay(q: URLSearchParams, index: FighterEntry[], cam
     } else clock.advance(0);
     (document.querySelector('[data-act="play"]') as HTMLButtonElement).textContent = playing ? '⏸' : '▶';
     renderer.render(player.w, null, 1, playing ? dt * speed / 1000 : 0);
-    hud.update(player.hud.model(player.w, names, t));
+    hud.update(player.hud.model(player.w, names, t, renderer.announcingKO, false));
     scene.render();
   });
 

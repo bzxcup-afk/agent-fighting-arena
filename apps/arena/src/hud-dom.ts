@@ -20,6 +20,7 @@ export class HudDom {
     });
     $(this.root, '.timer').textContent = String(m.timer);
     $(this.root, '.round').textContent = t("第 {0} 局", m.round);
+    this.banner.classList.toggle('result', !!m.resultVisible);
     this.banner.textContent = m.banner ?? '';
   }
 }

@@ -68,6 +68,12 @@ html, body {
   text-shadow: 0 4px 24px rgba(0,0,0,0.95), 0 0 32px rgba(245,158,11,0.55);
   pointer-events: none; z-index: 25;
 }
+#banner.result {
+  inset: 18% 0 auto;
+  font-size: clamp(18px, 3.2vw, 44px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 #flash {
   position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 24;
 }

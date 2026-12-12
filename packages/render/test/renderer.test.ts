@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { Matrix, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
-import { createWorld, hurtBox, moveOf, startMove, toWorld } from '@arena/sim';
+import { NEUTRAL, RULES, step, createWorld, hurtBox, moveOf, startMove, toWorld } from '@arena/sim';
 import { makeTestFighter } from '@arena/spec/testing';
 import { commonActions, makeRigGlb, swingBy } from '@arena/bake/testing';
 import { IMPACT } from '../src/presentation';
@@ -34,6 +34,57 @@ function screenX(scene: Scene, r: ArenaRenderer, p: Vector3): number {
 }
 
 describe('ArenaRenderer', () => {
+  it('终局独立播放倒地、胜利和推镜，暂停不走帧，重置后可重播', async () => {
+    const { r, w } = await setup();
+    w.wins[0] = RULES.winsNeeded - 1;
+    w.fighters[1].hp = 0;
+    step(w, [NEUTRAL, NEUTRAL]);
+    expect(w.phase).toBe('matchEnd');
+    w.fighters[1].y = 1000;
+    const before = JSON.stringify(w);
+    r.reset(w);
+    r.onStep(w);
+    const dist = r.camera.position.z;
+    for (let i = 0; i < 30; i++) r.advanceOutro(w);
+    r.render(w, null, 1);
+    expect(r.camera.position.z).toBeLessThan(dist);
+    const y = r.views[1].root.position.y;
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(1);
+    r.render(w, null, 1, 0);
+    expect(r.views[1].root.position.y).toBe(y);
+    expect(r.announcingKO).toBe(true);
+    for (let i = 0; i < 90; i++) r.advanceOutro(w);
+    r.render(w, null, 1);
+    expect(r.outroDone).toBe(true);
+    expect(r.announcingKO).toBe(false);
+    expect(r.views[1].root.position.y).toBe(0);
+    expect(JSON.stringify(w)).toBe(before);
+    r.reset(w);
+    expect(r.outroDone).toBe(false);
+    r.render(w, null, 1);
+    expect(r.views[1].root.position.y).toBe(1);
+  });
+
+  it('局间用原有停顿播放动作，时间到不推 KO 镜头', async () => {
+    const { r, w } = await setup();
+    w.timer = 1;
+    w.fighters[1].hp--;
+    step(w, [NEUTRAL, NEUTRAL]);
+    expect(w.phase).toBe('roundEnd');
+    w.fighters[1].y = 1000;
+    r.reset(w);
+    const dist = r.camera.position.z;
+    for (let i = 0; i < 35; i++) {
+      step(w, [NEUTRAL, NEUTRAL]);
+      r.onStep(w);
+      r.render(w, null, 1);
+    }
+    expect(r.camera.position.z).toBeCloseTo(dist);
+    expect(r.views[1].root.position.y).toBe(0);
+    expect(w.fighters[1].t).toBe(0);
+  });
+
   it('角色放在模拟位置（米），P2 朝左', async () => {
     const { r, w } = await setup();
     r.render(w, null, 0);
