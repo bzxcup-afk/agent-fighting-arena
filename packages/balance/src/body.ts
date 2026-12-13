@@ -1,6 +1,7 @@
 // packages/balance/src/body.ts
-import { mixSeed } from '@arena/ai-runtime';
+import { mixSeed, type GenericStyle } from '@arena/ai-runtime';
 import { planPairs, runJobs, type BatchEntrant } from '@arena/harness';
+import type { RulesId } from '@arena/sim';
 import { BODY_PRODUCT, BODY_RANGE, BODY_STEP, compileMoves, slotClass, STANDARD_BODY, toBody, type BalanceParams, type Body, type CompiledFighter, type Slot, bodyStats } from '@arena/spec';
 import { evaluate, packOf, randomGenome, type Genome } from './genome';
 import { scoreFor } from './probe';
@@ -102,7 +103,7 @@ function fighterWith(id: string, g: Genome, body: Body, bal: BalanceParams): Com
 /** 字符串的 FNV-1a 32 位哈希（只用来派生稳定的种子） */
 const strHash = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
 
-type BodyPlanOpts = { bal: BalanceParams; count: number; seed: number; startXs: number[]; repeats: number; cases?: BodyCase[] };
+type BodyPlanOpts = { bal: BalanceParams; count: number; seed: number; startXs: number[]; repeats: number; cases?: BodyCase[]; rules?: RulesId; style?: GenericStyle };
 /**
  * 规划成对对局。每对孪生的对局种子只由（基因序号、体型 id）决定：
  * 加减别的体型不会改变这一档的随机性（否则同样的系数换一组体型就会得到不同结果）。
@@ -111,7 +112,7 @@ export function planBodyJobs(o: BodyPlanOpts) {
   const cases = o.cases ?? BODY_CASES;
   const jobs: ReturnType<typeof planPairs> = [];
   const meta: { caseId: string; a: string; b: string }[] = [];
-  const e = (f: CompiledFighter): BatchEntrant => ({ key: f.id, dir: '', brain: 'generic:balanced', inline: { fighter: f } });
+  const e = (f: CompiledFighter): BatchEntrant => ({ key: f.id, dir: '', brain: `generic:${o.style ?? 'balanced'}`, inline: { fighter: f } });
   for (let i = 0; i < o.count; i++) {
     const g = randomGenome(mixSeed(o.seed, 2000 + i), o.bal);
     const std = fighterWith(`g${i}-std`, g, toBody(undefined), o.bal);
@@ -121,7 +122,10 @@ export function planBodyJobs(o: BodyPlanOpts) {
       if (!big) continue;
       // planPairs 把序号混进每场的种子：先从 0 开始规划（种子只看这对孪生），再改写全局序号
       const base = jobs.length;
-      jobs.push(...planPairs([[e(big), e(std)]], { startXs: o.startXs, repeats: o.repeats, seed: mixSeed(o.seed, strHash(`${i}:${c.id}`)), balance: o.bal.version }).map(j => ({ ...j, index: base + j.index })));
+      jobs.push(...planPairs([[e(big), e(std)]], {
+        startXs: o.startXs, repeats: o.repeats, seed: mixSeed(o.seed, strHash(`${i}:${c.id}`)), balance: o.bal.version,
+        ...(o.rules ? { rules: o.rules } : {}),
+      }).map(j => ({ ...j, index: base + j.index })));
       meta.push({ caseId: c.id, a: big.id, b: std.id });
     }
   }
