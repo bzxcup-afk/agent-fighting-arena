@@ -10,3 +10,4 @@ export * from './validate';
 export * from './manifest';
 export * from './fx';
 export * from './pad';
+export * from './legacy';
