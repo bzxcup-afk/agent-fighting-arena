@@ -27,3 +27,5 @@ docs/project-memory/local/
 # 天梯回放统计缓存（docs/balance/ladder-move-stats.ts 生成）
 eval/ladder/.stats-cache.json
 eval/ladder/.trial-cache-*.json
+eval/practice/.profile-cache.json
+eval/practice/.fighter-pool-4-picks.json

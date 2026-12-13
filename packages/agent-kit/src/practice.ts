@@ -19,6 +19,7 @@ const entrySchema = z.object({
   tier: z.enum(['strong', 'mid', 'weak']),
   cost: z.object({ total: z.number(), budget: z.number() }).strict().nullable(),
   origin: z.object({ campaign: z.string(), v: z.number().int(), entryId: z.string(), rate: z.number(), rules: z.string() }).strict(),
+  balance: z.string().optional(),
 }).strict();
 const manifestSchema = z.object({
   v: z.literal(1),
@@ -49,7 +50,11 @@ export function entryHash(kind: PoolKind, dir: string): string {
 
 export function poolHash(m: Pick<PoolManifest, 'kind' | 'entries'>): string {
   // 清单里 agent 能看到的字段（成本、档位、来源）也进哈希：尝试中途改它们也会被 Workspace.pool() 发现
-  const row = (e: PoolEntry) => [e.id, e.hash, e.tier, e.cost ? [e.cost.total, e.cost.budget] : null, [e.origin.campaign, e.origin.v, e.origin.entryId, e.origin.rate, e.origin.rules]];
+  const row = (e: PoolEntry) => [
+    e.id, e.hash, e.tier, e.cost ? [e.cost.total, e.cost.budget] : null,
+    [e.origin.campaign, e.origin.v, e.origin.entryId, e.origin.rate, e.origin.rules],
+    ...(e.balance !== undefined ? [e.balance] : []),
+  ];
   return sha(JSON.stringify({ kind: m.kind, entries: [...m.entries].sort((a, b) => a.id.localeCompare(b.id)).map(row) }));
 }
 

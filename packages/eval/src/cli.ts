@@ -6,6 +6,7 @@ import { DEFAULT_RULES, startXsOf, type RulesId } from '@arena/sim';
 import { ensureAnchorsBuilt, REPO_ROOT } from './anchors';
 import { poolHash } from '@arena/agent-kit';
 import { buildPool, forbiddenFromDirs, POOL_SEED } from './practice';
+import { buildPoolCommand, runPoolCheck, runPoolProfile, selectFromCache } from './pool-select';
 import { loadCampaign, practiceId } from './campaign-config';
 import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
 import { reportMarkdown } from './report';
@@ -30,6 +31,10 @@ const USAGE = `用法：
   pnpm eval blind <配置文件> [--out apps/arena/public]
   pnpm eval blind-shots <配置文件> [--url http://127.0.0.1:5191] [--view hero|front|side|back] [--look classic|pbr|toon] [--size 640] [--only-missing] [--out apps/arena/public]
   pnpm eval pool build <战役[,战役…]> --kind fighter|brain --out eval/practice/<池 id> [--size 8] [--seed N] [--public apps/arena/public]
+  pnpm eval pool profile [--workers 6] [--cache eval/practice/.profile-cache.json] [--limit N]
+  pnpm eval pool select --out <报告> [--picks eval/practice/.fighter-pool-4-picks.json] [--cache eval/practice/.profile-cache.json] [--seed N]
+  pnpm eval pool build-picks <picks.json> --out eval/practice/fighter-pool-4
+  pnpm eval pool check <池目录> [--picks <picks.json>] [--workers 6]
   pnpm eval art <配置文件> [--votes eval/art/<名>.json] [--ai-weight 0.25] [--default-action 50|none] [--out apps/arena/public]
   pnpm eval metrics <配置文件>（表现力自动指标：默认动作、判定错位、脚滑、花费；结果写进战役目录 metrics.json / metrics.md）`;
 
@@ -48,6 +53,7 @@ const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, 
   'ai-weight': { type: 'string' }, 'default-action': { type: 'string' },
   url: { type: 'string' }, view: { type: 'string' }, look: { type: 'string' }, 'only-missing': { type: 'boolean' },
   kind: { type: 'string' }, size: { type: 'string', default: '8' }, seed: { type: 'string' }, public: { type: 'string' },
+  picks: { type: 'string' }, cache: { type: 'string' }, limit: { type: 'string' },
 } });
 
 const table = (rows: AttemptRow[]) => rows.map(r => `  ${r.contestant}  ${r.task}  a${r.attempt}  ${r.status}`).join('\n');
@@ -72,6 +78,51 @@ async function main(): Promise<number> {
       publicDir, outDir: resolve(REPO_ROOT, values.out), forbidden: kind === 'fighter' ? [forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir)), ...(customs.length ? [forbiddenFromDirs('fighter', '定制作品', customs)] : [])] : [],
     });
     console.log(`练习池 ${m.id}（${m.kind}）：${m.entries.length} 个条目，哈希 ${poolHash(m).slice(0, 12)}\n${m.entries.map(e => `  ${e.id}  ${e.tier}  来自 ${e.origin.campaign}/${e.origin.entryId}（得分率 ${e.origin.rate.toFixed(3)}）`).join('\n')}`);
+    return 0;
+  }
+  if (cmd === 'pool' && positionals[0] === 'profile') {
+    const workers = posInt(values.workers, 'workers');
+    if (workers < 1) throw new Error('--workers 至少为 1');
+    const cache = await runPoolProfile({
+      workers,
+      ...(values.public ? { publicDir: resolve(REPO_ROOT, values.public) } : {}),
+      ...(values.cache ? { cachePath: resolve(REPO_ROOT, values.cache) } : {}),
+      ...(values.limit ? { limit: posInt(values.limit, 'limit') } : {}),
+    });
+    console.log(`画像完成：共缓存 ${Object.keys(cache).length} 个候选`);
+    return 0;
+  }
+  if (cmd === 'pool' && positionals[0] === 'select') {
+    if (!values.out) throw new Error('用法：pnpm eval pool select --out <报告> [--picks <picks.json>] [--cache <cache.json>] [--seed N]');
+    const res = await selectFromCache({
+      outReport: resolve(REPO_ROOT, values.out),
+      outPicks: resolve(REPO_ROOT, values.picks ?? 'eval/practice/.fighter-pool-4-picks.json'),
+      ...(values.cache ? { cachePath: resolve(REPO_ROOT, values.cache) } : {}),
+      ...(values.seed !== undefined ? { seed: posInt(values.seed, 'seed') } : {}),
+    });
+    console.log(`选人完成：通过 ${res.filter.passed.length}/${res.filter.passed.length + res.filter.rejected.length}，报告 ${values.out}`);
+    return 0;
+  }
+  if (cmd === 'pool' && positionals[0] === 'build-picks') {
+    const picksFile = positionals[1];
+    if (!picksFile || !values.out) throw new Error('用法：pnpm eval pool build-picks <picks.json> --out eval/practice/<池 id>');
+    await buildPoolCommand({ picksPath: resolve(REPO_ROOT, picksFile), outDir: resolve(REPO_ROOT, values.out) });
+    return 0;
+  }
+  if (cmd === 'pool' && positionals[0] === 'check') {
+    const poolDir = positionals[1];
+    if (!poolDir) throw new Error('用法：pnpm eval pool check <池目录> [--picks <picks.json>] [--workers 6]');
+    const res = await runPoolCheck({
+      poolDir: resolve(REPO_ROOT, poolDir),
+      ...(values.picks ? { picksPath: resolve(REPO_ROOT, values.picks) } : {}),
+      workers: posInt(values.workers, 'workers'),
+    });
+    console.log(`池内验收（${res.games} 场 BO3，AI 异常 ${res.aiIssues}）：\n` + res.fighters.map(f => `  ${f.id} (${f.category}): ${(f.rate * 100).toFixed(1)}% (${f.wins}胜${f.losses}负${f.draws}平)`).join('\n'));
+    if (res.violations.length) {
+      console.error(`未通过项：\n${res.violations.map(v => `  - ${v}`).join('\n')}`);
+      return 1;
+    }
+    console.log('✓ 全部通过（20%–75% 得分率、类别交叉 ≤ 80%、无 AI 异常）');
     return 0;
   }
   if (cmd === 'campaign' && file) {

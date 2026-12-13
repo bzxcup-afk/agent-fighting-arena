@@ -171,4 +171,18 @@ describe('练习对手：记录里不带对手的策略旋钮', () => {
     const { ws, fightersRoot } = tmpWs();
     expect(resolveOpponent(ws, 'spar-zoner', fightersRoot).pack.fighter.balance).toBe('bal-3');
   });
+
+  it('fighter 池支持条目级 balance 覆盖清单级 balance', () => {
+    const root = mkdtempSync(join(tmpdir(), 'sparb-'));
+    const fightersRoot = writeRoster(join(root, 'repo'));
+    const pool = writePool(join(root, 'pool'), { kind: 'fighter', n: 2 });
+    const f = join(pool, 'pool.json');
+    const m = JSON.parse(readFileSync(f, 'utf8'));
+    m.balance = 'bal-2';
+    m.entries[0].balance = 'bal-4';
+    writeFileSync(f, JSON.stringify(m));
+    const ws = initWorkspace(join(root, 'ws'), { practice: { dir: pool } });
+    expect(resolveOpponent(ws, 'practice-01', fightersRoot).pack.fighter.balance).toBe('bal-4');
+    expect(resolveOpponent(ws, 'practice-02', fightersRoot).pack.fighter.balance).toBe('bal-2');
+  });
 });

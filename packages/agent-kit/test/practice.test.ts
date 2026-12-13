@@ -121,4 +121,15 @@ describe('终审修正：池清单字段进哈希、roster 逐条核对', () => 
     writeFileSync(join(dir, 'practice-01', 'manifest.json'), JSON.stringify({ specVersion: '0.3', name: '被改过' }));
     expect(() => practiceEntries(p)).toThrow(/practice-01/);
   });
+  it('条目可选 balance：没有时哈希不变，有条目 balance 时纳入池哈希', () => {
+    const dir = writePool(join(tmp(), 'p'), { n: 2 });
+    const m = loadPool(dir).manifest;
+    const h0 = poolHash(m);
+    const copyWithoutUndefined = { ...m, entries: m.entries.map(e => ({ ...e })) };
+    expect(poolHash(copyWithoutUndefined)).toBe(h0);
+    const withBal = { ...m, entries: [{ ...m.entries[0]!, balance: 'bal-4' }, m.entries[1]!] };
+    expect(poolHash(withBal)).not.toBe(h0);
+    writeFileSync(join(dir, 'pool.json'), JSON.stringify(withBal));
+    expect(loadPool(dir).manifest.entries[0]!.balance).toBe('bal-4');
+  });
 });

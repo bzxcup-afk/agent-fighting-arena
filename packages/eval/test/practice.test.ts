@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPool, poolEntryDir } from '@arena/agent-kit';
+import { packHashOf } from '@arena/harness';
 import { makeTestPack } from '@arena/spec/testing';
 import { FROZEN_BALANCE } from '@arena/spec';
-import { assertDisjoint, buildPool, dirIdentity, forbiddenFromDirs, quotas, readCandidates, selectEntries, tierOf, type Candidate } from '../src/practice';
+import { assertDisjoint, buildPool, buildPoolFromPicks, dirIdentity, forbiddenFromDirs, quotas, readCandidates, selectEntries, tierOf, type Candidate, type PoolPick } from '../src/practice';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'evpool-'));
 const BRAIN = (tag: string) => `export function init() {} export function decide() { return { dir: 5 }; } // ${tag}`;
@@ -184,5 +185,33 @@ describe('终审修正', () => {
     const out = join(tmp(), 'Bad Pool');
     expect(() => buildPool({ campaigns: ['c1'], kind: 'brain', size: 3, seed: 1, publicDir: pub, outDir: out, forbidden: [] })).toThrow(/池 id/);
     expect(existsSync(out)).toBe(false);
+  });
+});
+
+describe('buildPoolFromPicks', () => {
+  it('支持混合平衡版本：条目记录各自 balance，混合时省略清单级 balance，且可通过 loadPool 和 assertDisjoint', () => {
+    const pub = tmp();
+    publishedCampaign(pub, 's2', [0.8, 0.4], { balance: 'bal-2' });
+    publishedCampaign(pub, 's3', [0.7, 0.5], { balance: 'bal-3' });
+    const picks: PoolPick[] = [
+      ...readCandidates('s2', pub),
+      ...readCandidates('s3', pub),
+    ];
+    const out = join(tmp(), 'pool-mix');
+    const manifest = buildPoolFromPicks({ picks, kind: 'fighter', seed: 12, outDir: out, forbidden: [] });
+    expect(manifest.balance).toBeUndefined();
+    expect(manifest.entries).toHaveLength(4);
+    expect(new Set(manifest.entries.map(e => e.balance))).toEqual(new Set(['bal-2', 'bal-3']));
+    const loaded = loadPool(out);
+    expect(loaded.manifest.balance).toBeUndefined();
+    expect(() => assertDisjoint(loaded, [])).not.toThrow();
+
+    const clash = poolEntryDir(loaded, loaded.manifest.entries[0]!.id);
+    const badOut = join(tmp(), 'pool-bad');
+    expect(() => buildPoolFromPicks({
+      picks, kind: 'fighter', seed: 12, outDir: badOut,
+      forbidden: [{ what: '定制作品', ids: new Set([packHashOf(clash)]) }],
+    })).toThrow(/定制作品/);
+    expect(existsSync(badOut)).toBe(false);
   });
 });

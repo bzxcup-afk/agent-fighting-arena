@@ -127,6 +127,54 @@ export interface BuildPoolOpts {
   now?: () => Date;
 }
 
+export interface PoolPick {
+  campaign: string; v: number; entryId: string; rate: number; rules: string; balance: string;
+  name: string; cost: { total: number; budget: number } | null; dir: string; tier?: Tier;
+}
+
+export interface BuildPoolFromPicksOpts {
+  picks: PoolPick[]; kind: PoolKind; seed: number; outDir: string; forbidden: Forbidden[]; now?: () => Date;
+}
+
+function writePoolStage(
+  o: { outDir: string; kind: PoolKind; seed: number; forbidden: Forbidden[]; now?: () => Date; balance?: string },
+  chosen: { campaign: string; v: number; entryId: string; rate: number; rules: string; balance: string; cost: { total: number; budget: number } | null; dir: string; tier: Tier; writeEntryBalance: boolean }[],
+): PoolManifest {
+  const poolId = basename(o.outDir);
+  if (!/^[a-z0-9][a-z0-9.@_-]*$/.test(poolId)) throw new Error(`池 id（输出目录名）"${poolId}" 不合法：只能用小写字母、数字和 . @ _ -，且以字母或数字开头`);
+  if (existsSync(o.outDir) && readdirSync(o.outDir).length) throw new Error(`输出目录已存在且非空：${o.outDir}（池内容变动必须换新池 id）`);
+  // 先写到临时目录，通过不相交检查后再整体拷到输出目录：检查失败不留下半成品
+  const stage = join(mkdtempSync(join(tmpdir(), 'pool-')), poolId);
+  mkdirSync(stage, { recursive: true });
+  try {
+    const entries: PoolEntry[] = chosen.map((c, i) => {
+      const id = `practice-${String(i + 1).padStart(2, '0')}`;
+      const dst = join(stage, id);
+      freezeEntry(o.kind, c.dir, dst);
+      if (o.kind === 'fighter') {
+        try { loadPack(dst, { balance: c.balance }); } catch (e) { throw new Error(`${c.campaign} 的 ${c.entryId} 按 ${c.balance} 加载失败：${(e as Error).message}`); }
+      }
+      return {
+        id, hash: entryHash(o.kind, dst), tier: c.tier, cost: o.kind === 'fighter' ? c.cost : null,
+        origin: { campaign: c.campaign, v: c.v, entryId: c.entryId, rate: c.rate, rules: c.rules },
+        ...(c.writeEntryBalance ? { balance: c.balance } : {}),
+      };
+    });
+    const manifest: PoolManifest = {
+      v: 1, id: poolId, kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(),
+      ...(o.balance !== undefined ? { balance: o.balance } : {}),
+      seed: o.seed, entries,
+    };
+    assertDisjoint({ dir: stage, manifest, hash: poolHash(manifest) }, o.forbidden);
+    writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '\n');
+    mkdirSync(o.outDir, { recursive: true });
+    cpSync(stage, o.outDir, { recursive: true });
+    return manifest;
+  } finally {
+    rmSync(dirname(stage), { recursive: true, force: true });
+  }
+}
+
 export function buildPool(o: BuildPoolOpts): PoolManifest {
   const poolId = basename(o.outDir);
   if (!/^[a-z0-9][a-z0-9.@_-]*$/.test(poolId)) throw new Error(`池 id（输出目录名）"${poolId}" 不合法：只能用小写字母、数字和 . @ _ -，且以字母或数字开头`);
@@ -137,23 +185,20 @@ export function buildPool(o: BuildPoolOpts): PoolManifest {
   const balances = [...new Set(chosen.map(c => c.balance))];
   if (balances.length !== 1) throw new Error(`选中的条目来自不同平衡版本（${balances.join('、')}）：一个池只能有一个平衡版本，换一组来源战役`);
   const balance = balances[0]!;
-  // 先写到临时目录，通过不相交检查后再整体拷到输出目录：检查失败不留下半成品
-  const stage = join(mkdtempSync(join(tmpdir(), 'pool-')), basename(o.outDir));
-  mkdirSync(stage, { recursive: true });
-  const entries: PoolEntry[] = chosen.map((c, i) => {
-    const id = `practice-${String(i + 1).padStart(2, '0')}`;
-    const dst = join(stage, id);
-    freezeEntry(o.kind, c.dir, dst);
-    if (o.kind === 'fighter') {
-      try { loadPack(dst, { balance }); } catch (e) { throw new Error(`${c.campaign} 的 ${c.entryId} 按 ${balance} 加载失败：${(e as Error).message}`); }
-    }
-    return { id, hash: entryHash(o.kind, dst), tier: c.tier, cost: o.kind === 'fighter' ? c.cost : null, origin: { campaign: c.campaign, v: c.v, entryId: c.entryId, rate: c.rate, rules: c.rules } };
-  });
-  const manifest: PoolManifest = { v: 1, id: basename(o.outDir), kind: o.kind, frozenAt: (o.now ?? (() => new Date()))().toISOString(), balance, seed: o.seed, entries };
-  assertDisjoint({ dir: stage, manifest, hash: poolHash(manifest) }, o.forbidden);
-  writeFileSync(join(stage, 'pool.json'), JSON.stringify(manifest, null, 2) + '\n');
-  mkdirSync(o.outDir, { recursive: true });
-  cpSync(stage, o.outDir, { recursive: true });
-  rmSync(dirname(stage), { recursive: true, force: true });
-  return manifest;
+  return writePoolStage({ ...o, balance }, chosen.map(c => ({ ...c, writeEntryBalance: false })));
+}
+
+/** 按指定名单冻结练习池，允许混合平衡版本（条目级记 balance，混合时省略清单级 balance） */
+export function buildPoolFromPicks(o: BuildPoolFromPicksOpts): PoolManifest {
+  if (!o.picks.length) throw new Error('picks 不能为空');
+  const ranked = [...o.picks].sort((a, b) => b.rate - a.rate || a.entryId.localeCompare(b.entryId));
+  const n = ranked.length;
+  const fallbackTier = new Map(ranked.map((c, i) => [c, i < Math.ceil(n / 3) ? 'strong' : i >= n - Math.ceil(n / 3) ? 'weak' : 'mid'] as const));
+  const chosen = shuffled(o.picks, mulberry32(o.seed ^ 0x9e3779b9));
+  const balances = [...new Set(chosen.map(c => c.balance))];
+  const balance = balances.length === 1 ? balances[0]! : undefined;
+  return writePoolStage(
+    { ...o, balance },
+    chosen.map(c => ({ ...c, tier: c.tier ?? fallbackTier.get(c)!, writeEntryBalance: true })),
+  );
 }

@@ -21,10 +21,11 @@ export const opponentIds = (ws: Workspace): string[] => [...ROSTER.map(r => r.id
 export function resolveOpponent(ws: Workspace, opponent: string, fightersRoot: string): Entrant {
   if (ROSTER.some(r => r.id === opponent)) return { pack: loadPack(rosterDir(fightersRoot, opponent), { balance: ROSTER_BALANCE }) };
   const pool = ws.pool();
-  if (!pool?.manifest.entries.some(e => e.id === opponent)) throw new KitError('not_found', `没有对手 ${opponent}；可选：${opponentIds(ws).join('、')}`);
+  const entry = pool?.manifest.entries.find(e => e.id === opponent);
+  if (!pool || !entry) throw new KitError('not_found', `没有对手 ${opponent}；可选：${opponentIds(ws).join('、')}`);
   verifyPoolEntry(pool, opponent);
   const dir = poolEntryDir(pool, opponent);
-  if (pool.manifest.kind === 'fighter') return { pack: loadPack(dir, { balance: pool.manifest.balance ?? FROZEN_BALANCE }) };
+  if (pool.manifest.kind === 'fighter') return { pack: loadPack(dir, { balance: entry.balance ?? pool.manifest.balance ?? FROZEN_BALANCE }) };
   const task = ws.state().task;
   if (task?.kind !== 'ai') throw new KitError('env', '只写 AI 的练习池只能用在 AI 题工作区');
   return { pack: loadPack(join(fightersRoot, task.fighter), { balance: ROSTER_BALANCE }), brain: loadPoolBrain(dir, opponent) };
