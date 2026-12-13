@@ -20,6 +20,12 @@ export interface Limits {
   projectileMaxBottom?: number;
   /** bal-5：飞行道具速度上限（u/帧） */
   projectileMaxSpeed?: number;
+  /** bal-6 V5：必杀技（非超杀）无敌帧 ≤ min(前摇 − startupMinus, max) */
+  specialInvuln?: { startupMinus: number; max: number };
+  /** bal-6 R：带全身无敌的必杀技收招 ≥ max(floor, 最小收招 + plus) */
+  invulnAllRecovery?: { floor: number; plus: number };
+  /** bal-6 V3：带无敌的招式被防帧差上限（负数） */
+  invulnMaxBlockAdv?: number;
 }
 
 /** 最小帧数公式的系数，单位为千分之一帧 */
@@ -58,6 +64,11 @@ export interface CostCoeffs {
   aaTopFree: number; aaTopW: number;
   tpBase: number; tpDistW: number; tpOpp: number; buffBase: number; buffPctW: number; buffDurW: number;
   floorNormal: number; floorSpecial: number; floorSuper: number;
+  /** bal-6：高伤分段。伤害超过 normal / special / super 的部分按 pct% 计入伤害项 */
+  dmgTier?: { normal: number; special: number; super: number; pct: number };
+  /** bal-6：无敌按帧计价（base + per × 帧数），有它时替代 invAll / invAir 的固定价 */
+  invAllFrame?: { base: number; per: number };
+  invAirFrame?: { base: number; per: number };
 }
 
 export interface BalanceParams { version: string; limits: Limits; frames: FrameCoeffs; tags: TagCoeffs; cost: CostCoeffs }
@@ -125,7 +136,21 @@ export const BAL_5: BalanceParams = {
   tags: { ...BAL_4.tags, projS: 10000 },
   cost: { ...BAL_4.cost, projSpeedFree: 60, projSpeedOverW: 1500, projBuyW: 8000, projBuyRW: 6000 },
 };
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4, 'bal-5': BAL_5 };
+/** bal-6（docs/specs/2026-12-12-s6-rules09-bal6-design.md §2.2，体型系数按 docs/balance/2026-12-13-bal6-body.md）：
+ *  高伤分段、无敌按帧计价、体型系数收向中性；必杀技无敌帧上限、全身无敌必杀收招下限、无敌招式被防帧差上限 */
+export const BAL_6: BalanceParams = {
+  ...BAL_5, version: 'bal-6',
+  limits: { ...BAL_5.limits, specialInvuln: { startupMinus: 4, max: 12 }, invulnAllRecovery: { floor: 0, plus: 8 }, invulnMaxBlockAdv: -20 },
+  cost: {
+    ...BAL_5.cost,
+    body: { heightUp: -10, heightDown: 0, armUp: 0, armDown: 0, legUp: 10, legDown: 0 },
+    dmgTier: { normal: 90, special: 140, super: 260, pct: 150 },
+    invAllFrame: { base: 15, per: 2 }, invAirFrame: { base: 8, per: 1 },
+  },
+};
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4, 'bal-5': BAL_5, 'bal-6': BAL_6 };
+/** 平衡版本从旧到新；比较“哪个更新”时用下标 */
+export const BALANCE_ORDER = ['bal-0', 'bal-2', 'bal-3', 'bal-4', 'bal-5', 'bal-6'] as const;
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];
@@ -192,9 +217,28 @@ export function projectileBase(slot: Slot, m: MoveDef, b: Pick<BakedMove, 'lEff'
 /** 招式在第一个生效帧接触后，攻方比对手早几帧恢复行动（负数 = 攻方吃亏） */
 export const frameAdvantage = (stun: number, b: { active: number; recovery: number }): number => stun - b.active - b.recovery;
 
+export function tieredDamage(slot: Slot, damage: number, C: CostCoeffs): number {
+  const t = C.dmgTier;
+  if (!t) return damage;
+  const cap = t[slotClass(slot)];
+  return damage <= cap ? damage : cap + Math.floor(((damage - cap) * t.pct) / 100);
+}
+
+const invulnCost = (inv: NonNullable<MoveDef['invuln']>, C: CostCoeffs): number => {
+  const f = inv.kind === 'air' ? C.invAirFrame : C.invAllFrame;
+  return f ? f.base + f.per * inv.frames : inv.kind === 'air' ? C.invAir : C.invAll;
+};
+
+export function invulnRecoveryFloor(slot: Slot, m: MoveDef, lEff: number, bal: BalanceParams): number | null {
+  const r = bal.limits.invulnAllRecovery;
+  if (!r || slot === 'super' || m.invuln?.kind !== 'all') return null;
+  return Math.max(r.floor, minFrames(slot, m, lEff, bal).recovery + r.plus);
+}
+
 function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams): number {
   const C = bal.cost;
-  const damage = m.block === 'projectile' && C.projDmgByHits ? m.damage * m.projectile.hits : m.damage;
+  const perHit = tieredDamage(slot, m.damage, C);
+  const damage = m.block === 'projectile' && C.projDmgByHits ? perHit * m.projectile.hits : perHit;
   let c = pm(damage, C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW);
   c += pm(Math.max(0, frameAdvantage(m.blockstun, b) + C.blockAdvOffset), C.blockAdvW);
   const hitAdv = m.knockdown === 'none' ? frameAdvantage(m.hitstun, b) : m.knockdown === 'soft' ? C.softAdv : C.hardAdv;
@@ -205,7 +249,7 @@ function strikeCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams): n
   if (!air && m.guard === 'high') c += C.high;
   if (m.cancel?.includes('special')) c += C.cancelSpecial;
   if (m.cancel?.includes('super')) c += C.cancelSuper;
-  if (m.invuln) c += m.invuln.kind === 'air' ? C.invAir : C.invAll;
+  if (m.invuln) c += invulnCost(m.invuln, C);
   if (m.block === 'projectile') {
     const p = m.projectile;
     c += C.projBase + pm(p.speed, C.projSpeedW) + pm(Math.max(0, p.speed - C.projSpeedFree), C.projSpeedOverW) + pm(p.lifetime, C.projLifeW)
@@ -235,11 +279,11 @@ export function moveCost(slot: Slot, m: MoveDef, b: BakedMove, bal: BalanceParam
   } else if (m.block === 'buff') {
     c = C.buffBase + C.buffPctW * (m.buff.pct - 100) + pm(m.buff.duration, C.buffDurW);
   } else if (m.block === 'command_grab') {
-    c = pm(m.damage, C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW) + early + C.cgrabBase;
+    c = pm(tieredDamage(slot, m.damage, C), C.dmgW) + pm(b.lEff, C.lEffW) + pm(b.active, C.activeW) + early + C.cgrabBase;
   } else {
     c = strikeCost(slot, m, b, bal);
   }
-  if (m.invuln && NON_STRIKING.includes(m.block)) c += m.invuln.kind === 'air' ? C.invAir : C.invAll;
+  if (m.invuln && NON_STRIKING.includes(m.block)) c += invulnCost(m.invuln, C);
   const cls = slotClass(slot);
   const floor = cls === 'normal' ? C.floorNormal : cls === 'special' ? C.floorSpecial : C.floorSuper;
   return Math.max(floor, cls === 'super' ? Math.floor(c / 2) : c);

@@ -1,5 +1,5 @@
 import { bodyCost, bodyStats, isStandardShape, STANDARD_BODY } from './body';
-import { ACTIVE_BALANCE, BALANCES, minFrames, moveCost, projectileBase, slotClass, type BalanceParams, type Limits } from './balance';
+import { ACTIVE_BALANCE, BALANCES, frameAdvantage, invulnRecoveryFloor, minFrames, moveCost, projectileBase, slotClass, type BalanceParams, type Limits } from './balance';
 import { findInfiniteCombo } from './combo';
 import { compileMoves } from './compile';
 import { framesFileSchema, movesFileSchema } from './schema';
@@ -41,6 +41,15 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams, errors
     else {
       const max = cls === 'super' ? b.startup : b.startup + 2;
       if (m.invuln.frames > max) add(p('invuln.frames'), m.invuln.frames, `≤ ${max}`);
+    }
+    const V5 = L.specialInvuln;
+    if (V5 && cls === 'special') {
+      const cap = Math.max(0, Math.min(b.startup - V5.startupMinus, V5.max));
+      if (m.invuln.frames > cap) add(p('invuln.frames'), m.invuln.frames, `≤ ${cap}（必杀技无敌帧 ≤ min(前摇 − ${V5.startupMinus}, ${V5.max})）`, '缩短无敌帧或加长前摇，让前摇末段可以被打中');
+    }
+    if (L.invulnMaxBlockAdv !== undefined) {
+      const adv = frameAdvantage(m.blockstun, b);
+      if (adv > L.invulnMaxBlockAdv) add(p('blockstun'), m.blockstun, `≤ ${m.blockstun - (adv - L.invulnMaxBlockAdv)}（带无敌的招式被防帧差 ≤ ${L.invulnMaxBlockAdv}）`);
     }
   }
   if (striking && m.attackParts.length === 0) add(p('attackParts'), m.attackParts, '至少 1 个攻击部位');
@@ -90,6 +99,8 @@ function checkMove(s: Slot, m: MoveDef, b: BakedMove, bal: BalanceParams, errors
     }
   }
   if (m.block === 'anti_air' && m.invuln && b.recovery < L.invulnRecovery) add(q('recovery'), b.recovery, `≥ ${L.invulnRecovery}（带无敌的对空技）`);
+  const rf = invulnRecoveryFloor(s, m, b.lEff, bal);
+  if (rf !== null && b.recovery < rf) add(q('recovery'), b.recovery, `≥ ${rf}（带全身无敌的必杀技）`, '延长收招，打空或被防后要有破绽');
   if (m.block === 'rush') {
     const r = m.rush;
     if (r.fromFrame > r.toFrame || r.toFrame > b.startup + b.active) add(p('rush'), r, `1 ≤ fromFrame ≤ toFrame ≤ ${b.startup + b.active}`);
