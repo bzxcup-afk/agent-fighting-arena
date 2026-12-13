@@ -185,7 +185,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     ARENA_BLENDER_MODE: 'container',
     ARENA_RUN_ID: runId,
   };
-  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId }, o.ai ? { ai: o.ai } : {});
+  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId }, { limits: ws.state().limits, ...(o.ai ? { ai: o.ai } : {}) });
   if (o.host === 'opencode') {
     // 组织方文件，与 .mcp.json 同类：模型没有任何文件读写工具，看不到也改不了
     const mcpCfg = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as {

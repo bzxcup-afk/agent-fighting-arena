@@ -37,6 +37,14 @@ describe('验收工作区文件', () => {
       if (prev === undefined) delete process.env.ARENA_SKELETON; else process.env.ARENA_SKELETON = prev;
     }
   });
+  it('TASK.md 的限额取自工作区实际限额：默认与原文一致，S6 对练 80 场时写 80', () => {
+    const a = tmpWs();
+    writeAcceptanceFiles(a.ws.root, REPO);
+    expect(readFileSync(join(a.ws.root, 'TASK.md'), 'utf8')).toContain('- 限额：构建 30 次、预览 40 次、对练 50 场、总时间 3 小时。用 `arena_status` 查剩余。');
+    const b = tmpWs();
+    writeAcceptanceFiles(b.ws.root, REPO, DEFAULT_TASK, {}, { limits: { spar: 80, preview: 40, build: 30, wallMs: 3 * 3_600_000 } });
+    expect(readFileSync(join(b.ws.root, 'TASK.md'), 'utf8')).toContain('对练 80 场、总时间 3 小时');
+  });
   it('TASK.md 写明题目、只用 arena 工具、不碰工作区外文件、权限问题停下报告、填 author', () => {
     const { ws } = tmpWs();
     writeAcceptanceFiles(ws.root, REPO, '造一位压制型格斗家。');

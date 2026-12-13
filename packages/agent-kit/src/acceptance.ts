@@ -2,12 +2,14 @@ import { copyFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { skeletonEnv } from '@arena/bake/blender';
+import { DEFAULT_LIMITS, type Limits } from './workspace';
 
 export const DEFAULT_TASK = '造一位能诱使对手挥空、再贴身反击的格斗家。';
 const fwd = (p: string) => resolve(p).replaceAll('\\', '/');
 
 /** 验收工作区：MCP 配置（绝对路径、正斜杠）、任务说明（含越界与权限规则）、SKILL.md 副本 */
-export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DEFAULT_TASK, env: Record<string, string> = {}, o: { ai?: { fighter: string } } = {}): { files: string[] } {
+export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DEFAULT_TASK, env: Record<string, string> = {}, o: { ai?: { fighter: string }; /** 工作区实际限额（写进 TASK.md）；缺省 DEFAULT_LIMITS */ limits?: Limits } = {}): { files: string[] } {
+  const lim = o.limits ?? DEFAULT_LIMITS;
   const mcp = { mcpServers: { arena: {
     command: 'node',
     args: [
@@ -41,7 +43,7 @@ export function writeAcceptanceFiles(wsRoot: string, repoRoot: string, task = DE
     '- `.arena/`（限额、调用记录、报名）和 `fighters/*/out/`（构建产物）只能由工具写入：不要用 `blender_exec` 或其他方式修改、删除或覆盖这些文件。',
     '- 遇到文件权限、沙箱或工具无法启动的问题：**停下来报告**，不要尝试修改任何权限、配置或本目录以外的文件。',
     '- 报名前在 `manifest.json` 的 `author` 里写明你的模型名（model）和宿主（host）。',
-    '- 限额：构建 30 次、预览 40 次、对练 50 场、总时间 3 小时。用 `arena_status` 查剩余。',
+    `- 限额：构建 ${lim.build} 次、预览 ${lim.preview} 次、对练 ${lim.spar} 场、总时间 ${lim.wallMs / 3_600_000} 小时。用 \`arena_status\` 查剩余。`,
     '- 报名成功后，用一段话总结：角色的设计、和三个陪练的对练结果、你觉得哪里最难。',
     '',
   ];

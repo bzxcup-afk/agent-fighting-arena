@@ -274,7 +274,7 @@ main 的默认规则已经是 rules-0.9，网页对战、回放、AI 初始化�
 
 ### Task 8: 天梯切换到 rules-0.9（正赛前，需用户确认）
 
-- [ ] **Step 1:** 用户确认后执行：`pnpm ladder rules rules-0.9`（旧榜封存为 `eval/ladder/state-rules-0.8.json`）→ `pnpm ladder sweep --rounds 3`（后台）→ 看名次变化，报告给用户 → 用户确认后 `pnpm ladder publish`。
+- [ ] **Step 1:** 用户确认后执行：`pnpm ladder rules rules-0.9`（旧榜封存为 `eval/ladder/state-rules-0.8.json`）→ `pnpm ladder sweep --rounds 3`（后台）→ 看名次变化，报告给用户 → 用 `preview_start` 打开天梯页，确认旧角色显示“按 bal-6 补正：…”（Task 4 推迟到这里的检查项）→ 用户确认后 `pnpm ladder publish`。
 - [ ] **Step 2:** 提交封存文件和新榜（按用户指示）。
 
 ---

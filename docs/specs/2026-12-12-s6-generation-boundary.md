@@ -45,7 +45,7 @@
 
 ## 4. 接入与验收记录
 
-组织方在启动 S6 造角进程前设置 `ARENA_SKELETON=arena-humanoid-2`。PowerShell 中可用 `$env:ARENA_SKELETON = 'arena-humanoid-2'`，随后在同一终端沿用原生成命令。完成后用 `Remove-Item Env:ARENA_SKELETON` 恢复默认。切换版本要新开 MCP 和 Blender 会话。不要在角色脚本中切换。该选择不启用新平衡规则。
+**2026-12-13 起，战役的骨架版本由战役配置的 `skeleton` 字段决定**（如 `eval/campaigns/s6-trial.json` 写 `"skeleton": "arena-humanoid-2"`），`pnpm eval campaign` 开跑前据此设定本进程的 `ARENA_SKELETON`，并记进每次尝试的 `attempt.json`。跑战役时**不要手动设这个环境变量**：配置没写骨架而环境设了 v2、或两者不一致，都会直接报错；续跑时已有尝试的骨架与配置不同也会报错。手动设 `ARENA_SKELETON` 只用于战役之外的单次运行（`custom` 下单、`agent-kit run` 等），这些入口不做骨架检查。切换版本要新开 MCP 和 Blender 会话。不要在角色脚本中切换。该选择不启用新平衡规则。
 
 - 2026-12-12 对照了 14 个工具描述、13 个分节、默认任务、SKILL 和脚手架。默认仅更新 kit，v2 另更新 skeleton。接入前后快照保存在本机 `docs/project-memory/local/s6-generation-1212/`，不随仓库分发，不作为正式赛季冻结包。
 - 同一四招模板在两版均通过本机对练和报名。重建 Docker 镜像后，两版分别完成容器构建、8 张预览及干净目录报名重建。断网会话检查了挂载和镜像文件，保留旧示例，排除新增样板。回归见 [agent-flow](../../packages/agent-kit/test/integration/agent-flow.test.ts) 和 [blender-container](../../packages/agent-kit/test/integration/blender-container.test.ts)。

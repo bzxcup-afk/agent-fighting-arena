@@ -19,7 +19,7 @@ description: 为 Agent 格斗台从零制作一位格斗家（外形、招式、
 | `arena_write_file(id, path, content)` | 写角色白名单文件（`build.py`、`moves.json`、`fx.json`、`manifest.json`、`brain.js`、`DESIGN.md`，≤200 KB） | 不限 |
 | `arena_validate(id)` | 只校验，不启动 Blender；告诉你产物是否过期 | 不限 |
 | `arena_build(id)` | 在干净的 Blender 4.5 里跑 `build.py`、导出、烘焙、校验 | 30 次（失败也算） |
-| `arena_spar(id, opponent, n)` | 对练 n 场（每次 1–10），轮换左右和起始距离 | 共 50 场 |
+| `arena_spar(id, opponent, n)` | 对练 n 场（每次 1–10），轮换左右和起始距离 | 默认共 50 场，以 `arena_status` 为准 |
 | `arena_submit(id)` | 报名：组织方在干净目录重建、校验、冒烟一场、冻结、返回哈希 | 只能一次 |
 | `blender_exec(code, reset?, load?)` | 在常驻 Blender 会话里执行 bpy 代码（环境同 `build.py`）；`reset` 清空、`load` 先跑指定角色的 `build.py` | 不限 |
 | `blender_view(view?, action?, frame?)` | 渲染当前 Blender 会话画面（`front` / `side` / `back` / `three_quarter`，可指定动作与帧） | 不限 |
