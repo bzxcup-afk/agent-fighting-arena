@@ -1,0 +1,62 @@
+{
+  "name": "s6-trial",
+  "rules": "rules-0.9",
+  "balance": "bal-6",
+  "skeleton": "arena-humanoid-2",
+  "root": "E:/arena-runs",
+  "practice": "fighter-pool-4",
+  "tasks": [
+    {
+      "id": "champion",
+      "file": "eval/tasks/public/champion.md"
+    }
+  ],
+  "attempts": 2,
+  "maxTurns": 300,
+  "hours": 3,
+  "spar": 80,
+  "contestants": [
+    {
+      "id": "deepseek-v4.1-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    },
+    {
+      "id": "glm-5.3-flash-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/glm-5.3-flash",
+      "effort": "max",
+      "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    },
+    {
+      "id": "muse-ember-1.1-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/muse-ember-1.1-free",
+      "effort": "max",
+      "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    },
+    {
+      "id": "subq-savant-1.4-max@opencode",
+      "host": "opencode",
+      "model": "opencode-go/subq-savant-1.4-free",
+      "effort": "max",
+      "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    },
+    {
+      "id": "gpt-6.1-terra-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    },
+    {
+      "id": "grok-4.6-xhigh@grok",
+      "host": "grok",
+      "model": "grok-4.6",
+      "effort": "xhigh",
+      "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    }
+  ]
+}
