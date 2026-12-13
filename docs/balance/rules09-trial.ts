@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BAL_5, minFrames, padMove, type CompiledFighter, type CompiledMove, type Slot } from '../../packages/spec/src/index.ts';
 import { runBrainMatch, type Entrant } from '../../packages/harness/src/index.ts';
-import type { SimExperiment } from '../../packages/sim/src/index.ts';
+import type { RulesId, SimExperiment } from '../../packages/sim/src/index.ts';
 import type { LadderState } from '../../packages/eval/src/ladder.ts';
 import { BEST_OF, instrument, loadEntrant, ROOT, type SideStats } from './match-instrument.ts';
 
@@ -72,7 +72,7 @@ const C1 = { comboStun: { from: 4, per: 4, floor: 1 } };
 const C2 = { sameMovePush: { from: 3, extra: 150 } };
 const C3 = { comboPush: { from: 4, per: 150 } };
 
-const GROUPS: Record<string, { exp?: SimExperiment; xf?: Xf[]; label: string }> = {
+const GROUPS: Record<string, { exp?: SimExperiment; xf?: Xf[]; rules?: RulesId; label: string }> = {
   A: { label: '对照：rules-0.8 原样' },
   B: { exp: B, label: '打康 120% → 110%，超杀打康 100%' },
   E1: { exp: E1, label: '无敌技命中不算打康' },
@@ -94,6 +94,7 @@ const GROUPS: Record<string, { exp?: SimExperiment; xf?: Xf[]; label: string }> 
   'S8EC-p200': { exp: { ...E1, ...C1, ...C2, comboPush: { from: 4, per: 200 } }, xf: [V5S, R8], label: 'S8EC（C3 per=200）' },
   'S8EC-s6': { exp: { ...E1, comboStun: { from: 4, per: 6, floor: 1 }, ...C2, ...C3 }, xf: [V5S, R8], label: 'S8EC（C1 per=6）' },
   F1k: { exp: { chip: { specialPct: 20, normalPct: 5, noKill: false } }, label: '磨血 必杀 20% / 普通 5%，可以致死' },
+  R09: { rules: 'rules-0.9', label: 'rules-0.9 正式规则 + 旧角色补正' },
 };
 
 interface Game { a: string; b: string; startX: number; seed: number; winner: 0 | 1 | null; wins: [number, number]; frames: number; sides: [SideStats, SideStats]; quiet: { segments: number; frames: number; far: number } }
@@ -124,9 +125,10 @@ async function run(group: string, limit = Infinity) {
     const id = `${a}|${b}|${startX}|${seed}`;
     if (cache[id]) continue;
     const e1 = entrants.get(a)!, e2 = entrants.get(b)!;
-    const rec = await runBrainMatch({ p1: e1, p2: e2, seed, rules: RULES, delay: 10, startX, maxFrames: 25000, bestOf: BEST_OF, ...(cfg.exp ? { exp: cfg.exp } : {}) });
+    const rules = cfg.rules ?? RULES;
+    const rec = await runBrainMatch({ p1: e1, p2: e2, seed, rules, delay: 10, startX, maxFrames: 25000, bestOf: BEST_OF, ...(cfg.exp ? { exp: cfg.exp } : {}) });
     if (!rec.replay) { console.warn(`${id} 未正常开局：${rec.result.reason}`); continue; }
-    const r = instrument([e1, e2], rec.replay.inputs, RULES, startX, [a, b], cfg.exp);
+    const r = instrument([e1, e2], rec.replay.inputs, rules, startX, [a, b], cfg.exp);
     cache[id] = { a, b, startX, seed, winner: rec.result.winner, wins: rec.result.wins, frames: rec.result.frames, sides: [r[0], r[1]], quiet: r.quiet };
     if (++n % 30 === 0) { writeFileSync(path, JSON.stringify(cache)); console.log(`[${group}] ${n} 场，${((Date.now() - t0) / 1000).toFixed(0)} 秒`); }
   }
