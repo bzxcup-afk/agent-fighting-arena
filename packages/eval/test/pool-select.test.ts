@@ -194,6 +194,9 @@ describe('selectPoolCandidates', () => {
     expect(Math.max(...seasonCounts.values())).toBeLessThanOrEqual(3);
     expect(a.picks.filter(p => isTallShortArm(p.body)).length).toBeLessThanOrEqual(3);
     expect(a.picks.filter(p => isOtherNonStdBody(p.body)).length).toBeGreaterThanOrEqual(2);
+    expect(isTallShortArm({ height: 1200, arm: 900, leg: 1000 })).toBe(true);
+    expect(isOtherNonStdBody({ height: 1000, arm: 1000, leg: 1000 })).toBe(false);
+    expect(isOtherNonStdBody({ height: 1050, arm: 1100, leg: 1000 })).toBe(true);
 
     for (const cat of CATEGORIES) {
       expect(a.picks.filter(p => p.category === cat)).toHaveLength(2);

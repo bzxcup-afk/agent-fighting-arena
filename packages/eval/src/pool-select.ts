@@ -77,8 +77,19 @@ export function modelFamily(model: string | null): string {
   return model.trim().toLowerCase().split(/[\s\-_]+/)[0] || 'unknown';
 }
 
-export const isTallShortArm = (b: { height: number; arm: number; leg: number }): boolean => b.height >= 1.15 && b.arm <= 0.95;
-export const isStandardBody = (b: { height: number; arm: number; leg: number }): boolean => b.height === 1 && b.arm === 1 && b.leg === 1;
+export const normBody = (b: { height: number; arm: number; leg: number }) => ({
+  height: b.height > 10 ? b.height / 1000 : b.height,
+  arm: b.arm > 10 ? b.arm / 1000 : b.arm,
+  leg: b.leg > 10 ? b.leg / 1000 : b.leg,
+});
+export const isTallShortArm = (b: { height: number; arm: number; leg: number }): boolean => {
+  const n = normBody(b);
+  return n.height >= 1.15 && n.arm <= 0.95;
+};
+export const isStandardBody = (b: { height: number; arm: number; leg: number }): boolean => {
+  const n = normBody(b);
+  return n.height === 1 && n.arm === 1 && n.leg === 1;
+};
 export const isOtherNonStdBody = (b: { height: number; arm: number; leg: number }): boolean => !isStandardBody(b) && !isTallShortArm(b);
 
 export function percentile(sortedAsc: number[], p: number): number {
@@ -326,7 +337,8 @@ export function selectPoolCandidates(
 }
 
 function bodyStr(b: { height: number; arm: number; leg: number }) {
-  return `${b.height.toFixed(2)}/${b.arm.toFixed(2)}/${b.leg.toFixed(2)}`;
+  const n = normBody(b);
+  return `${n.height.toFixed(2)}/${n.arm.toFixed(2)}/${n.leg.toFixed(2)}`;
 }
 
 function formatSelectionReport(ctx: {

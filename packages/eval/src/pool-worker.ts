@@ -108,9 +108,9 @@ async function profileOne(c: CandidateSpec, publicDir: string): Promise<Profiled
   const costTotal = fighterCost(pack.fighter, bal);
   const corr = correctionOf(pack.fighter, 'rules-0.9');
   const body = {
-    height: pack.fighter.body?.height ?? 1,
-    arm: pack.fighter.body?.arm ?? 1,
-    leg: pack.fighter.body?.leg ?? 1,
+    height: (pack.fighter.body?.height ?? 1000) / 1000,
+    arm: (pack.fighter.body?.arm ?? 1000) / 1000,
+    leg: (pack.fighter.body?.leg ?? 1000) / 1000,
   };
 
   const total = newSide(c.key);
