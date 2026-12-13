@@ -5,7 +5,7 @@ import type { Fighter } from './types';
 export type RulesId = 'rules-0.5' | 'rules-0.6' | 'rules-0.7' | 'rules-0.8' | 'rules-0.9';
 export const RULE_IDS = ['rules-0.5', 'rules-0.6', 'rules-0.7', 'rules-0.8', 'rules-0.9'] as const satisfies readonly RulesId[];
 export const DEFAULT_RULES: RulesId = 'rules-0.5';
-export const LATEST_RULES: RulesId = 'rules-0.8';
+export const LATEST_RULES: RulesId = 'rules-0.9';
 
 /**
  * rules-0.9（docs/specs/2026-12-12-s6-rules09-bal6-design.md §0，数值按门槛一的决定）：

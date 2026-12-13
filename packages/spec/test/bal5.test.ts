@@ -12,9 +12,10 @@ const baked = bakeFor('5SP', def, pr.geo, BAL_5);
 const withSpeed = (speed: number): MoveDef => ({ ...def, projectile: { ...def.projectile, speed } } as MoveDef);
 
 describe('bal-5', () => {
-  it('是当前生效版本', () => {
-    expect(ACTIVE_BALANCE).toBe(BAL_5);
-    expect(BALANCE_VERSION).toBe('bal-5');
+  it('版本号为 bal-5', () => {
+    expect(BAL_5.version).toBe('bal-5');
+    expect(BAL_5.version).not.toBe(BALANCE_VERSION);
+    expect(ACTIVE_BALANCE).not.toBe(BAL_5);
   });
 
   it('弹速超过 60 的部分每 1 u/帧多收 1.5 点', () => {

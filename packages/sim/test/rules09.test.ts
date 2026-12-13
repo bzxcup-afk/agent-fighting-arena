@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeTestFighter } from '@arena/spec/testing';
 import { createWorld } from '../src/world';
 import { hashWorld } from '../src/hash';
-import { physicsOf, R07, R09, rulesOf, startXsOf, isV7, isV9, RULE_IDS } from '../src/rules06';
+import { physicsOf, R07, R09, rulesOf, startXsOf, isV7, isV9, LATEST_RULES, RULE_IDS } from '../src/rules06';
 import { tuningOf } from '../src/tuning';
 import { COMPATIBLE_RULES } from '../src/replay';
 
@@ -14,7 +14,8 @@ describe('rules-0.9', () => {
     expect(isV9({ rules: 'rules-0.9' })).toBe(true);
     expect(isV9({ rules: 'rules-0.8' })).toBe(false);
   });
-  it('回放记录的 rules-0.9 按 0.9 重放', () => {
+  it('回放记录的 rules-0.9 按 0.9 重放且为最新规则', () => {
+    expect(LATEST_RULES).toBe('rules-0.9');
     expect(rulesOf('rules-0.9')).toBe('rules-0.9');
     expect(RULE_IDS).toContain('rules-0.9');
     expect(COMPATIBLE_RULES).toContain('rules-0.9');

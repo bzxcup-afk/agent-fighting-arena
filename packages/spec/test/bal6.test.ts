@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAL_5, BAL_6, moveCost, tieredDamage, validateFighter } from '../src';
+import { ACTIVE_BALANCE, BAL_5, BAL_6, BALANCE_VERSION, moveCost, tieredDamage, validateFighter } from '../src';
 import { DUMMY_MOVES, makeTestPack, type MoveSrc } from '../src/testing';
 import type { MoveDef } from '../src/types';
 
@@ -13,6 +13,10 @@ const errs = (src: MoveSrc) => {
 };
 
 describe('bal-6 计价', () => {
+  it('是当前生效版本', () => {
+    expect(ACTIVE_BALANCE).toBe(BAL_6);
+    expect(BALANCE_VERSION).toBe('bal-6');
+  });
   it('高伤分段：超过阈值的部分按 1.5 倍', () => {
     const C = BAL_6.cost;
     expect(tieredDamage('5H', 90, C)).toBe(90);

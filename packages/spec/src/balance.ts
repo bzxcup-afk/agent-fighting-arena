@@ -158,8 +158,8 @@ export function balanceById(id: string): BalanceParams {
   return b;
 }
 
-/** 当前生效的平衡版本：校验、构建、记录都用它。bal-5（rules-0.8 起）：飞行道具基准帧与买回计价、弹速上限与计价 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_5;
+/** 当前生效的平衡版本：校验、构建、记录都用它。bal-6（rules-0.9 起）：高伤分段、无敌按帧计价、体型系数收向中性与无敌招式硬限制 */
+export const ACTIVE_BALANCE: BalanceParams = BAL_6;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
 /** S3 之前冻结的锚点、练习池作品按它们当时的平衡版本校验（2026-12-08 用户决定：原样出场） */
 export const FROZEN_BALANCE = 'bal-2';
