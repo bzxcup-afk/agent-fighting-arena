@@ -48,15 +48,29 @@ function padInvulnRecovery(def: CompiledFighter, floor: number, plus: number): C
   return changed ? { ...def, moves } : def;
 }
 
+/** V4：带无敌的对空技伤害压到 cap */
+function capAntiAirDamage(def: CompiledFighter, cap: number): CompiledFighter {
+  const moves = { ...def.moves };
+  let changed = false;
+  for (const [slot, m] of Object.entries(def.moves) as [Slot, CompiledMove | undefined][]) {
+    if (!m?.invuln || m.block !== 'anti_air' || m.damage <= cap) continue;
+    moves[slot] = { ...m, damage: cap };
+    changed = true;
+  }
+  return changed ? { ...def, moves } : def;
+}
+
 type Xf = (d: CompiledFighter) => CompiledFighter;
 const V5S: Xf = d => capInvuln(d, 4, 12);
 const V5L: Xf = d => capInvuln(d, 2, 14);
 const R36: Xf = d => padInvulnRecovery(d, 36, 0);
 const R8: Xf = d => padInvulnRecovery(d, 0, 8);
+const V4: Xf = d => capAntiAirDamage(d, 150);
 const B = { counterPct: 110, superCounterPct: 100 };
 const E1 = { invulnNoCounter: true };
 const C1 = { comboStun: { from: 4, per: 4, floor: 1 } };
 const C2 = { sameMovePush: { from: 3, extra: 150 } };
+const C3 = { comboPush: { from: 4, per: 150 } };
 
 const GROUPS: Record<string, { exp?: SimExperiment; xf?: Xf[]; label: string }> = {
   A: { label: '对照：rules-0.8 原样' },
@@ -74,6 +88,12 @@ const GROUPS: Record<string, { exp?: SimExperiment; xf?: Xf[]; label: string }> 
   R8: { xf: [R8], label: '全身无敌必杀收招 ≥ 最小收招 + 8' },
   VRE: { exp: E1, xf: [V5L, R36], label: 'V5 放宽 + R + E1' },
   D: { exp: { ...E1, ...C1, ...C2 }, xf: [V5L, R36], label: 'VRE + C1 + C2（门槛一的组合候选）' },
+  S8E: { exp: E1, xf: [V5S, R8], label: 'V5 严格 + R8 + E1' },
+  S8EC: { exp: { ...E1, ...C1, ...C2, ...C3 }, xf: [V5S, R8], label: 'S8E + C1 + C2 + C3' },
+  S8EC4: { exp: { ...E1, ...C1, ...C2, ...C3 }, xf: [V5S, R8, V4], label: 'S8EC + V4（无敌对空伤害 ≤ 150）' },
+  'S8EC-p200': { exp: { ...E1, ...C1, ...C2, comboPush: { from: 4, per: 200 } }, xf: [V5S, R8], label: 'S8EC（C3 per=200）' },
+  'S8EC-s6': { exp: { ...E1, comboStun: { from: 4, per: 6, floor: 1 }, ...C2, ...C3 }, xf: [V5S, R8], label: 'S8EC（C1 per=6）' },
+  F1k: { exp: { chip: { specialPct: 20, normalPct: 5, noKill: false } }, label: '磨血 必杀 20% / 普通 5%，可以致死' },
 };
 
 interface Game { a: string; b: string; startX: number; seed: number; winner: 0 | 1 | null; wins: [number, number]; frames: number; sides: [SideStats, SideStats]; quiet: { segments: number; frames: number; far: number } }

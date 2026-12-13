@@ -65,7 +65,7 @@ describe('tuningOf', () => {
   it('不传开关时取原规则数值', () => {
     expect(tuningOf('rules-0.8')).toEqual({
       counterPct: RULES.counter.damagePct, superCounterPct: RULES.counter.damagePct, invulnNoCounter: false,
-      comboStun: null, sameMovePush: null,
+      comboStun: null, sameMovePush: null, comboPush: null,
       chip: { specialPct: RULES.chipPct, normalPct: 0, noKill: false },
       pushblock: { cost: R06.pushblock.cost, distance: R06.pushblock.distance },
       blockThrowProt: R06.throwProt.stun,
@@ -176,5 +176,30 @@ describe('F3 防投保护', () => {
 describe('F2 推防', () => {
   it('推防消耗与距离取开关值', () => {
     expect(tuningOf('rules-0.8', { pushblock: { cost: 400, distance: 1000 } }).pushblock.cost).toBe(400);
+  });
+});
+
+describe('C3 连段推距递增', () => {
+  const C3 = { comboPush: { from: 4, per: 150 } };
+  it('第 4 段起每段多推 per × (n − 3)，前 3 段不变', () => {
+    const slots: Slot[] = ['5L', '2L', '5L', '2L', '5L'];
+    const base = directHits(slots).out.map(o => o.dx);
+    const c = directHits(slots, C3).out.map(o => o.dx);
+    expect(c.slice(0, 3)).toEqual(base.slice(0, 3));
+    expect(c[3]).toBe(base[3]! + 150);
+    expect(c[4]).toBe(base[4]! + 300);
+  });
+  it('与 C2 叠加', () => {
+    const slots: Slot[] = ['5L', '5L', '5L', '5L'];
+    const base = directHits(slots).out.map(o => o.dx);
+    const c = directHits(slots, { ...C3, sameMovePush: { from: 3, extra: 150 } }).out.map(o => o.dx);
+    expect(c[2]).toBe(base[2]! + 150);
+    expect(c[3]).toBe(base[3]! + 150 + 150);
+  });
+  it('tuningOf 缺省为 null，不开时哈希不变', () => {
+    expect(tuningOf('rules-0.8').comboPush).toBeNull();
+    const a = directHits(['5L', '5L', '5L', '5L']).w;
+    const b = directHits(['5L', '5L', '5L', '5L'], undefined).w;
+    expect(hashWorld(a)).toBe(hashWorld(b));
   });
 });

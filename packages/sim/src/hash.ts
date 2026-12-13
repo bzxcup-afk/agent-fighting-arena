@@ -11,7 +11,8 @@ function expInts(e: SimExperiment): number[] {
     ...(e.sameMovePush ? [9902, e.sameMovePush.from, e.sameMovePush.extra] : []),
     ...(e.chip ? [9903, e.chip.specialPct, e.chip.normalPct, e.chip.noKill ? 1 : 0] : []),
     ...(e.pushblock ? [9904, e.pushblock.cost, e.pushblock.distance] : []),
-    ...(e.blockThrowProt !== undefined ? [9905, e.blockThrowProt] : [])];
+    ...(e.blockThrowProt !== undefined ? [9905, e.blockThrowProt] : []),
+    ...(e.comboPush ? [9906, e.comboPush.from, e.comboPush.per] : [])];
 }
 
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */

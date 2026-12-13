@@ -208,6 +208,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   if (T.comboStun && n >= T.comboStun.from) stun = Math.max(T.comboStun.floor, stun - T.comboStun.per * (n - T.comboStun.from + 1));
   const same = T.sameMovePush ? D.comboHits.filter(s => s === h.slot).length : 0;
   const extra = T.sameMovePush && same >= T.sameMovePush.from ? T.sameMovePush.extra : 0;
+  const ramp = T.comboPush && n >= T.comboPush.from ? T.comboPush.per * (n - T.comboPush.from + 1) : 0;
 
   if (sd.y > 0 || sd.air || sd.mode === 'launched' || m.knockdown === 'launch') {
     D.juggle += m.juggle;
@@ -218,7 +219,7 @@ function applyStrike(w: World, h: Strike, sd: Snap): number {
   } else {
     setMode(D, 'hitstun', stun);
     D.crouching = sd.crouch;
-    push(A, D, dirX * (m.pushback + extra), !p);
+    push(A, D, dirX * (m.pushback + extra + ramp), !p);
   }
   gain(A, dmg);
   gain(D, idiv(dmg, 2));

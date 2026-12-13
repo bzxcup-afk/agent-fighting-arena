@@ -101,6 +101,8 @@ export interface SimExperiment {
   comboStun?: { from: number; per: number; floor: number };
   /** C2：同一连段里同一招第 from 次命中起，推距加 extra u（飞行道具一发多段只按第一段计数） */
   sameMovePush?: { from: number; extra: number };
+  /** C3：同一连段第 from 次命中起，受击推距再加 per × (n − from + 1) u，不区分招式 */
+  comboPush?: { from: number; per: number };
   /** F1：磨血百分比；noKill = 磨血最多打到 1 点血 */
   chip?: { specialPct: number; normalPct: number; noKill: boolean };
   /** F2：推防消耗与推开距离 */

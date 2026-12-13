@@ -9,6 +9,7 @@ export interface Tuning {
   invulnNoCounter: boolean;
   comboStun: { from: number; per: number; floor: number } | null;
   sameMovePush: { from: number; extra: number } | null;
+  comboPush: { from: number; per: number } | null;
   chip: { specialPct: number; normalPct: number; noKill: boolean };
   pushblock: { cost: number; distance: number };
   blockThrowProt: number;
@@ -16,7 +17,7 @@ export interface Tuning {
 
 const BASE: Tuning = {
   counterPct: RULES.counter.damagePct, superCounterPct: RULES.counter.damagePct, invulnNoCounter: false,
-  comboStun: null, sameMovePush: null,
+  comboStun: null, sameMovePush: null, comboPush: null,
   chip: { specialPct: RULES.chipPct, normalPct: 0, noKill: false },
   pushblock: { cost: R06.pushblock.cost, distance: R06.pushblock.distance },
   blockThrowProt: R06.throwProt.stun,
@@ -33,6 +34,7 @@ export function tuningOf(rules: RulesId, exp?: SimExperiment): Tuning {
     invulnNoCounter: exp.invulnNoCounter ?? base.invulnNoCounter,
     comboStun: exp.comboStun ?? base.comboStun,
     sameMovePush: exp.sameMovePush ?? base.sameMovePush,
+    comboPush: exp.comboPush ?? base.comboPush,
     chip: exp.chip ?? base.chip,
     pushblock: exp.pushblock ?? base.pushblock,
     blockThrowProt: exp.blockThrowProt ?? base.blockThrowProt,
