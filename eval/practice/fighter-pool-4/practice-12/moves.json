@@ -1,0 +1,140 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "block": "strike",
+      "attackParts": [
+        { "from": "foreArm_L", "to": "hand_L_tip", "radius": 85 }
+      ],
+      "damage": 40,
+      "hitstun": 23,
+      "blockstun": 14,
+      "guard": "mid",
+      "knockdown": "none",
+      "pushback": 240,
+      "juggle": 1,
+      "cancel": ["special", "super"]
+    },
+    "2L": {
+      "block": "strike",
+      "attackParts": [
+        { "from": "shin_R", "to": "foot_R_tip", "radius": 80 }
+      ],
+      "damage": 36,
+      "hitstun": 22,
+      "blockstun": 15,
+      "guard": "low",
+      "knockdown": "none",
+      "pushback": 220,
+      "juggle": 1,
+      "cancel": ["special", "super"]
+    },
+    "5H": {
+      "block": "strike",
+      "attackParts": [
+        { "from": "shin_R", "to": "foot_R_tip", "radius": 110 }
+      ],
+      "damage": 102,
+      "hitstun": 28,
+      "blockstun": 19,
+      "guard": "mid",
+      "knockdown": "none",
+      "pushback": 380,
+      "juggle": 1,
+      "cancel": ["special", "super"]
+    },
+    "j.H": {
+      "block": "strike",
+      "attackParts": [
+        { "from": "shin_R", "to": "foot_R_tip", "radius": 120 }
+      ],
+      "damage": 85,
+      "hitstun": 24,
+      "blockstun": 16,
+      "guard": "high",
+      "knockdown": "none",
+      "pushback": 260,
+      "juggle": 1
+    },
+    "5SP": {
+      "block": "projectile",
+      "attackParts": [],
+      "damage": 50,
+      "hitstun": 20,
+      "blockstun": 14,
+      "guard": "mid",
+      "knockdown": "none",
+      "pushback": 360,
+      "juggle": 1,
+      "projectile": {
+        "speed": 65,
+        "radius": 125,
+        "lifetime": 75,
+        "hits": 1,
+        "from": "hand_R_tip"
+      }
+    },
+    "6SP": {
+      "block": "rush",
+      "attackParts": [
+        { "from": "foreArm_R", "to": "hand_R_tip", "radius": 115 }
+      ],
+      "damage": 108,
+      "hitstun": 25,
+      "blockstun": 15,
+      "guard": "mid",
+      "knockdown": "soft",
+      "pushback": 420,
+      "juggle": 2,
+      "rush": {
+        "distance": 1250,
+        "fromFrame": 5,
+        "toFrame": 15
+      },
+      "cancel": ["super"]
+    },
+    "2SP": {
+      "block": "anti_air",
+      "attackParts": [
+        { "from": "upperArm_R", "to": "hand_R_tip", "radius": 120 }
+      ],
+      "damage": 90,
+      "hitstun": 22,
+      "blockstun": 12,
+      "guard": "mid",
+      "knockdown": "hard",
+      "pushback": 350,
+      "juggle": 2,
+      "invuln": {
+        "kind": "all",
+        "frames": 14
+      },
+      "antiAir": {
+        "rise": 750
+      }
+    },
+    "super": {
+      "block": "rush",
+      "attackParts": [
+        { "from": "foreArm_R", "to": "hand_R_tip", "radius": 110 },
+        { "from": "foreArm_L", "to": "hand_L_tip", "radius": 95 }
+      ],
+      "damage": 230,
+      "hitstun": 30,
+      "blockstun": 18,
+      "guard": "mid",
+      "knockdown": "hard",
+      "pushback": 600,
+      "juggle": 3,
+      "invuln": {
+        "kind": "all",
+        "frames": 21
+      },
+      "rush": {
+        "distance": 1650,
+        "fromFrame": 6,
+        "toFrame": 20
+      }
+    }
+  }
+}

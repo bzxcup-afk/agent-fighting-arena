@@ -538,10 +538,10 @@ export async function selectFromCache(opts: {
 export async function buildPoolCommand(opts: { picksPath: string; outDir: string }): Promise<void> {
   const file = JSON.parse(readFileSync(opts.picksPath, 'utf8')) as PicksFile;
   const anchors = await ensureAnchorsBuilt();
-  const customs = listCustom().map(c => c.dir);
+  const customs = listCustom();
   const forbidden = [
     forbiddenFromDirs('fighter', '赛季锚点', anchors.map(a => a.dir)),
-    ...(customs.length ? [forbiddenFromDirs('fighter', '定制作品', customs)] : []),
+    ...(customs.length ? [{ what: '定制作品', ids: new Set(customs.map(c => c.meta.packHash)) }] : []),
   ];
   const m = buildPoolFromPicks({ picks: file.picks, kind: 'fighter', seed: file.seed, outDir: opts.outDir, forbidden });
   console.log(`已构建练习池 ${m.id}（${m.entries.length} 个条目），写入 ${opts.outDir}`);

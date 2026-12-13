@@ -1,0 +1,18 @@
+{
+  "specVersion": "0.3",
+  "name": "狐面",
+  "strategy": {
+    "aggression": {
+      "value": 32,
+      "min": 0,
+      "max": 100,
+      "description": "贴身出招的倾向；低则更多游走诱空"
+    },
+    "counterRate": {
+      "value": 62,
+      "min": 0,
+      "max": 100,
+      "description": "看到对手起手时选择当身的倾向"
+    }
+  }
+}

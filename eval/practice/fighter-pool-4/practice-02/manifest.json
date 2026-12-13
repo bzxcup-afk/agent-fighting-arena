@@ -1,0 +1,31 @@
+{
+  "specVersion": "0.3",
+  "name": "赭隼",
+  "body": {
+    "height": 1,
+    "arm": 1.05,
+    "leg": 1.1,
+    "wings": true,
+    "tail": true
+  },
+  "strategy": {
+    "aggression": {
+      "value": 42,
+      "min": 0,
+      "max": 100,
+      "description": "贴身与进攻频率"
+    },
+    "keepout": {
+      "value": 74,
+      "min": 0,
+      "max": 100,
+      "description": "5H / 日鸟控距意愿"
+    },
+    "antiAir": {
+      "value": 88,
+      "min": 0,
+      "max": 100,
+      "description": "对空出手意愿"
+    }
+  }
+}

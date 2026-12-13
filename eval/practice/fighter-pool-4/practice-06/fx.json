@@ -1,0 +1,12 @@
+{
+  "specVersion":"0.3",
+  "materials":{"core_energy":{"glow":0.85,"idle":"breathe"},"eye_energy":{"glow":0.65,"idle":"steady"},"trim_gold":{"glow":0}},
+  "moves":{
+    "5L":{"arc":{"from":"hand_R_tip","to":"foreArm_R","on":["active"],"color":"#8df6ff","width":25,"jitter":0.22,"branches":0}},
+    "5H":{"trail":{"bone":"foot_R_tip","color":"#71e9ff","width":105,"length":11},"emitters":[{"bone":"foot_R_tip","style":"electric","on":"active","colors":["#ffffff","#6ee7ff","#2878ff"],"count":35,"lifetime":12,"speed":1100,"size":60,"shape":"sphere"}]},
+    "2L":{"trail":{"bone":"foot_R_tip","color":"#e7bd61","width":80,"length":8}},
+    "5SP":{"emitters":[{"bone":"hand_R_tip","style":"electric","on":["startup","active"],"colors":["#ffffff","#7deaff","#2764ff"],"count":38,"lifetime":12,"speed":1000,"size":65,"shape":"cone"}],"projectile":{"emitter":{"style":"electric","colors":["#ffffff","#7deaff","#265dff"],"count":42,"lifetime":12,"speed":700,"size":75,"shape":"sphere"},"light":{"color":"#75dfff","intensity":1.3,"range":1200,"flicker":"fire"}}},
+    "6SP":{"trail":{"bone":"hand_R_tip","color":"#70dfff","width":115,"length":13},"emitters":[{"bone":"foot_L_tip","style":"smoke","on":["active","recovery"],"colors":["#7d8b9b","#202733"],"count":30,"lifetime":28,"speed":300,"size":100,"shape":"point"}]},
+    "super":{"emitters":[{"bone":"chest","style":"electric","on":["startup","active"],"colors":["#ffffff","#9cecff","#3068ff"],"count":90,"lifetime":15,"speed":1600,"size":90,"shape":"sphere"}],"trail":{"bone":"hand_R_tip","color":"#d5f8ff","width":150,"length":16},"light":{"bone":"chest","on":["active"],"color":"#8fe7ff","intensity":2.2,"range":1800,"flicker":"burst"}}
+  }
+}

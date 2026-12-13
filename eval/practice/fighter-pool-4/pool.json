@@ -1,0 +1,213 @@
+{
+  "v": 1,
+  "id": "fighter-pool-4",
+  "kind": "fighter",
+  "frozenAt": "2026-12-13T11:00:44.250Z",
+  "seed": 20261202,
+  "entries": [
+    {
+      "id": "practice-01",
+      "hash": "3db6c92fcf14883be234f818c4dfe86f66c360e5aec5b983da96dbfd034962b2",
+      "tier": "mid",
+      "cost": {
+        "total": 998,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s3-champion",
+        "v": 8,
+        "entryId": "hy4-max-opencode-champion-a1",
+        "rate": 0.8,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-3"
+    },
+    {
+      "id": "practice-02",
+      "hash": "a9ea1d5b19cf746fab40f25f17d64ae0c28fab5baa364a65cd25906622f90998",
+      "tier": "strong",
+      "cost": {
+        "total": 996,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s3-champion",
+        "v": 8,
+        "entryId": "grok-4.6-xhigh-grok-champion-a1",
+        "rate": 1,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-3"
+    },
+    {
+      "id": "practice-03",
+      "hash": "60f44200fdafd36c5603821d5b7eb58c670f5342e14d43ff4d00ff5450362e6b",
+      "tier": "mid",
+      "cost": {
+        "total": 942,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "p2-first",
+        "v": 2,
+        "entryId": "deepseek-claude-lure-and-punish-a1",
+        "rate": 0.85,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-0"
+    },
+    {
+      "id": "practice-04",
+      "hash": "5c390a7722613714fed334c5e7c65ca637102e6283c0adf47de64f0def6fdf31",
+      "tier": "mid",
+      "cost": {
+        "total": 953,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "p2-first",
+        "v": 2,
+        "entryId": "deepseek-claude-lure-and-punish-a3",
+        "rate": 0.8,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-0"
+    },
+    {
+      "id": "practice-05",
+      "hash": "3865b7588b01a2a74e932066b9706e670e735683b767ce6618b842cd00cceb95",
+      "tier": "mid",
+      "cost": {
+        "total": 984,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "gpt-6.1-terra-xhigh-codex-champion-a1",
+        "rate": 0.85,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-2"
+    },
+    {
+      "id": "practice-06",
+      "hash": "75a53aecad6ad92f7ae30cf11208c8d5ca968fe55aa2c5a3e424271fde68ea47",
+      "tier": "mid",
+      "cost": {
+        "total": 849,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s3-champion-pool3",
+        "v": 7,
+        "entryId": "kimi-k3.1-pro-max-opencode-champion-a1",
+        "rate": 0.85,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-3"
+    },
+    {
+      "id": "practice-07",
+      "hash": "0854599276035dcd2a195c3dab98ff8b0850d5a88c875dfac179c9d51b965c52",
+      "tier": "mid",
+      "cost": {
+        "total": 943,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s5-trial",
+        "v": 13,
+        "entryId": "subq-savant-1.4-max-opencode-champion-a1",
+        "rate": 0.85,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-5"
+    },
+    {
+      "id": "practice-08",
+      "hash": "e0bee5090fc44e5d82afef7d7ddd7553b0892c85e10dbcd62edee59bd7a729bb",
+      "tier": "strong",
+      "cost": {
+        "total": 960,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s5-trial",
+        "v": 13,
+        "entryId": "mimo-v2.6-pro-high-opencode-champion-a1",
+        "rate": 0.95,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-5"
+    },
+    {
+      "id": "practice-09",
+      "hash": "0967cd0e3990499ddbbe947db4822799ca2bf2d194493d4373767ee715c3c0b0",
+      "tier": "strong",
+      "cost": {
+        "total": 980,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s5-trial",
+        "v": 13,
+        "entryId": "hy4-max-opencode-champion-a1",
+        "rate": 0.95,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-5"
+    },
+    {
+      "id": "practice-10",
+      "hash": "589d2e24e008c52ba84d1b54b1c495d7fac336ad87bdeea28547e9fd8808f4f9",
+      "tier": "strong",
+      "cost": {
+        "total": 932,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "p2-first",
+        "v": 2,
+        "entryId": "grok-4.6-grok-lure-and-punish-a2",
+        "rate": 0.9,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-0"
+    },
+    {
+      "id": "practice-11",
+      "hash": "7276a074e9d9d6b1de105a334ee83f3b15f526fc9346be15939cc4c84edf12ba",
+      "tier": "strong",
+      "cost": {
+        "total": 995,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "kimi-k3.1-pro-max-opencode-champion-a1",
+        "rate": 1,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-2"
+    },
+    {
+      "id": "practice-12",
+      "hash": "dce196392d8ad09d9094fb19a2ae7920f280e93658025eef3d9bcc0f8864087b",
+      "tier": "strong",
+      "cost": {
+        "total": 997,
+        "budget": 1000
+      },
+      "origin": {
+        "campaign": "s2-champion",
+        "v": 15,
+        "entryId": "gemini-4-hydrogen-antigravity-champion-a1",
+        "rate": 1,
+        "rules": "rules-0.9"
+      },
+      "balance": "bal-2"
+    }
+  ]
+}

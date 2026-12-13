@@ -1,0 +1,18 @@
+{
+  "specVersion": "0.3",
+  "name": "玄霜 · 断浪",
+  "strategy": {
+    "aggression": {
+      "value": 0.62,
+      "min": 0,
+      "max": 1,
+      "description": "中性距离主动出招倾向"
+    },
+    "zoning": {
+      "value": 0.6,
+      "min": 0,
+      "max": 1,
+      "description": "远距离发波牵制倾向"
+    }
+  }
+}

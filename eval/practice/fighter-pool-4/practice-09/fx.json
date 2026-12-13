@@ -1,0 +1,27 @@
+{
+  "specVersion": "0.3",
+  "materials": {
+    "core_energy": { "glow": 0.85, "idle": "breathe" },
+    "trim_gold": { "glow": 0 },
+    "eye": { "glow": 0.5, "idle": "steady" }
+  },
+  "moves": {
+    "5H": { "trail": { "bone": "foot_R_tip", "color": "#7dd3ff", "width": 90, "length": 10 } },
+    "5SP": {
+      "emitters": [{ "bone": "hand_R_tip", "on": "active", "colors": ["#ffffff", "#7dd3ff", "#2563eb"], "count": 35, "lifetime": 18, "speed": 700, "size": 55, "shape": "sphere" }],
+      "projectile": {
+        "emitter": { "style": "electric", "colors": ["#ffffff", "#88dcff"], "count": 35, "lifetime": 10, "speed": 500, "size": 60, "shape": "sphere" },
+        "light": { "color": "#8fd8ff", "intensity": 1.4, "range": 1200, "flicker": "fire" }
+      }
+    },
+    "6SP": { "trail": { "bone": "hand_R_tip", "color": "#9fe0ff", "width": 100, "length": 12 } },
+    "2SP": {
+      "emitters": [{ "bone": "hand_R_tip", "style": "electric", "on": ["startup", "active"], "colors": ["#ffffff", "#88dcff"], "count": 30, "lifetime": 12, "speed": 900, "size": 60, "shape": "cone" }]
+    },
+    "super": {
+      "emitters": [{ "bone": "chest", "style": "electric", "on": ["startup", "active"], "colors": ["#ffffff", "#9fd8ff", "#3b82f6"], "count": 90, "lifetime": 14, "speed": 1500, "size": 90, "shape": "sphere" }],
+      "trail": { "bone": "hand_R_tip", "color": "#bde7ff", "width": 130, "length": 15 },
+      "emissive": { "material": "core_energy", "curve": "pulse", "peak": 3.0, "on": ["startup", "active"] }
+    }
+  }
+}

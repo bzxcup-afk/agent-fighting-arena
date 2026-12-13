@@ -1,0 +1,34 @@
+{
+  "specVersion": "0.3",
+  "materials": {
+    "core_energy": { "glow": 0.9, "idle": "breathe" },
+    "eye": { "glow": 0.7, "idle": "steady" },
+    "trim_gold": { "glow": 0 }
+  },
+  "moves": {
+    "5L": { "emitters": [ { "bone": "hand_R_tip", "style": "electric", "on": ["active"], "colors": ["#ffffff", "#8fe6ff"], "count": 18, "lifetime": 10, "speed": 900, "size": 55, "shape": "sphere" } ] },
+    "5H": { "trail": { "bone": "foot_R_tip", "color": "#9fe0ff", "width": 95, "length": 10 }, "emitters": [ { "bone": "foot_R_tip", "style": "spark", "on": "hit", "colors": ["#ffffff", "#7fd4ff"], "count": 34, "lifetime": 14, "speed": 1700, "size": 55, "shape": "sphere" } ] },
+    "2L": { "emitters": [ { "bone": "foot_R_tip", "style": "electric", "on": ["active"], "colors": ["#eafaff", "#57c8ff"], "count": 16, "lifetime": 9, "speed": 800, "size": 48, "shape": "point" } ] },
+    "j.H": { "trail": { "bone": "foot_R_tip", "color": "#bfeaff", "width": 90, "length": 10 } },
+    "5SP": {
+      "emitters": [ { "bone": "hand_R_tip", "style": "electric", "on": ["active"], "colors": ["#ffffff", "#8fe0ff", "#2b8fff"], "count": 40, "lifetime": 12, "speed": 1000, "size": 70, "shape": "cone" } ],
+      "projectile": { "emitter": { "style": "electric", "colors": ["#ffffff", "#7fd8ff", "#2b7fff"], "count": 45, "lifetime": 10, "speed": 700, "size": 72, "shape": "sphere" }, "light": { "color": "#7fd0ff", "intensity": 1.3, "range": 1300, "flicker": "steady" } }
+    },
+    "6SP": { "trail": { "bone": "hand_R_tip", "color": "#a8e6ff", "width": 105, "length": 12 }, "emitters": [ { "bone": "hand_R_tip", "style": "electric", "on": ["active"], "colors": ["#ffffff", "#7fd4ff"], "count": 36, "lifetime": 11, "speed": 1100, "size": 70, "shape": "cone" } ] },
+    "2SP": {
+      "emitters": [ { "bone": "hand_R_tip", "style": "electric", "on": ["startup", "active"], "colors": ["#ffffff", "#8fe0ff", "#3b9bff"], "count": 55, "lifetime": 12, "speed": 1300, "size": 78, "shape": "cone" } ],
+      "arc": { "from": "hand_R_tip", "to": "chest", "on": ["startup", "active"], "color": "#b6e8ff", "width": 34, "jitter": 0.35, "branches": 1 },
+      "light": { "bone": "hand_R_tip", "on": ["active"], "color": "#9fdcff", "intensity": 1.6, "range": 1400, "flicker": "burst" }
+    },
+    "super": {
+      "emitters": [
+        { "bone": "chest", "style": "electric", "on": ["startup", "active"], "colors": ["#ffffff", "#9fe4ff", "#2b7fff"], "count": 110, "lifetime": 14, "speed": 1700, "size": 95, "shape": "sphere" },
+        { "bone": "hand_R_tip", "style": "spark", "on": "hit", "colors": ["#ffffff", "#bfeaff"], "count": 55, "lifetime": 16, "speed": 2200, "size": 62, "shape": "sphere" }
+      ],
+      "arc": { "from": "hand_R_tip", "to": "hand_L_tip", "on": ["startup", "active"], "color": "#cdeeff", "width": 52, "jitter": 0.42, "branches": 2 },
+      "trail": { "bone": "hand_R_tip", "color": "#cfefff", "width": 140, "length": 16 },
+      "light": { "bone": "chest", "on": ["startup", "active"], "color": "#a8e0ff", "intensity": 2.4, "range": 2100, "flicker": "burst" },
+      "emissive": { "material": "core_energy", "curve": "ramp", "peak": 3.2, "on": ["startup", "active"] }
+    }
+  }
+}

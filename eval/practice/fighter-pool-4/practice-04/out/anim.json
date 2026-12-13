@@ -1,0 +1,165 @@
+{
+  "actions": {
+    "block_crouch": {
+      "end": 10,
+      "markers": {},
+      "start": 1
+    },
+    "block_stand": {
+      "end": 10,
+      "markers": {},
+      "start": 1
+    },
+    "crouch": {
+      "end": 20,
+      "markers": {},
+      "start": 1
+    },
+    "dash_b": {
+      "end": 20,
+      "markers": {},
+      "start": 1
+    },
+    "dash_f": {
+      "end": 18,
+      "markers": {},
+      "start": 1
+    },
+    "hitstun": {
+      "end": 20,
+      "markers": {},
+      "start": 1
+    },
+    "idle": {
+      "end": 60,
+      "markers": {},
+      "start": 1
+    },
+    "jump": {
+      "end": 30,
+      "markers": {},
+      "start": 1
+    },
+    "knockdown": {
+      "end": 40,
+      "markers": {},
+      "start": 1
+    },
+    "move_2L": {
+      "end": 36,
+      "markers": {
+        "active_end": 17,
+        "active_start": 15
+      },
+      "start": 1
+    },
+    "move_2SP": {
+      "end": 51,
+      "markers": {
+        "active_end": 19,
+        "active_start": 15
+      },
+      "start": 1
+    },
+    "move_5H": {
+      "end": 47,
+      "markers": {
+        "active_end": 21,
+        "active_start": 19
+      },
+      "start": 1
+    },
+    "move_5L": {
+      "end": 30,
+      "markers": {
+        "active_end": 14,
+        "active_start": 12
+      },
+      "start": 1
+    },
+    "move_5SP": {
+      "end": 46,
+      "markers": {
+        "active_end": 22,
+        "active_start": 19
+      },
+      "start": 1
+    },
+    "move_6SP": {
+      "end": 55,
+      "markers": {
+        "active_end": 23,
+        "active_start": 21
+      },
+      "start": 1
+    },
+    "move_j.H": {
+      "end": 38,
+      "markers": {
+        "active_end": 17,
+        "active_start": 14
+      },
+      "start": 1
+    },
+    "move_super": {
+      "end": 68,
+      "markers": {
+        "active_end": 29,
+        "active_start": 23
+      },
+      "start": 1
+    },
+    "throw": {
+      "end": 30,
+      "markers": {},
+      "start": 1
+    },
+    "thrown": {
+      "end": 30,
+      "markers": {},
+      "start": 1
+    },
+    "wakeup": {
+      "end": 20,
+      "markers": {},
+      "start": 1
+    },
+    "walk_b": {
+      "end": 30,
+      "markers": {},
+      "start": 1
+    },
+    "walk_f": {
+      "end": 30,
+      "markers": {},
+      "start": 1
+    },
+    "win": {
+      "end": 60,
+      "markers": {},
+      "start": 1
+    }
+  },
+  "blender": "4.5.10 LTS",
+  "defaultBody": false,
+  "defaults": [
+    "idle",
+    "walk_f",
+    "walk_b",
+    "crouch",
+    "jump",
+    "dash_f",
+    "dash_b",
+    "block_stand",
+    "block_crouch",
+    "hitstun",
+    "knockdown",
+    "wakeup",
+    "throw",
+    "thrown",
+    "win"
+  ],
+  "fps": 60,
+  "parts": 37,
+  "skeleton": "arena-humanoid-1"
+}

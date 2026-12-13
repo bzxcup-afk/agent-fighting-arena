@@ -1,0 +1,45 @@
+{
+  "specVersion": "0.3",
+  "materials": {
+    "amber": { "glow": 0.35, "idle": "breathe" }
+  },
+  "moves": {
+    "5L": {
+      "trail": { "bone": "hand_R_tip", "color": "#ffb060", "width": 70, "length": 8 }
+    },
+    "5H": {
+      "trail": { "bone": "foot_R_tip", "color": "#ffa050", "width": 100, "length": 10 }
+    },
+    "2L": {
+      "trail": { "bone": "foot_R_tip", "color": "#ffc080", "width": 80, "length": 8 }
+    },
+    "j.H": {
+      "trail": { "bone": "foot_R_tip", "color": "#ffb060", "width": 100, "length": 10 }
+    },
+    "5SP": {
+      "emitters": [
+        { "bone": "hand_R_tip", "style": "spark", "on": "active", "colors": ["#fff2c0", "#ff8a20"], "count": 30, "lifetime": 18, "speed": 700, "size": 45, "shape": "cone" }
+      ],
+      "projectile": {
+        "emitter": { "style": "smoke", "colors": ["#8a7050", "#2d2420"], "count": 40, "lifetime": 28, "speed": 260, "size": 110, "shape": "point" },
+        "light": { "color": "#ff9040", "intensity": 1.3, "range": 1300, "flicker": "fire" }
+      }
+    },
+    "2SP": {
+      "emitters": [
+        { "bone": "hand_R_tip", "style": "spark", "on": ["startup", "active"], "colors": ["#ffffff", "#ffb060"], "count": 45, "lifetime": 14, "speed": 1200, "size": 60, "shape": "cone" }
+      ],
+      "trail": { "bone": "hand_R_tip", "color": "#ff9040", "width": 110, "length": 12 },
+      "light": { "bone": "hand_R_tip", "on": "active", "color": "#ff8830", "intensity": 1.6, "range": 1200, "flicker": "burst" }
+    },
+    "super": {
+      "emitters": [
+        { "bone": "chest", "style": "flame", "on": ["startup", "active"], "colors": ["#ffffff", "#ff8428", "#b01800"], "count": 110, "lifetime": 30, "speed": 1300, "size": 100, "shape": "sphere" },
+        { "bone": "hand_L_tip", "style": "spark", "on": "hit", "colors": ["#ffffff", "#ffa040"], "count": 55, "lifetime": 16, "speed": 2000, "size": 60, "shape": "sphere" }
+      ],
+      "trail": { "bone": "hand_L_tip", "color": "#ffa040", "width": 150, "length": 16 },
+      "light": { "bone": "chest", "on": ["startup", "active"], "color": "#ff8830", "intensity": 2.2, "range": 1800, "flicker": "fire" },
+      "emissive": { "material": "amber", "curve": "ramp", "peak": 3.0, "on": ["startup", "active"] }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.3",
+  "name": "时狱武神",
+  "body": {
+    "height": 1.05,
+    "arm": 1.1,
+    "leg": 1.1,
+    "wings": false,
+    "tail": false
+  },
+  "strategy": {
+    "aggression": {
+      "value": 0.62,
+      "min": 0,
+      "max": 1,
+      "description": "中距离主动出招倾向"
+    },
+    "zoning": {
+      "value": 0.55,
+      "min": 0,
+      "max": 1,
+      "description": "远距离时使用飞行道具的倾向"
+    }
+  }
+}

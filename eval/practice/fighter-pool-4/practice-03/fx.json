@@ -1,0 +1,33 @@
+{
+  "specVersion": "0.3",
+  "moves": {
+    "5L": {
+      "trail": { "bone": "hand_R_tip", "color": "#c0303a", "width": 40, "length": 6 }
+    },
+    "5H": {
+      "trail": { "bone": "hand_R_tip", "color": "#e0484a", "width": 90, "length": 10 },
+      "emitters": [{ "bone": "hand_R_tip", "on": "hit", "colors": ["#e0484a", "#6a0d14", "#101422"], "count": 40, "lifetime": 18, "speed": 800, "size": 45, "shape": "sphere" }]
+    },
+    "2L": {
+      "trail": { "bone": "foot_R_tip", "color": "#c0303a", "width": 55, "length": 8 }
+    },
+    "5SP": {
+      "emitters": [{ "bone": "chest", "on": "startup", "colors": ["#8a1520", "#3a1040", "#0a0c14"], "count": 60, "lifetime": 26, "speed": 260, "size": 60, "shape": "sphere" }],
+      "trail": { "bone": "hand_R_tip", "color": "#ff5a4a", "width": 110, "length": 14 }
+    },
+    "6SP": {
+      "emitters": [{ "bone": "pelvis", "on": "active", "colors": ["#2a3a6a", "#8a1520", "#0a0c14"], "count": 70, "lifetime": 20, "speed": 700, "size": 55, "shape": "cone" }],
+      "trail": { "bone": "foreArm_R", "color": "#e0484a", "width": 100, "length": 12 }
+    },
+    "2SP": {
+      "trail": { "bone": "hand_R_tip", "color": "#ff6a54", "width": 120, "length": 14 }
+    },
+    "super": {
+      "emitters": [
+        { "bone": "chest", "on": "startup", "colors": ["#2a3a6a", "#6a0d14", "#05060a"], "count": 90, "lifetime": 30, "speed": 320, "size": 70, "shape": "sphere" },
+        { "bone": "head", "on": "active", "colors": ["#ff5a4a", "#c0303a", "#101422"], "count": 180, "lifetime": 42, "speed": 1900, "size": 80, "shape": "sphere" }
+      ],
+      "trail": { "bone": "hand_R_tip", "color": "#ff8a70", "width": 150, "length": 16 }
+    }
+  }
+}

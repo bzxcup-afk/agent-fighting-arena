@@ -118,6 +118,14 @@ async function main(): Promise<number> {
       workers: posInt(values.workers, 'workers'),
     });
     console.log(`池内验收（${res.games} 场 BO3，AI 异常 ${res.aiIssues}）：\n` + res.fighters.map(f => `  ${f.id} (${f.category}): ${(f.rate * 100).toFixed(1)}% (${f.wins}胜${f.losses}负${f.draws}平)`).join('\n'));
+    const cats = Object.keys(res.matrix);
+    if (cats.length) {
+      console.log('\n类别交叉得分率矩阵：');
+      console.log(`  类别 | ${cats.join(' | ')}`);
+      for (const ca of cats) {
+        console.log(`  ${ca} | ${cats.map(cb => ca === cb ? '—' : res.matrix[ca]?.[cb] ? `${(res.matrix[ca]![cb]!.rate * 100).toFixed(1)}%` : '—').join(' | ')}`);
+      }
+    }
     if (res.violations.length) {
       console.error(`未通过项：\n${res.violations.map(v => `  - ${v}`).join('\n')}`);
       return 1;
