@@ -1,6 +1,6 @@
 # S6 造角题的参考边界与接入建议
 
-2026-12-12 · 用户已确认材料边界。生成工具已接入，工具默认仍为 v1。**2026-12-13 用户决定 S6 使用 v2 骨架**，骨架版本改由战役配置指定，见 [S6 开赛前准备计划](../superpowers/plans/2026-12-13-s6-launch-prep.md)。正式试生成与赛季冻结待安排。
+2026-12-12 · 用户已确认材料边界。生成工具已接入，工具默认仍为 v1。**2026-12-13 用户决定 S6 使用 v2 骨架**，骨架版本改由战役配置指定，见 [S6 开赛前准备计划](../superpowers/plans/2026-12-13-s6-launch-prep.md)。**2026-12-13 冻结前验收已完成**（记录见 §4 末“冻结前验收记录”）。付费小样本试生成与赛季冻结待安排。
 
 **现有版本已经给模型的材料和工具全部保留。S6 新增能力提供接口说明，不附现成作品或具体制作方案。** 这条限制只适用于新增内容。保留原来的制作起点，方便比较不同版本的表现，也让模型自己决定如何把新能力用在角色上。
 
@@ -51,6 +51,13 @@
 - 同一四招模板在两版均通过本机对练和报名。重建 Docker 镜像后，两版分别完成容器构建、8 张预览及干净目录报名重建。断网会话检查了挂载和镜像文件，保留旧示例，排除新增样板。回归见 [agent-flow](../../packages/agent-kit/test/integration/agent-flow.test.ts) 和 [blender-container](../../packages/agent-kit/test/integration/blender-container.test.ts)。
 - ember-monk 的脚本和特效两版均可导出，frames.json 仅 glbHash 不同。未在 examples 分节提供的旧 moves.json 按现行 bal-5 校验，两个版本都有相同问题，5SP 前摇 20 帧低于 21 帧，对空上升 1200 超过 1000，总预算 1222 超过 1000。保留原文件，不将其视为现行合规报名包。
 - 付费小样本试生成与 rules-0.9 / bal-6 同批冻结尚未执行，须先确定样本、费用和对照条件。
+
+### 冻结前验收记录（2026-12-13，v2）
+
+- **旧内容对照。** 在 `ARENA_SKELETON=arena-humanoid-2` 与未设置两种环境下重新导出 14 个工具描述和 13 个分节，与 12-12 快照对比。工具描述、TASK、SKILL 和其余分节不变。相对 12-12 接入后快照，只有 rules（版本号 rules-0.9 与规则要点）、blocks（一句“取自当前生效的平衡版本”的版本行）、balance（bal-6 改动说明、限值与 K1 体型系数）三处变化，v1、v2 相同。相对接入前快照，v2 另有 skeleton 的 v2 差异表和 kit 的新函数及参数范围说明。
+- **新增材料审查。** 逐个读了 kit 分节中 `chain`、`locomotion`、`legs`、`pose` 新增函数的 docstring。只写参数含义、单位、取值范围和报错条件，没有风格名、成组推荐值或角色比喻。修正一处旧说明：`scale_skeleton` 原写“默认使用当前环境选择的 v1 骨架”，在 v2 下不实，改为“默认使用当前环境选择的骨架（未设置时为 v1）”。容器 `/kit` 挂载整个 `packages/blender-kit`，其中 `tests/` 下 12-12 新增的 `test_chain.py`、`test_locomotion.py`、`test_legs.py` 只有单元测试输入，不含风格标签或成品动作，保留。
+- **新能力可用。** 在容器构建模式、v2 环境下，从默认脚手架改用 `power_chain` 生成 5L，用 `stance_profile` + `idle_keys` 生成待机，用 `jump_keys` + `landing_keys` 生成跳跃。构建通过（anim.json 为 arena-humanoid-2），预览出图，报名后在干净目录重建，frames.json（去掉 glbHash）与工作区构建及报名构建三者一致。锁骨越界报 `move_5L 第 8 帧：clavicle_R 要求 pitch/yaw 在 ±15° 内，roll 为 0`；前脚掌越界报 `move_2L 第 14 帧：toe_R 要求 pitch 在 -10..40° 内，yaw/roll 为 0`。默认模板的 v1、v2 两条完整流程见 [agent-flow](../../packages/agent-kit/test/integration/agent-flow.test.ts)，本次重跑通过。
+- **容器可见文件。** 重建 `arena-build:4.5.10` 后，[blender-container](../../packages/agent-kit/test/integration/blender-container.test.ts) 的 v2 会话检查通过：`/kit` 与 `/arena/packages` 下没有 `p1b_*`、`test/fixtures`、`custom/`。另在断网容器里全盘查找，同样没有这三类文件（只剩各包原有的 `test/fixtures.ts` 辅助模块和第三方依赖自带的夹具）。
 
 ## 5. 冻结前验收
 

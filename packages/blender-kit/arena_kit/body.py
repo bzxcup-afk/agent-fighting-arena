@@ -31,7 +31,7 @@ def _mm(v):
 
 
 def scale_skeleton(body, rest_pose='arms-down', skeleton=None):
-    """按体型缩放骨架，默认使用当前环境选择的 v1 骨架。
+    """按体型缩放骨架，默认使用当前环境选择的骨架（未设置时为 v1）。
 
     ``skeleton`` 可传 ``'v1'``、``'v2'`` 或已加载的骨架字典。传入字典
     用于离线黄金样本，且不会改变全局默认版本。
