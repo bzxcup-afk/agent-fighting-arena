@@ -426,9 +426,10 @@ async function runOnWorkers<T>(tasks: PoolWorkerTask[], workers: number, onDone?
     const spawn = () => {
       const w = new Worker(url, { execArgv: ['--import', 'tsx'] });
       workersList.push(w);
+      let stopping = false;
       const sendNext = () => {
         if (next < tasks.length) w.postMessage(tasks[next++]!);
-        else void w.terminate();
+        else { stopping = true; void w.terminate(); }
       };
       w.on('message', (msg: { ok: boolean; result?: T; error?: string }) => {
         if (!msg.ok) { fail(new Error(msg.error ?? 'worker error')); return; }
@@ -437,6 +438,7 @@ async function runOnWorkers<T>(tasks: PoolWorkerTask[], workers: number, onDone?
         onDone?.(finished, tasks.length, msg.result!);
         if (finished === tasks.length) {
           settled = true;
+          for (const wk of workersList) void wk.terminate();
           resolve();
         } else {
           sendNext();
@@ -444,7 +446,7 @@ async function runOnWorkers<T>(tasks: PoolWorkerTask[], workers: number, onDone?
       });
       w.on('error', err => fail(err instanceof Error ? err : new Error(String(err))));
       w.on('exit', code => {
-        if (!settled && code !== 0 && finished < tasks.length) fail(new Error(`pool-worker 异常退出：code=${code}`));
+        if (!settled && !stopping && code !== 0 && finished < tasks.length) fail(new Error(`pool-worker 异常退出：code=${code}`));
       });
       sendNext();
     };
