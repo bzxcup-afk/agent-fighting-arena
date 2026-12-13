@@ -3,9 +3,9 @@ import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync,
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadPack, resolveBrain, runBrainMatch, type Entrant } from '@arena/harness';
-import { LATEST_RULES } from '@arena/sim';
+import { correctionOf, LATEST_RULES, RULE_IDS, type RulesId } from '@arena/sim';
 import { REPO_ROOT } from './anchors';
-import { challengeLadder, debutLadder, initLadder, ladderArchiveKey, LADDER_BEST_OF, LADDER_DEBUT_ATTEMPTS, LADDER_MATCH_PARAMS, sweepLadder, syncLadder, type LadderGameSide, type LadderMatch, type LadderState } from './ladder';
+import { challengeLadder, debutLadder, initLadder, ladderArchiveKey, LADDER_BEST_OF, LADDER_DEBUT_ATTEMPTS, LADDER_MATCH_PARAMS, reseedLadder, sweepLadder, syncLadder, type LadderGameSide, type LadderMatch, type LadderState } from './ladder';
 import { ladderAssetDir, loadLadderRoster } from './ladder-roster';
 import { parseLadderState, writeLadderSnapshot } from './ladder-storage';
 import { engineState } from './provenance';
@@ -15,6 +15,7 @@ const STATE = join(REPO_ROOT, 'eval', 'ladder', 'state.json');
 const USAGE = [
   'pnpm ladder init',
   'pnpm ladder sync',
+  'pnpm ladder rules <规则版本>',
   'pnpm ladder debut <角色键> [--attempts 10] [--seed <n>]',
   'pnpm ladder challenge <挑战者键> <守擂者键> [--seed <n>]',
   'pnpm ladder sweep [--rounds 1] [--dir up|down|alternate] [--seed <n>]',
@@ -22,6 +23,18 @@ const USAGE = [
 ].join('\n');
 
 const now = () => new Date().toISOString();
+
+function attachCorrections(state: LadderState): void {
+  for (const entry of state.entries) {
+    if (!entry.available) continue;
+    const pack = loadPack(ladderAssetDir(PUBLIC, entry.resource.base), {
+      published: true, legacy: true, balance: entry.resource.balance ?? undefined,
+    });
+    const changes = correctionOf(pack.fighter, state.rules)?.changes;
+    if (changes?.length) entry.resource.correction = changes;
+    else delete entry.resource.correction;
+  }
+}
 
 function readState(): LadderState {
   if (!existsSync(STATE)) throw new Error('尚未建立天梯：先运行 pnpm ladder init');
@@ -100,12 +113,12 @@ async function main(args: string[]): Promise<void> {
     console.log(USAGE);
     return;
   }
-  if (!['init', 'sync', 'publish', 'challenge', 'sweep', 'debut'].includes(command)) throw new Error(USAGE);
+  if (!['init', 'sync', 'rules', 'publish', 'challenge', 'sweep', 'debut'].includes(command)) throw new Error(USAGE);
   const { values, positionals } = parseArgs({
     args: rest, allowPositionals: true,
     options: { seed: { type: 'string' }, rounds: { type: 'string' }, dir: { type: 'string' }, attempts: { type: 'string' } },
   });
-  const expectedArgs = command === 'challenge' ? 2 : command === 'debut' ? 1 : 0;
+  const expectedArgs = command === 'challenge' ? 2 : command === 'debut' || command === 'rules' ? 1 : 0;
   if (positionals.length !== expectedArgs
     || (command !== 'sweep' && (values.rounds !== undefined || values.dir !== undefined))
     || (command !== 'debut' && values.attempts !== undefined)
@@ -141,6 +154,7 @@ async function main(args: string[]): Promise<void> {
     if (command === 'sync') {
       const existing = new Set(state.entries.map(entry => entry.key));
       const added = syncLadder(state, loadLadderRoster(PUBLIC), now());
+      attachCorrections(state);
       await saveState(state);
       console.log(`已同步，新增 ${added} 名角色，${state.entries.filter(entry => !entry.available).length} 名暂不可用`);
       for (const entry of state.entries) {
@@ -148,6 +162,19 @@ async function main(args: string[]): Promise<void> {
           console.log(`  +#${entry.rank} ${entry.key} (${entry.name})  -> 可运行 pnpm ladder debut ${entry.key}`);
         }
       }
+      return;
+    }
+    if (command === 'rules') {
+      const rules = positionals[0] as RulesId;
+      if (!RULE_IDS.includes(rules)) throw new Error(`未知规则版本：${positionals[0]}，可选：${RULE_IDS.join('、')}`);
+      if (rules === state.rules) throw new Error(`当前榜单已是 ${rules}`);
+      const archive = join(dirname(STATE), `state-${state.rules}.json`);
+      if (existsSync(archive)) throw new Error(`封存文件已存在：${archive}`);
+      const next = reseedLadder(state, loadLadderRoster(PUBLIC), rules, now());
+      attachCorrections(next);
+      copyFileSync(STATE, archive);
+      await saveState(next);
+      console.log(`已封存 ${state.rules} 至 ${archive}，并按 ${rules} 生成新榜（共 ${next.entries.length} 名角色）`);
       return;
     }
 

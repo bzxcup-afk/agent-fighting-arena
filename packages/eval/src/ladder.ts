@@ -13,6 +13,7 @@ export interface LadderResource {
   packHash: string;
   brainHash: string;
   strategy: Record<string, number>;
+  correction?: string[];
 }
 
 export interface LadderFighter {
@@ -112,6 +113,12 @@ export function initLadder(fighters: LadderFighter[], rules: RulesId, at: string
     version: 2, rules, defaultFormat: 'bo3', roundCount: 0, updatedAt: at,
     entries: fighters.map((fighter, index) => newEntry(fighter, index + 1)), matches: [],
   };
+}
+
+export function reseedLadder(old: LadderState, fighters: LadderFighter[], rules: RulesId, at: string): LadderState {
+  const order = new Map(old.entries.map(e => [e.key, e.rank]));
+  const sorted = [...fighters].sort((x, y) => (order.get(x.key) ?? Number.MAX_SAFE_INTEGER) - (order.get(y.key) ?? Number.MAX_SAFE_INTEGER));
+  return initLadder(sorted, rules, at);
 }
 
 export function isFloorFighter(fighter: Pick<LadderFighter, 'key' | 'model' | 'season'>): boolean {

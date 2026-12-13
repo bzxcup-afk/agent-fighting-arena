@@ -78,6 +78,7 @@ export const english: Readonly<Record<string, string>> = {
   "守擂胜率": "Defense win rate",
   "最高名次": "Peak rank",
   "暂不可用": "Unavailable",
+  "按 bal-6 补正：{0}": "Adjusted for bal-6: {0}",
   "攻擂": "Attack",
   "守擂": "Defend",
   "按本地名次挑战上方三名以内的角色。BO3 为一场三局两胜，结果自动保存到本地天梯。": "Challenge up to three ranks above your local position. Each best-of-three result is saved to the local ladder.",

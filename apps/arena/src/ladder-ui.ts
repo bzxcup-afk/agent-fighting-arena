@@ -138,6 +138,7 @@ export async function startLadder(q: URLSearchParams): Promise<void> {
             <td><div class="ladder-fighter"><span class="ladder-mark" aria-hidden="true">${esc(Array.from(entry.name)[0] ?? '?')}</span>
             <div>${entry.available ? `<a href="${esc(characterHref(key))}">${esc(entry.name)}</a>` : esc(entry.name)}
               <div class="note">${[entry.season === null ? '' : `S${entry.season}`, entry.model ?? '', entry.available ? '' : t("暂不可用")].filter(Boolean).map(esc).join(' · ')}</div>
+              ${entry.resource.correction?.length ? `<div class="note">${esc(t("按 bal-6 补正：{0}", entry.resource.correction.join('，')))}</div>` : ''}
             </div></div></td>
             <td>${entry.wins} / ${entry.losses} / ${entry.draws}</td>
             <td>${pct(rate)}${rate === null ? '' : `<meter min="0" max="1" value="${rate}" aria-label="${t("胜率")}"></meter>`}</td>

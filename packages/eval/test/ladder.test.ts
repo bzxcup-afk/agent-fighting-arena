@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { challengeLadder, debutLadder, initLadder, isFloorFighter, sweepLadder, syncLadder, type ChallengeOptions, type LadderFighter } from '../src/ladder';
+import { challengeLadder, debutLadder, initLadder, isFloorFighter, reseedLadder, sweepLadder, syncLadder, type ChallengeOptions, type LadderFighter } from '../src/ladder';
 
 const at = '2026-12-11T00:00:00.000Z';
 const fighter = (key: string): LadderFighter => ({
@@ -180,5 +180,15 @@ describe('天梯', () => {
     expect(state.matches.every(m => m.source === 'debut' && m.placement === 'insert')).toBe(true);
     // 考官不重复
     expect(new Set(state.matches.map(m => m.defenderKey)).size).toBe(state.matches.length);
+  });
+
+  it('reseedLadder 沿用旧名次，新角色排在最后，规则换成新版本', () => {
+    const a = fighter('a'), b = fighter('b'), c = fighter('c');
+    const old = initLadder([b, a], 'rules-0.8', 't0');
+    const next = reseedLadder(old, [a, b, c], 'rules-0.9', 't1');
+    expect(next.rules).toBe('rules-0.9');
+    expect(next.entries.map(e => e.key)).toEqual(['b', 'a', 'c']);
+    expect(next.matches).toEqual([]);
+    expect(next.entries.every(e => e.rank === e.initialRank)).toBe(true);
   });
 });
