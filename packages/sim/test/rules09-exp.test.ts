@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DUMMY_MOVES, makeTestFighter } from '@arena/spec/testing';
-import type { CompiledFighter, Slot } from '@arena/spec';
+import type { CompiledFighter, MoveDef, Slot } from '@arena/spec';
 import { createWorld } from '../src/world';
 import { hashWorld } from '../src/hash';
 import { resolveHits } from '../src/combat';
@@ -116,8 +116,9 @@ describe('C2 同招推距', () => {
   });
   it('飞行道具一发多段只按第一段计数', () => {
     const sp5 = DUMMY_MOVES['5SP'];
+    const sp5Def = sp5.def as Extract<MoveDef, { block: 'projectile' }>;
     const p1Def = makeTestFighter('p1', {
-      '5SP': { def: { ...sp5.def, projectile: { ...(sp5.def as Extract<typeof sp5.def, { block: 'projectile' }>).projectile, hits: 3 } }, geo: sp5.geo },
+      '5SP': { def: { ...sp5Def, projectile: { ...sp5Def.projectile, hits: 3 } }, geo: sp5.geo },
     });
     const w = createWorld(p1Def, makeTestFighter('p2'), { startX: 400, rules: 'rules-0.8', exp: { sameMovePush: { from: 2, extra: 150 } } });
     const [p1, p2] = w.fighters;

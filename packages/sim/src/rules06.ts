@@ -1,10 +1,26 @@
 import { RULES } from './rules';
+import type { Tuning } from './tuning';
 import type { Fighter } from './types';
 
-export type RulesId = 'rules-0.5' | 'rules-0.6' | 'rules-0.7' | 'rules-0.8';
-export const RULE_IDS = ['rules-0.5', 'rules-0.6', 'rules-0.7', 'rules-0.8'] as const satisfies readonly RulesId[];
+export type RulesId = 'rules-0.5' | 'rules-0.6' | 'rules-0.7' | 'rules-0.8' | 'rules-0.9';
+export const RULE_IDS = ['rules-0.5', 'rules-0.6', 'rules-0.7', 'rules-0.8', 'rules-0.9'] as const satisfies readonly RulesId[];
 export const DEFAULT_RULES: RulesId = 'rules-0.5';
 export const LATEST_RULES: RulesId = 'rules-0.8';
+
+/**
+ * rules-0.9（docs/specs/2026-12-12-s6-rules09-bal6-design.md §0，数值按门槛一的决定）：
+ * 只改一条：带无敌的招式命中不算打康（E1）。其余数值与 0.8 相同；物理与 0.7/0.8 相同。
+ */
+export const R09: Tuning = {
+  counterPct: 120, superCounterPct: 120, invulnNoCounter: true,
+  // C1 / C2 / C3、F 组都不进 rules-0.9（门槛一最终结论），保持 0.8 的值
+  comboStun: null,
+  sameMovePush: null,
+  comboPush: null,
+  chip: { specialPct: 10, normalPct: 0, noKill: false },
+  pushblock: { cost: 250, distance: 1000 },
+  blockThrowProt: 6,
+};
 
 /** rules-0.6 新增的数值（S3 距离与防守选项，见 docs/specs/2026-12-05-s3-spacing-defense-design.md） */
 export const R06 = {
@@ -27,21 +43,23 @@ export const R07 = { gravity: 10, jumpVy: 168, jumpVx: 68, hopVy: 120, launchVy:
 
 export interface Physics { gravity: number; jumpVy: number; jumpVx: number; hopVy: number; launchVy: number; juggleVy: number }
 const PHYS_OLD: Physics = { gravity: RULES.gravity, jumpVy: RULES.jumpVy, jumpVx: RULES.jumpVx, hopVy: R06.hop.vy, launchVy: RULES.launchVy, juggleVy: RULES.juggleVy };
-/** rules-0.8 的物理与 0.7 相同，只多了旧角色弹速压到上限（pad-rules.ts） */
-export const physicsOf = (rules: RulesId): Physics => (rules === 'rules-0.7' || rules === 'rules-0.8' ? R07 : PHYS_OLD);
+const NEWER = (r: RulesId) => r === 'rules-0.7' || r === 'rules-0.8' || r === 'rules-0.9';
+export const physicsOf = (rules: RulesId): Physics => (NEWER(rules) ? R07 : PHYS_OLD);
 
 /** 回放记录的规则版本 → 重放用的模拟规则（rules-0.3/0.4/0.5 的模拟逻辑相同） */
-export const rulesOf = (recorded: string): RulesId => (recorded === 'rules-0.6' || recorded === 'rules-0.7' || recorded === 'rules-0.8' ? recorded : DEFAULT_RULES);
+export const rulesOf = (recorded: string): RulesId =>
+  (recorded === 'rules-0.6' || recorded === 'rules-0.7' || recorded === 'rules-0.8' || recorded === 'rules-0.9' ? recorded : DEFAULT_RULES);
 
-/** rules-0.6 的改动在 0.7、0.8 里全部保留；0.7 的改动在 0.8 里全部保留 */
+/** rules-0.6 的改动在 0.7、0.8、0.9 里全部保留；0.7 的改动在 0.8、0.9 里全部保留 */
 export const isV6 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.6' || isV7(f);
-export const isV7 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.7' || f.rules === 'rules-0.8';
+export const isV7 = (f: { rules: RulesId }): boolean => NEWER(f.rules);
+export const isV9 = (f: { rules: RulesId }): boolean => f.rules === 'rules-0.9';
 /**
  * 循环赛与陪练轮换的起始位置（双方站在 ±startX，间距是它的两倍）。
  * rules-0.8 起远档从 2500 改成 2000（间距 5000 → 4000 u，2026-12-10 用户决定：开局就在放弹距离上，对放弹打法有利）；
  * 旧规则保持 2500，重跑旧战役条件不变。
  */
-export const startXsOf = (rules: RulesId): number[] => (rules === 'rules-0.8' ? [1500, 2000] : [1500, 2500]);
+export const startXsOf = (rules: RulesId): number[] => (rules === 'rules-0.8' || rules === 'rules-0.9' ? [1500, 2000] : [1500, 2500]);
 export const knockdownFrames = (rules: RulesId, kind: 'soft' | 'hard'): number =>
   isV6({ rules }) ? R06.knockdown[kind] : RULES.knockdown[kind];
 

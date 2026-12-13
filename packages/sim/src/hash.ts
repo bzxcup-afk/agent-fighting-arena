@@ -22,6 +22,7 @@ export function hashWorld(w: World): string {
   if (isV6(w)) ints.push(7100);
   if (isV7(w)) ints.push(7110);
   if (w.rules === 'rules-0.8') ints.push(8100);
+  if (w.rules === 'rules-0.9') ints.push(9100);
   // 对照开关只在试验对局里出现，正式对局不进哈希
   if (w.exp) ints.push(...expInts(w.exp));
   for (const f of w.fighters) {

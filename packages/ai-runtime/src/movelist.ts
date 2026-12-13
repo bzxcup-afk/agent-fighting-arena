@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, fighterForRules, isV6, physicsOf, R06, RULES, type Physics, type RulesId } from '@arena/sim';
+import { DEFAULT_RULES, fighterForRules, isV6, isV9, physicsOf, R06, RULES, tuningOf, type Physics, type RulesId } from '@arena/sim';
 import { bodyStats, frameAdvantage, STANDARD_BODY, type BodyStats, type CompiledFighter, type CompiledMove, type Slot } from '@arena/spec';
 import type { ButtonName, FighterInfo, GameInfo, JumpArc, MoveInfo, ProjectileEvade, ZoneFrame } from './types';
 
@@ -109,15 +109,22 @@ export function gameInfo(selfIn: CompiledFighter, opponentIn: CompiledFighter, s
   const hop = v6 ? jumpArc(P.hopVy, hurt, P) : null;
   // 体型影响受击框，跳跃速度和脚底最高点两边相同。
   const peaks = { hop: hop?.peak ?? null, jump: jump.peak };
+  const T = tuningOf(rules);
+  const R = JSON.parse(JSON.stringify(RULES)) as Record<string, unknown> & { counter: Record<string, number> };
+  R.chipPct = T.chip.specialPct;
+  R.counter.damagePct = T.counterPct;
   return {
     side, delay,
     self: fighterInfo(self, { stats: statsFor(opponent), peaks }),
     opponent: fighterInfo(opponent, { stats: selfStats, peaks }),
-    rules: { ...(JSON.parse(JSON.stringify(RULES)) as Record<string, unknown>), gravity: P.gravity, jumpVy: P.jumpVy, jumpVx: P.jumpVx, launchVy: P.launchVy, juggleVy: P.juggleVy },
+    rules: {
+      ...R, gravity: P.gravity, jumpVy: P.jumpVy, jumpVx: P.jumpVx, launchVy: P.launchVy, juggleVy: P.juggleVy,
+      ...(isV9({ rules }) ? { tuning: JSON.parse(JSON.stringify(T)) as unknown } : {}),
+    },
     rulesVersion: rules,
     jumps: { jump, hop },
     defense: v6
-      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...R06.pushblock }, throwSlide: { ...R06.throwSlide }, buffer: RULES.buffer }
+      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...T.pushblock }, throwSlide: { ...R06.throwSlide }, buffer: RULES.buffer }
       : null,
   };
 }
