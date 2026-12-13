@@ -23,6 +23,11 @@ describe('战役配置', () => {
     expect(loadCampaign(write({ ...ok, balance: 'bal-2' })).balance).toBe('bal-2');
     expect(() => loadCampaign(write({ ...ok, balance: 'bal-99' }))).toThrow(/未知的平衡版本/);
   });
+  it('可选 skeleton：只接受 arena-humanoid-1 / arena-humanoid-2', () => {
+    expect(loadCampaign(write(ok)).skeleton).toBeUndefined();
+    expect(loadCampaign(write({ ...ok, skeleton: 'arena-humanoid-2' })).skeleton).toBe('arena-humanoid-2');
+    expect(() => loadCampaign(write({ ...ok, skeleton: 'arena-humanoid-3' }))).toThrow();
+  });
   it('次数越界、墙钟越界、题目文件不存在、参赛 id 重复：都拒绝', () => {
     for (const bad of [
       { ...ok, attempts: 0 }, { ...ok, hours: 5 },

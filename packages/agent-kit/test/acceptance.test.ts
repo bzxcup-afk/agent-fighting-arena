@@ -25,6 +25,18 @@ describe('验收工作区文件', () => {
     expect(a.env).toEqual({ ARENA_BUILD_MODE: 'container', ARENA_SUBMIT_MODE: 'container', ARENA_BLENDER_MODE: 'container' });
     for (const p of [a.args[0], a.args[1], a.args[4]]) { expect(p).not.toContain(BACKSLASH); expect(existsSync(p)).toBe(true); }
   });
+  it('设了 ARENA_SKELETON 时 .mcp.json 的 env 带上它（宿主据此传给 MCP 服务）', () => {
+    const prev = process.env.ARENA_SKELETON;
+    process.env.ARENA_SKELETON = 'arena-humanoid-2';
+    try {
+      const { ws } = tmpWs();
+      writeAcceptanceFiles(ws.root, REPO);
+      const a = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')).mcpServers.arena;
+      expect(a.env.ARENA_SKELETON).toBe('arena-humanoid-2');
+    } finally {
+      if (prev === undefined) delete process.env.ARENA_SKELETON; else process.env.ARENA_SKELETON = prev;
+    }
+  });
   it('TASK.md 写明题目、只用 arena 工具、不碰工作区外文件、权限问题停下报告、填 author', () => {
     const { ws } = tmpWs();
     writeAcceptanceFiles(ws.root, REPO, '造一位压制型格斗家。');

@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { applySkeleton, assertSkeletonConsistent } from './skeleton';
 import { DEFAULT_RULES } from '@arena/sim';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -113,6 +114,9 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
   const run = o.run ?? runAttempt;
   const rows = planCampaign(cfg);
   if (o.only && !cfg.contestants.some(c => c.id === o.only)) throw new Error(`没有参赛配置 ${o.only}`);
+  // 骨架在 dry-run 也检查，让配置与环境不一致在花钱前暴露
+  assertSkeletonConsistent(cfg, rows);
+  applySkeleton(cfg);
   if (o.dryRun) return rows;
   const pool = await assertPracticeReady(cfg, rows, { practiceRoot: o.practiceRoot, anchors: o.anchors });
   // 只在真的要启动宿主时检查隔离：只读已有工作区的演练战役可以留在仓库里

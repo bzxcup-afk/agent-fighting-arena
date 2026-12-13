@@ -5,6 +5,7 @@ import { BALANCES } from '@arena/spec';
 import { z } from 'zod';
 import { REPO_ROOT } from './anchors';
 import { checkScoring, type Scoring } from './overall';
+import { SKELETON_IDS, type SkeletonId } from './skeleton';
 
 export const ID_RE = /^[a-z0-9][a-z0-9.@_-]*$/;
 export const HOST_IDS = ['claude', 'grok', 'opencode', 'codex', 'dsh', 'antigravity'] as const;
@@ -25,6 +26,8 @@ export interface CampaignConfig {
   spar?: number;
   /** 练习池 id（`eval/practice/<id>`）；缺省或 "none" = 只有陪练和示例的旧条件 */
   practice?: string;
+  /** 骨架版本（S6 起由配置指定）；缺省 arena-humanoid-1 */
+  skeleton?: SkeletonId;
   attempts: number;
   maxTurns: number;
   hours: number;
@@ -48,6 +51,7 @@ const schema = z.object({
   tasks: z.array(z.object({ id, file: z.string().min(1), kind: z.enum(['fighter', 'ai']).optional(), fighter: id.optional() }).strict()).min(1),
   spar: z.number().int().min(1).max(200).optional(),
   practice: id.optional(),
+  skeleton: z.enum(SKELETON_IDS).optional(),
   attempts: z.number().int().min(1).max(10),
   maxTurns: z.number().int().min(1),
   hours: z.number().min(0.1).max(3),

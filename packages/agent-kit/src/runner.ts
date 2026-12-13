@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve, win32 } from 'node:path';
+import { skeletonEnv } from '@arena/bake/blender';
 import { writeAcceptanceFiles } from './acceptance';
 import { KitError } from './errors';
 import { assertImageFresh } from './image-fingerprint';
@@ -26,6 +27,8 @@ export interface AttemptResult {
   submission: Submission | null;
   /** 这次尝试用的练习池；没配池时没有这个键 */
   practice?: { id: string; hash: string; kind: 'fighter' | 'brain' };
+  /** 这次尝试用的骨架版本（旧记录没有这个键，按 arena-humanoid-1） */
+  skeleton?: 'arena-humanoid-1' | 'arena-humanoid-2';
   /** 手动宿主（antigravity）：内置工具无法关闭、没有对话记录和用量，nonArenaToolCalls 无从核对 */
   manual?: true;
 }
@@ -327,10 +330,14 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     nonArenaToolCalls,
     submission,
     ...(ws.state().practice ? { practice: { id: ws.state().practice!.id, hash: ws.state().practice!.hash, kind: ws.state().practice!.kind } } : {}),
+    skeleton: attemptSkeleton(),
   };
   writeFileSync(attemptPath, JSON.stringify(result, null, 2));
   return result;
 }
+
+/** 本次尝试生效的骨架版本（没设环境变量 = v1），记进 attempt.json 供续跑一致性检查 */
+const attemptSkeleton = (): AttemptResult['skeleton'] => (skeletonEnv().ARENA_SKELETON ?? 'arena-humanoid-1') as AttemptResult['skeleton'];
 
 /** 手动宿主：不启动进程。打印操作说明，然后等到报名、放弃标记或墙钟用完，再写 attempt.json */
 async function runManual(o: RunAttemptOpts, ws: ReturnType<typeof initWorkspace>, wallMs: number): Promise<AttemptResult> {
@@ -368,6 +375,7 @@ async function runManual(o: RunAttemptOpts, ws: ReturnType<typeof initWorkspace>
     nonArenaToolCalls: [],
     submission: ws.state().submitted,
     ...(ws.state().practice ? { practice: { id: ws.state().practice!.id, hash: ws.state().practice!.hash, kind: ws.state().practice!.kind } } : {}),
+    skeleton: attemptSkeleton(),
     manual: true,
   };
   writeFileSync(join(ws.root, '.arena', 'attempt.json'), JSON.stringify(result, null, 2));
