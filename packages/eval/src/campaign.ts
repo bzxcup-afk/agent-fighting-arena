@@ -141,6 +141,8 @@ export async function runCampaign(cfg: CampaignConfig, o: { run?: typeof runAtte
         ...(pool ? { practice: { dir: pool.dir } } : {}),
         // 工作区和循环赛用同一个规则版本
         rules: cfg.rules ?? DEFAULT_RULES,
+        // 平衡版本同样固定：ACTIVE_BALANCE 升级后，进行中的战役追加尝试仍按战役声明的版本校验
+        ...(cfg.balance ? { balance: cfg.balance } : {}),
       });
       r.status = res.status;
     } catch (e) {

@@ -85,12 +85,12 @@ async function doSubmit(ws: Workspace, id: string, o: { fightersRoot: string; bu
   rmSync(clean, { recursive: true, force: true });
   mkdirSync(clean, { recursive: true });
   for (const f of files) copyFileSync(join(dir, f), join(clean, f));
-  const r = await (o.builder ?? buildFighter)(clean);
+  const r = await (o.builder ?? buildFighter)(clean, { balance: ws.balance().version });
   if (!r.ok) {
     throw new KitError('build_failed', '报名重建失败：\n' + r.errors.map(e => `${e.path}: ${JSON.stringify(e.actual)}（允许：${e.allowed}）`).join('\n'));
   }
 
-  const pack = loadPack(clean);
+  const pack = loadPack(clean, { balance: ws.balance().version });
   const spar = loadPack(rosterDir(o.fightersRoot, 'spar-pressure'), { balance: ROSTER_BALANCE });
   const rec = await runBrainMatch({ p1: { pack }, p2: { pack: spar }, seed: 1, rules: ws.rules() });
   if (rec.result.initErrors[0]) throw new KitError('bad_input', `brain.js 的 init 出错：${rec.result.initErrors[0]}`);

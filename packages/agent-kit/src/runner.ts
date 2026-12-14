@@ -50,6 +50,8 @@ export interface RunAttemptOpts {
   practice?: { dir: string };
   /** 工作区的规则版本（对练、报名冒烟）；缺省为最新规则 */
   rules?: RulesId;
+  /** 工作区校验、构建、报名用的平衡版本（战役固定；缺省为当前生效版本） */
+  balance?: string;
   command?: string;
   spawn?: (cmd: string, args: string[], opts: SpawnOptions) => ChildProcess;
   /** 开跑前核对构建镜像（测试注入）；缺省：真宿主（没注入 spawn）时核对镜像指纹与当前 packages/ 一致 */
@@ -177,7 +179,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
   }
   const wallMs = o.wallMs ?? DEFAULT_LIMITS.wallMs;
   const maxTurns = o.maxTurns ?? 300;
-  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}), ...(o.practice ? { practice: { dir: o.practice.dir } } : {}), ...(o.rules ? { rules: o.rules } : {}) });
+  const ws = initWorkspace(wsDir, { limits: { wallMs, ...(o.spar ? { spar: o.spar } : {}) }, ...(o.ai ? { ai: { fighter: o.ai.fighter, fightersRoot: join(REPO, 'fighters') } } : {}), ...(o.practice ? { practice: { dir: o.practice.dir } } : {}), ...(o.rules ? { rules: o.rules } : {}), ...(o.balance ? { balance: o.balance } : {}) });
   const runId = `arena-${o.host}-a${o.attempt}-${randomUUID().slice(0, 6)}`;
   const mcpEnv = {
     ARENA_BUILD_MODE: 'container',
@@ -185,7 +187,7 @@ export async function runAttempt(o: RunAttemptOpts): Promise<AttemptResult> {
     ARENA_BLENDER_MODE: 'container',
     ARENA_RUN_ID: runId,
   };
-  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId }, { limits: ws.state().limits, ...(o.ai ? { ai: o.ai } : {}) });
+  writeAcceptanceFiles(ws.root, REPO, o.task, { ARENA_RUN_ID: runId }, { limits: ws.state().limits, balance: ws.balance(), ...(o.ai ? { ai: o.ai } : {}) });
   if (o.host === 'opencode') {
     // 组织方文件，与 .mcp.json 同类：模型没有任何文件读写工具，看不到也改不了
     const mcpCfg = JSON.parse(readFileSync(join(ws.root, '.mcp.json'), 'utf8')) as {

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { DEFAULT_TASK, writeAcceptanceFiles } from '../src/acceptance';
+import { ACTIVE_BALANCE } from '@arena/spec';
+import { DEFAULT_TASK, renderSkill, writeAcceptanceFiles } from '../src/acceptance';
 import { tmpWs } from './fixtures';
 
 const REPO = resolve(import.meta.dirname, '../../..');
@@ -13,7 +14,7 @@ describe('验收工作区文件', () => {
     const { ws } = tmpWs();
     const r = writeAcceptanceFiles(ws.root, REPO);
     expect(r.files.sort()).toEqual(['.mcp.json', 'SKILL.md', 'TASK.md']);
-    expect(readFileSync(join(ws.root, 'SKILL.md'), 'utf8')).toBe(readFileSync(join(REPO, 'packages/agent-kit/SKILL.md'), 'utf8'));
+    expect(readFileSync(join(ws.root, 'SKILL.md'), 'utf8')).toBe(renderSkill(readFileSync(join(REPO, 'packages/agent-kit/SKILL.md'), 'utf8'), ACTIVE_BALANCE));
     expect(existsSync(join(ws.root, '.arena', 'log.jsonl'))).toBe(false);
   });
   it('.mcp.json 用绝对路径、正斜杠，指向本仓库的 tsx 与 cli.ts 和这个工作区', () => {

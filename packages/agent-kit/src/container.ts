@@ -46,11 +46,12 @@ export function dockerImageId(docker = 'docker', image = IMAGE): string | null {
   }
 }
 
-export function dockerRunArgs(o: { image: string; src: string; out: string; name: string }): string[] {
+export function dockerRunArgs(o: { image: string; src: string; out: string; name: string; balance?: string }): string[] {
   return [
     'run', '--rm', '--name', o.name, '--network', 'none', '--memory', '4g', '--cpus', '2', ...skeletonArgs(),
     '-v', `${o.src}:/work/src:ro`, '-v', `${o.out}:/work/out`,
     o.image, 'node', '--import', 'tsx', 'packages/bake/src/cli.ts', 'build', '/work/src', '--out', '/work/out', '--json',
+    ...(o.balance ? ['--balance', o.balance] : []),
   ];
 }
 
@@ -58,14 +59,14 @@ export function containerBuilder(o: { docker?: string; image?: string; timeoutMs
   const docker = o.docker ?? 'docker';
   const image = o.image ?? IMAGE;
   const timeoutMs = o.timeoutMs ?? 600_000;
-  return async (dir: string, opts?: { outDir?: string }): Promise<BuildReport> => {
+  return async (dir: string, opts?: { outDir?: string; balance?: string }): Promise<BuildReport> => {
     ensureDockerImage(docker, image);
     const { cmd, prefix } = parseDockerBin(docker);
     const src = resolve(dir);
     const outDir = resolve(opts?.outDir ?? join(src, 'out'));
     mkdirSync(outDir, { recursive: true });
     const name = `${process.env.ARENA_RUN_ID ?? 'arena'}-build-${randomUUID().slice(0, 8)}`;
-    const args = dockerRunArgs({ image, src, out: outDir, name });
+    const args = dockerRunArgs({ image, src, out: outDir, name, ...(opts?.balance ? { balance: opts.balance } : {}) });
 
     return new Promise<BuildReport>((ok, fail) => {
       const proc = spawn(cmd, [...prefix, ...args], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });

@@ -37,7 +37,7 @@ export async function spar(ws: Workspace, id: string, opponent: string, n: numbe
   const opp = resolveOpponent(ws, opponent, o.fightersRoot);
   if (!isFresh(dir)) throw new KitError('not_built', `角色 ${id} 没有可用的构建产物（未构建、构建失败或已过期）：先调用 arena_build`);
   const first = ws.state().used.spar;
-  const self = loadPack(dir, ws.state().task?.kind === 'ai' ? { balance: ROSTER_BALANCE } : {});
+  const self = loadPack(dir, { balance: ws.state().task?.kind === 'ai' ? ROSTER_BALANCE : ws.balance().version });
   ws.charge('spar', n); // 先装载再扣费：装载失败（对手未构建、manifest 损坏）不消耗限额
   mkdirSync(join(ws.root, 'runs'), { recursive: true });
 

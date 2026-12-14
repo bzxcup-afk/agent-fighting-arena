@@ -8,7 +8,7 @@ try {
   console.error((e as Error).message);
   process.exit(2);
 }
-const r = await buildFighter(parsed.dir, parsed.out ? { outDir: parsed.out } : {});
+const r = await buildFighter(parsed.dir, { ...(parsed.out ? { outDir: parsed.out } : {}), ...(parsed.balance ? { balance: parsed.balance } : {}) });
 if (parsed.json) {
   console.log(JSON.stringify(r));
   process.exit(r.ok ? 0 : 1);

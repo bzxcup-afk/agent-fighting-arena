@@ -30,6 +30,8 @@
 
 **S6 循环赛按 rules-0.9.1 重跑（2026-12-14）。** 起身保护上线后，不重做作品，只给 `eval/campaigns/s6-trial.json` 加 `"tournamentRules": "rules-0.9.1"` 重跑循环赛并重新发布；rules-0.9 的旧结果在运行目录改名为 `tournament-own-rules-0.9/`、`score-rules-0.9.json`、`report-rules-0.9.md`。天梯先 `pnpm ladder rules rules-0.9.1`（封存 `state-rules-0.9.json`）再发布、`sync`、`sweep`。详见 [起身保护记录](../balance/2026-12-14-s6-wakeup.md)。
 
+**升级平衡版本前，确认进行中的战役不会再追加尝试（2026-12-14 踩坑，已修）。** 现象：`ACTIVE_BALANCE` 切到 bal-7 后，`s6-trial` 追加的 `gpt-6.2-sol-xhigh@codex` 作品 tide-warden 在工作区里合法（`2SP` 前摇 15、无敌 12 帧），增量循环赛按战役声明的 bal-6 校验，216 场全部报错。根因：战役只把 `rules` 写进工作区，校验、构建、报名一律用 `ACTIVE_BALANCE`。修复：工作区状态记下 `balance`（`initWorkspace({ balance })`、`Workspace.balance()`），`runCampaign` 传入战役的 `balance`；`arena_validate`、`arena_build`（容器构建加 `--balance`）、报名重建、对练加载自身、`balance` 与 `blocks` 分节都按它；`SKILL.md` 里用 `{{BALANCE}}`、`{{V5}}` 占位，写工作区时由 `renderSkill` 填。验证：`packages/agent-kit/test/workspace-balance.test.ts`、`packages/eval/test/campaign.test.ts`。仍未解决：`SKILL.md` 和规范的规则说明不分版本，旧战役追加尝试会看到最新规则的说明。处理（用户选 A′）：tide-warden 工作区移到运行目录的 `_withdrawn/`，同一尝试按 bal-6 重跑。
+
 **只为复算发布时，记得删掉结果记录。** `pnpm eval publish --out <临时目录>` 即使输出到临时目录，也会往仓库的 `eval/results/<战役>.json` 追加一个版本。只为跑 `season-baseline.py` 而发布的话，算完要删掉这条记录，否则正式发布的版本号会跳号。
 
 ## 省 grok 额度

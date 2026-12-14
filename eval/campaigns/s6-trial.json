@@ -66,6 +66,14 @@
       "effort": "xhigh",
       "attempts": 1,
       "note": "S6 追加参赛：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4（Claude Code Sonnet，思考 xhigh）"
+    },
+    {
+      "id": "gpt-6.2-sol-xhigh@codex",
+      "host": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "attempts": 1,
+      "note": "S6 追加参赛：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4（codex CLI，推理强度 xhigh）"
     }
   ]
 }

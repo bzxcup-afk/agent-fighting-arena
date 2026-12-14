@@ -64,7 +64,7 @@ export function closeDefaultSession(): void {
 const id = z.string().describe('角色 id：小写字母开头，2–32 个小写字母、数字或连字符');
 export const TOOLS: ToolDef[] = [
   { name: 'arena_get_spec', description: `读取规则与制作说明。不给 section 返回目录；可选分节：${SPEC_SECTIONS.map(s => s.id).join('、')}`,
-    input: { section: z.string().optional() }, run: (c, a) => getSpec(c.repoRoot, a.section) },
+    input: { section: z.string().optional() }, run: (c, a) => getSpec(c.repoRoot, a.section, c.ws.balance()) },
   { name: 'arena_list_roster', description: '列出陪练（spar-*）、示例角色，以及（配了练习池时）练习对手（practice-NN）：名字、风格 / 概要、成本、体型', input: {}, run: c => listRoster(c.fightersRoot, c.ws.pool()) },
   { name: 'arena_scaffold_fighter', description: '在工作区创建新角色（模板：4 个普通技 + 默认人偶），返回目录', input: { id, name: z.string().describe('角色显示名，最多 32 个字符') },
     run: (c, a) => scaffold(c.ws, a.id, a.name) },

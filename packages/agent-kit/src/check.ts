@@ -70,7 +70,7 @@ export function validate(ws: Workspace, id: string): CheckResult {
   catch (e) { errors.push({ path: 'moves.json', actual: String(e), allowed: 'moves.json 必须存在且是合法的 JSON' }); return res({}); }
   const parsed = movesFileSchema.safeParse(movesRaw);
   if (!parsed.success) {
-    const es = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }).errors.filter(e => e.path.startsWith('moves.json'));
+    const es = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }, ws.balance()).errors.filter(e => e.path.startsWith('moves.json'));
     errors.push(...(es.length ? es : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]));
     return res({});
   }
@@ -102,7 +102,7 @@ export function validate(ws: Workspace, id: string): CheckResult {
   try { frames = JSON.parse(readFileSync(framesPath, 'utf8')); } catch { /* 没构建 */ }
   if (!frames) { warnings.push('还没有构建产物：先调用 arena_build'); return res({}); }
   const stale = !isFresh(dir);
-  const v = validateFighter(movesRaw, frames as never);
+  const v = validateFighter(movesRaw, frames as never, ws.balance());
   if (stale) {
     // 旧产物和新招式对不上：帧表相关的错误只是衍生错误，不报；源文件自身的规则错误照报
     errors.push(...v.errors.filter(e => !isDerivedFromFrames(e)));

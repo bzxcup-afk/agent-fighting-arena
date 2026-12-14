@@ -2,7 +2,7 @@ import { isStandardBody, rigOf, STANDARD_BODY, toBody, validateManifest } from '
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { movesFileSchema, validateFighter, validateFx, validateFxMaterials, type FxFile, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
+import { balanceById, movesFileSchema, validateFighter, validateFx, validateFxMaterials, type FxFile, type MovesFile, type ValidationError, type ValidationReport } from '@arena/spec';
 import { animMetaSchema } from './anim';
 import { canonicalizeGlbIndices } from './canonical';
 import { findBlender, formatExit, KIT_DIR, runBlender } from './blender';
@@ -29,7 +29,8 @@ export interface BuildReport {
 const tail = (s: string, n: number) => (s.length > n ? '…' + s.slice(-n) : s);
 
 /** 在干净 Blender 中执行 build.py → 导出 → 烘焙 → 校验；结果写入 outDir */
-export async function buildFighter(dir: string, opts: { blender?: string; outDir?: string } = {}): Promise<BuildReport> {
+export async function buildFighter(dir: string, opts: { blender?: string; outDir?: string; /** 校验用的平衡版本；缺省为当前生效版本 */ balance?: string } = {}): Promise<BuildReport> {
+  const bal = opts.balance ? balanceById(opts.balance) : undefined;
   const fighterDir = resolve(dir);
   const outDir = resolve(opts.outDir ?? join(fighterDir, 'out'));
   const finish = (r: BuildReport): BuildReport => {
@@ -56,7 +57,7 @@ export async function buildFighter(dir: string, opts: { blender?: string; outDir
   }
   const parsed = movesFileSchema.safeParse(movesRaw);
   if (!parsed.success) {
-    const errs = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }).errors.filter(e => e.path.startsWith('moves.json'));
+    const errs = validateFighter(movesRaw, { specVersion: '0.3', glbHash: '', moves: {} }, bal).errors.filter(e => e.path.startsWith('moves.json'));
     return fail(errs.length ? errs : [{ path: 'moves.json', actual: undefined, allowed: '不符合角色协议 Schema' }]);
   }
 
@@ -115,7 +116,7 @@ ${tail(run.stderr + run.stdout, 1000)}`, allowed: 'Blender 4.5 必须能正常�
     const { frames, errors: bakeErrors } = bakeFrames(parsed.data as MovesFile, rig, meta, glbHash);
     if (!isStandardBody(body)) frames.body = body;
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify(frames));
-    const validation = validateFighter(movesRaw, frames);
+    const validation = validateFighter(movesRaw, frames, bal);
     const errors = [...visual, ...fxMatErrors, ...bakeErrors, ...validation.errors];
     return finish({ ok: errors.length === 0, errors, validation, defaults: meta.defaults, defaultBody: meta.defaultBody, hints: safeQualityHints(rig, meta, parsed.data as MovesFile, frames), outDir });
   } catch (e) {

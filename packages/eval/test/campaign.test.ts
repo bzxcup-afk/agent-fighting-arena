@@ -39,6 +39,16 @@ describe('战役运行', () => {
     const rows = planCampaign({ ...c, contestants: [c.contestants[0]!, { ...c.contestants[1]!, attempts: 1 }] });
     expect(rows.map(r => `${r.contestant}#${r.attempt}`)).toEqual(['a@grok#1', 'a@grok#2', 'a@grok#3', 'b@claude#1']);
   });
+  it('工作区固定战役的 rules 与 balance（ACTIVE_BALANCE 升级后追加尝试仍按战役版本）', async () => {
+    const c = { ...cfg(mkdtempSync(join(tmpdir(), 'camp-'))), rules: 'rules-0.9' as const, balance: 'bal-6' };
+    const { run, calls } = fakeRun();
+    await runCampaign(c, { run });
+    expect(calls[0]).toMatchObject({ rules: 'rules-0.9', balance: 'bal-6' });
+    const d = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
+    const other = fakeRun();
+    await runCampaign(d, { run: other.run });
+    expect(other.calls[0]!.balance).toBeUndefined();
+  });
   it('依次运行全部尝试，参数与配置一致，写出 campaign.json', async () => {
     const c = cfg(mkdtempSync(join(tmpdir(), 'camp-')));
     const { run, calls } = fakeRun();

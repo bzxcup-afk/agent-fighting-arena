@@ -2,6 +2,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { join, resolve } from 'node:path';
 import { KitError } from './errors';
 import { DEFAULT_RULES, LATEST_RULES, type RulesId } from '@arena/sim';
+import { ACTIVE_BALANCE, balanceById, BALANCE_VERSION, type BalanceParams } from '@arena/spec';
 import { isPracticeId, loadPool, type LoadedPool, type PoolKind } from './practice';
 import { ROSTER } from './roster';
 
@@ -16,13 +17,13 @@ export interface AiTask { kind: 'ai'; fighter: string; id: string }
 export const AI_FIGHTER_ID = 'mirror';
 /** AI 题里锁定的角色源文件；out/ 整个目录也锁定 */
 export const LOCKED_FILES = ['build.py', 'moves.json', 'fx.json'];
-export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask; /** 对练和报名冒烟用的规则版本；S3 之前建的工作区没有这一项，按 rules-0.5 */ rules?: RulesId; practice?: { id: string; dir: string; hash: string; kind: PoolKind } }
+export interface WsState { version: 1; createdAt: number; limits: Limits; used: Record<Kind, number>; submitted: Submission | null; task?: AiTask; /** 对练和报名冒烟用的规则版本；S3 之前建的工作区没有这一项，按 rules-0.5 */ rules?: RulesId; /** 校验、构建、报名用的平衡版本（战役固定，不随 ACTIVE_BALANCE 变）；2026-12-14 之前建的工作区没有这一项，按当前生效版本 */ balance?: string; practice?: { id: string; dir: string; hash: string; kind: PoolKind } }
 export interface WsStatus { elapsedMs: number; remainingMs: number; limits: Limits; used: Record<Kind, number>; remaining: Record<Kind, number>; submitted: Submission | null }
 
 const ID = /^[a-z][a-z0-9-]{1,31}$/;
 const statePath = (root: string) => join(root, '.arena', 'state.json');
 
-export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string }; /** 缺省为最新规则（现为 rules-0.7） */ rules?: RulesId } = {}): Workspace {
+export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: number; ai?: { fighter: string; fightersRoot: string }; practice?: { dir: string }; /** 缺省为最新规则 */ rules?: RulesId; /** 缺省为当前生效的平衡版本 */ balance?: string } = {}): Workspace {
   const root = resolve(dir);
   if (existsSync(statePath(root))) throw new KitError('bad_input', `工作区已经初始化过：${root}`);
   let practice: WsState['practice'];
@@ -47,7 +48,7 @@ export function initWorkspace(dir: string, o: { limits?: Partial<Limits>; now?: 
     for (const f of readdirSync(join(dst, 'out'), { recursive: true, withFileTypes: true })) if (f.isFile()) utimesSync(join(f.parentPath, f.name), now, now);
     task = { kind: 'ai', fighter: o.ai.fighter, id: AI_FIGHTER_ID };
   }
-  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, rules: o.rules ?? LATEST_RULES, ...(task ? { task } : {}), ...(practice ? { practice } : {}) };
+  const s: WsState = { version: 1, createdAt: o.now ?? Date.now(), limits: { ...DEFAULT_LIMITS, ...(Object.fromEntries(Object.entries(o.limits ?? {}).filter(([, v]) => v !== undefined)) as Partial<Limits>) }, used: { spar: 0, preview: 0, build: 0 }, submitted: null, rules: o.rules ?? LATEST_RULES, balance: balanceById(o.balance ?? BALANCE_VERSION).version, ...(task ? { task } : {}), ...(practice ? { practice } : {}) };
   writeFileSync(statePath(root), JSON.stringify(s, null, 2));
   return new Workspace(root);
 }
@@ -63,6 +64,7 @@ export class Workspace {
 
   /** 对练和报名冒烟用的规则版本 */
   rules(): RulesId { return this.state().rules ?? DEFAULT_RULES; }
+  balance(): BalanceParams { const b = this.state().balance; return b ? balanceById(b) : ACTIVE_BALANCE; }
 
   state(): WsState { return JSON.parse(readFileSync(statePath(this.root), 'utf8')) as WsState; }
   save(s: WsState): void { writeFileSync(statePath(this.root), JSON.stringify(s, null, 2)); }

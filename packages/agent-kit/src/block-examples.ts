@@ -1,4 +1,4 @@
-import { ACTIVE_BALANCE, moveDefSchema } from '@arena/spec';
+import { ACTIVE_BALANCE, moveDefSchema, type BalanceParams } from '@arena/spec';
 
 export interface BlockDoc { block: string; key: string | null; fields: string; example: Record<string, unknown> }
 
@@ -18,13 +18,12 @@ export function range(z: Z): string {
 const opts = (z: Z) => (unwrap(z).options ?? []).map(o => `\`${o}\``).join(' / ');
 /** 写在代码段里面的枚举：`"a" | "b"`（不能再嵌反引号） */
 const optsIn = (z: Z) => (unwrap(z).options ?? []).map(o => `"${o}"`).join(' | ');
-const L = ACTIVE_BALANCE.limits;
 const S = (...p: string[]) => field('strike', ...p);
 const parts = unwrap(shapeOf('strike').attackParts!);
 const radius = unwrap(parts._def.type!).shape!.radius!;
 
-/** 公共打击字段 */
-export const STRIKE_FIELDS = [
+/** 公共打击字段（限值取自 bal：工作区固定的平衡版本） */
+export const strikeFields = ({ limits: L }: BalanceParams = ACTIVE_BALANCE): string => [
   `- \`attackParts\`：攻击部位，最多 ${parts._def.maxLength!.value} 个，每个 \`{ "from": 骨骼名, "to": 骨骼名或挂点名（如 hand_R_tip）, "radius": ${range(radius)} }\`；打击类至少 1 个`,
   `- \`damage\`：${range(S('damage'))}；上限按槽位：普通技（5L/5H/2L/j.H）≤ ${L.maxDamage.normal}，必杀（5SP/6SP/2SP）≤ ${L.maxDamage.special}，超必杀 ≤ ${L.maxDamage.super}`,
   `- \`hitstun\`：${range(S('hitstun'))}（命中硬直，帧）；\`blockstun\`：${range(S('blockstun'))}（被防硬直，帧）`,
@@ -43,7 +42,7 @@ const T = (...p: string[]) => field('teleport', 'teleport', ...p);
 const B = (...p: string[]) => field('buff', 'buff', ...p);
 
 /** 8 种积木；示例原样拷自现有角色（spar-pressure、paper-crane、spar-counter）和 spec 测试夹具 EXTRA_MOVES.teleportBehind.def */
-export const BLOCK_DOCS: BlockDoc[] = [
+export const blockDocs = ({ limits: L }: BalanceParams = ACTIVE_BALANCE): BlockDoc[] => [
   {
     block: 'strike', key: null, fields: '只有公共打击字段。',
     example: { block: 'strike', attackParts: [{ from: 'foreArm_R', to: 'hand_R_tip', radius: 100 }], damage: 45, hitstun: 16, blockstun: 12, guard: 'mid', knockdown: 'none', pushback: 350, juggle: 1, cancel: ['special'] },
@@ -85,11 +84,14 @@ export const BLOCK_DOCS: BlockDoc[] = [
   },
 ];
 
-export function blocksText(): string {
+export const STRIKE_FIELDS = strikeFields();
+export const BLOCK_DOCS: BlockDoc[] = blockDocs();
+
+export function blocksText(bal: BalanceParams = ACTIVE_BALANCE): string {
   return [
-    `每个招式在 \`moves.json\` 的 \`moves.<槽位>\` 下，用 \`block\` 选积木。打击类积木（strike、projectile、rush、anti_air、counter）都要写下面的公共打击字段，再加各自的专属字段；非打击积木（command_grab、teleport、buff）不写打击字段。帧数（前摇、生效、收招）不写在这里，由 \`build.py\` 里 \`kit.make_action\` 的动作决定，校验器按 \`balance\` 分节的公式检查最小帧数。下面的数字取自当前生效的平衡版本 ${ACTIVE_BALANCE.version} 和角色协议 Schema。`,
+    `每个招式在 \`moves.json\` 的 \`moves.<槽位>\` 下，用 \`block\` 选积木。打击类积木（strike、projectile、rush、anti_air、counter）都要写下面的公共打击字段，再加各自的专属字段；非打击积木（command_grab、teleport、buff）不写打击字段。帧数（前摇、生效、收招）不写在这里，由 \`build.py\` 里 \`kit.make_action\` 的动作决定，校验器按 \`balance\` 分节的公式检查最小帧数。下面的数字取自平衡版本 ${bal.version} 和角色协议 Schema。`,
     '## 公共打击字段',
-    STRIKE_FIELDS,
-    ...BLOCK_DOCS.map(b => `### ${b.block}\n\n${b.fields}\n\n最小示例（来自现有角色，能通过校验）：\n\n\`\`\`json\n${JSON.stringify(b.example, null, 2)}\n\`\`\``),
+    strikeFields(bal),
+    ...blockDocs(bal).map(b => `### ${b.block}\n\n${b.fields}\n\n最小示例（来自现有角色，能通过校验）：\n\n\`\`\`json\n${JSON.stringify(b.example, null, 2)}\n\`\`\``),
   ].join('\n\n');
 }
