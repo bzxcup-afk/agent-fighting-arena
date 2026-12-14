@@ -22,6 +22,14 @@
 
 同一次运行在生成「雷牙」后触发月额度限制，短提示报 `OpenCode Go usage limit reached (monthly, resets in 10d 11h)`。此时正式日志也可能停更；角色即使已构建并完成陪练，仍以 `state.json` 的 `submitted` 或最终 `attempt.json` 为准确认报名。
 
+2026-12-13 跑 S6 时又遇到同样的情况。glm-5.3-flash 第 1 次刚建好角色就碰上周额度上限，之后 38 分钟没有任何事件。opencode 进程没有已建立的 TCP 连接，CPU 几乎不动。不用另跑短提示，直接查 `~/.local/share/opencode/log/opencode.log` 末尾的 `usage limit reached` 就能确认。额度不恢复时，opencode 不会退出，会一直挂到墙钟上限，后面所有走 `opencode-go/*` 的选手（包括 `-free` 模型）也会一个接一个挂住。处理办法：停掉战役主进程树（`taskkill //T`），用 `--only` 先跑其他宿主的选手，额度重置后再补跑。续跑只会跑 `pending` 的尝试，`host_error` 或中断的工作区要先删掉才会重跑。
+
+**战役运行期间不要往 `packages/` 提交（2026-12-14）。** 战役每开一次新尝试都会检查构建镜像指纹，`packages/` 一变就会报“构建镜像 … 不是用当前 packages/ 打的”并退出，新尝试也会直接用改过的代码跑。S6 跑到一半时进了 `c913964`，只好重建镜像续跑。
+
+**S6 不跑正赛（2026-12-14 用户决定）。** `s6-trial` 小样本的 12 件作品直接作为 S6 正式作品，以 v1 发布到网页。天梯同日切换到 rules-0.9，S6 作品经 `sync` 和 `debut` 加入后又跑了 3 轮 sweep。详见 [S6 小样本报告](../balance/2026-12-14-s6-trial.md)。顺序上要先 `ladder rules` 再发布新战役、`sync`。反过来做的话，`reseedLadder` 会把新作品排到锚点之后。
+
+**只为复算发布时，记得删掉结果记录。** `pnpm eval publish --out <临时目录>` 即使输出到临时目录，也会往仓库的 `eval/results/<战役>.json` 追加一个版本。只为跑 `season-baseline.py` 而发布的话，算完要删掉这条记录，否则正式发布的版本号会跳号。
+
 ## 省 grok 额度
 
 grok 用量按尝试计（`attempt.json` 的 `usage`）。参考：fighter 题每次约 90–115 轮、$2.2–2.9；mirror 题约 30 轮、$0.7–1.1。花费主要随轮数涨（每轮重读整个上下文）。
