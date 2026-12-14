@@ -3,6 +3,7 @@
 1. 映射：MMD 标准人形骨 → arena 标准骨（PRIMARY），捩骨、手指、肩、IK 等辅助骨折叠到对应标准骨（FOLD）。
 2. 缩放：按「首」的高度与目标 neck 对齐，统一缩放。
 3. 变换：四肢骨按方向参照骨把源骨段转到目标骨段（旋转 + 沿骨轴伸缩，伸缩比夹在 length_clamp 内）；
+   手臂上臂、前臂共用一个伸缩比，手掌不伸缩（_fit_arm）；
    躯干、脖子和头整体刚性平移（都用「首」到 neck 的平移），保持模型自身的躯干和脖子比例。
    每个顶点按原权重混合各骨的变换（线性混合蒙皮，从源静止姿态到目标静止姿态）。
 4. 装饰链：没映射、带权重的骨链按权重排序，每条抽成 ≤ segments 节，总数 ≤ max_decor；超预算的链刚性跟随锚点骨。
@@ -122,6 +123,37 @@ class FitResult:
     report: dict
 
 
+ARM_JOINTS = ('腕', 'ひじ', '手首', '中指１')
+ARM_ELBOW_TOLERANCE = 0.04  # 网格肘与骨架肘最多错开 4 cm，再大弯肘会变形，退回逐段伸缩
+
+
+def _fit_arm(xf, target, s, src, lo, hi):
+    """上臂和前臂用同一伸缩比（肩到腕总长对齐骨架，攻击距离不变），手掌保持原大小。
+
+    逐段对齐时动漫模型前臂短，会被拉长、手被缩小（Claude 样本前臂 +17%、手 −13%），手臂比例失真。
+    网格肘因此不落在骨架肘上，错开超过 ARM_ELBOW_TOLERANCE 时保留逐段对齐。"""
+    names = [n + s for n in ('upperArm_', 'foreArm_', 'hand_')]
+    if any(p is None for p in src) or any(n not in target or n not in xf for n in names):
+        return
+    shoulder, elbow, wrist, finger = src
+    (sh_t, el_t), (_, wr_t) = target[names[0]], target[names[1]]
+    upper, fore = _sub(elbow, shoulder), _sub(wrist, elbow)
+    du, df = _sub(el_t, sh_t), _sub(wr_t, el_t)
+    total = _len(upper) + _len(fore)
+    if min(_len(upper), _len(fore), _len(du), _len(df)) < 1e-6:
+        return
+    k = min(hi, max(lo, (_len(du) + _len(df)) / total))
+    elbow_t = _add(sh_t, _mul(_unit(du), k * _len(upper)))
+    if _len(_sub(elbow_t, el_t)) > ARM_ELBOW_TOLERANCE:
+        return
+    wrist_t = _add(elbow_t, _mul(_unit(df), k * _len(fore)))
+    xf[names[0]] = _Xf(shoulder, sh_t, _rot_between(_unit(upper), _unit(du)), _unit(upper), k)
+    xf[names[1]] = _Xf(elbow, elbow_t, _rot_between(_unit(fore), _unit(df)), _unit(fore), k)
+    hand, (hd_h, hd_t) = _sub(finger, wrist), target[names[2]]
+    if _len(hand) > 1e-6 and _len(_sub(hd_t, hd_h)) > 1e-6:
+        xf[names[2]] = _Xf(wrist, wrist_t, _rot_between(_unit(hand), _unit(_sub(hd_t, hd_h))))
+
+
 def _owner_of(name, target):
     for rx, tpl in FOLD:
         m = rx.match(name)
@@ -181,6 +213,8 @@ def fit(model, target, segments=3, max_decor=64, length_clamp=(0.75, 1.35)):
             clamped.append(std)
             k = min(hi, max(lo, k))
         xf[std] = _Xf(hs, ht, _rot_between(_unit(ds), _unit(dt)), _unit(ds), k)
+    for jp, s in _SIDES:
+        _fit_arm(xf, target, s, [point(bones[index[jp + n]].pos) if jp + n in index else None for n in ARM_JOINTS], lo, hi)
     for i, b in enumerate(bones):
         if owner[i] is None:
             owner[i] = _owner_of(b.name, target)

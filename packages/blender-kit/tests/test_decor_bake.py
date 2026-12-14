@@ -57,11 +57,40 @@ class DecorBakeTest(unittest.TestCase):
             gap = min(_seg_dist(a, b, thigh.head, thigh.tail) for a, b in zip(pts, pts[1:]))
             self.assertGreater(gap, 0.085 - 0.004, frame)
 
+    def test_skirt_tents_over_knee_instead_of_parting(self):
+        import math
+        from arena_kit.decor_physics import _seg_dist
+        kit.reset()
+        obj = kit.new_fighter(None, rest_pose='a-pose', profile='showcase')
+        # 大腿内侧偏前的一列（方位角约 20°），膝盖顶上来时应向外被顶起，而不是被拨到侧面让裙子裂开
+        side = [(0.12, 0.05, 1.08), (0.17, 0.065, 0.74), (0.21, 0.075, 0.40), (0.23, 0.08, 0.04)]
+        kit.add_decor_chain('skirt', 'pelvis', side, stiffness=60.0, damping=10.0)
+        lift = {'thigh_L': {'pitch': 70}, 'shin_L': {'pitch': -60}}
+        kit.make_action('move', 30, [(1, {}), (8, lift, 'linear'), (30, lift)])
+        kit.bake_decor_physics()
+        obj.animation_data.action = bpy.data.actions['move']
+        pts = skirt_points(obj, 30)
+        center = obj.pose.bones['pelvis'].head
+        thigh = obj.pose.bones['thigh_L']
+        self.assertGreater(min(_seg_dist(a, b, thigh.head, thigh.tail) for a, b in zip(pts, pts[1:])), 0.08)
+        az = lambda p: math.degrees(math.atan2(p.y - center.y, p.x - center.x))
+        rest_az = math.degrees(math.atan2(side[2][1], side[2][0]))
+        self.assertLess(abs(az(pts[2]) - rest_az), 12.0)
+
     def test_skirt_stays_above_floor(self):
         squat = {'pelvis': {'loc': (0.0, 0.0, -0.30)}}
         obj = skirt_setup([(1, {}), (6, squat, 'linear'), (30, squat)])
         for frame in (6, 12, 30):
             self.assertGreaterEqual(min(p.z for p in skirt_points(obj, frame)), 0.01 - 1e-4, frame)
+
+    def test_skirt_does_not_flip_up_when_rising_from_floor(self):
+        # 起身动作从坐地开始：初始刚性姿态里裙摆深埋地下，地面纠正不能变成向上的速度把裙子弹成伞
+        sit = {'pelvis': {'loc': (0.0, 0.0, -0.75)}}
+        obj = skirt_setup([(1, sit), (4, sit), (12, {}, 'ease_out'), (30, {})])
+        for frame in range(1, 31):
+            pts = skirt_points(obj, frame)
+            self.assertLess(pts[-1].z, pts[0].z + 0.05, frame)
+        self.assertLess(skirt_points(obj, 30)[-1].z, 0.25)
 
 
     def test_still_action_stays_at_rest(self):

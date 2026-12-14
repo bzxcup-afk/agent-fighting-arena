@@ -11,6 +11,7 @@ from .skeleton import armature
 # 动作中腿只是不能比静止时更贴近链节。
 LEG_COLLIDERS = (('thigh_L', 0.085), ('thigh_R', 0.085), ('shin_L', 0.065), ('shin_R', 0.065))
 FLOOR = 0.01
+SETTLE_STEPS = 60  # 非循环动作开烘前在首帧姿态上静置的步数（1 s）
 _SLACK = 0.002
 
 
@@ -97,7 +98,7 @@ class _Spring:
         self.x = [T @ p for p in self.rest]
         self.v = [Vector() for _ in self.rest]
 
-    def step(self, T, dt, capsules=()):
+    def step(self, T, dt, capsules=(), center=None):
         target = [T @ p for p in self.rest]
         self.x[0] = target[0]
         for i in range(1, len(self.x)):
@@ -106,12 +107,24 @@ class _Spring:
             old = self.x[i].copy()
             d = self.x[i] + self.v[i] * dt - self.x[i - 1]
             self.x[i] = self.x[i - 1] + d.normalized() * self.length[i - 1] if d.length > 1e-9 else target[i]
+            free = self.x[i].copy()
             if capsules:
-                self._collide(i, capsules, target[i])
-            self.v[i] = (self.x[i] - old) / dt
+                self._collide(i, capsules, target[i], center)
+            # 碰撞纠正只改位置、不计入速度（否则从地下一步推回地面会变成几十 m/s 的上抛），
+            # 并去掉朝障碍物里的分量，相当于非弹性接触
+            self.v[i] = (free - old) / dt
+            fix = self.x[i] - free
+            if fix.length > 1e-9:
+                n = fix.normalized()
+                into = self.v[i].dot(n)
+                if into < 0.0:
+                    self.v[i] = self.v[i] - n * into
 
-    def _collide(self, i, capsules, fallback):
-        """把第 i-1 节（x[i-1] → x[i]）推出腿部胶囊、抬到地面以上；绕 x[i-1] 转动，节长不变。"""
+    def _collide(self, i, capsules, fallback, center=None):
+        """把第 i-1 节（x[i-1] → x[i]）推出腿部胶囊、抬到地面以上；绕 x[i-1] 转动，节长不变。
+
+        有身体中心时沿“中心竖线 → 节上最近点”的水平方向往外推，裙子被膝盖顶成帐篷状；
+        若沿胶囊最近方向推，膝盖正前方两侧的裙列会被分别推向左右，裙子从中间裂开。"""
         p0, length = self.x[i - 1], self.length[i - 1]
         for _ in range(2):
             moved = False
@@ -126,8 +139,17 @@ class _Spring:
                 if dist >= r:
                     continue
                 n = gap / dist if dist > 1e-9 else (p1 - on_cap).normalized()
+                amount = r - dist
+                if center is not None:
+                    radial = Vector((on_seg.x - center.x, on_seg.y - center.y, 0.0))
+                    if radial.length > 1e-6:
+                        radial.normalize()
+                        b = gap.dot(radial)  # 解 |gap + δ·radial| = r 的正根
+                        disc = b * b - gap.dot(gap) + r * r
+                        if disc >= 0.0:
+                            n, amount = radial, -b + disc ** 0.5
                 self.push = max(self.push, r - dist)
-                d = p1 + n * ((r - dist) / max(s, 0.25)) - p0
+                d = p1 + n * (amount / max(s, 0.25)) - p0
                 self.x[i] = p0 + d.normalized() * length if d.length > 1e-9 else fallback
                 moved = True
             if self.x[i].z < self.floor[i] - 1e-9:
@@ -206,11 +228,12 @@ def _bake_action(obj, act, chains, dt):
     frames = range(int(act.frame_range[0]), int(act.frame_range[1]) + 1)
     ad.action = act
     colliders = _colliders(obj)
-    anchors, capsules = {}, {}
+    anchors, capsules, centers = {}, {}, {}
     for frame in frames:
         scene.frame_set(frame)
         anchors[frame] = {name: obj.pose.bones[name].matrix @ inverse for name, inverse in anchors_by_name.items()}
         capsules[frame] = [(obj.pose.bones[name].head.copy(), obj.pose.bones[name].tail.copy()) for name, *_ in colliders]
+        centers[frame] = obj.pose.bones['pelvis'].head.copy() if 'pelvis' in obj.pose.bones else None
     result = {frame: {} for frame in frames}
     looping = act.name in LOOPING and len(frames) > 1
     push = 0.0
@@ -221,11 +244,15 @@ def _bake_action(obj, act, chains, dt):
         if looping:
             for _ in range(4):
                 for frame in frames[:-1]:
-                    spring.step(anchors[frame][anchor], dt, capsules[frame])
+                    spring.step(anchors[frame][anchor], dt, capsules[frame], centers[frame])
+        else:  # 在首帧姿态上静置稳定（如起身从坐地开始，裙摆先铺到地上），首帧不从刚性姿态硬弹出
+            first = frames[0]
+            for _ in range(SETTLE_STEPS):
+                spring.step(anchors[first][anchor], dt, capsules[first], centers[first])
         spring.push = 0.0
         for frame in frames:
             matrix = anchors[frame][anchor]
-            spring.step(matrix, dt, capsules[frame])
+            spring.step(matrix, dt, capsules[frame], centers[frame])
             result[frame].update(spring.local_rotations(matrix))
         push = max(push, spring.push)
     if push > 0.0:

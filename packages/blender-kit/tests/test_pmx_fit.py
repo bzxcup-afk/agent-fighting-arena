@@ -27,9 +27,10 @@ class FitTest(unittest.TestCase):
     def test_joints_land_on_target(self):
         m, t = humanoid_model(), target()
         r = fit(m, t)
-        for src, dst in (('左腕', 'upperArm_L'), ('左ひじ', 'foreArm_L'), ('左手首', 'hand_L'), ('右手首', 'hand_R'),
-                         ('首', 'neck'), ('左足', 'thigh_L'), ('右ひざ', 'shin_R'), ('左足首', 'foot_L')):
+        for src, dst in (('左腕', 'upperArm_L'), ('首', 'neck'), ('左足', 'thigh_L'), ('右ひざ', 'shin_R'), ('左足首', 'foot_L')):
             self.assertNear(r.positions[vidx(m, src)], t[dst][0])
+        for src, dst in (('左ひじ', 'foreArm_L'), ('左手首', 'hand_L'), ('右手首', 'hand_R')):  # 手臂整体等比，肘腕近似对齐
+            self.assertNear(r.positions[vidx(m, src)], t[dst][0], 0.01)
         self.assertEqual(r.weights[vidx(m, '左手首')], [('hand_L', 1.0)])
         self.assertEqual(r.weights[vidx(m, '左腕捩')], [('upperArm_L', 1.0)])
         self.assertEqual(r.weights[vidx(m, '左肩')], [('chest', 1.0)])
@@ -49,6 +50,27 @@ class FitTest(unittest.TestCase):
         for a, b in (('首', '頭'), ('上半身', '首'), ('上半身2', '首')):  # 躯干和头整体平移，相对位置只随统一缩放变
             src = math.dist(to_blender(m.bones[vidx(m, a)].pos), to_blender(m.bones[vidx(m, b)].pos)) * scale
             self.assertAlmostEqual(math.dist(pos[a], pos[b]), src, places=6)
+
+    def test_arm_keeps_source_proportions(self):
+        m, t = humanoid_model(), target()
+        elbow, wrist = m.bones[vidx(m, '左ひじ')].pos, m.bones[vidx(m, '左手首')].pos
+        shift = tuple(0.15 * (e - w) for e, w in zip(elbow, wrist))  # 前臂缩短 15%，手整体内移
+        for i, b in enumerate(m.bones):
+            if b.name in ('左手首', '左中指１'):
+                b.pos = tuple(p + d for p, d in zip(b.pos, shift))
+                v = m.vertices[i]
+                m.vertices[i] = PmxVertex(b.pos, v.normal, v.uv, v.bones, v.weights, v.kind)
+        r = fit(m, t)
+        scale = r.report['scale']
+        src = {n: to_blender(m.bones[vidx(m, n)].pos) for n in ('左腕', '左ひじ', '左手首', '左中指１')}
+        out = {n: r.positions[vidx(m, n)] for n in src}
+        self.assertNear(out['左腕'], t['upperArm_L'][0])
+        self.assertNear(out['左手首'], t['hand_L'][0], 0.01)  # 肩到腕的总长仍对齐骨架（攻击距离不变）
+        upper = math.dist(out['左腕'], out['左ひじ']) / math.dist(src['左腕'], src['左ひじ'])
+        fore = math.dist(out['左ひじ'], out['左手首']) / math.dist(src['左ひじ'], src['左手首'])
+        self.assertAlmostEqual(upper, fore, places=6)  # 上臂和前臂同一伸缩比
+        hand = math.dist(out['左手首'], out['左中指１']) / math.dist(src['左手首'], src['左中指１'])
+        self.assertAlmostEqual(hand, scale, places=6)  # 手掌保持原大小（只随统一缩放）
 
     def test_weights_merge_and_normalize(self):
         m = humanoid_model()
