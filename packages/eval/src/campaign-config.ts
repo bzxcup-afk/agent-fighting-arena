@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { RULE_IDS, type RulesId } from '@arena/sim';
+import { DEFAULT_RULES, RULE_IDS, type RulesId } from '@arena/sim';
 import { BALANCES } from '@arena/spec';
 import { z } from 'zod';
 import { REPO_ROOT } from './anchors';
@@ -18,6 +18,8 @@ export interface CampaignConfig {
   name: string;
   /** 循环赛用的规则版本（缺省 rules-0.5）；S3 起的战役写 rules-0.6，参赛模型的工作区也用它 */
   rules?: RulesId;
+  /** 循环赛另用的规则版本（缺省同 rules）。作品做完后规则升级、只重跑循环赛时用，rules 仍记录工作区当时的规则 */
+  tournamentRules?: RulesId;
   /** 参赛作品按哪个平衡版本校验（缺省为当前生效版本 bal-3）；复跑 S2 及以前的战役要写当时的版本 */
   balance?: string;
   contestants: Contestant[];
@@ -43,6 +45,7 @@ const id = z.string().regex(ID_RE, '只能用小写字母、数字和 . @ _ -，
 const schema = z.object({
   name: id,
   rules: z.enum(RULE_IDS).optional(),
+  tournamentRules: z.enum(RULE_IDS).optional(),
   balance: z.string().refine(b => Object.hasOwn(BALANCES, b), b => ({ message: `未知的平衡版本 ${b}，可选：${Object.keys(BALANCES).join('、')}` })).optional(),
   contestants: z.array(z.object({
     id, host: z.enum(HOST_IDS), model: z.string().min(1), effort: z.string().optional(), note: z.string().optional(),
@@ -62,6 +65,9 @@ const schema = z.object({
     action: z.object({ read: z.number(), appeal: z.number(), smooth: z.number() }).strict(),
   }).strict().optional(),
 }).strict();
+
+/** 循环赛实际用的规则版本 */
+export const tournamentRulesOf = (c: Pick<CampaignConfig, 'rules' | 'tournamentRules'>): RulesId => c.tournamentRules ?? c.rules ?? DEFAULT_RULES;
 
 export function loadCampaign(file: string): CampaignConfig {
   const p = schema.safeParse(JSON.parse(readFileSync(file, 'utf8')));

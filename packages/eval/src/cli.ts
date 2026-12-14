@@ -7,7 +7,7 @@ import { ensureAnchorsBuilt, REPO_ROOT } from './anchors';
 import { poolHash } from '@arena/agent-kit';
 import { buildPool, forbiddenFromDirs, POOL_SEED } from './practice';
 import { buildPoolCommand, runPoolCheck, runPoolProfile, selectFromCache } from './pool-select';
-import { loadCampaign, practiceId } from './campaign-config';
+import { loadCampaign, practiceId, tournamentRulesOf } from './campaign-config';
 import { campaignDir, planCampaign, runCampaign, type AttemptRow } from './campaign';
 import { reportMarkdown } from './report';
 import { engineState } from './provenance';
@@ -148,7 +148,7 @@ async function main(): Promise<number> {
     assertTournamentMode(cfg, mode);
     const works = await collectWorks(cfg);
     const outDir = join(campaignDir(cfg), `tournament-${mode}`);
-    const { results } = await runTournament(works, { mode, repeats, rules: cfg.rules, balance: cfg.balance, startXs: tournamentStartXs(cfg.rules ?? DEFAULT_RULES), seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
+    const { results } = await runTournament(works, { mode, repeats, rules: tournamentRulesOf(cfg), balance: cfg.balance, startXs: tournamentStartXs(tournamentRulesOf(cfg)), seed: TOURNAMENT_SEED, workers: posInt(values.workers, 'workers'), outDir, engine: engineState(REPO_ROOT) });
     console.log(`循环赛（${mode}）：${works.length} 件作品，${results.length} 场，结果写在 ${join(outDir, 'summary.json')}`);
     return 0;
   }

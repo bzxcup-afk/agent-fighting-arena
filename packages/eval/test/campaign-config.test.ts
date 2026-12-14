@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadCampaign, practiceId } from '../src/campaign-config';
+import { loadCampaign, practiceId, tournamentRulesOf } from '../src/campaign-config';
 import { REPO_ROOT } from '../src/anchors';
 
 const write = (o: unknown) => { const d = mkdtempSync(join(tmpdir(), 'cc-')); const f = join(d, 'c.json'); writeFileSync(f, JSON.stringify(o)); return f; };
@@ -74,5 +74,13 @@ describe('战役配置：practice', () => {
     expect(loadCampaign(write({ ...ok, rules: 'rules-0.9' })).rules).toBe('rules-0.9');
     expect(loadCampaign(write(ok)).rules).toBeUndefined();
     expect(() => loadCampaign(write({ ...ok, rules: 'rules-0.10' }))).toThrow(/rules/);
+  });
+  it('tournamentRules：循环赛另用的规则版本，缺省同 rules；tournamentRulesOf 取生效值', () => {
+    const c = loadCampaign(write({ ...ok, rules: 'rules-0.9', tournamentRules: 'rules-0.9.1' }));
+    expect(c.rules).toBe('rules-0.9');
+    expect(tournamentRulesOf(c)).toBe('rules-0.9.1');
+    expect(tournamentRulesOf(loadCampaign(write({ ...ok, rules: 'rules-0.9' })))).toBe('rules-0.9');
+    expect(tournamentRulesOf(loadCampaign(write(ok)))).toBe('rules-0.5');
+    expect(() => loadCampaign(write({ ...ok, tournamentRules: 'rules-0.10' }))).toThrow(/tournamentRules/);
   });
 });

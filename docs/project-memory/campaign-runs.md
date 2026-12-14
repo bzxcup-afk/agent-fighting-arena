@@ -28,6 +28,8 @@
 
 **S6 不跑正赛（2026-12-14 用户决定）。** `s6-trial` 小样本的 12 件作品直接作为 S6 正式作品，以 v1 发布到网页。天梯同日切换到 rules-0.9，S6 作品经 `sync` 和 `debut` 加入后又跑了 3 轮 sweep。详见 [S6 小样本报告](../balance/2026-12-14-s6-trial.md)。顺序上要先 `ladder rules` 再发布新战役、`sync`。反过来做的话，`reseedLadder` 会把新作品排到锚点之后。
 
+**S6 循环赛按 rules-0.9.1 重跑（2026-12-14）。** 起身保护上线后，不重做作品，只给 `eval/campaigns/s6-trial.json` 加 `"tournamentRules": "rules-0.9.1"` 重跑循环赛并重新发布；rules-0.9 的旧结果在运行目录改名为 `tournament-own-rules-0.9/`、`score-rules-0.9.json`、`report-rules-0.9.md`。天梯先 `pnpm ladder rules rules-0.9.1`（封存 `state-rules-0.9.json`）再发布、`sync`、`sweep`。详见 [起身保护记录](../balance/2026-12-14-s6-wakeup.md)。
+
 **只为复算发布时，记得删掉结果记录。** `pnpm eval publish --out <临时目录>` 即使输出到临时目录，也会往仓库的 `eval/results/<战役>.json` 追加一个版本。只为跑 `season-baseline.py` 而发布的话，算完要删掉这条记录，否则正式发布的版本号会跳号。
 
 ## 省 grok 额度

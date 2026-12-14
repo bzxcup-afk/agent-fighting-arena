@@ -1,6 +1,7 @@
 {
   "name": "s6-trial",
   "rules": "rules-0.9",
+  "tournamentRules": "rules-0.9.1",
   "balance": "bal-6",
   "skeleton": "arena-humanoid-2",
   "root": "E:/arena-runs",
@@ -57,6 +58,14 @@
       "model": "grok-4.6",
       "effort": "xhigh",
       "note": "S6 小样本：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4"
+    },
+    {
+      "id": "claude-sonnet-5-5-xhigh@claude",
+      "host": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "attempts": 1,
+      "note": "S6 追加参赛：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4（Claude Code Sonnet，思考 xhigh）"
     }
   ]
 }
