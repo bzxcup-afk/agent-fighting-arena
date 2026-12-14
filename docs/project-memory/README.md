@@ -66,3 +66,4 @@
 - 5190 自定义模型更新（2026-12-13）：同路径重新发布后角色页可能仍见旧模型。load.ts 对 /custom/ 元数据重新验证，并用 frames.glbHash 给 GLB URL 加版本；检查网页请求的 v 与本地 sha256 一致。角色页仅在相应招式蓄力时启用道具原型。Claude 展示角色保留原 PBR 贴图，用本地 shade.py 烘焙近距遮蔽，重建步骤见 custom/claude-showcase/DESIGN.md。
 - 霜翼大腿中段凸起（2026-12-13）：原静止网格膝弯估计比标准膝骨高约 10 cm，旧版直接按高度蒙皮，屈膝折在小腿肌腹。仅本地 build.py 的 fit_leg 重新对齐截面中心与膝高，限制权重平滑范围。用 leg-check.py、leg-view.mjs 及 frames.json 比对验证，不改标准骨长。
 - GPT 霜翼本地 AI 评估（2026-12-13）：公开天梯 state.rules 仍为 rules-0.8，最新对战为 rules-0.9，必须分别报告。custom/gpt-showcase/trial.ts 从已发布目录加载角色，用 runBrainMatch 对榜单前 20 换边 BO3，结果见本地 DESIGN.md。仅作非官方强度估计，不改天梯。
+- GPT 霜翼动作与特效（2026-12-14，本地展示）原手指整片绑定手腕，格挡和被投使用静止姿态。custom/gpt-showcase 下的 hands.py 在权重平滑后重分指节，用同一份绑定数据在物理烘焙后写入动作，regalia.py 编排翼根、翼尖与发梢，reactions.py 负责格挡及倒地衔接。仅配置 fx.json 的 guardSigil 或 moves.*.sigil 才显示纹章，低特效和减少动态效果时关闭。复验用 check-digits.py、verify-stage.mjs 和旧版 frames.json 对比，详见本地 DESIGN.md。

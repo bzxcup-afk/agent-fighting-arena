@@ -13,6 +13,7 @@ import { overlayAt } from './overlay';
 import { drawOverlay } from './preview-mode';
 import { loadRoster } from './roster-load';
 import { loadArenaStage } from './scenery';
+import { fxQuality, prefersReducedMotion } from './stage-catalog';
 import { moveRows } from './work-model';
 
 // 角色默认朝 +X，相机在 +Z。旋转角色让镜头始终朝向布景。
@@ -36,7 +37,7 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
     loadFighter(e),
     item.campaign ? loadBoard(item.campaign).catch(() => null) : Promise.resolve(null),
     e.files.includes('DESIGN.md') ? fetch(fighterBase(e) + 'DESIGN.md').then(r => (r.ok ? r.text() : null)).catch(() => null) : Promise.resolve(null),
-    fetch(fighterBase(e) + 'frames.json').then(r => (r.ok ? (r.json() as Promise<FramesFile>) : null)).catch(() => null),
+    fetch(fighterBase(e) + 'frames.json', { cache: 'no-cache' }).then(r => (r.ok ? (r.json() as Promise<FramesFile>) : null)).catch(() => null),
     item.group === G_CUSTOM && e.files.includes('order.md') ? fetch(fighterBase(e) + 'order.md').then(r => (r.ok ? r.text() : null)).catch(() => null) : Promise.resolve(null),
   ]);
   const work = board?.works.find(w => w.entryId === item.origId) ?? null;
@@ -78,7 +79,10 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
   // 背景用对战场景（?stage= 可换，stage=practice 回到练习台）
   const [arenaStage, asset] = await Promise.all([loadArenaStage(scene, q.get('stage')), loadFighterAsset(scene, fighter.glbUrl)]);
   const { camera, shadow } = createStage(scene, { shadows: true, ...arenaStage });
-  const fv = new FighterView(scene, asset, 'c_', { hideProjectiles: false });
+  const fv = new FighterView(scene, asset, 'c_', {
+    sigils: !prefersReducedMotion() && fxQuality(q) === 'full' ? fighter.fx : undefined,
+  });
+  const projectiles = slots.map(slot => ({ group: 'move_' + slot, proto: fv.projectileProto(slot) }));
   if (shadow) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
   fv.place(0, 0, 1);
 
@@ -151,6 +155,10 @@ export async function startCharacter(q: URLSearchParams): Promise<void> {
     frame %= len;
     fv.show({ group, frame });
     const b = group.startsWith('move_') ? (frames?.moves as Record<string, BakedMove | undefined> | undefined)?.[group.slice(5)] : undefined;
+    // 角色页只演示出手前的蓄力，发射后不让原型继续粘在手脚上。
+    for (const p of projectiles) {
+      p.proto?.setEnabled(p.group === group && !!b?.spawn && frame < b.spawn.frame);
+    }
     const want = hitbox.checked && view === 'side' && b ? `${group}:${frame}` : '';
     if (want !== drawn) { // 只在帧变化时重画判定圆
       overlay?.dispose();

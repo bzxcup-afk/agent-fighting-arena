@@ -4,7 +4,8 @@ import {
   type AnimationGroup, type AssetContainer, type Node, type Scene,
 } from '@babylonjs/core';
 import type { Fighter } from '@arena/sim';
-import { ALL_SLOTS } from '@arena/spec';
+import { ALL_SLOTS, type FxFile, type FxSigil } from '@arena/spec';
+import { SigilView } from './sigil-view';
 import { pickAnim, type AnimPick } from './anim-map';
 import { currentLook, effectiveMetalCap, LOOKS } from './look';
 import { applyOutline } from './post';
@@ -86,14 +87,24 @@ export class FighterView {
   private current: AnimationGroup | null = null;
   private blend: { from: { pos: Vector3; rot: Quaternion | null }[]; left: number } | null = null;
   private lastKey = '';
+  private readonly sigils = new Map<string, FxSigil>();
+  private sigilView?: SigilView;
 
   /** opts.hideProjectiles（默认 true）：比赛/回放里原型只作克隆模板所以隐藏；预览单角色时传 false 让它可见 */
   constructor(
     scene: Scene,
     asset: AssetContainer,
     readonly prefix: string,
-    opts: { hideProjectiles?: boolean; fxMaterials?: ReadonlySet<string> } = {},
+    opts: { hideProjectiles?: boolean; fxMaterials?: ReadonlySet<string>; sigils?: FxFile | null } = {},
   ) {
+    for (const [slot, move] of Object.entries(opts.sigils?.moves ?? {})) {
+      if (move?.sigil) this.sigils.set('move_' + slot, move.sigil);
+    }
+    if (opts.sigils?.guardSigil) {
+      for (const group of ['block_stand', 'block_crouch']) {
+        this.sigils.set(group, { ...opts.sigils.guardSigil, pattern: 'seal', peak: 3, radius: 420 });
+      }
+    }
     this.root = new TransformNode(`${prefix}holder`, scene);
     this.pose = new TransformNode(`${prefix}pose`, scene);
     this.pose.parent = this.root;
@@ -141,6 +152,7 @@ export class FighterView {
       this.fxMaterialsMap.set(origName, variant);
     }
     applyOutline(meshes, look);
+    if (this.sigils.size) this.sigilView = new SigilView(this.pose);
   }
 
   get blending(): boolean { return this.blend !== null; }
@@ -166,6 +178,11 @@ export class FighterView {
     const key = `${pick.group}:${pick.frame}`;
     const advanced = key !== this.lastKey;
     this.lastKey = key;
+    if (advanced && this.sigilView) {
+      const spec = this.sigils.get(pick.group);
+      if (spec) this.sigilView.show(spec, pick.frame + 1, pick.group);
+      else this.sigilView.hide();
+    }
     if (g !== this.current) {
       // 切到平静动作时记下当前姿态，之后几步从它过渡过去
       this.blend = this.current && BLEND_INTO.has(pick.group)
@@ -245,6 +262,7 @@ export class FighterView {
   private applyFlash(): void {
     const white = this.flashLeft > 0;
     for (const m of this.root.getChildMeshes()) {
+      if (m === this.sigilView?.mesh) continue;
       m.renderOverlay = white || this.glowLeft > 0;
       if (white) { m.overlayColor.set(1, 1, 1); m.overlayAlpha = Math.min(0.6, this.flashLeft / 4); }
       else { m.overlayColor.set(1, 0.72, 0.3); m.overlayAlpha = 0.3; }
@@ -274,6 +292,7 @@ export class FighterView {
   }
 
   dispose(): void {
+    this.sigilView?.dispose();
     for (const g of this.groups.values()) g.dispose();
     this.root.dispose(false, false); // 原始材质仍由其他视图共用。
     for (const material of this.ownedMaterials) material.dispose();

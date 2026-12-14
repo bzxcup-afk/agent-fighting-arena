@@ -86,7 +86,10 @@ export async function startPreview(q: URLSearchParams, index: FighterEntry[]): P
     glowLayer.intensity = 0.8;
 
     const asset = await loadFighterAsset(scene, fighter.glbUrl);
-    const fv = new FighterView(scene, asset, 'p1_', { hideProjectiles: false, fxMaterials: fxMaterialNames(fighter.fx) });
+    const fv = new FighterView(scene, asset, 'p1_', {
+      hideProjectiles: false, fxMaterials: fxMaterialNames(fighter.fx),
+      sigils: !fxLow && !reducedMotion ? fighter.fx : undefined,
+    });
     if (shadow) for (const m of fv.root.getChildMeshes()) shadow.addShadowCaster(m);
     fv.place(0, 0, 1);
 

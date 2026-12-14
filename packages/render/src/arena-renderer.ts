@@ -133,9 +133,10 @@ export class ArenaRenderer {
     });
     const { camera, shadow, grounds } = createStage(scene, { shadows: effects, scenery: opts.scenery, ambient: opts.ambient });
     this.camera = camera;
+    const showSigils = effects && !opts.reducedMotion && !opts.fxLow;
     this.views = [
-      new FighterView(scene, assets[0], 'p1_', { fxMaterials: fxMaterialNames(opts.fx?.[0]) }),
-      new FighterView(scene, assets[1], 'p2_', { fxMaterials: fxMaterialNames(opts.fx?.[1]) }),
+      new FighterView(scene, assets[0], 'p1_', { fxMaterials: fxMaterialNames(opts.fx?.[0]), sigils: showSigils ? opts.fx?.[0] : undefined }),
+      new FighterView(scene, assets[1], 'p2_', { fxMaterials: fxMaterialNames(opts.fx?.[1]), sigils: showSigils ? opts.fx?.[1] : undefined }),
     ];
     if (shadow) for (const v of this.views) for (const m of v.root.getChildMeshes()) shadow.addShadowCaster(m);
     this.projectiles = new ProjectileView(scene);

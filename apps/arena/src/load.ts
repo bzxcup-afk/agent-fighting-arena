@@ -32,7 +32,7 @@ export const displayName = (f: Pick<LoadedFighter, 'name' | 'manifest'>): string
   f.manifest?.author?.model ? `${f.name} · ${f.manifest.author.model}` : f.name;
 
 async function text(url: string): Promise<string> {
-  const r = await fetch(url);
+  const r = await fetch(url, url.startsWith('/custom/') ? { cache: 'no-cache' } : undefined);
   if (!r.ok) throw new Error(t("读取 {0} 失败：HTTP {1}", url, r.status));
   return r.text();
 }
@@ -65,7 +65,10 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
   try {
     const [movesText, framesText] = await Promise.all([text(base + 'moves.json'), text(base + 'frames.json')]);
     const moves = JSON.parse(movesText) as MovesFile;
-    const def = compileLegacyFighter(e.id, moves, JSON.parse(framesText), e.balance);
+    const frames = JSON.parse(framesText);
+    const def = compileLegacyFighter(e.id, moves, frames, e.balance);
+    // 本地角色重建后路径不变，按烘焙时的模型哈希区分缓存。
+    const revision = base.startsWith('/custom/') && frames.glbHash ? '?v=' + encodeURIComponent(frames.glbHash) : '';
     let manifest: Manifest | null = null;
     if (has('manifest.json')) {
       const v = validateManifest(JSON.parse(await text(base + 'manifest.json')));
@@ -83,7 +86,7 @@ export async function loadFighter(e: FighterEntry): Promise<LoadedFighter> {
     return {
       id: e.id, name: manifest?.name ?? e.id, label: `${e.id}${author}`, def,
       packHash: await sha256Hex(movesText + '\n' + framesText),
-      manifest, brainSource, fx, glbUrl: base + 'fighter.glb',
+      manifest, brainSource, fx, glbUrl: base + 'fighter.glb' + revision,
     };
   } catch (err) {
     throw new Error(t("角色 {0} 加载失败：\n{1}", e.id, (err as Error).message));

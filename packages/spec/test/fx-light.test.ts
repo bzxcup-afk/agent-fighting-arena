@@ -44,6 +44,17 @@ const BONES = new Set(['hand_R_tip', 'foreArm_R', 'hand_L_tip', 'chest']);
 describe('fx.json 新字段结构校验', () => {
   const { moves } = makeTestPack();
 
+  it('纹章可选，限制图案、颜色、半径与原动作帧', () => {
+    const colors = { color: '#38cfff', accent: '#ffbd63' };
+    const sigil = { ...colors, pattern: 'corona', radius: 950, peak: 8 };
+    const file = { specVersion: '0.3', guardSigil: colors, moves: { '5L': { sigil } } };
+    expect(validateFx(file, moves).fx).toEqual(file);
+    for (const bad of [{ radius: 1401 }, { peak: 0 }, { pattern: 'other' }, { color: 'red' }]) {
+      expect(validateFx({ ...file, moves: { '5L': { sigil: { ...sigil, ...bad } } } }, moves).ok).toBe(false);
+    }
+    expect(validateFx({ ...file, guardSigil: { ...colors, accent: 'red' } }, moves).ok).toBe(false);
+  });
+
   it('S2 风格旧文件（on 单值、无新字段）通过且解析后 on 为单元素数组', () => {
     const r = validateFx({
       specVersion: '0.3',

@@ -101,7 +101,18 @@ export const fxProjectileSchema = z.object({
   light: fxProjectileLightSchema.optional(),
 }).strict();
 
+/** 招式局部坐标的纹章。尺寸用 u，peak 为从 1 开始的原动作帧。 */
+export const sigilSchema = z.object({
+  pattern: z.enum(['corona', 'seal', 'crescent', 'sweep']),
+  color: hex,
+  accent: hex,
+  radius: int.min(150).max(1400),
+  peak: int.min(2).max(180),
+}).strict();
+export type FxSigil = z.infer<typeof sigilSchema>;
+
 const moveFxSchema = z.object({
+  sigil: sigilSchema.optional(),
   emitters: z.array(fxEmitterSchema).max(3).optional(),
   trail: fxTrailSchema.optional(),
   arc: fxArcSchema.optional(),
@@ -113,6 +124,7 @@ const moveFxSchema = z.object({
 export const fxFileSchema = z.object({
   specVersion: z.literal('0.3'),
   materials: z.record(z.string().min(1), fxMaterialSettingSchema).optional(),
+  guardSigil: z.object({ color: hex, accent: hex }).strict().optional(),
   moves: z.record(slotKey, moveFxSchema),
 }).strict();
 

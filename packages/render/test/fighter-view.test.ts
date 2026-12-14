@@ -265,6 +265,41 @@ describe('动作过渡混合', () => {
   });
 });
 
+describe('角色纹章', () => {
+  it('只为配置的角色创建，跟随动作帧切换，暂停、闪白及释放互不干扰', async () => {
+    const { scene, asset } = await setup();
+    const plain = new FighterView(scene, asset, 'plain_');
+    expect(scene.getMeshByName('plain_pose_sigil')).toBeNull();
+    const colors = { color: '#70eeff', accent: '#ffdf89' };
+    const v = new FighterView(scene, asset, 'test_', { sigils: {
+      specVersion: '0.3', guardSigil: colors,
+      moves: { '5L': { sigil: { ...colors, pattern: 'crescent', radius: 850, peak: 10 } } },
+    } });
+    const mesh = scene.getMeshByName('test_pose_sigil')!;
+    expect(mesh.isEnabled()).toBe(false);
+    expect(v.root.getChildMeshes()).not.toContain(mesh);
+    const hit = { group: 'move_5L', frame: 9 };
+    v.show(hit);
+    v.show(hit);
+    v.highlight(2);
+    expect(mesh.isEnabled()).toBe(true);
+    expect(mesh.renderOverlay).toBeFalsy();
+    expect(mesh.scaling.x).toBeCloseTo(.85);
+    v.show({ ...hit, frame: 28 });
+    expect(mesh.isEnabled()).toBe(false);
+    v.show({ group: 'block_stand', frame: 2 });
+    expect(mesh.isEnabled()).toBe(true);
+    const height = mesh.position.y;
+    v.show({ group: 'block_crouch', frame: 2 });
+    expect(mesh.position.y).toBeLessThan(height);
+    v.show({ group: 'idle', frame: 0 });
+    expect(mesh.isEnabled()).toBe(false);
+    v.dispose();
+    expect(mesh.isDisposed()).toBe(true);
+    plain.dispose();
+  });
+});
+
 describe('projectileSlotOf', () => {
   it('GLB 节点名 projectile_<槽位> → 槽位；Blender 重名后缀 .001 也认', () => {
     expect(projectileSlotOf('projectile_5SP')).toBe('5SP');
