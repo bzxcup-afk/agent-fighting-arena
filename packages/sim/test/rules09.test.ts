@@ -14,8 +14,8 @@ describe('rules-0.9', () => {
     expect(isV9({ rules: 'rules-0.9' })).toBe(true);
     expect(isV9({ rules: 'rules-0.8' })).toBe(false);
   });
-  it('回放记录的 rules-0.9 按 0.9 重放且为最新规则', () => {
-    expect(LATEST_RULES).toBe('rules-0.9');
+  it('回放记录的 rules-0.9 按 0.9 重放（最新规则已是 0.9.1）', () => {
+    expect(LATEST_RULES).toBe('rules-0.9.1');
     expect(rulesOf('rules-0.9')).toBe('rules-0.9');
     expect(RULE_IDS).toContain('rules-0.9');
     expect(COMPATIBLE_RULES).toContain('rules-0.9');

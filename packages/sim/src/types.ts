@@ -51,6 +51,8 @@ export interface Fighter {
   blockChain: number;
   /** rules-0.6：剩余投保护帧数 */
   throwProt: number;
+  /** W2 试验：起身后自动防御还剩几帧（只在试验对局里出现） */
+  wakeLeft?: number;
   /** rules-0.6：本段防御硬直已经推防过 */
   pbUsed: boolean;
   /** rules-0.6：本段防御硬直是挡近身攻击造成的（推防只对它有效） */
@@ -109,6 +111,14 @@ export interface SimExperiment {
   pushblock?: { cost: number; distance: number };
   /** F3：防御硬直结束后的防投保护帧数（受击硬直后不变） */
   blockThrowProt?: number;
+  /** W1：倒地、起身、滚动期间按下的键在回到可行动时作废，不被输入缓冲带出 */
+  wakeBufferClear?: boolean;
+  /** W2：起身 / 滚动结束后 N 帧内，站立、蹲、走动时不按后也按站防（按住 1 仍是蹲防） */
+  wakeGuard?: number;
+  /** W3：配合 wakeGuard，自动防御期间攻击键作废（只能移动、防御） */
+  wakeLock?: boolean;
+  /** 配合 wakeBufferClear / wakeLock：只作废 L、H、G，SP（必杀、超杀、指令投）照常缓冲和出招 */
+  wakeKeepSP?: boolean;
 }
 
 export interface World {

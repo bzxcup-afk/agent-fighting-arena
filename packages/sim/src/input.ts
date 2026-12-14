@@ -59,3 +59,10 @@ export function feedInput(s: InputState, inp: FrameInput, facing: 1 | -1, af: nu
 
 export const available = (s: InputState, b: Button, af: number): boolean => s.press[b] > s.used[b] && af - s.press[b] < RULES.buffer;
 export const consume = (s: InputState, b: Button): void => { s.used[b] = s.press[b]; };
+/** 作废缓冲里所有已按下、未用掉的键 */
+export const clearBuffer = (s: InputState, keep: readonly Button[] = []): void => { for (const b of BUTTONS) if (!keep.includes(b)) s.used[b] = Math.max(s.used[b], s.press[b]); };
+/** 起身作废普通技和投：只留 SP，以及与 SP 同按、构成超杀的 H */
+export const clearNormals = (s: InputState): void => {
+  const superH = s.press.SP > s.used.SP && Math.abs(s.press.SP - s.press.H) <= RULES.simul;
+  clearBuffer(s, superH ? ['SP', 'H'] : ['SP']);
+};

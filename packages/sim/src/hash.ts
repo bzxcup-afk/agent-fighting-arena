@@ -12,7 +12,11 @@ function expInts(e: SimExperiment): number[] {
     ...(e.chip ? [9903, e.chip.specialPct, e.chip.normalPct, e.chip.noKill ? 1 : 0] : []),
     ...(e.pushblock ? [9904, e.pushblock.cost, e.pushblock.distance] : []),
     ...(e.blockThrowProt !== undefined ? [9905, e.blockThrowProt] : []),
-    ...(e.comboPush ? [9906, e.comboPush.from, e.comboPush.per] : [])];
+    ...(e.comboPush ? [9906, e.comboPush.from, e.comboPush.per] : []),
+    ...(e.wakeBufferClear ? [9907] : []),
+    ...(e.wakeGuard ? [9908, e.wakeGuard] : []),
+    ...(e.wakeLock ? [9909] : []),
+    ...(e.wakeKeepSP ? [9910] : [])];
 }
 
 /** 把完整状态按固定顺序展开成整数，再做 FNV-1a 32 位哈希 */
@@ -23,6 +27,7 @@ export function hashWorld(w: World): string {
   if (isV7(w)) ints.push(7110);
   if (w.rules === 'rules-0.8') ints.push(8100);
   if (w.rules === 'rules-0.9') ints.push(9100);
+  if (w.rules === 'rules-0.9.1') ints.push(9101);
   // 对照开关只在试验对局里出现，正式对局不进哈希
   if (w.exp) ints.push(...expInts(w.exp));
   for (const f of w.fighters) {
@@ -46,6 +51,7 @@ export function hashWorld(w: World): string {
     if (f.rollDir) ints.push(7105, f.rollDir);
     if (f.hop) ints.push(7106);
     if (f.slideDir) ints.push(7108, f.slideDir);
+    if (f.wakeLeft) ints.push(7110, f.wakeLeft);
     if (f.comboHits.length) ints.push(7109, ...f.comboHits.map(s => ALL_SLOTS.indexOf(s)));
     // upL 只影响 rules-0.6 的中跳；rules-0.5 不计入，旧回放哈希不变
     if (isV6(w) && s.upL) ints.push(7107);

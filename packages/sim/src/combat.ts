@@ -22,6 +22,8 @@ export function blockStance(f: Fighter): Stance {
   const d = f.inp.dir;
   if (f.mode === 'blockstun') return d === 1 ? 'crouch' : d === 4 ? 'stand' : f.crouching ? 'crouch' : 'stand';
   if (f.mode !== 'stand' && f.mode !== 'crouch' && f.mode !== 'walk_f' && f.mode !== 'walk_b') return null;
+  // 起身保护（rules-0.9.1）：不用按后，按姿势自动防御——按着下（1/2/3）蹲防，否则站防
+  if ((f.wakeLeft ?? 0) > 0) return d <= 3 ? 'crouch' : 'stand';
   return d === 1 ? 'crouch' : d === 4 ? 'stand' : null;
 }
 

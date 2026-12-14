@@ -1,8 +1,8 @@
 import { tryPushblock } from './act';
 import { moveOf, setMode, toNeutral, totalFrames } from './fighter';
-import { available, consume, relDir } from './input';
+import { available, clearBuffer, clearNormals, consume, relDir } from './input';
 import { RULES } from './rules';
-import { isV6, physicsOf, R06 } from './rules06';
+import { isV6, isV91, physicsOf, R06, R091 } from './rules06';
 import { tuningOf } from './tuning';
 import type { Fighter, Side, World } from './types';
 
@@ -19,10 +19,25 @@ export function wake(f: Fighter, af: number): void {
   } else setMode(f, 'rise', R06.rise);
 }
 
+/** 起身保护：rules-0.9.1 正式规则，或对照开关 W1 / W2 / W3（见 SimExperiment） */
+function wakeRule(w: World): { clear: boolean; keepSP: boolean; guard: number; lock: boolean } {
+  if (isV91(w)) return { clear: true, keepSP: true, guard: R091.wakeGuard, lock: true };
+  const e = w.exp;
+  return { clear: !!e?.wakeBufferClear, keepSP: !!e?.wakeKeepSP, guard: e?.wakeGuard ?? 0, lock: !!e?.wakeLock };
+}
+const wakeClear = (w: World, f: Fighter): void => (wakeRule(w).keepSP ? clearNormals(f.inp) : clearBuffer(f.inp));
+/** 起身、滚动结束回到可行动的那一帧 */
+function onWake(w: World, f: Fighter): void {
+  const r = wakeRule(w);
+  if (r.clear) wakeClear(w, f);
+  if (r.guard) f.wakeLeft = r.guard;
+}
+
 export function tickFighter(w: World, i: Side): void {
   const f = w.fighters[i];
   f.t++;
   if (f.throwProt > 0) f.throwProt--;
+  if (f.wakeLeft) { f.wakeLeft--; if (wakeRule(w).lock) wakeClear(w, f); }
   if (f.buff && --f.buff.left <= 0) f.buff = null;
   switch (f.mode) {
     case 'attack':
@@ -62,7 +77,7 @@ export function tickFighter(w: World, i: Side): void {
       if (f.t >= f.dur) { if (isV6(f)) wake(f, w.af); else toNeutral(f); }
       break;
     case 'rise':
-      if (f.t >= f.dur) { toNeutral(f); f.throwProt = R06.throwProt.rise; }
+      if (f.t >= f.dur) { toNeutral(f); f.throwProt = R06.throwProt.rise; onWake(w, f); }
       break;
     case 'roll':
       if (f.t >= f.dur) {
@@ -77,6 +92,7 @@ export function tickFighter(w: World, i: Side): void {
           [input.lastTap4, input.lastTap6] = [input.lastTap6, input.lastTap4];
         }
         toNeutral(f);
+        onWake(w, f);
       }
       break;
   }

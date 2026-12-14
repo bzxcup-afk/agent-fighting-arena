@@ -9,7 +9,14 @@ export interface FighterObs {
   x: number; y: number; vx: number; vy: number;
   facing: 1 | -1;
   hp: number; meter: number;
-  /** 状态。例外（rules-0.5）：自己被投（thrown）时，前 delay 帧里这里给的是被抓之前的状态，看不到自己被抓 */
+  /**
+   * 状态，取值只有这些（没有 'wakeup'、'idle' 之类）：
+   * 'stand' 站立、'crouch' 蹲、'walk_f' / 'walk_b' 前走 / 后走、'prejump' 起跳准备、'air' 空中、'landing' 落地硬直、
+   * 'dash_f' / 'dash_b' 前冲 / 后撤、'attack' 出招中、'throw' 投技中、'thrown' 被投、'tech' 拆投、'recover' 投空等收招、
+   * 'hitstun' 受击硬直、'blockstun' 防御硬直、'launched' 被打浮空、'knockdown' 倒地、'rise' 原地起身（无敌）、'roll' 滚动起身、
+   * 'ko' 被击倒、'win' 胜利姿势。
+   * 例外（rules-0.5）：自己被投（thrown）时，前 delay 帧里这里给的是被抓之前的状态，看不到自己被抓
+   */
   mode: Mode;
   move: Slot | 'throw' | null;
   phase: Phase | null;
@@ -29,6 +36,8 @@ export interface FighterObs {
   blockChain: number;
   /** rules-0.6：此刻在防御硬直中按 L+H 能否推防（挡的是近身攻击、本段还没推过、能量够） */
   pushblock: boolean;
+  /** rules-0.9.1：起身保护还剩几帧（起身或滚动结束后 defense.wakeGuard 帧，期间 L / H / G 不生效、不用按后也自动防御，SP 照常）；更早的规则没有这个字段 */
+  wakeGuard?: number;
 }
 
 export interface ProjectileObs { mine: boolean; x: number; y: number; vx: number; r: number }
@@ -145,4 +154,10 @@ export interface DefenseInfo {
   /** 投技（含指令投）成立后，被投方在倒地的前 frames 帧向远离投方的方向滑出 distance，墙边停住 */
   throwSlide: { distance: number; frames: number };
   buffer: number;
+  /**
+   * rules-0.9.1 起身保护的帧数（更早的规则没有这个字段）。原地起身（rise）或滚动（roll）结束时，缓冲里的 L / H / G 作废；
+   * 之后 wakeGuard 帧内 L / H / G 不生效，不用按后也自动防御：没按下是站防（挡中段、上段和跳入，挡不住下段），按着下（1/2/3）是蹲防（挡下段和中段，挡不住上段和跳入）；
+   * SP（必杀、超杀、指令投）照常缓冲和出招，可以起身反打。观测里的 self.wakeGuard 是剩余帧数
+   */
+  wakeGuard?: number;
 }

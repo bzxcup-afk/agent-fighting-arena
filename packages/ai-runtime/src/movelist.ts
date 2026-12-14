@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, fighterForRules, isV6, isV9, physicsOf, R06, RULES, tuningOf, type Physics, type RulesId } from '@arena/sim';
+import { DEFAULT_RULES, fighterForRules, isV6, isV9, isV91, physicsOf, R06, R091, RULES, tuningOf, type Physics, type RulesId } from '@arena/sim';
 import { bodyStats, frameAdvantage, STANDARD_BODY, type BodyStats, type CompiledFighter, type CompiledMove, type Slot } from '@arena/spec';
 import type { ButtonName, FighterInfo, GameInfo, JumpArc, MoveInfo, ProjectileEvade, ZoneFrame } from './types';
 
@@ -124,7 +124,7 @@ export function gameInfo(selfIn: CompiledFighter, opponentIn: CompiledFighter, s
     rulesVersion: rules,
     jumps: { jump, hop },
     defense: v6
-      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...T.pushblock }, throwSlide: { ...R06.throwSlide }, buffer: RULES.buffer }
+      ? { knockdown: { ...R06.knockdown }, rise: R06.rise, roll: { ...R06.roll }, pushblock: { ...T.pushblock }, throwSlide: { ...R06.throwSlide }, buffer: RULES.buffer, ...(isV91({ rules }) ? { wakeGuard: R091.wakeGuard } : {}) }
       : null,
   };
 }

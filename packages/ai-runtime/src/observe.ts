@@ -1,5 +1,5 @@
 import { STANDARD_BODY } from '@arena/spec';
-import { isV6, moveOf, R06, RULES, statsOf, tuningOf, type Fighter, type Side, type World } from '@arena/sim';
+import { isV6, isV91, moveOf, R06, RULES, statsOf, tuningOf, type Fighter, type Side, type World } from '@arena/sim';
 import type { FighterObs, ObsEvent, Observation, Phase, ProjectileObs } from './types';
 
 /** 反应延迟 D：P1d 的研究没能区分 8/10/12（差异在抽样误差内），保持 spec 初值 10 */
@@ -31,6 +31,7 @@ export function fighterObs(f: Fighter, pbCost: number = R06.pushblock.cost): Fig
     rollDir: f.rollDir,
     blockChain: f.blockChain,
     pushblock: isV6(f) && f.mode === 'blockstun' && !f.pbUsed && f.pbMelee && f.meter >= pbCost,
+    ...(isV91(f) ? { wakeGuard: f.wakeLeft ?? 0 } : {}),
   };
 }
 

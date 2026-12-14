@@ -40,11 +40,11 @@ describe('arena_get_spec 分节', () => {
     expect(t).toContain('3.1');
     expect(t).not.toContain('## 4.');
   });
-  it('rules-0.9 / bal-6 提示词：rules 写明 rules-0.9 与 0.6/0.7/0.8 机制，balance 写明 bal-4～bal-6 计价且生效版本为 bal-6', () => {
+  it('rules-0.9.1 / bal-7 提示词：rules 写明起身保护与 0.6～0.9 机制，balance 写明 bal-4～bal-7 计价且生效版本为 bal-7', () => {
     const r = text('rules');
-    for (const k of ['rules-0.9', '带无敌的招式（含超杀）命中不算反击', '重力 10', '滞空 34 帧', '中跳', '推防', '投保护', '前滚', '后滚', '挥空后的收招', '滑出 1000 u']) expect(r, k).toContain(k);
+    for (const k of ['rules-0.9.1', '起身保护', 'wakeGuard', '带无敌的招式（含超杀）命中不算反击', '重力 10', '滞空 34 帧', '中跳', '推防', '投保护', '前滚', '后滚', '挥空后的收招', '滑出 1000 u']) expect(r, k).toContain(k);
     const b = text('balance');
-    for (const k of ['bal-4', 'bal-5', 'bal-6', 'projBaseR', 'projBuyW', 'projSpeedOverW', '"projectileMaxSpeed": 80', 'hits × damage', 'projRadiusW', 'invAllFrame', 'dmgTier', '"invulnMaxBlockAdv": -20', '"version": "bal-6"', '"antiAirMaxRise": 1000']) expect(b, k).toContain(k);
+    for (const k of ['bal-4', 'bal-5', 'bal-6', 'bal-7', '前摇 − 1', 'projBaseR', 'projBuyW', 'projSpeedOverW', '"projectileMaxSpeed": 80', 'hits × damage', 'projRadiusW', 'invAllFrame', 'dmgTier', '"invulnMaxBlockAdv": -20', '"version": "bal-7"', '"startupMinus": 1', '"antiAirMaxRise": 1000']) expect(b, k).toContain(k);
     expect(text('validator')).toContain('projectileBase');
     expect(text('ai')).toContain("type: 'pushblock'");
     expect(text('ai')).toContain('projectile.frame');

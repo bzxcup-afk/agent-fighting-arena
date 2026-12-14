@@ -13,9 +13,9 @@ const errs = (src: MoveSrc) => {
 };
 
 describe('bal-6 计价', () => {
-  it('是当前生效版本', () => {
-    expect(ACTIVE_BALANCE).toBe(BAL_6);
-    expect(BALANCE_VERSION).toBe('bal-6');
+  it('rules-0.9.1 起由 bal-7 接替为当前版本', () => {
+    expect(ACTIVE_BALANCE).not.toBe(BAL_6);
+    expect(BALANCE_VERSION).toBe('bal-7');
   });
   it('高伤分段：超过阈值的部分按 1.5 倍', () => {
     const C = BAL_6.cost;

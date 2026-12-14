@@ -56,7 +56,7 @@ async function main(): Promise<number> {
     if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(bodyWorkers) || bodyWorkers < 0 || !Number.isSafeInteger(bodySeed)) {
       throw new Error('count 必须是正整数，workers 必须是非负整数，seed 必须是整数');
     }
-    const startXs = rules === 'rules-0.8' || rules === 'rules-0.9' ? startXsOf(rules) : START_XS;
+    const startXs = rules === 'rules-0.8' || rules === 'rules-0.9' || rules === 'rules-0.9.1' ? startXsOf(rules) : START_XS;
     const rows = await bodyProbe({
       bal, count, seed: bodySeed, workers: bodyWorkers, startXs, repeats: 2,
       ...(rules ? { rules } : {}), ...(style ? { style } : {}),

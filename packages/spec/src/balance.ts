@@ -148,9 +148,15 @@ export const BAL_6: BalanceParams = {
     invAllFrame: { base: 15, per: 2 }, invAirFrame: { base: 8, per: 1 },
   },
 };
-export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4, 'bal-5': BAL_5, 'bal-6': BAL_6 };
+/** bal-7（rules-0.9.1 起，docs/balance/2026-12-14-s6-wakeup.md）：起身保护让起身无敌必杀成为主要的起身对策，
+ *  V5 从“前摇 − 4”放宽到“前摇 − 1”，其余同 bal-6。只影响新作品：旧角色的补正仍以 bal-6 为准 */
+export const BAL_7: BalanceParams = {
+  ...BAL_6, version: 'bal-7',
+  limits: { ...BAL_6.limits, specialInvuln: { startupMinus: 1, max: 12 } },
+};
+export const BALANCES: Record<string, BalanceParams> = { 'bal-0': BAL_0, 'bal-2': BAL_2, 'bal-3': BAL_3, 'bal-4': BAL_4, 'bal-5': BAL_5, 'bal-6': BAL_6, 'bal-7': BAL_7 };
 /** 平衡版本从旧到新；比较“哪个更新”时用下标 */
-export const BALANCE_ORDER = ['bal-0', 'bal-2', 'bal-3', 'bal-4', 'bal-5', 'bal-6'] as const;
+export const BALANCE_ORDER = ['bal-0', 'bal-2', 'bal-3', 'bal-4', 'bal-5', 'bal-6', 'bal-7'] as const;
 
 export function balanceById(id: string): BalanceParams {
   const b = BALANCES[id];
@@ -158,8 +164,8 @@ export function balanceById(id: string): BalanceParams {
   return b;
 }
 
-/** 当前生效的平衡版本：校验、构建、记录都用它。bal-6（rules-0.9 起）：高伤分段、无敌按帧计价、体型系数收向中性与无敌招式硬限制 */
-export const ACTIVE_BALANCE: BalanceParams = BAL_6;
+/** 当前生效的平衡版本：校验、构建、记录都用它。bal-7（rules-0.9.1 起）：bal-6 上放宽必杀技无敌帧上限 */
+export const ACTIVE_BALANCE: BalanceParams = BAL_7;
 export const BALANCE_VERSION = ACTIVE_BALANCE.version;
 /** S3 之前冻结的锚点、练习池作品按它们当时的平衡版本校验（2026-12-08 用户决定：原样出场） */
 export const FROZEN_BALANCE = 'bal-2';
