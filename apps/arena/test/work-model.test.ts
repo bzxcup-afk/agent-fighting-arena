@@ -50,11 +50,15 @@ describe('opponents', () => {
     works: [w('A', '甲'), w('B', '乙'), w('C', '丙')],
     matches: { own: [m(0, 'A', 'B', 0), m(1, 'B', 'A', 0), m(2, 'A', 'C', null), m(3, 'C', 'A', 1)], generic: null },
   } as unknown as Board;
-  it('逐个对手：两边都算的得分率；样例回放优先挑输掉的那场；按得分率从低到高', () => {
+  it('逐个对手：两边都算的得分率；胜、负、平各给第一场的回放；按得分率从低到高', () => {
     expect(opponents(board, 'own', 'A')).toEqual([
-      { key: 'B', name: '乙', played: 2, score: 1, rate: 0.5, replay: 1 },
-      { key: 'C', name: '丙', played: 2, score: 1.5, rate: 0.75, replay: 2 },
+      { key: 'B', name: '乙', played: 2, score: 1, rate: 0.5, win: 0, loss: 1, draw: null },
+      { key: 'C', name: '丙', played: 2, score: 1.5, rate: 0.75, win: 3, loss: null, draw: 2 },
     ]);
+  });
+  it('全胜时没有负局回放', () => {
+    const b = { works: [w('A', '甲'), w('B', '乙')], matches: { own: [m(5, 'A', 'B', 0), m(6, 'B', 'A', 1)], generic: null } } as unknown as Board;
+    expect(opponents(b, 'own', 'A')).toEqual([{ key: 'B', name: '乙', played: 2, score: 2, rate: 1, win: 5, loss: null, draw: null }]);
   });
   it('该模式没有对局：返回空', () => {
     expect(opponents(board, 'generic', 'A')).toEqual([]);

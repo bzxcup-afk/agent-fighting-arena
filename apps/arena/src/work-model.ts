@@ -52,26 +52,27 @@ export function usageSummary(u: WorkUsage) {
   };
 }
 
-export interface OpponentRow { key: string; name: string; played: number; score: number; rate: number | null; replay: number | null }
+/** win / loss / draw：该结果下编号最小的一场，用作样例回放；没有这种结果为 null */
+export interface OpponentRow { key: string; name: string; played: number; score: number; rate: number | null; win: number | null; loss: number | null; draw: number | null }
 
-/** 逐个对手的战绩（两边都算，胜 1、平 0.5）；样例回放优先挑输掉的一场；按得分率从低到高 */
+/** 逐个对手的战绩（两边都算，胜 1、平 0.5）；胜、负、平各给一场样例回放；按得分率从低到高 */
 export function opponents(board: Board, mode: BoardMode, key: string): OpponentRow[] {
   const ms = (mode === 'own' ? board.matches.own : board.matches.generic) ?? [];
-  const by = new Map<string, { played: number; score: number; loss: number | null; first: number }>();
+  const by = new Map<string, { played: number; score: number; win: number | null; loss: number | null; draw: number | null }>();
   for (const m of [...ms].sort((a, b) => a.index - b.index)) {
     const side = m.p1 === key ? 0 : m.p2 === key ? 1 : -1;
     if (side < 0) continue;
     const opp = side === 0 ? m.p2 : m.p1;
-    const r = by.get(opp) ?? { played: 0, score: 0, loss: null, first: m.index };
+    const r = by.get(opp) ?? { played: 0, score: 0, win: null, loss: null, draw: null };
     r.played++;
-    if (m.winner === null) r.score += 0.5;
-    else if (m.winner === side) r.score += 1;
-    else if (r.loss === null) r.loss = m.index;
+    if (m.winner === null) { r.score += 0.5; r.draw ??= m.index; }
+    else if (m.winner === side) { r.score += 1; r.win ??= m.index; }
+    else r.loss ??= m.index;
     by.set(opp, r);
   }
   return [...by].map(([k, r]) => ({
     key: k, name: board.works.find(w => w.key === k)?.name ?? k,
-    played: r.played, score: r.score, rate: ratio(r.score, r.played), replay: r.loss ?? r.first,
+    played: r.played, score: r.score, rate: ratio(r.score, r.played), win: r.win, loss: r.loss, draw: r.draw,
   })).sort((a, b) => (a.rate ?? 0) - (b.rate ?? 0) || a.key.localeCompare(b.key));
 }
 

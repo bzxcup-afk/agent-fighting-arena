@@ -53,5 +53,5 @@ export async function startWork(q: URLSearchParams): Promise<void> {
       </section>
     </div>
     <h2>${t("对手")}</h2>
-    ${opp.length ? `<table><tr><th>${t("对手")}</th><th>${t("场数")}</th><th>${t("得分")}</th><th>${t("得分率")}</th><th></th></tr>${opp.map(o => `<tr><td>${esc(o.name)}</td><td>${o.played}</td><td>${o.score}</td><td>${pct(o.rate)}</td><td>${o.replay === null ? '' : `<a href="${replayHref(ref, set, o.replay)}">${t("看一场")}</a>`}</td></tr>`).join('')}</table><p class="note">${t("\"看一场\"优先打开输掉的那场。")}</p>` : `<p>${t("该模式没有对局。")}</p>`}`;
+    ${opp.length ? `<table><tr><th>${t("对手")}</th><th>${t("场数")}</th><th>${t("得分")}</th><th>${t("得分率")}</th><th></th></tr>${opp.map(o => `<tr><td>${esc(o.name)}</td><td>${o.played}</td><td>${o.score}</td><td>${pct(o.rate)}</td><td>${([[o.win, t("看胜局")], [o.loss, t("看负局")], [o.draw, t("看平局")]] as const).filter(([i]) => i !== null).map(([i, label]) => `<a href="${replayHref(ref, set, i!)}">${label}</a>`).join(' · ')}</td></tr>`).join('')}</table><p class="note">${t("每种结果打开编号最小的一场。")}</p>` : `<p>${t("该模式没有对局。")}</p>`}`;
 }
