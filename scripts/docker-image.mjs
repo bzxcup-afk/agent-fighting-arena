@@ -60,7 +60,10 @@ async function main() {
   // 镜像拷进去的代码的指纹写成标签：战役开跑前用它核对镜像是不是当前工具（见 packages/agent-kit/src/image-fingerprint.ts）
   const fingerprint = imageFingerprint(ROOT);
   console.log(`构建 Docker 镜像 ${IMAGE}（packages 指纹 ${fingerprint.slice(0, 12)}）…`);
-  execFileSync('docker', ['build', '-t', IMAGE, '--label', `${FINGERPRINT_LABEL}=${fingerprint}`, '-f', 'docker/build/Dockerfile', '.'], {
+  const proxy = process.env.ARENA_BUILD_PROXY;
+  const proxyArgs = proxy ? ['--build-arg', 'HTTP_PROXY', '--build-arg', 'HTTPS_PROXY'] : [];
+  execFileSync('docker', ['build', ...proxyArgs, '-t', IMAGE, '--label', `${FINGERPRINT_LABEL}=${fingerprint}`, '-f', 'docker/build/Dockerfile', '.'], {
+    env: proxy ? { ...process.env, HTTP_PROXY: proxy, HTTPS_PROXY: proxy } : process.env,
     cwd: ROOT,
     stdio: 'inherit',
   });

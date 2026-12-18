@@ -4,11 +4,15 @@
 
 战役里模型调用的 `arena_build` / `arena_render_preview`，Blender 跑在 Docker 镜像 `arena-build:4.5.10` 里。镜像打包时把 `packages/` 整个拷进去（见 `docker/build/Dockerfile`），之后不会自动更新。
 
-- **只要改了 `packages/`（blender-kit、bake、agent-kit 等），开跑战役前必须运行 `pnpm docker:image` 重建。** Blender 安装包缓存在 `docker/cache/`，重建不用联网，约 1 分钟。
+- **只要改了 `packages/`（blender-kit、bake、agent-kit 等），开跑战役前必须运行 `pnpm docker:image` 重建。** Blender 安装包缓存在 `docker/cache/`，但源码变化会让后面的依赖安装层失效，Corepack 和 pnpm 可能仍需联网。
 - Docker Desktop 装在 `E:/Docker`，平时不开；用前先启动 `E:/Docker/Docker Desktop.exe`。
 - 战役开跑时会核对镜像标签里的 `packages/` 指纹，和当前代码不一致就拒绝开跑（2026-12-04 加入）。
 
 **为什么：** 2026-12-03 的 ab2 战役用的是 12-02 打的旧镜像，而表现力第一、二批已合入 main。模型拿到的说明文档是新的（提示里有 `kit.legs`、`lock=`、`smooth`），实际构建环境却是旧的，grok 连续报 `has no attribute 'legs'` / `'pose_from'`、`unexpected keyword argument 'smooth'`，只好自己写降级代码。这批 6 次 fighter 尝试（约 $16）因此不能当“新工具”对照组。
+
+## Docker 构建下载 pnpm 报 EAI_AGAIN（2026-12-15）
+
+宿主机和容器直接解析 `registry.npmjs.org` 均超时，容器能连公网 IP。Docker Desktop 下即使本机代理只监听回环，也可先实测 `host.docker.internal:7897`。本机只传代理参数时 Corepack 仍直接解析域名，已在 Dockerfile 安装步骤启用 `NODE_USE_ENV_PROXY=1`。PowerShell 中运行 `$env:ARENA_BUILD_PROXY='http://host.docker.internal:7897'; pnpm docker:image`，脚本仅向构建传递 HTTP 和 HTTPS 代理。端口按实际配置调整。验证时确认 Corepack 下载成功、冻结锁文件安装完成，再核对镜像标签和战役实际启动。此方法只解决构建联网，不改变系统 DNS 或造角容器的网络隔离。
 
 ## 战役跑在会变动的目录上
 

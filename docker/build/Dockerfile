@@ -9,5 +9,5 @@ RUN corepack enable
 WORKDIR /arena
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages ./packages
-RUN pnpm install --frozen-lockfile --filter @arena/bake... --filter @arena/agent-kit...
+RUN NODE_USE_ENV_PROXY=1 pnpm install --frozen-lockfile --filter @arena/bake... --filter @arena/agent-kit...
 USER node
