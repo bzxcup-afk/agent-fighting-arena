@@ -29,3 +29,6 @@ eval/ladder/.stats-cache.json
 eval/ladder/.trial-cache-*.json
 eval/practice/.profile-cache.json
 eval/practice/.fighter-pool-4-picks.json
+
+# Claude Code 工作树
+.claude/worktrees/
