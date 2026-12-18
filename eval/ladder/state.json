@@ -3,7 +3,7 @@
   "rules": "rules-0.9.1",
   "defaultFormat": "bo3",
   "roundCount": 5,
-  "updatedAt": "2026-12-15T06:17:18.961Z",
+  "updatedAt": "2026-12-18T17:12:09.757Z",
   "entries": [
     {
       "key": "s6-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
@@ -63,19 +63,58 @@
       "rank": 2,
       "initialRank": 135,
       "available": true,
-      "wins": 8,
+      "wins": 9,
       "losses": 1,
       "draws": 0,
-      "gameWins": 16,
+      "gameWins": 18,
       "gameLosses": 3,
       "challengeWins": 8,
       "challengeTotal": 8,
-      "defenseWins": 0,
-      "defenseTotal": 1,
-      "streak": -1,
+      "defenseWins": 1,
+      "defenseTotal": 2,
+      "streak": 1,
       "peakRank": 1,
-      "lastDelta": -1,
-      "lastMatchAt": "2026-12-15T06:17:18.961Z"
+      "lastDelta": 0,
+      "lastMatchAt": "2026-12-18T17:12:09.076Z"
+    },
+    {
+      "key": "custom:claude-showcase",
+      "name": "Claude",
+      "model": "manual",
+      "season": null,
+      "resource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "rank": 3,
+      "initialRank": 113,
+      "available": true,
+      "wins": 8,
+      "losses": 4,
+      "draws": 2,
+      "gameWins": 17,
+      "gameLosses": 10,
+      "challengeWins": 6,
+      "challengeTotal": 9,
+      "defenseWins": 2,
+      "defenseTotal": 5,
+      "streak": 1,
+      "peakRank": 3,
+      "lastDelta": 1,
+      "lastMatchAt": "2026-12-18T17:12:09.757Z"
     },
     {
       "key": "custom:gpt-showcase",
@@ -96,22 +135,22 @@
         "brainHash": "9be3593954e595231907bf6d4cfbaaf0261776264c20d3a9a7d15544e82ae3c1",
         "strategy": {}
       },
-      "rank": 3,
+      "rank": 4,
       "initialRank": 117,
       "available": true,
       "wins": 31,
-      "losses": 5,
+      "losses": 6,
       "draws": 3,
       "gameWins": 63,
-      "gameLosses": 15,
+      "gameLosses": 17,
       "challengeWins": 28,
       "challengeTotal": 31,
       "defenseWins": 3,
-      "defenseTotal": 8,
-      "streak": -1,
+      "defenseTotal": 9,
+      "streak": -2,
       "peakRank": 1,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-15T06:17:18.766Z"
+      "lastMatchAt": "2026-12-18T17:12:09.757Z"
     },
     {
       "key": "custom:dafeiyu",
@@ -132,22 +171,22 @@
         "brainHash": "3d63ca5f002e2b185825b7ceaf937a5118a45c25f8fe63c45c5eba398fff7293",
         "strategy": {}
       },
-      "rank": 4,
+      "rank": 5,
       "initialRank": 128,
       "available": true,
       "wins": 27,
-      "losses": 6,
+      "losses": 7,
       "draws": 3,
       "gameWins": 58,
-      "gameLosses": 13,
+      "gameLosses": 15,
       "challengeWins": 22,
       "challengeTotal": 30,
       "defenseWins": 5,
-      "defenseTotal": 6,
-      "streak": -1,
+      "defenseTotal": 7,
+      "streak": -2,
       "peakRank": 3,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-15T06:17:18.611Z"
+      "lastMatchAt": "2026-12-18T17:12:07.831Z"
     },
     {
       "key": "s5-trial:gpt-6.2-sol-xhigh-codex-champion-a1",
@@ -173,7 +212,7 @@
           "伤害 ×0.65"
         ]
       },
-      "rank": 5,
+      "rank": 6,
       "initialRank": 1,
       "available": true,
       "wins": 5,
@@ -209,7 +248,7 @@
         "brainHash": "3cce505a46ca5b9e2c9c973cac53482789f70413be1a4a7a8d1a992cb97786e1",
         "strategy": {}
       },
-      "rank": 6,
+      "rank": 7,
       "initialRank": 2,
       "available": true,
       "wins": 5,
@@ -252,7 +291,7 @@
           "伤害 ×0.64"
         ]
       },
-      "rank": 7,
+      "rank": 8,
       "initialRank": 3,
       "available": true,
       "wins": 6,
@@ -288,22 +327,22 @@
         "brainHash": "71d2fd948ae5f5a5e677f2cabafac8e1200b9cf94816c7f725c61b163a521b70",
         "strategy": {}
       },
-      "rank": 8,
+      "rank": 9,
       "initialRank": 130,
       "available": true,
       "wins": 8,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
       "gameWins": 17,
-      "gameLosses": 11,
+      "gameLosses": 13,
       "challengeWins": 6,
       "challengeTotal": 9,
       "defenseWins": 2,
-      "defenseTotal": 4,
-      "streak": -2,
+      "defenseTotal": 5,
+      "streak": -3,
       "peakRank": 4,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-14T23:46:11.939Z"
+      "lastMatchAt": "2026-12-18T17:12:07.265Z"
     },
     {
       "key": "s5-trial:gpt-6.2-astra-xhigh-codex-champion-a1",
@@ -330,7 +369,7 @@
           "伤害 ×0.69"
         ]
       },
-      "rank": 9,
+      "rank": 10,
       "initialRank": 4,
       "available": true,
       "wins": 5,
@@ -371,7 +410,7 @@
           "伤害 ×0.67"
         ]
       },
-      "rank": 10,
+      "rank": 11,
       "initialRank": 7,
       "available": true,
       "wins": 7,
@@ -415,7 +454,7 @@
           "2SP 防御硬直 14 → 13"
         ]
       },
-      "rank": 11,
+      "rank": 12,
       "initialRank": 9,
       "available": true,
       "wins": 8,
@@ -455,7 +494,7 @@
           "2SP 收招 34 → 37 帧"
         ]
       },
-      "rank": 12,
+      "rank": 13,
       "initialRank": 11,
       "available": true,
       "wins": 10,
@@ -495,7 +534,7 @@
           "throwMix": 30
         }
       },
-      "rank": 13,
+      "rank": 14,
       "initialRank": 5,
       "available": true,
       "wins": 2,
@@ -535,7 +574,7 @@
           "throwMix": 0.35
         }
       },
-      "rank": 14,
+      "rank": 15,
       "initialRank": 6,
       "available": true,
       "wins": 2,
@@ -575,7 +614,7 @@
           "2SP 收招 32 → 39 帧"
         ]
       },
-      "rank": 15,
+      "rank": 16,
       "initialRank": 14,
       "available": true,
       "wins": 10,
@@ -615,22 +654,22 @@
           "2SP 收招 35 → 37 帧"
         ]
       },
-      "rank": 16,
+      "rank": 17,
       "initialRank": 12,
       "available": true,
       "wins": 7,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
       "gameWins": 15,
-      "gameLosses": 16,
+      "gameLosses": 18,
       "challengeWins": 2,
       "challengeTotal": 6,
       "defenseWins": 5,
-      "defenseTotal": 6,
-      "streak": 1,
+      "defenseTotal": 7,
+      "streak": -1,
       "peakRank": 10,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T15:47:54.963Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-18T17:12:06.682Z"
     },
     {
       "key": "s2-champion:claude-opus-5-5-xhigh-claude-champion-a1",
@@ -654,7 +693,7 @@
           "2SP 无敌 12 → 6 帧"
         ]
       },
-      "rank": 17,
+      "rank": 18,
       "initialRank": 8,
       "available": true,
       "wins": 2,
@@ -689,7 +728,7 @@
         "brainHash": "85e67e0bfe361a1679ab8f22d88e79f50916b179c59e6128ce07c1a49d035072",
         "strategy": {}
       },
-      "rank": 18,
+      "rank": 19,
       "initialRank": 133,
       "available": true,
       "wins": 4,
@@ -730,7 +769,7 @@
           "伤害 ×0.71"
         ]
       },
-      "rank": 19,
+      "rank": 20,
       "initialRank": 10,
       "available": true,
       "wins": 2,
@@ -766,7 +805,7 @@
         "brainHash": "41ce49350dcdc04dd461a1b78f899def873439604d926f43705cd2e509476771",
         "strategy": {}
       },
-      "rank": 20,
+      "rank": 21,
       "initialRank": 16,
       "available": true,
       "wins": 8,
@@ -805,7 +844,7 @@
           "zoning": 0.6
         }
       },
-      "rank": 21,
+      "rank": 22,
       "initialRank": 13,
       "available": true,
       "wins": 3,
@@ -850,7 +889,7 @@
           "伤害 ×0.89"
         ]
       },
-      "rank": 22,
+      "rank": 23,
       "initialRank": 18,
       "available": true,
       "wins": 7,
@@ -889,7 +928,7 @@
           "2SP 无敌 13 → 8 帧"
         ]
       },
-      "rank": 23,
+      "rank": 24,
       "initialRank": 19,
       "available": true,
       "wins": 7,
@@ -925,7 +964,7 @@
         "brainHash": "b1fd9a5dd370df7bbb1e86028d33e8e76c57df024b0614030fef8b0c4ea22045",
         "strategy": {}
       },
-      "rank": 24,
+      "rank": 25,
       "initialRank": 17,
       "available": true,
       "wins": 4,
@@ -964,7 +1003,7 @@
           "2SP 防御硬直 14 → 12"
         ]
       },
-      "rank": 25,
+      "rank": 26,
       "initialRank": 21,
       "available": true,
       "wins": 7,
@@ -1010,7 +1049,7 @@
           "伤害 ×1.00"
         ]
       },
-      "rank": 26,
+      "rank": 27,
       "initialRank": 15,
       "available": true,
       "wins": 0,
@@ -1046,7 +1085,7 @@
         "brainHash": "c7b0221bffb1fe1dbac86bdb5d1ae722566b045d21cca067d0f87ed3cc62f0fe",
         "strategy": {}
       },
-      "rank": 27,
+      "rank": 28,
       "initialRank": 23,
       "available": true,
       "wins": 7,
@@ -1082,7 +1121,7 @@
         "brainHash": "e6d65acba8256ffeadc4a0f8ee10ca26e709fd9415b3b564046ebfd49dbeec20",
         "strategy": {}
       },
-      "rank": 28,
+      "rank": 29,
       "initialRank": 22,
       "available": true,
       "wins": 5,
@@ -1121,7 +1160,7 @@
           "2SP 无敌 16 → 11 帧"
         ]
       },
-      "rank": 29,
+      "rank": 30,
       "initialRank": 24,
       "available": true,
       "wins": 6,
@@ -1160,7 +1199,7 @@
           "伤害 ×0.97"
         ]
       },
-      "rank": 30,
+      "rank": 31,
       "initialRank": 20,
       "available": true,
       "wins": 1,
@@ -1202,22 +1241,22 @@
           "伤害 ×0.99"
         ]
       },
-      "rank": 31,
+      "rank": 32,
       "initialRank": 30,
       "available": true,
       "wins": 10,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
       "gameWins": 22,
-      "gameLosses": 11,
+      "gameLosses": 13,
       "challengeWins": 8,
       "challengeTotal": 10,
       "defenseWins": 2,
-      "defenseTotal": 5,
-      "streak": -1,
+      "defenseTotal": 6,
+      "streak": -2,
       "peakRank": 24,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:49:45.501Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-18T17:12:06.168Z"
     },
     {
       "key": "s3-champion-pool3:mimo-v2.6-pro-high-opencode-champion-a1",
@@ -1238,7 +1277,7 @@
         "brainHash": "e532ec1a6c6b112fdf2d2fefa93d687a40415140aea28f5cc16b363b60b43964",
         "strategy": {}
       },
-      "rank": 32,
+      "rank": 33,
       "initialRank": 25,
       "available": true,
       "wins": 4,
@@ -1277,7 +1316,7 @@
           "defense": 0.6
         }
       },
-      "rank": 33,
+      "rank": 34,
       "initialRank": 27,
       "available": true,
       "wins": 5,
@@ -1316,7 +1355,7 @@
           "2SP 无敌 12 → 8 帧"
         ]
       },
-      "rank": 34,
+      "rank": 35,
       "initialRank": 31,
       "available": true,
       "wins": 8,
@@ -1355,7 +1394,7 @@
           "伤害 ×1.00"
         ]
       },
-      "rank": 35,
+      "rank": 36,
       "initialRank": 26,
       "available": true,
       "wins": 2,
@@ -1400,7 +1439,7 @@
           "伤害 ×0.75"
         ]
       },
-      "rank": 36,
+      "rank": 37,
       "initialRank": 28,
       "available": true,
       "wins": 3,
@@ -1440,7 +1479,7 @@
           "伤害 ×0.96"
         ]
       },
-      "rank": 37,
+      "rank": 38,
       "initialRank": 29,
       "available": true,
       "wins": 3,
@@ -1481,7 +1520,7 @@
           "伤害 ×0.77"
         ]
       },
-      "rank": 38,
+      "rank": 39,
       "initialRank": 32,
       "available": true,
       "wins": 6,
@@ -1522,7 +1561,7 @@
           "伤害 ×0.70"
         ]
       },
-      "rank": 39,
+      "rank": 40,
       "initialRank": 35,
       "available": true,
       "wins": 7,
@@ -1562,7 +1601,7 @@
           "guard": 0.72
         }
       },
-      "rank": 40,
+      "rank": 41,
       "initialRank": 36,
       "available": true,
       "wins": 7,
@@ -1598,7 +1637,7 @@
         "brainHash": "eece02f39f3ce1c5fa2ca8888ae857a24cbc72716696706066eb1ee4b33a5993",
         "strategy": {}
       },
-      "rank": 41,
+      "rank": 42,
       "initialRank": 33,
       "available": true,
       "wins": 3,
@@ -1634,7 +1673,7 @@
         "brainHash": "e58950bfa259c6be09f368a46cd71dc96e87b9c93364c107d8f386990f2f8ecb",
         "strategy": {}
       },
-      "rank": 42,
+      "rank": 43,
       "initialRank": 53,
       "available": true,
       "wins": 23,
@@ -1670,7 +1709,7 @@
         "brainHash": "8cc7a75c2d52722b1ab56a62f98a9ce1338a646d59412d0e4634481796bf745e",
         "strategy": {}
       },
-      "rank": 43,
+      "rank": 44,
       "initialRank": 37,
       "available": true,
       "wins": 6,
@@ -1709,7 +1748,7 @@
           "伤害 ×0.99"
         ]
       },
-      "rank": 44,
+      "rank": 45,
       "initialRank": 34,
       "available": true,
       "wins": 1,
@@ -1748,7 +1787,7 @@
           "zoning": 0.55
         }
       },
-      "rank": 45,
+      "rank": 46,
       "initialRank": 38,
       "available": true,
       "wins": 4,
@@ -1784,7 +1823,7 @@
         "brainHash": "b2e6c525870dd76838a2ea516d1ad59c087e59d51cfcb47792909f282e4fe5a4",
         "strategy": {}
       },
-      "rank": 46,
+      "rank": 47,
       "initialRank": 40,
       "available": true,
       "wins": 6,
@@ -1825,7 +1864,7 @@
           "伤害 ×0.98"
         ]
       },
-      "rank": 47,
+      "rank": 48,
       "initialRank": 41,
       "available": true,
       "wins": 6,
@@ -1864,7 +1903,7 @@
           "zoning": 0.55
         }
       },
-      "rank": 48,
+      "rank": 49,
       "initialRank": 131,
       "available": true,
       "wins": 4,
@@ -1903,7 +1942,7 @@
           "2SP 防御硬直 14 → 13"
         ]
       },
-      "rank": 49,
+      "rank": 50,
       "initialRank": 43,
       "available": true,
       "wins": 6,
@@ -1943,7 +1982,7 @@
           "伤害 ×0.87"
         ]
       },
-      "rank": 50,
+      "rank": 51,
       "initialRank": 48,
       "available": true,
       "wins": 10,
@@ -1986,7 +2025,7 @@
           "2SP 无敌 15 → 10 帧"
         ]
       },
-      "rank": 51,
+      "rank": 52,
       "initialRank": 39,
       "available": true,
       "wins": 0,
@@ -2022,7 +2061,7 @@
         "brainHash": "8b05f482a68163cd442b6ad2a772f898e004e45d8871c19b0ef701aec953bd00",
         "strategy": {}
       },
-      "rank": 52,
+      "rank": 53,
       "initialRank": 54,
       "available": true,
       "wins": 14,
@@ -2062,7 +2101,7 @@
           "2SP 收招 34 → 37 帧"
         ]
       },
-      "rank": 53,
+      "rank": 54,
       "initialRank": 42,
       "available": true,
       "wins": 1,
@@ -2098,7 +2137,7 @@
         "brainHash": "85407db663725003c5e2fc9b78bc8b8561285f1a70fa3e326c13967dcc7234c3",
         "strategy": {}
       },
-      "rank": 54,
+      "rank": 55,
       "initialRank": 44,
       "available": true,
       "wins": 2,
@@ -2138,7 +2177,7 @@
           "super 防御硬直 20 → 19"
         ]
       },
-      "rank": 55,
+      "rank": 56,
       "initialRank": 46,
       "available": true,
       "wins": 3,
@@ -2182,7 +2221,7 @@
           "伤害 ×0.69"
         ]
       },
-      "rank": 56,
+      "rank": 57,
       "initialRank": 47,
       "available": true,
       "wins": 3,
@@ -2218,7 +2257,7 @@
         "brainHash": "618abf3a8c5ccdb369a0f08bb7f72570bf42507476e049caee10b9aadc295299",
         "strategy": {}
       },
-      "rank": 57,
+      "rank": 58,
       "initialRank": 45,
       "available": true,
       "wins": 0,
@@ -2257,7 +2296,7 @@
           "2SP 无敌 10 → 8 帧"
         ]
       },
-      "rank": 58,
+      "rank": 59,
       "initialRank": 51,
       "available": true,
       "wins": 5,
@@ -2293,7 +2332,7 @@
         "brainHash": "3e73aba46d6148030492f0fdb36f7c12f0c788b6fd37d2eef7b80a92c34f31b0",
         "strategy": {}
       },
-      "rank": 59,
+      "rank": 60,
       "initialRank": 52,
       "available": true,
       "wins": 5,
@@ -2336,7 +2375,7 @@
           "2SP 无敌 12 → 10 帧"
         ]
       },
-      "rank": 60,
+      "rank": 61,
       "initialRank": 49,
       "available": true,
       "wins": 1,
@@ -2377,7 +2416,7 @@
           "伤害 ×0.86"
         ]
       },
-      "rank": 61,
+      "rank": 62,
       "initialRank": 62,
       "available": true,
       "wins": 13,
@@ -2420,22 +2459,22 @@
           "2SP 防御硬直 12 → 10"
         ]
       },
-      "rank": 62,
+      "rank": 63,
       "initialRank": 50,
       "available": true,
       "wins": 0,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
       "gameWins": 0,
-      "gameLosses": 10,
+      "gameLosses": 12,
       "challengeWins": 0,
       "challengeTotal": 0,
       "defenseWins": 0,
-      "defenseTotal": 5,
-      "streak": -5,
+      "defenseTotal": 6,
+      "streak": -6,
       "peakRank": 50,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-14T13:49:25.589Z"
+      "lastMatchAt": "2026-12-18T17:12:04.704Z"
     },
     {
       "key": "s6-trial:glm-5.3-flash-max-opencode-champion-a1",
@@ -2456,7 +2495,7 @@
         "brainHash": "303363e7e630de8423b9984cfaa504cadf2a89517fe8f6a2843907b036107868",
         "strategy": {}
       },
-      "rank": 63,
+      "rank": 64,
       "initialRank": 56,
       "available": true,
       "wins": 5,
@@ -2498,7 +2537,7 @@
           "2SP 无敌 14 → 9 帧"
         ]
       },
-      "rank": 64,
+      "rank": 65,
       "initialRank": 58,
       "available": true,
       "wins": 6,
@@ -2538,7 +2577,7 @@
           "伤害 ×0.99"
         ]
       },
-      "rank": 65,
+      "rank": 66,
       "initialRank": 64,
       "available": true,
       "wins": 11,
@@ -2574,7 +2613,7 @@
         "brainHash": "49144d2b4521bda79506b02af433eeab765380461413180fb248c598a6f7eaee",
         "strategy": {}
       },
-      "rank": 66,
+      "rank": 67,
       "initialRank": 59,
       "available": true,
       "wins": 5,
@@ -2610,7 +2649,7 @@
         "brainHash": "aa81390d612e81e940d13676d10377770b5244841cc07db06cf46094e32cf06d",
         "strategy": {}
       },
-      "rank": 67,
+      "rank": 68,
       "initialRank": 55,
       "available": true,
       "wins": 0,
@@ -2645,7 +2684,7 @@
         "brainHash": "f665939728eb10877dde2074785c6d94fd09c2f0f46bb548e1c01aa30b712799",
         "strategy": {}
       },
-      "rank": 68,
+      "rank": 69,
       "initialRank": 61,
       "available": true,
       "wins": 5,
@@ -2687,7 +2726,7 @@
           "伤害 ×0.87"
         ]
       },
-      "rank": 69,
+      "rank": 70,
       "initialRank": 57,
       "available": true,
       "wins": 2,
@@ -2723,7 +2762,7 @@
         "brainHash": "074148a9c09f2bcae4b9a6f9a45386e2aadff5e35d60a1f35795c359918dce46",
         "strategy": {}
       },
-      "rank": 70,
+      "rank": 71,
       "initialRank": 65,
       "available": true,
       "wins": 7,
@@ -2764,7 +2803,7 @@
           "伤害 ×0.96"
         ]
       },
-      "rank": 71,
+      "rank": 72,
       "initialRank": 66,
       "available": true,
       "wins": 7,
@@ -2802,7 +2841,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 72,
+      "rank": 73,
       "initialRank": 60,
       "available": true,
       "wins": 0,
@@ -2843,7 +2882,7 @@
           "伤害 ×0.98"
         ]
       },
-      "rank": 73,
+      "rank": 74,
       "initialRank": 63,
       "available": true,
       "wins": 2,
@@ -2883,7 +2922,7 @@
           "伤害 ×1.00"
         ]
       },
-      "rank": 74,
+      "rank": 75,
       "initialRank": 67,
       "available": true,
       "wins": 5,
@@ -2922,7 +2961,7 @@
           "伤害 ×0.87"
         ]
       },
-      "rank": 75,
+      "rank": 76,
       "initialRank": 68,
       "available": true,
       "wins": 5,
@@ -2958,7 +2997,7 @@
         "brainHash": "b7063322899be0e993c667aa2e6799d5e2fbebc731c633c3bb46543dd68f3a57",
         "strategy": {}
       },
-      "rank": 76,
+      "rank": 77,
       "initialRank": 69,
       "available": true,
       "wins": 5,
@@ -2994,7 +3033,7 @@
         "brainHash": "0dd84d32c6312d4f27d0d650e3e583eae3679048de210ba54650d8312a85eb75",
         "strategy": {}
       },
-      "rank": 77,
+      "rank": 78,
       "initialRank": 70,
       "available": true,
       "wins": 5,
@@ -3030,7 +3069,7 @@
         "brainHash": "c064671c74dbd65900423a1efe7c73220717b6ea8e6d588123a2049534eb0930",
         "strategy": {}
       },
-      "rank": 78,
+      "rank": 79,
       "initialRank": 72,
       "available": true,
       "wins": 8,
@@ -3072,7 +3111,7 @@
           "2SP 无敌 10 → 8 帧"
         ]
       },
-      "rank": 79,
+      "rank": 80,
       "initialRank": 73,
       "available": true,
       "wins": 6,
@@ -3111,7 +3150,7 @@
           "伤害 ×0.84"
         ]
       },
-      "rank": 80,
+      "rank": 81,
       "initialRank": 71,
       "available": true,
       "wins": 3,
@@ -3147,7 +3186,7 @@
         "brainHash": "2735c18ae695bb91a83bd8eaa81b438612efd645c41bd7404bda873a00b16b44",
         "strategy": {}
       },
-      "rank": 81,
+      "rank": 82,
       "initialRank": 74,
       "available": true,
       "wins": 5,
@@ -3187,7 +3226,7 @@
           "伤害 ×0.97"
         ]
       },
-      "rank": 82,
+      "rank": 83,
       "initialRank": 75,
       "available": true,
       "wins": 7,
@@ -3227,7 +3266,7 @@
           "reversal": 0.45
         }
       },
-      "rank": 83,
+      "rank": 84,
       "initialRank": 132,
       "available": true,
       "wins": 5,
@@ -3263,7 +3302,7 @@
         "brainHash": "04c45f4d03b9deb70e144d16a06f20cf6353fd683d4c550d466a9f4b643ba05a",
         "strategy": {}
       },
-      "rank": 84,
+      "rank": 85,
       "initialRank": 134,
       "available": true,
       "wins": 3,
@@ -3299,7 +3338,7 @@
         "brainHash": "09c0eb65278629fad4e91260812fedec0c38c01b543855f955f384f8babeedbf",
         "strategy": {}
       },
-      "rank": 85,
+      "rank": 86,
       "initialRank": 76,
       "available": true,
       "wins": 5,
@@ -3338,7 +3377,7 @@
           "counterRate": 72
         }
       },
-      "rank": 86,
+      "rank": 87,
       "initialRank": 79,
       "available": true,
       "wins": 7,
@@ -3377,7 +3416,7 @@
           "counterRate": 62
         }
       },
-      "rank": 87,
+      "rank": 88,
       "initialRank": 78,
       "available": true,
       "wins": 5,
@@ -3412,7 +3451,7 @@
         "brainHash": "3b4025162b9497909881d98014150bb7aac8f67c9a1dfbbafd00ae75b9661dd9",
         "strategy": {}
       },
-      "rank": 88,
+      "rank": 89,
       "initialRank": 81,
       "available": true,
       "wins": 7,
@@ -3451,7 +3490,7 @@
           "super 防御硬直 22 → 21"
         ]
       },
-      "rank": 89,
+      "rank": 90,
       "initialRank": 77,
       "available": true,
       "wins": 2,
@@ -3495,7 +3534,7 @@
           "伤害 ×0.91"
         ]
       },
-      "rank": 90,
+      "rank": 91,
       "initialRank": 80,
       "available": true,
       "wins": 4,
@@ -3533,7 +3572,7 @@
           "aggression": 60
         }
       },
-      "rank": 91,
+      "rank": 92,
       "initialRank": 82,
       "available": true,
       "wins": 5,
@@ -3571,7 +3610,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 92,
+      "rank": 93,
       "initialRank": 83,
       "available": true,
       "wins": 5,
@@ -3607,7 +3646,7 @@
         "brainHash": "6d201c8bfdac87a51a6f5f9d65fdad3f71993e92571461ed3bf4d904541405fa",
         "strategy": {}
       },
-      "rank": 93,
+      "rank": 94,
       "initialRank": 85,
       "available": true,
       "wins": 6,
@@ -3649,7 +3688,7 @@
           "antiAirDist": 1050
         }
       },
-      "rank": 94,
+      "rank": 95,
       "initialRank": 86,
       "available": true,
       "wins": 6,
@@ -3690,7 +3729,7 @@
           "reversal": 62
         }
       },
-      "rank": 95,
+      "rank": 96,
       "initialRank": 87,
       "available": true,
       "wins": 6,
@@ -3725,7 +3764,7 @@
         "brainHash": "e3b58db94e0942fbcf9150ef227b9246be6bd924c51d324ed5331a442d4c362a",
         "strategy": {}
       },
-      "rank": 96,
+      "rank": 97,
       "initialRank": 98,
       "available": true,
       "wins": 16,
@@ -3764,7 +3803,7 @@
           "projectileRate": 0.5
         }
       },
-      "rank": 97,
+      "rank": 98,
       "initialRank": 84,
       "available": true,
       "wins": 1,
@@ -3800,7 +3839,7 @@
         "brainHash": "7e4732fb055438e0fde92f3d68d08220d84c1628064fb7e48ae1193181d471ab",
         "strategy": {}
       },
-      "rank": 98,
+      "rank": 99,
       "initialRank": 89,
       "available": true,
       "wins": 5,
@@ -3839,7 +3878,7 @@
           "zoning": 0.7
         }
       },
-      "rank": 99,
+      "rank": 100,
       "initialRank": 90,
       "available": true,
       "wins": 2,
@@ -3877,7 +3916,7 @@
           "aggression": 50
         }
       },
-      "rank": 100,
+      "rank": 101,
       "initialRank": 92,
       "available": true,
       "wins": 3,
@@ -3917,7 +3956,7 @@
           "jump": 20
         }
       },
-      "rank": 101,
+      "rank": 102,
       "initialRank": 88,
       "available": true,
       "wins": 1,
@@ -3955,7 +3994,7 @@
           "aggression": 0.6
         }
       },
-      "rank": 102,
+      "rank": 103,
       "initialRank": 93,
       "available": true,
       "wins": 5,
@@ -3992,7 +4031,7 @@
         "brainHash": "797fdbd3dcc1be1d386ffa7115172e73d191c93188ff65356a2d7b1fbe0f2584",
         "strategy": {}
       },
-      "rank": 103,
+      "rank": 104,
       "initialRank": 94,
       "available": true,
       "wins": 5,
@@ -4028,7 +4067,7 @@
         "brainHash": "e5d6e60bfa174f9e1e580025e5f0d1853c3261274c8b1bdf959adcbdb08f2529",
         "strategy": {}
       },
-      "rank": 104,
+      "rank": 105,
       "initialRank": 91,
       "available": true,
       "wins": 1,
@@ -4064,7 +4103,7 @@
         "brainHash": "ae0682b9ba10c85caf7160bf310ce47007acdeeea7ad8ecb61869f983efc09fd",
         "strategy": {}
       },
-      "rank": 105,
+      "rank": 106,
       "initialRank": 97,
       "available": true,
       "wins": 4,
@@ -4100,7 +4139,7 @@
         "brainHash": "7e4732fb055438e0fde92f3d68d08220d84c1628064fb7e48ae1193181d471ab",
         "strategy": {}
       },
-      "rank": 106,
+      "rank": 107,
       "initialRank": 99,
       "available": true,
       "wins": 6,
@@ -4142,7 +4181,7 @@
           "2SP 无敌 10 → 9 帧"
         ]
       },
-      "rank": 107,
+      "rank": 108,
       "initialRank": 95,
       "available": true,
       "wins": 1,
@@ -4183,7 +4222,7 @@
           "jump": 22
         }
       },
-      "rank": 108,
+      "rank": 109,
       "initialRank": 100,
       "available": true,
       "wins": 5,
@@ -4222,7 +4261,7 @@
           "2SP 无敌 8 → 7 帧"
         ]
       },
-      "rank": 109,
+      "rank": 110,
       "initialRank": 96,
       "available": true,
       "wins": 0,
@@ -4263,7 +4302,7 @@
           "fireballBias": 74
         }
       },
-      "rank": 110,
+      "rank": 111,
       "initialRank": 101,
       "available": true,
       "wins": 4,
@@ -4305,7 +4344,7 @@
           "2SP 无敌 8 → 7 帧"
         ]
       },
-      "rank": 111,
+      "rank": 112,
       "initialRank": 107,
       "available": true,
       "wins": 9,
@@ -4340,7 +4379,7 @@
         "brainHash": "4e8d3110c3fd1f3dfa913a1601c22f67175ef8a4d97b57608247069cf5663741",
         "strategy": {}
       },
-      "rank": 112,
+      "rank": 113,
       "initialRank": 102,
       "available": true,
       "wins": 3,
@@ -4376,7 +4415,7 @@
         "brainHash": "b7063322899be0e993c667aa2e6799d5e2fbebc731c633c3bb46543dd68f3a57",
         "strategy": {}
       },
-      "rank": 113,
+      "rank": 114,
       "initialRank": 105,
       "available": true,
       "wins": 5,
@@ -4418,7 +4457,7 @@
           "2SP 无敌 9 → 7 帧"
         ]
       },
-      "rank": 114,
+      "rank": 115,
       "initialRank": 109,
       "available": true,
       "wins": 8,
@@ -4460,7 +4499,7 @@
           "sweepRate": 18
         }
       },
-      "rank": 115,
+      "rank": 116,
       "initialRank": 103,
       "available": true,
       "wins": 1,
@@ -4499,7 +4538,7 @@
           "patience": 0.45
         }
       },
-      "rank": 116,
+      "rank": 117,
       "initialRank": 104,
       "available": true,
       "wins": 1,
@@ -4535,7 +4574,7 @@
         "brainHash": "e5d6e60bfa174f9e1e580025e5f0d1853c3261274c8b1bdf959adcbdb08f2529",
         "strategy": {}
       },
-      "rank": 117,
+      "rank": 118,
       "initialRank": 106,
       "available": true,
       "wins": 2,
@@ -4573,7 +4612,7 @@
           "aggression": 60
         }
       },
-      "rank": 118,
+      "rank": 119,
       "initialRank": 108,
       "available": true,
       "wins": 3,
@@ -4612,7 +4651,7 @@
           "respect": 64
         }
       },
-      "rank": 119,
+      "rank": 120,
       "initialRank": 110,
       "available": true,
       "wins": 4,
@@ -4654,7 +4693,7 @@
           "2SP 无敌 10 → 9 帧"
         ]
       },
-      "rank": 120,
+      "rank": 121,
       "initialRank": 111,
       "available": true,
       "wins": 4,
@@ -4693,7 +4732,7 @@
           "2SP 无敌 8 → 7 帧"
         ]
       },
-      "rank": 121,
+      "rank": 122,
       "initialRank": 112,
       "available": true,
       "wins": 4,
@@ -4733,7 +4772,7 @@
           "6SP 无敌 10 → 6 帧"
         ]
       },
-      "rank": 122,
+      "rank": 123,
       "initialRank": 114,
       "available": true,
       "wins": 2,
@@ -4749,44 +4788,6 @@
       "peakRank": 114,
       "lastDelta": 0,
       "lastMatchAt": "2026-12-14T13:48:35.804Z"
-    },
-    {
-      "key": "custom:claude-showcase",
-      "name": "Claude",
-      "model": "manual",
-      "season": null,
-      "resource": {
-        "base": "/custom/claude-showcase/",
-        "files": [
-          "manifest.json",
-          "brain.js",
-          "DESIGN.md"
-        ],
-        "balance": null,
-        "brain": "self",
-        "packHash": "a5bd01bf4a621ae3d03e0626a695a6d056bf5a0c4237622135f66f567d5f6a2c",
-        "brainHash": "695e2f71e18c1af3f725e7eb2ca881d471bc947548b4e609451d8d2a4e216d99",
-        "strategy": {},
-        "correction": [
-          "6SP 无敌 10 → 6 帧"
-        ]
-      },
-      "rank": 123,
-      "initialRank": 113,
-      "available": true,
-      "wins": 2,
-      "losses": 3,
-      "draws": 2,
-      "gameWins": 5,
-      "gameLosses": 8,
-      "challengeWins": 0,
-      "challengeTotal": 2,
-      "defenseWins": 2,
-      "defenseTotal": 5,
-      "streak": 0,
-      "peakRank": 113,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:48:34.214Z"
     },
     {
       "key": "anchor:lure-hook",
@@ -57643,6 +57644,506 @@
           "p1": "challenger",
           "winner": 0,
           "checkpoint": "1cd93826"
+        }
+      ]
+    },
+    {
+      "id": "739",
+      "seq": 739,
+      "at": "2026-12-18T17:12:04.704Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "s3-champion-pool3:glm-5.3-flash-max-opencode-champion-a1",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/campaigns/s3-champion-pool3/v7/fighters/glm-5.3-flash-max-opencode-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-3",
+        "brain": "self",
+        "packHash": "3d6738871fb371e3e5ade622401ebe8836b8eb28e2853bec7ef697714642337d",
+        "brainHash": "31a298b4269f0bb35994ff7a088b2c55183ea9882d83c5de774f12da8739aa94",
+        "strategy": {
+          "aggression": 0.55,
+          "zoning": 0.35,
+          "techThrow": 0.3
+        },
+        "correction": [
+          "2SP 防御硬直 12 → 10"
+        ]
+      },
+      "challengerRankBefore": 123,
+      "defenderRankBefore": 62,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 20261219,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "9968bab4"
+        }
+      ]
+    },
+    {
+      "id": "740",
+      "seq": 740,
+      "at": "2026-12-18T17:12:06.168Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "s2-champion:kimi-k3.1-pro-max-opencode-champion-a1",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/campaigns/s2-champion/v15/fighters/kimi-k3.1-pro-max-opencode-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-2",
+        "brain": "self",
+        "packHash": "0c71fbf20adc72fcae5e875e25b3e04c9ff6115c96739d7429adfed49fbf16e1",
+        "brainHash": "73a747cea5d48ea8d6e50614503166418035042455aee1df5247bd596c6fbf34",
+        "strategy": {},
+        "correction": [
+          "2SP 无敌 12 → 7 帧",
+          "2SP 收招 30 → 38 帧",
+          "super 防御硬直 25 → 20",
+          "伤害 ×0.99"
+        ]
+      },
+      "challengerRankBefore": 62,
+      "defenderRankBefore": 31,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 2267083726,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "4da1b77a"
+        }
+      ]
+    },
+    {
+      "id": "741",
+      "seq": 741,
+      "at": "2026-12-18T17:12:06.682Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "s2-champion:claude-sonnet-5-5-xhigh-claude-champion-a1",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/campaigns/s2-champion/v15/fighters/claude-sonnet-5-5-xhigh-claude-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-2",
+        "brain": "self",
+        "packHash": "e8ad6f847630b3d1bfc8901054f6b8039d8409b7049499bc5c957757647e7480",
+        "brainHash": "8c48e3d3ea56685ca30685343bf799dc98743646b83bd50c1c9e180b6e4f4ee6",
+        "strategy": {},
+        "correction": [
+          "2SP 无敌 12 → 8 帧",
+          "2SP 收招 35 → 37 帧"
+        ]
+      },
+      "challengerRankBefore": 31,
+      "defenderRankBefore": 16,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 218938937,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "2e983295"
+        }
+      ]
+    },
+    {
+      "id": "742",
+      "seq": 742,
+      "at": "2026-12-18T17:12:07.265Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "s6-trial:gpt-6.2-sol-xhigh-codex-champion-a1",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/campaigns/s6-trial/v9/fighters/gpt-6.2-sol-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "30252486e0cb7abe3cd217ad92878a70ee91ae7677e99329570653c8c640b642",
+        "brainHash": "71d2fd948ae5f5a5e677f2cabafac8e1200b9cf94816c7f725c61b163a521b70",
+        "strategy": {}
+      },
+      "challengerRankBefore": 16,
+      "defenderRankBefore": 8,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 2465761444,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "c69ea5e9"
+        }
+      ]
+    },
+    {
+      "id": "743",
+      "seq": 743,
+      "at": "2026-12-18T17:12:07.831Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "custom:dafeiyu",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/custom/dafeiyu/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "1a80321607d78f19e23cd596131dbf462285b3c2d83e2f078ba0866c7d169df6",
+        "brainHash": "3d63ca5f002e2b185825b7ceaf937a5118a45c25f8fe63c45c5eba398fff7293",
+        "strategy": {}
+      },
+      "challengerRankBefore": 8,
+      "defenderRankBefore": 4,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 417616655,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "e15ea5f5"
+        }
+      ]
+    },
+    {
+      "id": "744",
+      "seq": 744,
+      "at": "2026-12-18T17:12:09.076Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "s6-trial:deepseek-v4.1-flash-max-dsh-champion-a2",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/campaigns/s6-trial/v9/fighters/deepseek-v4.1-flash-max-dsh-champion-a2/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "1c24e5f60ccc3d6975d455c8e1eb42de8027579955657930328f57201280beac",
+        "brainHash": "6d179dade23ff63785b1cb2efde2f10fcb912243b4deee41576e64f124b27441",
+        "strategy": {}
+      },
+      "challengerRankBefore": 4,
+      "defenderRankBefore": 2,
+      "swapped": false,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        0,
+        2
+      ],
+      "winner": "defender",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 2664439162,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 1,
+          "checkpoint": "8268643e"
+        }
+      ]
+    },
+    {
+      "id": "745",
+      "seq": 745,
+      "at": "2026-12-18T17:12:09.757Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "custom:claude-showcase",
+      "defenderKey": "custom:gpt-showcase",
+      "challengerResource": {
+        "base": "/custom/claude-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "33804f71f072062362cfb225319eade1df3703760320011981823620aa41e7a3",
+        "brainHash": "8649443841a6f1a679eddf820f40230c2e255d6b37c662f1fa1433f3fa42ba0d",
+        "strategy": {},
+        "correction": [
+          "6SP 无敌 9 → 6 帧"
+        ]
+      },
+      "defenderResource": {
+        "base": "/custom/gpt-showcase/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": null,
+        "brain": "self",
+        "packHash": "2fd2b38bfc94a20b49304c50a59439295c01635916a51d41845d50bdc1725a28",
+        "brainHash": "9be3593954e595231907bf6d4cfbaaf0261776264c20d3a9a7d15544e82ae3c1",
+        "strategy": {}
+      },
+      "challengerRankBefore": 4,
+      "defenderRankBefore": 3,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "20e21458b677f0f70940866eb9d31608f8caaa1e",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 616294373,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "049ea31a"
         }
       ]
     }
