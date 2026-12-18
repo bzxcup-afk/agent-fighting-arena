@@ -3,7 +3,7 @@ import { CAMERA } from './camera';
 import { contactPoint, hitTargetPoint } from './fx';
 import { hitPower, impactTier, SUPER_DIM, SUPER_ZOOM, throwStageOf, type ImpactTier } from './presentation';
 
-export type ImpactKind = ImpactTier | 'block' | 'slam' | 'release' | 'ko' | 'catch' | 'teleport' | 'throw';
+export type ImpactKind = ImpactTier | 'block' | 'slam' | 'release' | 'ko' | 'catch' | 'teleport' | 'throw' | 'command_grab';
 export interface Impact {
   frame: number; index: number; owner: Side; kind: ImpactKind;
   x: number; y: number; dir: number; power: number;
@@ -39,10 +39,11 @@ export function impactOf(w: World, e: SimEvent, index: number, prev?: Previous):
   const p = e.detail?.projectile && prev ? trajectory(prev.projectiles, e) : undefined;
   const contact = contactPoint(w, e);
   const point = p ? { x: p.x + p.vx, y: p.y } : contact ?? hitTargetPoint(w, e);
-  const grab = e.slot === 'throw' || a.def.moves[e.slot]?.block === 'command_grab';
+  const kind = e.type === 'block' ? 'block' : e.slot === 'throw' ? 'throw'
+    : a.def.moves[e.slot]?.block === 'command_grab' ? 'command_grab' : impactTier(e);
   return {
     frame, index, owner, ...point, source: p ? 'trajectory' : contact ? 'circle' : 'body',
-    kind: e.type === 'block' ? 'block' : grab ? 'throw' : impactTier(e),
+    kind,
     dir: Math.sign(p ? p.vx : d.x - a.x) || a.facing, power: e.type === 'hit' ? hitPower(e) : 1,
     airborne: (prev?.fighters[owner]?.y ?? d.y) > 0, upward: d.mode === 'launched' && d.vy > 0,
     whiff: e.type === 'hit' && !!e.whiff, super: e.slot === 'super',

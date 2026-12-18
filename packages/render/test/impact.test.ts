@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createWorld, startMove, type Projectile } from '@arena/sim';
-import { makeTestFighter } from '@arena/spec/testing';
+import { EXTRA_MOVES, makeTestFighter } from '@arena/spec/testing';
 import { impactOf, impactShake, snapshot, SuperCue, superCamera } from '../src/impact';
 import { reactionPose } from '../src/presentation';
 
@@ -8,6 +8,15 @@ function world() { return createWorld(makeTestFighter('a'), makeTestFighter('b')
 const hit = { type: 'hit', attacker: 0, slot: '5H', damage: 90, counter: false, combo: 1 } as const;
 
 describe('按模拟事件生成演出', () => {
+  it('只在指令投成立时扣合，普通投和拆投保持原样，不额外震屏', () => {
+    const w = createWorld(makeTestFighter('a'), makeTestFighter('b', { '2SP': EXTRA_MOVES.cgrab }));
+    const grab = impactOf(w, { ...hit, attacker: 1, slot: '2SP' }, 0)!;
+    expect(grab).toMatchObject({ kind: 'command_grab', owner: 0, dir: -1 });
+    expect(impactShake([grab], w.frame, 6, 16/9)).toBe(0);
+    expect(impactOf(w, { ...hit, slot: 'throw' }, 0)?.kind).toBe('throw');
+    expect(impactOf(w, { type: 'throw_tech' }, 0)).toBeNull();
+    expect(impactOf(w, { type: 'danger', side: 1, slot: '2SP' }, 0)).toBeNull();
+  });
   it('唯一道具按前帧速度外推，重叠道具回退身躯', () => {
     const w = world();
     const p: Projectile = { owner: 0, slot: '5H', x: 1190, y: 720, vx: 80, r: 100, life: 8, cooldown: 0, hits: 1 };

@@ -1,6 +1,7 @@
 import { Mesh, ShaderMaterial, VertexBuffer, type Scene } from '@babylonjs/core';
 import type { ShapeOffsets } from './debug';
 import type { Impact } from './impact';
+import type { Side } from '@arena/sim';
 
 // 所有接触造型共用一个动态网格。顶点按事件种子和年龄重建，暂停时不依赖粒子系统的时钟。
 const MAX = 1536;
@@ -11,7 +12,8 @@ export class ImpactView {
   private readonly colors = new Float32Array(MAX * 12);
   private count = 0;
 
-  constructor(scene: Scene, private readonly low: boolean) {
+  constructor(scene: Scene, private readonly low: boolean, private readonly reduced: boolean,
+    private readonly chest: (side: Side) => { x: number; y: number } | null) {
     const mesh = this.mesh = new Mesh('contact-strokes', scene);
     mesh.isPickable = false;
     mesh.alwaysSelectAsActiveMesh = true;
@@ -46,16 +48,19 @@ export class ImpactView {
     this.count = 0;
     for (const e of events) {
       const age = frame - e.frame;
+      const grab = e.kind === 'command_grab';
+      const guard = e.kind === 'block', slam = e.kind === 'slam', release = e.kind === 'release';
+      const counter = e.kind === 'counter', heavy = e.kind === 'heavy', big = e.kind === 'super';
+      const life = big ? 13 : grab || slam || e.kind === 'ko' ? 12 : counter ? 11 : heavy ? 10 : 6;
+      if (age < 0 || age >= life) continue;
       const dx = age ? 0 : off[e.owner][0], dy = age ? 0 : off[e.owner][1];
       // 校正朝相机方向的绘制偏移，避免边角接触点因透视向外漂移。
       const cam = this.mesh.getScene().activeCamera!.position;
       const k = .39 / cam.z;
-      const x = (e.x + dx) / 1000 * (1-k) + cam.x*k;
-      const y = (e.y + dy) / 1000 * (1-k) + cam.y*k;
-      const guard = e.kind === 'block', slam = e.kind === 'slam', release = e.kind === 'release';
-      const counter = e.kind === 'counter', heavy = e.kind === 'heavy', big = e.kind === 'super';
-      const life = big ? 13 : slam || e.kind === 'ko' ? 12 : counter ? 11 : heavy ? 10 : 6;
-      if (age < 0 || age >= life) continue;
+      // 指令投成立时被投方已经被举起，模拟坐标仍在地面。
+      const anchor = grab ? this.chest(e.owner) : null;
+      const x = (anchor?.x ?? (e.x + dx) / 1000) * (1-k) + cam.x*k;
+      const y = (anchor?.y ?? (e.y + dy) / 1000) * (1-k) + cam.y*k;
       const t = age / life, opacity = 1 - t*t;
       const tint = guard ? 0x9ceaff : slam ? 0xedcfaa : big || release ? 0xffad55 : counter ? 0xff6244 : 0xffcc65;
       let seed = (e.frame * 397 + e.index * 7919 + 1337) >>> 0;
@@ -64,11 +69,11 @@ export class ImpactView {
         const c = Math.cos(angle), s = Math.sin(angle), u = x+e.dir*c*start, v = y+s*start;
         this.tri(u-e.dir*s*width,v+c*width, u+e.dir*s*width,v-c*width, u+e.dir*c*len,v+s*len,col,alpha);
       };
-      const arc = (r: number, half: number, width: number, col: number) => {
+      const arc = (r: number, half: number, width: number, col: number, dir = e.dir) => {
         const n = this.low ? 12 : 30;
         for (let j=0; j<n; j++) {
           const a = half*(2*j/n-1), b = half*(2*(j+1)/n-1);
-          const ca = -e.dir*Math.cos(a), sa = Math.sin(a), cb = -e.dir*Math.cos(b), sb = Math.sin(b);
+          const ca = -dir*Math.cos(a), sa = Math.sin(a), cb = -dir*Math.cos(b), sb = Math.sin(b);
           const u = x+r*ca, v = y+r*sa, q = x+r*cb, z = y+r*sb;
           this.tri(u,v,q,z,u+width*ca,v+width*sa,col,opacity);
           this.tri(q,z,q+width*cb,z+width*sb,u+width*ca,v+width*sa,col,opacity);
@@ -78,6 +83,19 @@ export class ImpactView {
         const color = e.source === 'circle' ? 0x00ffb7 : e.source === 'trajectory' ? 0x55cfff : 0xff639e;
         arc(.075,Math.PI,.014,color);
         for (let j=0;j<4;j++) stroke(j*TAU/4,.065,.10,.009,color,1);
+      }
+      if (grab) {
+        // 两侧向内扣合，留空中心。减少动态效果时直接显示闭合造型。
+        const r = .24 + (this.reduced ? 0 : .19 * Math.max(0, 1-age/5)**2);
+        for (const dir of [-1, 1]) {
+          arc(r-.014, 1.15, .073, 0x491627, dir);
+          arc(r, 1.1, .045, 0xff8b16, dir);
+          arc(r, 1.02, .018, 0xfff4bf, dir);
+          const angle = dir === 1 ? 0 : Math.PI;
+          stroke(angle, r+.04, -.15, .10, 0x491627, opacity);
+          stroke(angle, r+.03, -.115, .074, 0xffed99, opacity);
+        }
+        continue;
       }
       if (e.kind === 'ko') { arc(.16 + t*.62,Math.PI,.013,0xffedb0); continue; }
       if (guard) arc((e.super ? .35 : .24)*(1-.56*t),1.17,e.super ? .046 : .025,0xb8f6ff);

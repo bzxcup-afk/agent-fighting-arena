@@ -143,7 +143,8 @@ export class ArenaRenderer {
     this.debugView = new DebugView(scene);
     this.markers = new SideMarkers(scene);
     this.reduced = !!opts.reducedMotion;
-    this.ink = effects ? new ImpactView(scene, !!opts.fxLow || this.reduced) : null;
+    this.ink = effects ? new ImpactView(scene, !!opts.fxLow || this.reduced, this.reduced,
+      side => this.views[side].tryWorldPos('chest')) : null;
     const glowLayer = effects ? new GlowLayer('glow', scene) : null;
     if (glowLayer) glowLayer.intensity = 0.8;
     this.tone = new ScreenTone(scene.imageProcessingConfiguration, scene.imageProcessingConfiguration.exposure);
