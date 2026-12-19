@@ -3,7 +3,7 @@
   "rules": "rules-0.9.1",
   "defaultFormat": "bo3",
   "roundCount": 5,
-  "updatedAt": "2026-12-18T17:12:09.757Z",
+  "updatedAt": "2026-12-19T01:40:28.008Z",
   "entries": [
     {
       "key": "s6-trial:gpt-6.3-astra-xhigh-codex-champion-a1",
@@ -11,7 +11,7 @@
       "model": "gpt-6.3-astra",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/gpt-6.3-astra-xhigh-codex-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -47,7 +47,7 @@
       "model": "deepseek-flash",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/deepseek-v4.1-flash-max-dsh-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/deepseek-v4.1-flash-max-dsh-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -314,7 +314,7 @@
       "model": "gpt-6.2-sol",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/gpt-6.2-sol-xhigh-codex-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/gpt-6.2-sol-xhigh-codex-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -517,7 +517,7 @@
       "model": "grok-4.6",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/grok-4.6-xhigh-grok-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/grok-4.6-xhigh-grok-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -557,7 +557,7 @@
       "model": "glm-5.3-flash",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/glm-5.3-flash-max-opencode-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/glm-5.3-flash-max-opencode-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -696,19 +696,19 @@
       "rank": 18,
       "initialRank": 8,
       "available": true,
-      "wins": 2,
+      "wins": 3,
       "losses": 5,
       "draws": 0,
-      "gameWins": 6,
+      "gameWins": 8,
       "gameLosses": 11,
       "challengeWins": 0,
       "challengeTotal": 1,
-      "defenseWins": 2,
-      "defenseTotal": 6,
-      "streak": 1,
+      "defenseWins": 3,
+      "defenseTotal": 7,
+      "streak": 2,
       "peakRank": 8,
       "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T15:47:56.857Z"
+      "lastMatchAt": "2026-12-19T01:40:26.648Z"
     },
     {
       "key": "s6-trial:deepseek-v4.1-flash-max-dsh-champion-a1",
@@ -716,7 +716,7 @@
       "model": "deepseek-flash",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/deepseek-v4.1-flash-max-dsh-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/deepseek-v4.1-flash-max-dsh-champion-a1/",
         "files": [
           "manifest.json",
           "brain.js",
@@ -792,7 +792,7 @@
       "model": "deepseek-v4.1-flash",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/deepseek-v4.1-flash-max-opencode-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/deepseek-v4.1-flash-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -892,19 +892,19 @@
       "rank": 23,
       "initialRank": 18,
       "available": true,
-      "wins": 7,
+      "wins": 8,
       "losses": 6,
       "draws": 0,
-      "gameWins": 15,
+      "gameWins": 17,
       "gameLosses": 15,
       "challengeWins": 2,
       "challengeTotal": 7,
-      "defenseWins": 5,
-      "defenseTotal": 6,
-      "streak": -1,
+      "defenseWins": 6,
+      "defenseTotal": 7,
+      "streak": 1,
       "peakRank": 16,
       "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:49:51.868Z"
+      "lastMatchAt": "2026-12-19T01:40:27.479Z"
     },
     {
       "key": "s5-trial:gemini-4-hydrogen-antigravity-champion-a1",
@@ -967,19 +967,55 @@
       "rank": 25,
       "initialRank": 17,
       "available": true,
-      "wins": 4,
+      "wins": 5,
       "losses": 5,
       "draws": 0,
-      "gameWins": 10,
+      "gameWins": 12,
       "gameLosses": 11,
       "challengeWins": 1,
       "challengeTotal": 4,
-      "defenseWins": 3,
-      "defenseTotal": 5,
-      "streak": -1,
+      "defenseWins": 4,
+      "defenseTotal": 6,
+      "streak": 1,
       "peakRank": 17,
       "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:49:50.506Z"
+      "lastMatchAt": "2026-12-19T01:40:27.769Z"
+    },
+    {
+      "key": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "name": "金缮 · 裂锋",
+      "model": "Gemini 4 Helium",
+      "season": 6,
+      "resource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "rank": 26,
+      "initialRank": 137,
+      "available": true,
+      "wins": 4,
+      "losses": 3,
+      "draws": 0,
+      "gameWins": 8,
+      "gameLosses": 8,
+      "challengeWins": 4,
+      "challengeTotal": 7,
+      "defenseWins": 0,
+      "defenseTotal": 0,
+      "streak": 1,
+      "peakRank": 26,
+      "lastDelta": 1,
+      "lastMatchAt": "2026-12-19T01:40:28.008Z"
     },
     {
       "key": "s4-trial:deepseek-v4.1-flash-max-opencode-champion-a1",
@@ -1003,22 +1039,22 @@
           "2SP 防御硬直 14 → 12"
         ]
       },
-      "rank": 26,
+      "rank": 27,
       "initialRank": 21,
       "available": true,
       "wins": 7,
-      "losses": 6,
+      "losses": 7,
       "draws": 0,
       "gameWins": 17,
-      "gameLosses": 14,
+      "gameLosses": 16,
       "challengeWins": 2,
       "challengeTotal": 7,
       "defenseWins": 5,
-      "defenseTotal": 6,
-      "streak": -1,
+      "defenseTotal": 7,
+      "streak": -2,
       "peakRank": 20,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:49:49.629Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-19T01:40:28.008Z"
     },
     {
       "key": "s1-champion:grok-4.6-xhigh-grok-champion-a1",
@@ -1049,22 +1085,22 @@
           "伤害 ×1.00"
         ]
       },
-      "rank": 27,
+      "rank": 28,
       "initialRank": 15,
       "available": true,
       "wins": 0,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
-      "gameWins": 0,
-      "gameLosses": 10,
+      "gameWins": 1,
+      "gameLosses": 12,
       "challengeWins": 0,
       "challengeTotal": 0,
       "defenseWins": 0,
-      "defenseTotal": 5,
-      "streak": -5,
+      "defenseTotal": 6,
+      "streak": -6,
       "peakRank": 15,
       "lastDelta": -1,
-      "lastMatchAt": "2026-12-14T13:49:48.757Z"
+      "lastMatchAt": "2026-12-19T01:40:26.865Z"
     },
     {
       "key": "s4-trial:claude-sonnet-5-5-xhigh-claude-champion-a1",
@@ -1085,7 +1121,7 @@
         "brainHash": "c7b0221bffb1fe1dbac86bdb5d1ae722566b045d21cca067d0f87ed3cc62f0fe",
         "strategy": {}
       },
-      "rank": 28,
+      "rank": 29,
       "initialRank": 23,
       "available": true,
       "wins": 7,
@@ -1108,7 +1144,7 @@
       "model": "gpt-6.1-terra",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1121,7 +1157,7 @@
         "brainHash": "e6d65acba8256ffeadc4a0f8ee10ca26e709fd9415b3b564046ebfd49dbeec20",
         "strategy": {}
       },
-      "rank": 29,
+      "rank": 30,
       "initialRank": 22,
       "available": true,
       "wins": 5,
@@ -1160,7 +1196,7 @@
           "2SP 无敌 16 → 11 帧"
         ]
       },
-      "rank": 30,
+      "rank": 31,
       "initialRank": 24,
       "available": true,
       "wins": 6,
@@ -1199,7 +1235,7 @@
           "伤害 ×0.97"
         ]
       },
-      "rank": 31,
+      "rank": 32,
       "initialRank": 20,
       "available": true,
       "wins": 1,
@@ -1241,7 +1277,7 @@
           "伤害 ×0.99"
         ]
       },
-      "rank": 32,
+      "rank": 33,
       "initialRank": 30,
       "available": true,
       "wins": 10,
@@ -1277,7 +1313,7 @@
         "brainHash": "e532ec1a6c6b112fdf2d2fefa93d687a40415140aea28f5cc16b363b60b43964",
         "strategy": {}
       },
-      "rank": 33,
+      "rank": 34,
       "initialRank": 25,
       "available": true,
       "wins": 4,
@@ -1300,7 +1336,7 @@
       "model": "muse-ember-1.1-free",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/muse-ember-1.1-max-opencode-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/muse-ember-1.1-max-opencode-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1316,7 +1352,7 @@
           "defense": 0.6
         }
       },
-      "rank": 34,
+      "rank": 35,
       "initialRank": 27,
       "available": true,
       "wins": 5,
@@ -1355,22 +1391,22 @@
           "2SP 无敌 12 → 8 帧"
         ]
       },
-      "rank": 35,
+      "rank": 36,
       "initialRank": 31,
       "available": true,
       "wins": 8,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
-      "gameWins": 16,
-      "gameLosses": 12,
+      "gameWins": 17,
+      "gameLosses": 14,
       "challengeWins": 3,
       "challengeTotal": 8,
       "defenseWins": 5,
-      "defenseTotal": 5,
-      "streak": -1,
+      "defenseTotal": 6,
+      "streak": -2,
       "peakRank": 31,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:49:43.680Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-19T01:40:26.256Z"
     },
     {
       "key": "s3-champion:glm-5.3-flash-max-opencode-champion-a1",
@@ -1394,7 +1430,7 @@
           "伤害 ×1.00"
         ]
       },
-      "rank": 36,
+      "rank": 37,
       "initialRank": 26,
       "available": true,
       "wins": 2,
@@ -1439,7 +1475,7 @@
           "伤害 ×0.75"
         ]
       },
-      "rank": 37,
+      "rank": 38,
       "initialRank": 28,
       "available": true,
       "wins": 3,
@@ -1479,7 +1515,7 @@
           "伤害 ×0.96"
         ]
       },
-      "rank": 38,
+      "rank": 39,
       "initialRank": 29,
       "available": true,
       "wins": 3,
@@ -1520,7 +1556,7 @@
           "伤害 ×0.77"
         ]
       },
-      "rank": 39,
+      "rank": 40,
       "initialRank": 32,
       "available": true,
       "wins": 6,
@@ -1561,7 +1597,7 @@
           "伤害 ×0.70"
         ]
       },
-      "rank": 40,
+      "rank": 41,
       "initialRank": 35,
       "available": true,
       "wins": 7,
@@ -1601,7 +1637,7 @@
           "guard": 0.72
         }
       },
-      "rank": 41,
+      "rank": 42,
       "initialRank": 36,
       "available": true,
       "wins": 7,
@@ -1624,7 +1660,7 @@
       "model": "deepseek-v4.1-flash",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/deepseek-v4.1-flash-max-opencode-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/deepseek-v4.1-flash-max-opencode-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1637,7 +1673,7 @@
         "brainHash": "eece02f39f3ce1c5fa2ca8888ae857a24cbc72716696706066eb1ee4b33a5993",
         "strategy": {}
       },
-      "rank": 42,
+      "rank": 43,
       "initialRank": 33,
       "available": true,
       "wins": 3,
@@ -1660,7 +1696,7 @@
       "model": "claude-sonnet-5-5",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/claude-sonnet-5-5-xhigh-claude-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/claude-sonnet-5-5-xhigh-claude-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1673,7 +1709,7 @@
         "brainHash": "e58950bfa259c6be09f368a46cd71dc96e87b9c93364c107d8f386990f2f8ecb",
         "strategy": {}
       },
-      "rank": 43,
+      "rank": 44,
       "initialRank": 53,
       "available": true,
       "wins": 23,
@@ -1709,7 +1745,7 @@
         "brainHash": "8cc7a75c2d52722b1ab56a62f98a9ce1338a646d59412d0e4634481796bf745e",
         "strategy": {}
       },
-      "rank": 44,
+      "rank": 45,
       "initialRank": 37,
       "available": true,
       "wins": 6,
@@ -1748,7 +1784,7 @@
           "伤害 ×0.99"
         ]
       },
-      "rank": 45,
+      "rank": 46,
       "initialRank": 34,
       "available": true,
       "wins": 1,
@@ -1787,7 +1823,7 @@
           "zoning": 0.55
         }
       },
-      "rank": 46,
+      "rank": 47,
       "initialRank": 38,
       "available": true,
       "wins": 4,
@@ -1810,7 +1846,7 @@
       "model": "grok-4.6",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/grok-4.6-xhigh-grok-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/grok-4.6-xhigh-grok-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1823,7 +1859,7 @@
         "brainHash": "b2e6c525870dd76838a2ea516d1ad59c087e59d51cfcb47792909f282e4fe5a4",
         "strategy": {}
       },
-      "rank": 47,
+      "rank": 48,
       "initialRank": 40,
       "available": true,
       "wins": 6,
@@ -1864,7 +1900,7 @@
           "伤害 ×0.98"
         ]
       },
-      "rank": 48,
+      "rank": 49,
       "initialRank": 41,
       "available": true,
       "wins": 6,
@@ -1887,7 +1923,7 @@
       "model": "step-5",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/step-5-opencode-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/step-5-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -1903,7 +1939,7 @@
           "zoning": 0.55
         }
       },
-      "rank": 49,
+      "rank": 50,
       "initialRank": 131,
       "available": true,
       "wins": 4,
@@ -1942,7 +1978,7 @@
           "2SP 防御硬直 14 → 13"
         ]
       },
-      "rank": 50,
+      "rank": 51,
       "initialRank": 43,
       "available": true,
       "wins": 6,
@@ -1982,7 +2018,7 @@
           "伤害 ×0.87"
         ]
       },
-      "rank": 51,
+      "rank": 52,
       "initialRank": 48,
       "available": true,
       "wins": 10,
@@ -2025,7 +2061,7 @@
           "2SP 无敌 15 → 10 帧"
         ]
       },
-      "rank": 52,
+      "rank": 53,
       "initialRank": 39,
       "available": true,
       "wins": 0,
@@ -2061,7 +2097,7 @@
         "brainHash": "8b05f482a68163cd442b6ad2a772f898e004e45d8871c19b0ef701aec953bd00",
         "strategy": {}
       },
-      "rank": 53,
+      "rank": 54,
       "initialRank": 54,
       "available": true,
       "wins": 14,
@@ -2101,7 +2137,7 @@
           "2SP 收招 34 → 37 帧"
         ]
       },
-      "rank": 54,
+      "rank": 55,
       "initialRank": 42,
       "available": true,
       "wins": 1,
@@ -2137,7 +2173,7 @@
         "brainHash": "85407db663725003c5e2fc9b78bc8b8561285f1a70fa3e326c13967dcc7234c3",
         "strategy": {}
       },
-      "rank": 55,
+      "rank": 56,
       "initialRank": 44,
       "available": true,
       "wins": 2,
@@ -2177,7 +2213,7 @@
           "super 防御硬直 20 → 19"
         ]
       },
-      "rank": 56,
+      "rank": 57,
       "initialRank": 46,
       "available": true,
       "wins": 3,
@@ -2221,7 +2257,7 @@
           "伤害 ×0.69"
         ]
       },
-      "rank": 57,
+      "rank": 58,
       "initialRank": 47,
       "available": true,
       "wins": 3,
@@ -2257,7 +2293,7 @@
         "brainHash": "618abf3a8c5ccdb369a0f08bb7f72570bf42507476e049caee10b9aadc295299",
         "strategy": {}
       },
-      "rank": 58,
+      "rank": 59,
       "initialRank": 45,
       "available": true,
       "wins": 0,
@@ -2296,7 +2332,7 @@
           "2SP 无敌 10 → 8 帧"
         ]
       },
-      "rank": 59,
+      "rank": 60,
       "initialRank": 51,
       "available": true,
       "wins": 5,
@@ -2332,7 +2368,7 @@
         "brainHash": "3e73aba46d6148030492f0fdb36f7c12f0c788b6fd37d2eef7b80a92c34f31b0",
         "strategy": {}
       },
-      "rank": 60,
+      "rank": 61,
       "initialRank": 52,
       "available": true,
       "wins": 5,
@@ -2375,7 +2411,7 @@
           "2SP 无敌 12 → 10 帧"
         ]
       },
-      "rank": 61,
+      "rank": 62,
       "initialRank": 49,
       "available": true,
       "wins": 1,
@@ -2416,7 +2452,7 @@
           "伤害 ×0.86"
         ]
       },
-      "rank": 62,
+      "rank": 63,
       "initialRank": 62,
       "available": true,
       "wins": 13,
@@ -2459,7 +2495,7 @@
           "2SP 防御硬直 12 → 10"
         ]
       },
-      "rank": 63,
+      "rank": 64,
       "initialRank": 50,
       "available": true,
       "wins": 0,
@@ -2482,7 +2518,7 @@
       "model": "glm-5.3-flash",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/glm-5.3-flash-max-opencode-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/glm-5.3-flash-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -2495,7 +2531,7 @@
         "brainHash": "303363e7e630de8423b9984cfaa504cadf2a89517fe8f6a2843907b036107868",
         "strategy": {}
       },
-      "rank": 64,
+      "rank": 65,
       "initialRank": 56,
       "available": true,
       "wins": 5,
@@ -2537,7 +2573,7 @@
           "2SP 无敌 14 → 9 帧"
         ]
       },
-      "rank": 65,
+      "rank": 66,
       "initialRank": 58,
       "available": true,
       "wins": 6,
@@ -2577,7 +2613,7 @@
           "伤害 ×0.99"
         ]
       },
-      "rank": 66,
+      "rank": 67,
       "initialRank": 64,
       "available": true,
       "wins": 11,
@@ -2613,7 +2649,7 @@
         "brainHash": "49144d2b4521bda79506b02af433eeab765380461413180fb248c598a6f7eaee",
         "strategy": {}
       },
-      "rank": 67,
+      "rank": 68,
       "initialRank": 59,
       "available": true,
       "wins": 5,
@@ -2649,7 +2685,7 @@
         "brainHash": "aa81390d612e81e940d13676d10377770b5244841cc07db06cf46094e32cf06d",
         "strategy": {}
       },
-      "rank": 68,
+      "rank": 69,
       "initialRank": 55,
       "available": true,
       "wins": 0,
@@ -2672,7 +2708,7 @@
       "model": "subq-savant-1.4-free",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/subq-savant-1.4-max-opencode-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/subq-savant-1.4-max-opencode-champion-a2/",
         "files": [
           "manifest.json",
           "brain.js",
@@ -2684,22 +2720,22 @@
         "brainHash": "f665939728eb10877dde2074785c6d94fd09c2f0f46bb548e1c01aa30b712799",
         "strategy": {}
       },
-      "rank": 69,
+      "rank": 70,
       "initialRank": 61,
       "available": true,
       "wins": 5,
-      "losses": 5,
+      "losses": 6,
       "draws": 0,
       "gameWins": 13,
-      "gameLosses": 12,
+      "gameLosses": 14,
       "challengeWins": 2,
       "challengeTotal": 5,
       "defenseWins": 3,
-      "defenseTotal": 5,
-      "streak": -1,
+      "defenseTotal": 6,
+      "streak": -2,
       "peakRank": 61,
-      "lastDelta": 0,
-      "lastMatchAt": "2026-12-14T13:49:20.290Z"
+      "lastDelta": -1,
+      "lastMatchAt": "2026-12-19T01:40:25.760Z"
     },
     {
       "key": "s5-trial:glm-5.3-flash-max-opencode-champion-a1",
@@ -2726,7 +2762,7 @@
           "伤害 ×0.87"
         ]
       },
-      "rank": 70,
+      "rank": 71,
       "initialRank": 57,
       "available": true,
       "wins": 2,
@@ -2762,7 +2798,7 @@
         "brainHash": "074148a9c09f2bcae4b9a6f9a45386e2aadff5e35d60a1f35795c359918dce46",
         "strategy": {}
       },
-      "rank": 71,
+      "rank": 72,
       "initialRank": 65,
       "available": true,
       "wins": 7,
@@ -2803,7 +2839,7 @@
           "伤害 ×0.96"
         ]
       },
-      "rank": 72,
+      "rank": 73,
       "initialRank": 66,
       "available": true,
       "wins": 7,
@@ -2841,7 +2877,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 73,
+      "rank": 74,
       "initialRank": 60,
       "available": true,
       "wins": 0,
@@ -2882,7 +2918,7 @@
           "伤害 ×0.98"
         ]
       },
-      "rank": 74,
+      "rank": 75,
       "initialRank": 63,
       "available": true,
       "wins": 2,
@@ -2922,7 +2958,7 @@
           "伤害 ×1.00"
         ]
       },
-      "rank": 75,
+      "rank": 76,
       "initialRank": 67,
       "available": true,
       "wins": 5,
@@ -2961,7 +2997,7 @@
           "伤害 ×0.87"
         ]
       },
-      "rank": 76,
+      "rank": 77,
       "initialRank": 68,
       "available": true,
       "wins": 5,
@@ -2997,7 +3033,7 @@
         "brainHash": "b7063322899be0e993c667aa2e6799d5e2fbebc731c633c3bb46543dd68f3a57",
         "strategy": {}
       },
-      "rank": 77,
+      "rank": 78,
       "initialRank": 69,
       "available": true,
       "wins": 5,
@@ -3033,7 +3069,7 @@
         "brainHash": "0dd84d32c6312d4f27d0d650e3e583eae3679048de210ba54650d8312a85eb75",
         "strategy": {}
       },
-      "rank": 78,
+      "rank": 79,
       "initialRank": 70,
       "available": true,
       "wins": 5,
@@ -3069,7 +3105,7 @@
         "brainHash": "c064671c74dbd65900423a1efe7c73220717b6ea8e6d588123a2049534eb0930",
         "strategy": {}
       },
-      "rank": 79,
+      "rank": 80,
       "initialRank": 72,
       "available": true,
       "wins": 8,
@@ -3111,7 +3147,7 @@
           "2SP 无敌 10 → 8 帧"
         ]
       },
-      "rank": 80,
+      "rank": 81,
       "initialRank": 73,
       "available": true,
       "wins": 6,
@@ -3150,7 +3186,7 @@
           "伤害 ×0.84"
         ]
       },
-      "rank": 81,
+      "rank": 82,
       "initialRank": 71,
       "available": true,
       "wins": 3,
@@ -3186,7 +3222,7 @@
         "brainHash": "2735c18ae695bb91a83bd8eaa81b438612efd645c41bd7404bda873a00b16b44",
         "strategy": {}
       },
-      "rank": 82,
+      "rank": 83,
       "initialRank": 74,
       "available": true,
       "wins": 5,
@@ -3226,7 +3262,7 @@
           "伤害 ×0.97"
         ]
       },
-      "rank": 83,
+      "rank": 84,
       "initialRank": 75,
       "available": true,
       "wins": 7,
@@ -3249,7 +3285,7 @@
       "model": "kimi-k3.1-pro",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/kimi-k3.1-pro-max-opencode-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/kimi-k3.1-pro-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -3266,7 +3302,7 @@
           "reversal": 0.45
         }
       },
-      "rank": 84,
+      "rank": 85,
       "initialRank": 132,
       "available": true,
       "wins": 5,
@@ -3302,7 +3338,7 @@
         "brainHash": "04c45f4d03b9deb70e144d16a06f20cf6353fd683d4c550d466a9f4b643ba05a",
         "strategy": {}
       },
-      "rank": 85,
+      "rank": 86,
       "initialRank": 134,
       "available": true,
       "wins": 3,
@@ -3338,7 +3374,7 @@
         "brainHash": "09c0eb65278629fad4e91260812fedec0c38c01b543855f955f384f8babeedbf",
         "strategy": {}
       },
-      "rank": 86,
+      "rank": 87,
       "initialRank": 76,
       "available": true,
       "wins": 5,
@@ -3377,7 +3413,7 @@
           "counterRate": 72
         }
       },
-      "rank": 87,
+      "rank": 88,
       "initialRank": 79,
       "available": true,
       "wins": 7,
@@ -3416,7 +3452,7 @@
           "counterRate": 62
         }
       },
-      "rank": 88,
+      "rank": 89,
       "initialRank": 78,
       "available": true,
       "wins": 5,
@@ -3451,7 +3487,7 @@
         "brainHash": "3b4025162b9497909881d98014150bb7aac8f67c9a1dfbbafd00ae75b9661dd9",
         "strategy": {}
       },
-      "rank": 89,
+      "rank": 90,
       "initialRank": 81,
       "available": true,
       "wins": 7,
@@ -3490,7 +3526,7 @@
           "super 防御硬直 22 → 21"
         ]
       },
-      "rank": 90,
+      "rank": 91,
       "initialRank": 77,
       "available": true,
       "wins": 2,
@@ -3534,7 +3570,7 @@
           "伤害 ×0.91"
         ]
       },
-      "rank": 91,
+      "rank": 92,
       "initialRank": 80,
       "available": true,
       "wins": 4,
@@ -3572,7 +3608,7 @@
           "aggression": 60
         }
       },
-      "rank": 92,
+      "rank": 93,
       "initialRank": 82,
       "available": true,
       "wins": 5,
@@ -3610,7 +3646,7 @@
           "aggression": 0.55
         }
       },
-      "rank": 93,
+      "rank": 94,
       "initialRank": 83,
       "available": true,
       "wins": 5,
@@ -3646,7 +3682,7 @@
         "brainHash": "6d201c8bfdac87a51a6f5f9d65fdad3f71993e92571461ed3bf4d904541405fa",
         "strategy": {}
       },
-      "rank": 94,
+      "rank": 95,
       "initialRank": 85,
       "available": true,
       "wins": 6,
@@ -3688,7 +3724,7 @@
           "antiAirDist": 1050
         }
       },
-      "rank": 95,
+      "rank": 96,
       "initialRank": 86,
       "available": true,
       "wins": 6,
@@ -3729,7 +3765,7 @@
           "reversal": 62
         }
       },
-      "rank": 96,
+      "rank": 97,
       "initialRank": 87,
       "available": true,
       "wins": 6,
@@ -3764,7 +3800,7 @@
         "brainHash": "e3b58db94e0942fbcf9150ef227b9246be6bd924c51d324ed5331a442d4c362a",
         "strategy": {}
       },
-      "rank": 97,
+      "rank": 98,
       "initialRank": 98,
       "available": true,
       "wins": 16,
@@ -3803,7 +3839,7 @@
           "projectileRate": 0.5
         }
       },
-      "rank": 98,
+      "rank": 99,
       "initialRank": 84,
       "available": true,
       "wins": 1,
@@ -3839,7 +3875,7 @@
         "brainHash": "7e4732fb055438e0fde92f3d68d08220d84c1628064fb7e48ae1193181d471ab",
         "strategy": {}
       },
-      "rank": 99,
+      "rank": 100,
       "initialRank": 89,
       "available": true,
       "wins": 5,
@@ -3878,7 +3914,7 @@
           "zoning": 0.7
         }
       },
-      "rank": 100,
+      "rank": 101,
       "initialRank": 90,
       "available": true,
       "wins": 2,
@@ -3916,7 +3952,7 @@
           "aggression": 50
         }
       },
-      "rank": 101,
+      "rank": 102,
       "initialRank": 92,
       "available": true,
       "wins": 3,
@@ -3956,7 +3992,7 @@
           "jump": 20
         }
       },
-      "rank": 102,
+      "rank": 103,
       "initialRank": 88,
       "available": true,
       "wins": 1,
@@ -3994,7 +4030,7 @@
           "aggression": 0.6
         }
       },
-      "rank": 103,
+      "rank": 104,
       "initialRank": 93,
       "available": true,
       "wins": 5,
@@ -4031,7 +4067,7 @@
         "brainHash": "797fdbd3dcc1be1d386ffa7115172e73d191c93188ff65356a2d7b1fbe0f2584",
         "strategy": {}
       },
-      "rank": 104,
+      "rank": 105,
       "initialRank": 94,
       "available": true,
       "wins": 5,
@@ -4067,7 +4103,7 @@
         "brainHash": "e5d6e60bfa174f9e1e580025e5f0d1853c3261274c8b1bdf959adcbdb08f2529",
         "strategy": {}
       },
-      "rank": 105,
+      "rank": 106,
       "initialRank": 91,
       "available": true,
       "wins": 1,
@@ -4103,7 +4139,7 @@
         "brainHash": "ae0682b9ba10c85caf7160bf310ce47007acdeeea7ad8ecb61869f983efc09fd",
         "strategy": {}
       },
-      "rank": 106,
+      "rank": 107,
       "initialRank": 97,
       "available": true,
       "wins": 4,
@@ -4139,7 +4175,7 @@
         "brainHash": "7e4732fb055438e0fde92f3d68d08220d84c1628064fb7e48ae1193181d471ab",
         "strategy": {}
       },
-      "rank": 107,
+      "rank": 108,
       "initialRank": 99,
       "available": true,
       "wins": 6,
@@ -4181,7 +4217,7 @@
           "2SP 无敌 10 → 9 帧"
         ]
       },
-      "rank": 108,
+      "rank": 109,
       "initialRank": 95,
       "available": true,
       "wins": 1,
@@ -4222,7 +4258,7 @@
           "jump": 22
         }
       },
-      "rank": 109,
+      "rank": 110,
       "initialRank": 100,
       "available": true,
       "wins": 5,
@@ -4261,7 +4297,7 @@
           "2SP 无敌 8 → 7 帧"
         ]
       },
-      "rank": 110,
+      "rank": 111,
       "initialRank": 96,
       "available": true,
       "wins": 0,
@@ -4302,7 +4338,7 @@
           "fireballBias": 74
         }
       },
-      "rank": 111,
+      "rank": 112,
       "initialRank": 101,
       "available": true,
       "wins": 4,
@@ -4344,7 +4380,7 @@
           "2SP 无敌 8 → 7 帧"
         ]
       },
-      "rank": 112,
+      "rank": 113,
       "initialRank": 107,
       "available": true,
       "wins": 9,
@@ -4379,7 +4415,7 @@
         "brainHash": "4e8d3110c3fd1f3dfa913a1601c22f67175ef8a4d97b57608247069cf5663741",
         "strategy": {}
       },
-      "rank": 113,
+      "rank": 114,
       "initialRank": 102,
       "available": true,
       "wins": 3,
@@ -4415,7 +4451,7 @@
         "brainHash": "b7063322899be0e993c667aa2e6799d5e2fbebc731c633c3bb46543dd68f3a57",
         "strategy": {}
       },
-      "rank": 114,
+      "rank": 115,
       "initialRank": 105,
       "available": true,
       "wins": 5,
@@ -4457,7 +4493,7 @@
           "2SP 无敌 9 → 7 帧"
         ]
       },
-      "rank": 115,
+      "rank": 116,
       "initialRank": 109,
       "available": true,
       "wins": 8,
@@ -4499,7 +4535,7 @@
           "sweepRate": 18
         }
       },
-      "rank": 116,
+      "rank": 117,
       "initialRank": 103,
       "available": true,
       "wins": 1,
@@ -4522,7 +4558,7 @@
       "model": "muse-ember-1.1-free",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/muse-ember-1.1-max-opencode-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/muse-ember-1.1-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -4538,7 +4574,7 @@
           "patience": 0.45
         }
       },
-      "rank": 117,
+      "rank": 118,
       "initialRank": 104,
       "available": true,
       "wins": 1,
@@ -4574,7 +4610,7 @@
         "brainHash": "e5d6e60bfa174f9e1e580025e5f0d1853c3261274c8b1bdf959adcbdb08f2529",
         "strategy": {}
       },
-      "rank": 118,
+      "rank": 119,
       "initialRank": 106,
       "available": true,
       "wins": 2,
@@ -4612,7 +4648,7 @@
           "aggression": 60
         }
       },
-      "rank": 119,
+      "rank": 120,
       "initialRank": 108,
       "available": true,
       "wins": 3,
@@ -4651,7 +4687,7 @@
           "respect": 64
         }
       },
-      "rank": 120,
+      "rank": 121,
       "initialRank": 110,
       "available": true,
       "wins": 4,
@@ -4693,7 +4729,7 @@
           "2SP 无敌 10 → 9 帧"
         ]
       },
-      "rank": 121,
+      "rank": 122,
       "initialRank": 111,
       "available": true,
       "wins": 4,
@@ -4732,7 +4768,7 @@
           "2SP 无敌 8 → 7 帧"
         ]
       },
-      "rank": 122,
+      "rank": 123,
       "initialRank": 112,
       "available": true,
       "wins": 4,
@@ -4772,7 +4808,7 @@
           "6SP 无敌 10 → 6 帧"
         ]
       },
-      "rank": 123,
+      "rank": 124,
       "initialRank": 114,
       "available": true,
       "wins": 2,
@@ -4795,7 +4831,7 @@
       "model": "Grok 4.6",
       "season": null,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/anchor-lure-hook/",
+        "base": "/campaigns/s6-trial/v10/fighters/anchor-lure-hook/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -4808,7 +4844,7 @@
         "brainHash": "70d2c81c00ca594f7881684dda2f093a56f3fa87c799654ef47231cc151212a3",
         "strategy": {}
       },
-      "rank": 124,
+      "rank": 125,
       "initialRank": 115,
       "available": true,
       "wins": 3,
@@ -4831,7 +4867,7 @@
       "model": "Grok 4.6",
       "season": null,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/anchor-lure-moth/",
+        "base": "/campaigns/s6-trial/v10/fighters/anchor-lure-moth/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -4851,7 +4887,7 @@
           "2SP 无敌 10 → 7 帧"
         ]
       },
-      "rank": 125,
+      "rank": 126,
       "initialRank": 116,
       "available": true,
       "wins": 3,
@@ -4874,7 +4910,7 @@
       "model": "Grok 4.6",
       "season": null,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/anchor-silk-fox/",
+        "base": "/campaigns/s6-trial/v10/fighters/anchor-silk-fox/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -4893,7 +4929,7 @@
           "2SP 无敌 10 → 7 帧"
         ]
       },
-      "rank": 126,
+      "rank": 127,
       "initialRank": 120,
       "available": true,
       "wins": 6,
@@ -4916,7 +4952,7 @@
       "model": null,
       "season": null,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/anchor-utsusemi/",
+        "base": "/campaigns/s6-trial/v10/fighters/anchor-utsusemi/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -4932,7 +4968,7 @@
           "2SP 无敌 8 → 5 帧"
         ]
       },
-      "rank": 127,
+      "rank": 128,
       "initialRank": 119,
       "available": true,
       "wins": 4,
@@ -4968,7 +5004,7 @@
         "brainHash": "deeb78f14dd9417c935e71a78936bbf61f60ea2fff8e1561ea40edcf707e5052",
         "strategy": {}
       },
-      "rank": 128,
+      "rank": 129,
       "initialRank": 129,
       "available": true,
       "wins": 13,
@@ -4991,7 +5027,7 @@
       "model": "deepseek-v4.1-flash",
       "season": null,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/anchor-white-fox/",
+        "base": "/campaigns/s6-trial/v10/fighters/anchor-white-fox/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -5007,7 +5043,7 @@
           "2SP 无敌 10 → 8 帧"
         ]
       },
-      "rank": 129,
+      "rank": 130,
       "initialRank": 118,
       "available": true,
       "wins": 1,
@@ -5049,7 +5085,7 @@
           "jump": 0.03
         }
       },
-      "rank": 130,
+      "rank": 131,
       "initialRank": 123,
       "available": true,
       "wins": 3,
@@ -5091,7 +5127,7 @@
           "jump": 0.05
         }
       },
-      "rank": 131,
+      "rank": 132,
       "initialRank": 121,
       "available": true,
       "wins": 2,
@@ -5133,7 +5169,7 @@
           "jump": 0.01
         }
       },
-      "rank": 132,
+      "rank": 133,
       "initialRank": 122,
       "available": true,
       "wins": 0,
@@ -5175,7 +5211,7 @@
           "jump": 0.01
         }
       },
-      "rank": 133,
+      "rank": 134,
       "initialRank": 124,
       "available": true,
       "wins": 3,
@@ -5211,7 +5247,7 @@
         "brainHash": "419ff540dfd491ba2d4069d15903b6bfcb7a20cdf4bc38f5510a556e5dfd329d",
         "strategy": {}
       },
-      "rank": 134,
+      "rank": 135,
       "initialRank": 125,
       "available": true,
       "wins": 3,
@@ -5234,7 +5270,7 @@
       "model": "gpt-6.1-terra",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/gpt-6.1-terra-xhigh-codex-champion-a2/",
+        "base": "/campaigns/s6-trial/v10/fighters/gpt-6.1-terra-xhigh-codex-champion-a2/",
         "files": [
           "manifest.json",
           "fx.json",
@@ -5247,7 +5283,7 @@
         "brainHash": "978bc3556c931014f328a74d7ceb7486b84236f9efab2090dc68eab47442ea1d",
         "strategy": {}
       },
-      "rank": 135,
+      "rank": 136,
       "initialRank": 126,
       "available": true,
       "wins": 3,
@@ -5270,7 +5306,7 @@
       "model": "subq-savant-1.4-free",
       "season": 6,
       "resource": {
-        "base": "/campaigns/s6-trial/v9/fighters/subq-savant-1.4-max-opencode-champion-a1/",
+        "base": "/campaigns/s6-trial/v10/fighters/subq-savant-1.4-max-opencode-champion-a1/",
         "files": [
           "manifest.json",
           "brain.js",
@@ -5282,7 +5318,7 @@
         "brainHash": "a53a532f0c4acc4214040684c43074d9b112bdadf2857f838ceac72cc7b9b892",
         "strategy": {}
       },
-      "rank": 136,
+      "rank": 137,
       "initialRank": 127,
       "available": true,
       "wins": 3,
@@ -5323,7 +5359,7 @@
           "jump": 0.03
         }
       },
-      "rank": 137,
+      "rank": 138,
       "initialRank": 130,
       "available": true,
       "wins": 4,
@@ -5365,7 +5401,7 @@
           "jump": 0.01
         }
       },
-      "rank": 138,
+      "rank": 139,
       "initialRank": 133,
       "available": true,
       "wins": 7,
@@ -5407,7 +5443,7 @@
           "jump": 0.05
         }
       },
-      "rank": 139,
+      "rank": 140,
       "initialRank": 131,
       "available": true,
       "wins": 4,
@@ -5448,7 +5484,7 @@
           "jump": 0.03
         }
       },
-      "rank": 140,
+      "rank": 141,
       "initialRank": 132,
       "available": true,
       "wins": 1,
@@ -5490,7 +5526,7 @@
           "jump": 0.01
         }
       },
-      "rank": 141,
+      "rank": 142,
       "initialRank": 134,
       "available": true,
       "wins": 3,
@@ -58144,6 +58180,495 @@
           "p1": "defender",
           "winner": 1,
           "checkpoint": "049ea31a"
+        }
+      ]
+    },
+    {
+      "id": "746",
+      "seq": 746,
+      "at": "2026-12-19T01:40:25.760Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s6-trial:subq-savant-1.4-max-opencode-champion-a2",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/subq-savant-1.4-max-opencode-champion-a2/",
+        "files": [
+          "manifest.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "810e2f4b46e33463dbfea9e144d2460fe4e3c2734ca46f7a52cf92a1258aec4b",
+        "brainHash": "f665939728eb10877dde2074785c6d94fd09c2f0f46bb548e1c01aa30b712799",
+        "strategy": {}
+      },
+      "challengerRankBefore": 137,
+      "defenderRankBefore": 69,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 1086984364,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "0fc0dd46"
+        }
+      ]
+    },
+    {
+      "id": "747",
+      "seq": 747,
+      "at": "2026-12-19T01:40:26.256Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s3-champion-pool3:gpt-6.1-terra-xhigh-codex-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s3-champion-pool3/v7/fighters/gpt-6.1-terra-xhigh-codex-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-3",
+        "brain": "self",
+        "packHash": "2295f68c2da15c5fe0b4d694b536b1d24408500b203bb558bcd01fc309c3756a",
+        "brainHash": "2831333ca1d5bbc8577053bfc350f2bf5dd1ff1c5ecc71c55fe52b9204a6a60a",
+        "strategy": {},
+        "correction": [
+          "2SP 无敌 12 → 8 帧"
+        ]
+      },
+      "challengerRankBefore": 69,
+      "defenderRankBefore": 35,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        1
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 3333806871,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "35fb1fae"
+        }
+      ]
+    },
+    {
+      "id": "748",
+      "seq": 748,
+      "at": "2026-12-19T01:40:26.648Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s2-champion:claude-opus-5-5-xhigh-claude-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s2-champion/v15/fighters/claude-opus-5-5-xhigh-claude-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-2",
+        "brain": "self",
+        "packHash": "667a51fdd7e58ecb8c6a1caa519abb2b9fd12584089e7505ee3e98f5f53db107",
+        "brainHash": "d0dfc88a6c61beab8a890ca120d4e6ef56707e76d90f91936ec954f5b6718964",
+        "strategy": {},
+        "correction": [
+          "2SP 无敌 12 → 6 帧"
+        ]
+      },
+      "challengerRankBefore": 35,
+      "defenderRankBefore": 18,
+      "swapped": false,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        0,
+        2
+      ],
+      "winner": "defender",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 1285662082,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 1,
+          "checkpoint": "cd16b576"
+        }
+      ]
+    },
+    {
+      "id": "749",
+      "seq": 749,
+      "at": "2026-12-19T01:40:26.865Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s1-champion:grok-4.6-xhigh-grok-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s1-champion/v2/fighters/grok-4.6-xhigh-grok-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-2",
+        "brain": "self",
+        "packHash": "f4f0516174d938d12bc4486844242d044507bd60f8bc7bde8267801187213f6b",
+        "brainHash": "7fe0c82043f919afc8c265c04b46569f92e2c2ab191058e7b601b761e74fd658",
+        "strategy": {
+          "aggression": 62,
+          "throwBias": 14,
+          "lowBias": 28,
+          "respect": 72
+        },
+        "correction": [
+          "2SP 无敌 17 → 12 帧",
+          "2SP 收招 36 → 44 帧",
+          "伤害 ×1.00"
+        ]
+      },
+      "challengerRankBefore": 35,
+      "defenderRankBefore": 27,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        1
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 3532484589,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 1,
+          "checkpoint": "71bf5a2b"
+        }
+      ]
+    },
+    {
+      "id": "750",
+      "seq": 750,
+      "at": "2026-12-19T01:40:27.479Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s2-champion:gemini-4-neon-antigravity-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s2-champion/v15/fighters/gemini-4-neon-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-2",
+        "brain": "self",
+        "packHash": "b8fc47e5cf7e594b9dfb9ba4de1efb6b73bd4169b7bbf060e94cc73db340f350",
+        "brainHash": "f6d83542b9ec6606024d3b44b562cb5d11cc5a37cd6509262252e8af6a564ea3",
+        "strategy": {
+          "aggression": 0.65,
+          "zoning": 0.55,
+          "mixup": 0.6
+        },
+        "correction": [
+          "2SP 无敌 16 → 10 帧",
+          "2SP 收招 32 → 40 帧",
+          "伤害 ×0.89"
+        ]
+      },
+      "challengerRankBefore": 27,
+      "defenderRankBefore": 23,
+      "swapped": false,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        0,
+        2
+      ],
+      "winner": "defender",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 1484339800,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 1,
+          "checkpoint": "e1920b3f"
+        }
+      ]
+    },
+    {
+      "id": "751",
+      "seq": 751,
+      "at": "2026-12-19T01:40:27.769Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s3-champion-pool3:deepseek-v4.1-flash-max-opencode-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s3-champion-pool3/v7/fighters/deepseek-v4.1-flash-max-opencode-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-3",
+        "brain": "self",
+        "packHash": "9fa913a3174b76b75ad895a57cde4d1bfc453cb9ac38a93e5335a666b15ae72f",
+        "brainHash": "b1fd9a5dd370df7bbb1e86028d33e8e76c57df024b0614030fef8b0c4ea22045",
+        "strategy": {}
+      },
+      "challengerRankBefore": 27,
+      "defenderRankBefore": 25,
+      "swapped": false,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        0,
+        2
+      ],
+      "winner": "defender",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 3731162307,
+          "game": 1,
+          "attempt": 1,
+          "p1": "defender",
+          "winner": 0,
+          "checkpoint": "a7d29a62"
+        }
+      ]
+    },
+    {
+      "id": "752",
+      "seq": 752,
+      "at": "2026-12-19T01:40:28.008Z",
+      "source": "debut",
+      "roundId": null,
+      "challengerKey": "s6-trial:gemini-4-helium-antigravity-champion-a1",
+      "defenderKey": "s4-trial:deepseek-v4.1-flash-max-opencode-champion-a1",
+      "challengerResource": {
+        "base": "/campaigns/s6-trial/v10/fighters/gemini-4-helium-antigravity-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-6",
+        "brain": "self",
+        "packHash": "4b64cd411da322f3a34aff5766e0ae895ec0516f562446bdf806e2ab52054d92",
+        "brainHash": "ad72183aa28daf1db4e05297555e89213423ccf1bff95f815212150a1fee61a6",
+        "strategy": {}
+      },
+      "defenderResource": {
+        "base": "/campaigns/s4-trial/v1/fighters/deepseek-v4.1-flash-max-opencode-champion-a1/",
+        "files": [
+          "manifest.json",
+          "fx.json",
+          "brain.js",
+          "DESIGN.md"
+        ],
+        "balance": "bal-4",
+        "brain": "self",
+        "packHash": "15c9828a274f613ffa7c5503e100a04b90c191d353634ac53ede9179df91dd21",
+        "brainHash": "f82c221342f1cb85b7ff97db0189ed138ab6a3e24046ef9543426827c0101ff8",
+        "strategy": {},
+        "correction": [
+          "2SP 防御硬直 14 → 12"
+        ]
+      },
+      "challengerRankBefore": 27,
+      "defenderRankBefore": 26,
+      "swapped": true,
+      "placement": "insert",
+      "format": "bo3",
+      "bestOf": 3,
+      "score": [
+        2,
+        0
+      ],
+      "winner": "challenger",
+      "rules": "rules-0.9.1",
+      "delay": 10,
+      "startX": 1500,
+      "maxFrames": 25000,
+      "engine": {
+        "commit": "3de7a42534811e000a0de82bb053e809d9fe5fa8",
+        "dirty": false
+      },
+      "games": [
+        {
+          "seed": 1683017518,
+          "game": 1,
+          "attempt": 1,
+          "p1": "challenger",
+          "winner": 0,
+          "checkpoint": "312f9191"
         }
       ]
     }
