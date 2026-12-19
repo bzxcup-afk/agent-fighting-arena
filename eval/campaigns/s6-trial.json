@@ -105,6 +105,13 @@
       "effort": "xhigh",
       "attempts": 1,
       "note": "S6 追加参赛：rules-0.9 / bal-6 / v2 骨架 / fighter-pool-4（codex CLI，推理强度 xhigh）"
+    },
+    {
+      "id": "gemini-4-helium@antigravity",
+      "host": "antigravity",
+      "model": "Gemini 4 Helium",
+      "attempts": 1,
+      "note": "S6 报名；Antigravity 手动宿主（内置工具无法关闭、无对话记录与用量，成绩单独标注）"
     }
   ]
 }
