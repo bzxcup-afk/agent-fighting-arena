@@ -110,7 +110,7 @@
       "id": "gemini-4-helium@antigravity",
       "host": "antigravity",
       "model": "Gemini 4 Helium",
-      "attempts": 1,
+      "attempts": 2,
       "note": "S6 报名；Antigravity 手动宿主（内置工具无法关闭、无对话记录与用量，成绩单独标注）"
     }
   ]
